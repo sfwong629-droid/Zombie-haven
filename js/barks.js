@@ -2,7 +2,7 @@
    Shown in Bunker Comic speech bubbles over their heads (drawn in game.js: drawBark). All offline, no AI.
    3D.41 owner: grown-ups talking like real people, swearing included (3D.42: f-word kept rare; shit/hell/damn are fine; some Southern voices; 3D.43: boomer and Gen Z voices too). Settings > "Swearing in chat" off masks it (f**k).
    Dialogue pass (thread "Make all game dialogue sound human", owner 16 Dec: "make sure they make sense and sound human"): the voices stay (swearing, Southern, older, young),
-   but the caricatures go (no 'ngl', 'rizz', 'okay boomer', 'Back in 'Nam'); nobody talks like a game menu ('Upgrade done!', 'We need more farms'); a year after March, so no coffee left, no internet to wonder about.
+   but the caricatures go (no 'ngl', 'rizz', 'okay boomer', 'Back in 'Nam'); nobody talks like a game menu ('Upgrade done!', 'We need more farms'); a year after it started, so no coffee left, no internet to wonder about.
    Voices (3D.44): a line starting 'B|' is only said by older survivors (58+), 'Z|' by young ones (27 and under), 'S|' by
    survivors with a Southern accent; untagged lines are for everyone. In a chat pair each line is checked against its speaker.
    Placeholders: {other} another survivor's name · {b} a building · {n} a number · {r} a resource · {dest} a place.
@@ -13,7 +13,7 @@ window.ZH_BARKS = {
   morning: { style: 'talk', lines: [
     'Morning.', 'Still breathing. Good start.', 'Who finished the tea? Seriously?', 'Right. Let\'s get to it.', 'God, my back.',
     'Slept like shit.', 'Another day in paradise.', 'Everyone here? Okay. Good.', 'Day {n}. Not bad for a bunch of amateurs.', 'Who the hell was snoring?',
-    'Beans for breakfast. Again. Fantastic.', 'Somebody check the barrels before I forget.', 'I\'d kill for a coffee. A real one.', 'Up. Up. Damn it, up.', 'S|Mornin\', y\'all.', 'S|Well, we ain\'t dead yet.', 'S|Gonna be a hot one.', 'B|My knees knew it would rain before I did.', 'Z|Okay. I actually slept.', 'Z|Five more minutes. Please.'] },
+    'Beans for breakfast. Again. Fantastic.', 'Somebody check the barrels before I forget.', 'I\'d kill for a coffee. A real one.', 'Up. Up. Damn it, up.', 'S|Mornin\', y\'all.', 'S|Well, we ain\'t dead yet.', 'S|Gonna be a long one.', 'B|My knees say it\'s going to rain.', 'Z|Okay. I actually slept.', 'Z|Five more minutes. Please.'] },
   dusk: { style: 'talk', lines: [
     'Getting dark. Wrap it up.', 'Inside soon, people.', 'Last load, then I\'m done.', 'Shut the damn gate.', 'Light the fire before it gets bad.',
     'I hate this part of the day.', 'Who\'s on watch tonight?', 'Sun\'s going. Let\'s not be out here.', 'Night\'s coming. Stay close.', 'S|Y\'all get on inside now.', 'S|I\'m fixin\' to lock up.', 'B|Who left the gate open? Were you raised in a barn?', 'Z|Nope. Not staying out in the dark.'] },
@@ -34,9 +34,9 @@ window.ZH_BARKS = {
   /* ---------------- weather ---------------- */
   rain: { style: 'talk', lines: [
     "It's raining! That'll fill the barrels.", 'Free water, finally.', 'Great. Wet socks again.', 'Get the buckets out.', 'At least the dead get soaked too.',
-    'Good for the garden, bad for my boots.', 'Bloody rain.', 'S|Comin\' down like cats and dogs.'] },
+    'Good for the garden, bad for my boots.', 'Damn rain.', 'S|Comin\' down like cats and dogs.'] },
   storm: { style: 'shout', lines: ['Storm! Get under a roof!', 'That thunder\'s close!', 'Tie everything down!', 'Jesus, listen to that wind.'] },
-  snow: { style: 'talk', lines: ['Snow. Brilliant.', 'Can\'t feel my fingers.', 'Pretty. Cold as hell, though.', 'Fire. I need fire.'] },
+  snow: { style: 'talk', lines: ['Snow. Just great.', 'Can\'t feel my fingers.', 'Pretty. Cold as hell, though.', 'Fire. I need fire.'] },
   rainStop: { style: 'talk', lines: ['Rain stopped.', 'Sun\'s back.', 'Okay, back to it.', 'Mud everywhere. Lovely.'] },
   /* ---------------- needs ---------------- */
   hungry: { style: 'think', lines: [
@@ -44,7 +44,7 @@ window.ZH_BARKS = {
     'Is that a can of beans? Mine.', 'I could eat a horse.', 'S|I\'d kill for some biscuits and gravy.', 'S|My belly\'s gnawin\' on my backbone.', 'B|A roast. Potatoes. Gravy. Stop it.', 'Z|I\'m so hungry I feel sick.'] },
   thirsty: { style: 'think', lines: ['Need water.', 'Mouth like sandpaper.', 'Just one sip…', 'Is the barrel full?', 'So damn thirsty.', 'S|Dry as a bone, I swear.'] },
   tired: { style: 'think', lines: [
-    'Dead on my feet.', 'Need to lie down.', 'Eyes keep closing.', 'Five more minutes…', 'I could sleep standing up.', 'I\'m wrecked.', 'S|I\'m plumb tuckered out.', 'Z|I can\'t feel my legs.', 'B|I need a sit-down. Just a short one.'] },
+    'Dead on my feet.', 'Need to lie down.', 'Eyes keep closing.', 'Five more minutes…', 'I could sleep standing up.', 'I\'m wrecked.', 'S|I\'m plumb tuckered out.', 'Z|I can\'t feel my legs.', 'B|I need to sit down. Just for a minute.'] },
   hurt: { style: 'talk', lines: [
     'Ow. Shit.', 'I need a bandage.', 'That\'s gonna bruise.', 'I\'m fine. Mostly.', 'Someone patch me up?', 'Damn, that stings.'] },
   eat: { style: 'talk', lines: ['Oh, that\'s good.', 'Beans again. Still good.', 'That hits the spot.', 'Who cooked? Thanks.', 'Better than nothing.', 'Any more of that?', 'S|Now that\'s good eatin\'.', 'Z|Okay, that was actually good.', 'B|Tastes like Sunday at Grandma\'s.'] },
@@ -56,7 +56,7 @@ window.ZH_BARKS = {
   lowFood: { style: 'talk', lines: ['We\'re running out of food.', 'Pantry\'s almost empty.', 'We need more in the ground. Now.', 'Half rations again? Great.', 'Somebody find food, for God\'s sake.'] },
   lowWater: { style: 'talk', lines: ['Water\'s nearly gone.', 'We need another rain barrel.', 'Barrels are bone dry.', "We won't last long without water."] },
   full: { style: 'talk', lines: ['We\'re out of room.', 'Where am I supposed to put this?', 'We need somewhere to put stuff.', 'No room for more {r}.'] },
-  rich: { style: 'talk', lines: ['Look at all this stuff.', 'We\'re actually doing okay.', 'Never had this much {r}.', 'Not bad. Not bad at all.'] },
+  rich: { style: 'talk', lines: ['Look at all this stuff.', 'We\'re actually doing okay.', 'Never had this much {r}.', 'We might actually be okay this winter.'] },
   /* ---------------- gathering ---------------- */
   chop: { style: 'talk', lines: [
     'Timber!', 'This tree had it coming.', 'Good wood.', 'Watch your heads!', 'Fresh logs coming.', 'Splinters. Just great.', 'S|This ol\' tree\'s comin\' down!', 'Z|Who knew trees were this hard.', 'B|I used to pay a man to do this.', 'One more swing…', 'My arms are done.'] },
@@ -64,7 +64,7 @@ window.ZH_BARKS = {
   wreck: { style: 'talk', lines: ['Good scrap in this one.', 'Old car, new parts.', 'Rust everywhere.', 'Found some bolts.', 'This used to be somebody\'s ride.'] },
   bin: { style: 'talk', lines: ['Clothes. Kind of clean ones.', 'Ugh. But useful.', 'Found some cloth.', 'Smells like death. Taking it anyway.'] },
   fuel: { style: 'shout', lines: ['Fuel! There\'s fuel in it!', 'Hell yes, fuel!', 'Still gas in the tank!'] },
-  foundRare: { style: 'talk', lines: ['Found {n} {r}!', 'Look at this. {r}!', 'Lucky find.', 'Well, would you look at that.', 'Today doesn\'t suck.'] },
+  foundRare: { style: 'talk', lines: ['Found {n} {r}!', 'Look at this. {r}!', 'Lucky find.', 'Well, would you look at that.', 'I can\'t believe nobody took this.'] },
   haul: { style: 'talk', lines: ['Coming through!', 'Heavy as hell.', 'This is for the {b}.', 'Where do you want it?', 'Move, move, heavy stuff.'] },
   mark: { style: 'talk', lines: ['On it.', 'I\'ll grab that one.', 'Got it.', 'That one? Sure.', 'Yeah, yeah, I\'m going.'] },
   tool: { style: 'talk', lines: ['New tools. Look at this.', 'Oh, this is so much better.', 'Work just got easier.', 'Now we\'re talking.'] },
@@ -73,7 +73,7 @@ window.ZH_BARKS = {
     'Nearly there with the {b}.', 'Hold this. No, the other end.', 'Measure twice, hammer once.', 'Ow! Shit, my thumb!',
     'Almost there.', 'Who\'s got nails?', 'S|Hand me that hammer, darlin\'.', 'Z|Is this crooked? It looks crooked.', 'B|My dad would\'ve had this up by lunch.', 'Straight-ish. Good enough.', 'Come on, you stupid board.'] },
   built: { style: 'shout', lines: [
-    'The {b} is done!', 'We built it!', 'Look at that {b}.', 'Finished!', 'Built to last. Probably.', 'Not bad, right?', 'Damn, that looks good.', 'S|Ain\'t that a sight.', 'Z|We made that. Us.', 'B|Now that\'s proper work.'] },
+    'The {b} is done!', 'We built it!', 'Look at that {b}.', 'Finished!', 'Built to last. Probably.', 'Not bad, right?', 'Damn, that looks good.', 'S|Ain\'t that a sight.', 'Z|We made that. Us.', 'B|Now that\'s real work.'] },
   upgraded: { style: 'shout', lines: ['The {b}\'s bigger now!', 'Look at the {b} now.', 'Bigger and better.', 'Moving up in the world.', 'Look how far we\'ve come.'] },
   noStuff: { style: 'talk', lines: ['We need more {r} for that.', 'Not enough {r}.', 'Can\'t build with thin air.', 'Someone fetch {r}, damn it.'] },
   power: { style: 'talk', lines: ['Power\'s on!', 'Real lights. Holy shit.', 'Hear that hum? Beautiful.', 'Electricity. Like the old days.'] },
@@ -105,7 +105,7 @@ window.ZH_BARKS = {
   trader: { style: 'talk', lines: ['Trader\'s here.', 'Got anything good?', 'What\'s for sale?', 'Let\'s see what you\'ve got.'] },
   traderBye: { style: 'talk', lines: ['See you, trader.', 'Come back soon.', 'Safe travels.'] },
   /* ---------------- expeditions ---------------- */
-  farewell: { style: 'talk', lines: ['Good luck at the {dest}.', 'Come back in one piece.', 'Be careful out there.', 'Don\'t do anything stupid.', 'Don\'t get bitten, dumbass.'] },
+  farewell: { style: 'talk', lines: ['Good luck, all of you.', 'Come back in one piece.', 'Be careful out there.', 'Don\'t do anything stupid.', 'Don\'t get bitten, dumbass.'] },
   return: { style: 'shout', lines: ['We\'re back!', 'Look what we found!', 'Home sweet home.', 'Miss us?', 'S|Y\'all won\'t believe what we saw.'] },
   returnHurt: { style: 'talk', lines: ['We made it. Barely.', 'Rough trip.', 'Never going there again.', 'Need a doctor. Now.'] },
   greetSquad: { style: 'talk', lines: ['They\'re back!', 'Welcome home.', 'What did you bring?', 'Everyone in one piece?'] },
@@ -113,14 +113,14 @@ window.ZH_BARKS = {
   idle: { style: 'think', lines: [
     'Z|I still check my phone for bars.', 'B|I used to be an accountant. Ha.', 'Remember ice cream?', 'One day we\'ll rebuild all of it.',
     'This place is starting to feel like home.', 'I miss my dog.', 'Hot showers. God, I miss hot showers.', 'What day is it even?',
-    'Note to self: don\'t get bitten.', 'Wonder what\'s past the hills.', 'Is it lunch yet?', 'What a shitty way for the world to end.', 'Could be worse. Could be dead.', 'S|I reckon Mama would\'ve liked it here.', 'S|Ain\'t nothin\' like a porch at sunset.', 'B|I keep reaching for my glasses. Lost them in March.', 'B|Miss my newspaper and coffee.', 'Z|I had exams the week it started. Ha.', 'Z|Mum would hate my hair right now.', 'Z|I used to think the world ending would be exciting.', 'B|My grandkids. I hope they\'re somewhere like this.'] },
+    'Note to self: don\'t get bitten.', 'Wonder what\'s past the hills.', 'Is it lunch yet?', 'What a shitty way for the world to end.', 'Could be worse. Could be dead.', 'S|I reckon Mama would\'ve liked it here.', 'S|Ain\'t nothin\' like a porch at sunset.', 'B|I keep reaching for my glasses. Lost them the week it started.', 'B|I miss reading the paper with my coffee.', 'Z|I had exams the week it started. Ha.', 'Z|My mom would hate my hair right now.', 'Z|I used to think the world ending would be exciting.', 'B|My grandkids. I hope they\'re somewhere like this.'] },
   happy: { style: 'talk', lines: ['Nice day, for once.', 'I like it here.', 'Feeling good.', 'Not bad. Not bad at all.', 'Today doesn\'t suck.'] },
   sad: { style: 'think', lines: ['Everything is so hard.', 'I miss the old world.', 'When does it end?', 'Shit day.', 'What\'s even the point.'] },
   scared: { style: 'whisper', lines: ['I don\'t want to be out here.', 'Was that a groan?', 'Please be the wind…', 'Too dark. Way too dark.', 'Shit, shit, shit.'] },
   bonfire: { style: 'talk', lines: ['Fire\'s nice.', 'Tell a story, {other}.', 'Anyone know a song?', 'Kill for a beer right now.', 'Best part of the day.', 'S|Somebody pass the moonshine.', 'Z|I could sit here all night.', 'B|Did I ever tell you how I met my wife?'] },
   /* ---------------- two-person chats (line, reply) ---------------- */
   chat: { style: 'talk', pairs: [
-    ['Good work today.', 'You too.'], ['How\'s the {b} coming?', 'Slowly. Like everything.'], ['Want to hear a joke?', 'If it\'s about zombies, no.'],
+    ['Good work today.', 'You too.'], ['The {b} turned out well.', 'It did. Took us long enough.'], ['Want to hear a joke?', 'If it\'s about zombies, no.'],
     ['Sleep okay?', 'Like shit. You?'], ['What did you do before?', 'I was a dentist. Everybody hates that answer.'], ["I'm making soup tonight.", 'Please, no more bean soup.'],
     ['How\'s the arm?', 'Still attached.'], ['Saw a deer today.', 'Alive or the other kind?'], ['Think anyone else made it?', 'There has to be somebody.'],
     ['Your turn to cook.', 'You\'ll regret that.'], ['Can you fix my boot?', "Sure, if we've got any duct tape left."], ['I miss music.', 'I can hum. Badly.'],
@@ -132,6 +132,6 @@ window.ZH_BARKS = {
   chatThirsty: { style: 'talk', pairs: [['Water\'s low.', 'Build another barrel?'], ['So thirsty.', 'Pray for rain.']] },
   chatGrief: { style: 'whisper', pairs: [['I keep thinking about {other}.', 'Me too.'], ['They were brave.', 'Braver than me.']] },
   chatFight: { style: 'talk', pairs: [['See me out there?', 'You were a damn animal.'], ['That was close.', 'Way too close.'], ['We beat them.', 'This time.']] },
-  chatFriends: { style: 'talk', pairs: [['Glad you\'re around.', 'Don\'t get soppy on me.'], ['Remember when we met?', 'You threw a pan at me.'], ['Partners?', 'Partners.']] },
+  chatFriends: { style: 'talk', pairs: [['Glad you\'re around.', 'Don\'t get sappy on me.'], ['Remember when we met?', 'You threw a pan at me.'], ['Partners?', 'Partners.']] },
   chatNew: { style: 'talk', pairs: [['Hi. I\'m new here.', 'Welcome, {other}.'], ['You\'re the new one, right?', 'Yep. Hi.'], ['Need anything?', 'A map of this place.']] },
 };

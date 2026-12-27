@@ -54,7 +54,7 @@ function combos(b) {
   if (f === 'food' && n.some((o) => isT(o, 'canteen'))) { c.prod += .05; c.names.push('Farm to table (+5% food)'); }
   if (f === 'medical' && n.some((o) => isT(o, 'house'))) { c.care += .15; c.names.push('Recovery ward (patients heal 15% faster)'); }
   if (TRAINING.includes(b.type) && n.some((o) => TRAINING.includes(o.type) && o.type !== b.type)) { c.train += .15; c.names.push('Fitness block (+15% training)'); }
-  if (['lounge', 'canteen'].includes(b.type) && n.some((o) => isT(o, 'house'))) { c.sat += 1; c.names.push('Neighbourhood (+1 ♥ per visit)'); }
+  if (['lounge', 'canteen'].includes(b.type) && n.some((o) => isT(o, 'house'))) { c.sat += 1; c.names.push('Neighborhood (+1 ♥ per visit)'); }
   if (isT(b, 'scrapyard') && n.some((o) => isT(o, 'workshop'))) { c.prod += .15; c.names.push('Salvage line (+15% scrap)'); }
   if (isT(b, 'armory') && n.some((o) => ['barracks', 'range'].includes(o.type))) { c.names.push('Arsenal (gear 1 scrap cheaper)'); c.arsenal = true; }
   comboCache.map.set(b, c); return c;
@@ -133,8 +133,8 @@ function trayAdd(b, res, a, nm) { if (!(a > 0)) return; b.bonusRes = res; const 
    the four say it in the chat, once when the first bubble of water or food can be tapped and once when a tray first fills up. */
 function trayTeach(b, res) {
   if ((res !== 'water' && res !== 'food') || typeof phoneOn !== 'function' || !phoneOn() || !S.hv || S.hvOff) return; const T = (S.trayTeach = S.trayTeach || {});
-  if (!T.first && b.bonus >= 1) { T.first = 1; hvBurst(res === 'water' ? [['Ben', "Barrel's got water in it."], ['Ben', 'Tap the bubble over it to bring it in.'], ['Lena', 'nothing comes in by itself. learned that the hard way']] : [['Ben', 'First beans are up.'], ['Ben', 'Tap the bubble over the plot to bring them in.']], { notif: true }); }
-  else if (!T.full && b.trayFull) { T.full = 1; hvBurst([['Lena', `the ${DEFS[b.type].name.toLowerCase()} is full`], ['Lena', "nothing else goes in till someone taps it"]], { notif: true }); }
+  if (!T.first && b.bonus >= 1) { T.first = 1; hvBurst(res === 'water' ? [['Ben', "The rain barrel has some water in it now."], ['Ben', 'Tap the bubble over it to bring it in.'], ['Lena', "yeah it won't bring itself in. i waited"]] : [['Ben', 'Our first beans are ready to pick 🌱'], ['Ben', 'Tap the bubble over the plot to bring them in.']], { notif: true }); }
+  else if (!T.full && b.trayFull) { T.full = 1; hvBurst([['Lena', `the ${DEFS[b.type].name.toLowerCase()} is full`], ['Lena', "it can't hold any more until you tap it and bring it in"]], { notif: true }); }
 }
 const trayWaiting = (r) => world.buildings.filter((b) => b.bonusRes === r && (b.bonus || 0) >= 1).sort((a, b) => b.bonus - a.bonus);
 function collectBonus(b) { statAdd('trays');

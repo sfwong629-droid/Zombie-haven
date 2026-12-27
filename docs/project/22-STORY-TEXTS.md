@@ -78,7 +78,7 @@
 | Water first | A Rain Barrel | 💬 Ben: "The well's dry. Can we build a rain barrel?" |
 | Three in the yard | Put down 3 walkers | 💬 Lena: "there's three zombies at the fence. i'll take two" |
 | Fourteen cans | A Garden Plot | 💬 Ben: "We've got fourteen cans of food for five people. We should grow our own." |
-| Thirsty beans | A second Rain Barrel | 💬 Ben: "The garden drinks as much as we do. Can we put up a second rain barrel?" |
+| Thirsty beans | A second Rain Barrel | 💬 Ben: "The garden drinks as much water as we do. Can we put up a second rain barrel?" |
 | More mouths | A second Garden Plot | 💬 Ben: "One garden won't feed all of us. Can we plant another?" |
 | Off the ground | A Tent | 💬 Amy: "We can't keep sleeping on the ground. Can we build a tent, please?" |
 | Scrap | A Scrapyard | 💬 Marcus: "Everything here is falling apart. We need scrap to fix it." |
@@ -103,7 +103,7 @@
 **Beans again** · day 2, breakfast at the fire · 💬 · 🟢
 1. 💬 Ben: "It's beans again. Sorry, everyone."
 2. 💬 Lena: "like it was ever going to be anything else"
-3. 💬 Marcus, opening a second can: "I've eaten beans for a year. I can't even taste them any more, and I'm still hungry after." *(kept, owner 5 Dec: it plants rule 3, people on cans are always hungry)*
+3. 💬 Marcus, opening a second can: "I've eaten beans for a year. I can't even taste them anymore, and I'm still hungry after." *(kept, owner 5 Dec: it plants rule 3, people on cans are always hungry)*
 4. *(no words)* Amy scrapes half of hers into Ben's bowl.
 5. ✉️ Ben: "Amy, you gave me half your breakfast again. Are you okay?" **v7, owner 15 Dec**
 6. ✉️ Amy: "I'm fine. I just wasn't hungry." **v7, owner 15 Dec**
@@ -112,13 +112,13 @@
 **June** · level 1, Greenwater's first trade · ✉️ June · 🟢 · *(your cans are greyed out: "June won't take these.")*
 1. ✉️ June: "Hi there 👋 I'm June, from Greenwater, the commune down by the river. We've got more water than we need this week. Want to trade?"
 2. ✉️ June: "It'd have to be fresh food, though. Not cans. We don't eat anything out of a can."
-3. ↩︎ "Why not?" → ✉️ June: "It's my gran's rule. Never eat anything that can't go bad. We used to tell people, but nobody listened, so I don't bring it up any more."
+3. ↩︎ "Why not?" → ✉️ June: "It's my gran's rule. Never eat anything that can't go bad. We used to tell people, but nobody listened, so I don't bring it up anymore."
 4. ✉️ June, after the trade: "I put a jar of pickles in too. Put the juice on any bites or cuts. It helps, believe it or not."
 
 **They don't rot** · level 2, Lena on patrol outside · ✉️ Haven · 🟢
-1. ✉️ Lena: 📷 the zombies we killed last week · "they're ready to burn"
+1. ✉️ Lena: 📷 all the zombies we killed so far · "they're ready to burn"
 2. ✉️ Ben: "Oh wow. That's a lot of bodies." **v7, owner 15 Dec**
-3. ✉️ Amy: "They were grey when we killed them. Now look at the colour of them." *(new, owner 13 Dec: "2B")*
+3. ✉️ Amy: "They were gray when we killed them. Now look at the color of them." *(new, owner 13 Dec: "2B")*
 4. ✉️ Lena: "and they don't smell. it's been a year and they never smell. it's so creepy" **v7, owner 15 Dec** *(lower-case i)*
 5. ✉️ Ben: "Even the crows won't go near them."
 6. ✉️ Amy: "Some of them have been dead for a year. They should be bones by now." *(new, owner 13 Dec: "1B")*
@@ -192,10 +192,10 @@
 ## Era 2, levels 6 to 10: who is tied to it
 
 **Fresh first** · level 6 · 💬, then 📻 · 🟡 · **choice**
-1. 💬 Lena: "ok I'll say it. what if it's the cans" **v6**
-2. 💬 Marcus: "It's a guess. I'm not burying a year of food on a guess." **v6**
-3. 💬 Amy: "Then eat from the garden first, and open cans only when it runs short. It costs us nothing." **polished** *(She argues harder than a guess deserves. Lena looks at her a second too long.)*
-4. 💬 Ben, with the day's count of food, to you: "It's your town. How do we eat?" **v6**
+1. 💬 Lena: "ok i'm just going to say it. what if it's the canned food? the hunger, the bodies that never rot. all of it" **v6**
+2. 💬 Marcus: "That's only a guess, Lena. I'm not throwing away a year of food because of a guess." **v6**
+3. 💬 Amy: "Then let's eat from the garden first, and only open cans when it runs short. It doesn't cost us anything." **polished** *(She argues harder than a guess deserves. Lena looks at her a second too long.)*
+4. 💬 Ben, with the day's count of food, to you: "It's your town. What should everyone eat?" **v6**
 - ↩︎ **Canned first** · + Food is never short · − Everyone stays hungry and eats more. Nobody ever clears
 - ↩︎ **Fresh first** · + The garden first, cans when it runs short · − Clearing is slow
 - ↩︎ **No canned food** · + With pickles, your people clear in about five levels · − Your gardens must feed everyone
@@ -203,10 +203,10 @@
 - 📻 The same morning: "Listener up the river swears by eating fresh. Can't hurt, can it." **v6**
 
 **The inspection** · level 7, Quarantine Command's first visit · 💬 → ✉️ Okafor · 🟡
-1. 💬 Okafor: "Major Okafor, Quarantine Command. Routine check. Line up, sleeves up."
-2. 💬 Lena: "And if we say no?" · 💬 Okafor: "Then I write that down too."
+1. 💬 Okafor: "Major Okafor, Quarantine Command. This is a routine check. Line up and roll up your sleeves."
+2. 💬 Lena: "And if we say no?" · 💬 Okafor: "Then I write down that you said no."
 3. 💬 Vance, her second, behind her: "Major. We're behind schedule." **v6**
-4. ✉️ Okafor: 📷 a form, "Bites: __ · Cans per person, per week: __" · "Fill it in by Friday. Every settlement gets one." 💾 → **V9** · "And nobody crosses the wire. The valley is closed."
+4. ✉️ Okafor: 📷 a form, "Bites: __ · Cans per person, per week: __" · "Fill in that form by Friday. Every settlement gets one." 💾 → **V9** · "And nobody goes past the wire. The valley is closed."
 - Afterwards, 💬 Lena: "why does the army care how many cans we eat"
 
 **The white vans, on the radio** · levels 7 and 8 · 📻
@@ -214,16 +214,16 @@
 - "Caller says the van people took blood. From everybody. Kids too."
 
 **Packed twelve days ago** · level 8, Ben trading at the Foundry · ✉️ Haven → ✉️ Hale · 🟡
-1. ✉️ Ben: 📷 the bottom of a can, "PACKED: 12 days ago" · "Marcus. Look at the date."
-2. ✉️ Marcus: "That's a misprint."
-3. ✉️ Ben: 📷 a steel drum, "FRESHLOCK CONCENTRATE · SUNNYSIDE" · "There's a line running out back. I can hear it."
-4. ✉️ Hale: "Your farmer's nosy. Yes, we can them. People are hungry. You're welcome."
+1. ✉️ Ben: 📷 the bottom of a can, "PACKED: 12 days ago" · "Marcus, I'm at the Foundry. Look at the date on this can. It was packed twelve days ago."
+2. ✉️ Marcus: "That has to be a misprint."
+3. ✉️ Ben: 📷 a steel drum, "FRESHLOCK CONCENTRATE · SUNNYSIDE" · "There are drums of Freshlock out back, and I can hear a canning machine running."
+4. ✉️ Hale: "Your farmer was snooping around our yard. Yes, we fill the cans here. People are hungry, and we feed them. You're welcome."
 - *(If the Foundry is your enemy: you find the cannery on a raid, and Hale says nothing.)*
 
 **The crows won't land** · level 8 or 9, in your garden · 💬 · 🟢 **polished**
-1. 💬 Ben: "Crows went through every bed last night. Every one but these two."
-2. 💬 Lena: "maybe they're full"
-3. 💬 Ben: "Fussy birds."
+1. 💬 Ben: "The crows ate from every garden bed last night, except these two."
+2. 💬 Lena: "maybe they were full"
+3. 💬 Ben: "Maybe. It's strange, though. They didn't even land on them."
 - *(It pays off in Ben's loft, level 12.)*
 
 **Sunnyside notices** · level 9 · ✉️ a new thread **polished**
@@ -252,48 +252,48 @@
 - *(Story chat: Lena's "all past the line" and the cost "if one dies, they get up inside your walls" are taken out here. Nobody knows about the line until Banner 2, one level later. The rising stays in the game; it just isn't said on the card.)*
 
 **Army rations** · level 10, a trip to the Military Checkpoint · ✉️ Haven · 🟡 **polished**
-1. ✉️ Lena: 📷 a ration pack · "army supply truck in the ditch at the checkpoint. same farmer on the pack as on our cans"
-2. ✉️ Lena: "dead quartermaster had a document case" 💾 "RATION PACK FOREVER · TROOP FILM" → **V2** · 📄 Scan: a folded paper
-3. ✉️ Amy: "That contract is dated eleven years ago."
-4. ✉️ Lena: "so the army ate it before anybody. and now the army's got us fenced in"
+1. ✉️ Lena: 📷 a ration pack · "there's an army supply truck in the ditch by the checkpoint. the farmer on these ration packs is the same one that's on our cans"
+2. ✉️ Lena: "there was a dead officer in the cab with a case full of papers. one of them is a contract" 💾 "RATION PACK FOREVER · TROOP FILM" → **V2** · 📄 Scan: a folded paper
+3. ✉️ Amy: "Lena, look at the date on it. That contract is eleven years old."
+4. ✉️ Lena: "so the army was eating this stuff before any of us were. and now they've got us fenced in"
 - You get: 📄 **The army's contract**: "One pack per soldier, per day. Term: ten years." *(It becomes Proof 1 at level 15.)*
 
 **Banner 2 · Amy's pit** · level 10, the morning after the second Banner · 💬 · 🔴 the cause is told here **polished**
-1. 💬 Marcus: "We're forty cans short in the store. Third time." · 💬 Ben: "Tracks go out to the old fence. Small boots."
-2. 💬 Amy, kneeling by a pit of buried cans: "The ones with the red stamp are the strongest. I've been burying them." · 💬 Marcus: "How would you know that?" · 💬 Amy: "Because I worked at Helix. I helped make what's in them."
-3. 💬 Lena: "you watched us eat it." · 💬 Amy: "There was nothing else to eat. I buried the worst and gave you the rest."
-4. 💬 Marcus: "A year. You said nothing for a year." · 💬 Amy: "At the camp they beat a man half to death for a Sunnyside badge. I wanted to live."
-5. 💬 Amy: "It's called Freshlock. It builds up in you. It doesn't hurt you while you're alive. It's what you become after. Past a certain amount, when you die, of anything, you get up." ▶ **V3**, her old phone
-6. 💬 Amy: "I need to know how much each of you ate. Before all this." · 💬 Ben: "Hardly any. We grew our own." · 💬 Lena: "some. when mum was working"
-7. 💬 Marcus: "Canteen lunch. Every working day. Eleven years." · 💬 Amy: "...Then you're past it, Marcus." · 💬 Marcus: "Meaning what." · 💬 Amy: "Meaning when you die, you get up. Unless we find something that clears it."
+1. 💬 Marcus: "We're forty cans short in the store again. That's the third time." · 💬 Ben: "I found small boot prints going out to the old fence. Somebody's been digging there."
+2. 💬 Amy, kneeling by a pit of buried cans: "That was me. I've been burying the cans with the red stamp, because those are the strongest." · 💬 Marcus: "The strongest what? How would you know that?" · 💬 Amy: "Because I used to work at Helix. I helped make what's in them."
+3. 💬 Lena: "and you just sat there and watched us eat it?" · 💬 Amy: "There was nothing else to eat. I buried the worst ones and gave you the rest."
+4. 💬 Marcus: "We've lived with you for a year, Amy. You never said a word." · 💬 Amy: "At the camp they nearly beat a man to death because he had a Sunnyside badge. I was scared."
+5. 💬 Amy: "It's called Freshlock. It builds up in your body, and it doesn't hurt you while you're alive. But once there's enough of it in you, you get up again after you die. It doesn't matter what you die of." ▶ **V3**, her old phone
+6. 💬 Amy: "We've all had a year of it. What matters is how much you ate before that." · 💬 Ben: "Hardly any. My family grew our own food." · 💬 Lena: "some. mostly when my mom was working late"
+7. 💬 Marcus: "I had lunch in the company cafeteria every workday, for eleven years." · 💬 Amy: "...Then you already have enough of it in you, Marcus." · 💬 Marcus: "Enough for what?" · 💬 Amy: "Enough that you'll get up again when you die. Unless we find something that clears it out of you."
 - *(From here the four say "Freshlock".)*
 
 **The texts nobody believed** · level 10, the same night · the threads · 🔴 **polished**
 - *(Lena sends a photo of the contract to every faction you know.)*
-1. ✉️ June: "We know, hon. We tried telling people the first month. They laughed. Then they stopped answering."
-2. ✉️ Hale: "Prove it."
-3. ✉️ The Toll Kings: "everybody dies of something"
+1. ✉️ June: "Lena sent me the photo of that contract. We already knew it was the cans. We told some people in the first month, but they laughed at us. After that we kept quiet, and I'm not proud of it."
+2. ✉️ Hale: "I got the photo of your contract. That's one old piece of paper. Prove it."
+3. ✉️ The Toll Kings: "saw your photo about the cans. everybody dies of something"
 4. ✉️ Okafor: *(the photo shows "Read 23:14". No reply.)*
 - *(A faction that is your enemy doesn't answer at all.)*
-- 💬 Amy: "One old army contract won't do it. They won't take our word either. We need the company's own paper."
+- 💬 Amy: "Nobody believes us. One old army contract isn't enough. We need papers from the company itself."
 
 **Marcus moves out** · level 10, that night · 💬 · 🔴 **v6**
 1. *(no words)* Marcus carries his bedding to a tent by the gate.
-2. 💬 Marcus: "Ben. Put a bar across this frame. On the outside." · 💬 Ben: "Marcus..." · 💬 Marcus: "On the outside, Ben."
-3. 💬 Marcus, to Lena, away from the fire: "If I die in my sleep, I get up. If that happens, you put me down."
-4. 💬 Marcus: "You. Not Ben. Don't let it be Ben. He'd never get over it." · 💬 Lena: "ok." · 💬 Lena: "ok, marcus."
+2. 💬 Marcus: "Ben, I need you to put a bar across my door tonight. On the outside." · 💬 Ben: "On the outside? Marcus..." · 💬 Marcus: "Yes, on the outside. Please."
+3. 💬 Marcus, to Lena, away from the fire: "Lena, if I die in my sleep, I'll get up again. If that happens, I need you to put me down."
+4. 💬 Marcus: "It has to be you. Don't let Ben do it. He'd never get over it." · 💬 Lena: "don't talk like that" · 💬 Lena: "...ok. i promise"
 - *(If Lena is dead he asks you, in the same words, and the game asks who goes into the tent.)*
 
 **The store** · level 10, the next morning · 💬 · **choice** **v6**
-- 💬 Lena, looking at the stacks, then at you: "so do we sell them? like rook does? your call." *(She hasn't said who Rook is. That's level 12.)*
+- 💬 Lena, looking at the stacks, then at you: "so what do we do with all these cans? do we keep selling them, now that we know what's in them? it's your call" *(She hasn't said who Rook is. That's level 12.)*
 - ↩︎ **Keep selling** · + Steady scrap from every trader · − Lena has nothing to say to Rook. Greenwater trusts you less
 - ↩︎ **Bury them** · + Greenwater trusts you more. Lena can look her brother in the eye · − No income from cans, ever again
-- Next morning · kept selling: *(Lena loads the trader's cart without a word.)* · buried: ✉️ June: "Heard you dug a hole. Gran says come to supper."
+- Next morning · kept selling: *(Lena loads the trader's cart without a word.)* · buried: ✉️ June: "I heard you buried all your cans. That can't have been easy. Gran says you should all come over for dinner 🌿"
 
 **The first death after the pit** · levels 10 to 12, when one of your people dies · 💬 · **choice** **polished**
 1. *(no words)* The four see to the body before it can get up, as everyone has for a year.
-2. 💬 Ben: "A year I've done this and never once asked why."
-3. 💬 Marcus, to you: "Everyone here ate what I ate. Do we tell them?"
+2. 💬 Ben: "Everyone who died this year got back up, and we had to put them down. I never once asked why."
+3. 💬 Marcus, to you: "Everyone here has eaten the same cans as me. Do we tell them what it does?"
 - ↩︎ **Tell them** · + The sick are watched at night. Nobody is caught by surprise · − Mood drops. A few people leave
 - ↩︎ **Keep it among the four** · + The town stays calm · − The first one who dies in their sleep gets up in the bunkhouse
 - Next day · told: *(two people pack and go; a third asks Amy for a jar of pickles)* · kept: 💬 a survivor, at the fire: "What were you four whispering about last night?"
@@ -320,19 +320,19 @@
 **The farmer in the fog** · level 11, the Hollow's first night, 19:00 · 📻 → 💬 · 🔴
 - 📻 The days before: "People in robes on the north road, walking with the dead. They leave cans on doorsteps. Don't open the door. And I wouldn't eat anything a stranger leaves on my step." **polished**
 - 📻 Also level 11: "The white vans have a name for their treatment now. 'Cleanse.' Monthly payments. I'll stick with tea."
-1. 💬 Ben: "There's a man out there. Walking with them."
-2. 💬 Lena: "they're not touching him"
+1. 💬 Ben: "There's a man out there, and he's walking with the zombies!"
+2. 💬 Lena: "they're not even touching him"
 3. 💬 Shepherd *(calling up to the wall, eating from a can)*: "Evening! There's plenty for everyone. Come down and eat with us."
-4. 💬 Marcus: "Is that... the farmer off the label?" · 💬 Amy: "He's eaten so much of it they take him for one of theirs." → 🚨 the night's alert
+4. 💬 Marcus: "Is that... the farmer from the label on the cans?" · 💬 Amy: "It is. He's eaten so much of it that they think he's one of them." → 🚨 the night's alert
 
 **Ben's loft** · level 12 · 💬 · 🔴 · **choice** **polished**
-1. 💬 Ben *(seed sacks at his feet, the Sunnyside sun printed on each)*: "These were in the loft. I planted two beds from them, the second day."
-2. 💬 Ben: "The two beds the crows wouldn't touch. It's these." *(He holds up a bean.)* "This one's sat on the windowsill a month. Not a mark on it."
+1. 💬 Ben *(seed sacks at his feet, the Sunnyside sun printed on each)*: "Remember the bags of seed I found in the loft? I planted two beds with them on our second day here."
+2. 💬 Ben: "They're the two beds the crows wouldn't touch." *(He holds up a bean.)* "I picked a bean from them a month ago and left it on the windowsill. It still looks like I picked it today."
 3. 📄 Scan: a growing contract, signed by his uncle. And a note in the same hand: "Gone to Sunnyside to have it out with them. Back Friday."
-4. 💬 Ben: "He wrote that the week it all started." · 💬 Ben, to you: "It's my uncle's seed. I can't be the one to say. You say." **v6**
+4. 💬 Ben: "This contract was up there too. My uncle was growing for Sunnyside. He wrote that note on it the week it all started." · 💬 Ben, to you: "It's my uncle's seed, so I can't decide this on my own. What do you think we should do with those beds?" **v6**
 - ↩︎ **Pull them up** · + Clean food. Greenwater trusts you more · − About a week of hunger and low mood
 - ↩︎ **Sell them** · + A good price in scrap. No hunger · − Greenwater trusts you less. Marcus works slower for a week
-- If you pull them up, 💬 Ben, that evening: "Best empty field I ever dug." **v6**
+- If you pull them up, 💬 Ben, that evening: "I dug both beds up today. I'm hungry already, but I feel better about it." **v6**
 
 **Rook** · level 12, the Toll Kings at the gate · 💬 → ✉️ Rook · 🔴 · **choice**
 - The Toll Kings' boss comes himself for the first time, masked.
@@ -355,12 +355,12 @@
 - ↩︎ **"Give day 9 to Okafor."** · + The army's trust, and a squad of hers at your gate for good · − Nobody hears Hal again. The camps don't come
 
 **The barrel** · level 13, June visiting · 💬 → ✉️ June · 🔴 **polished**
-1. 💬 June *(lifting the lid of an old barrel)*: "This barrel's a hundred years old. My family's kept it going the whole time. Gran's rule: never eat anything that can't spoil." **v6**
-2. 💬 Amy: "It's alive. Bacteria. They're eating the Freshlock."
-3. 💬 Amy: "A bite puts a dead mouth's worth of it into you at once. That's the fever. The pickles eat it before it takes hold."
+1. 💬 June *(lifting the lid of an old barrel)*: "This pickle barrel is a hundred years old, and my family has kept it going the whole time. My gran's rule is to never eat anything that can't go bad." **v6**
+2. 💬 Amy: "It's alive! There are bacteria in here, and they're eating the Freshlock."
+3. 💬 Amy: "When a zombie bites you, a lot of Freshlock gets into your blood at once. That's what the fever is. The pickles eat it before it can do any harm."
 4. 💬 June *(nodding at {immune})*: "That one grew up two doors from me. Pickles every day of their life." · 💬 Amy: "...So the brine was already in them when the bite came."
-5. 💬 Amy: "Marcus. A jar a day. Starting now." · 💬 Marcus: "How long?" · 💬 Amy: "Months. I don't know. Eat." **v6**
-6. 💬 Ben: "Would it work on the ones already walking?" · 💬 June: "Not like this, hon. You'd need it far stronger." *(Ben asks, not Amy: he is the one who brews it, K1.)*
+5. 💬 Amy: "Marcus, I want you to eat a jar a day, starting today." · 💬 Marcus: "A whole jar? For how long?" · 💬 Amy: "Months, maybe. I don't know yet. Please just eat them." **v6**
+6. 💬 Ben: "Would it work on people who have already turned?" · 💬 June: "Not like this, no. You'd need something much stronger." *(Ben asks, not Amy: he is the one who brews it, K1.)*
 - ✉️ June, that evening: ▶ **V19** · "Gran and me. I was six 💚"
 - You get: **the Old Brine.** It opens the Brewery (the cure: twelve stages).
 - *If Greenwater is your enemy:* you take the barrel in a raid, and June's words are on a note tied to the lid. *If Elder Maren died in your raid,* June will not sell it at any price.
@@ -398,15 +398,15 @@
 - If the army is your enemy: ↩︎ **"Take all of it."** · + The guns · − Vance comes for them: a hard raid within the week · ↩︎ **"Blow it up."** · + Vance's raids are weaker for the rest of the game · − Every gun in the building
 
 **The break-in** · level 14 or 15, at night (not if you sold the papers) · 💬 **v6**
-1. 💬 Ben: "Six of them, over the east wall. They went straight for the papers. Never touched the food."
-2. 💬 Lena: "one dropped his phone" → 📱 ✉️ Penhallow, to him: "Papers and films only. Nobody is to be hurt if it can be avoided. We are not that kind of company ☀️"
+1. 💬 Ben: "Six people climbed over the east wall last night. They went straight for our papers and didn't touch the food."
+2. 💬 Lena: "one of them dropped his phone" → 📱 ✉️ Penhallow, to him: "Papers and films only. Nobody is to be hurt if it can be avoided. We are not that kind of company ☀️"
 
 **The radio man owns up** · level 15, the morning show · 📻 → 💬 · 🔴 **polished**
 - Small slips before it, one now and then from level 4: "Brought to you by Forev... by nobody. Sorry." · *(he hums three notes and stops)* · "Caller wants to know what I did before. Next caller."
 1. 📻 "Somebody asked what I did before all this. I've been ducking that one for a year."
 2. 📻 "This was Forever Fresh Radio. I read their ads. Every hour, on the hour. My name's Moth. You may as well have it."
 3. 📻 Moth: "I never ate the stuff. I worked nights and ate at the station. My wife had the free crates. She's out on the hill now with the rest of them. I can see her from my window."
-4. 💬 Lena: "him too?" · 💬 Marcus: "He's been making up for it longer than we have." **v6**
+4. 💬 Lena: "so moth worked for sunnyside too" · 💬 Marcus: "So did I. At least he's spent the whole year trying to make up for it." **v6**
 
 **Banner 3 · "We need paper"** · level 15, the evening after the third Banner · 💬 → 📻 · 🔴 · **choice: three roads** **polished**
 1. 💬 Amy: "The plant in Sunnyside is still running. Thousands of people in there, eating it every day."
@@ -443,13 +443,13 @@
 1. 📞 Amy *(a white lab; the dead in lab coats press against the glass)*: "This is where I worked. Lab 7."
 2. 📞 Lena: "who's that behind the glass" · 📞 Amy: "...Night shift. I know them."
 3. ✉️ Voss: "Basement safe. The memo's in there. Both our signatures are on it."
-4. *(the stronghold is won)* 📄 Scan → **Proof 2 of 3: the signed Helix memo**, "No data past 8 years. Long-term risk: probably fine." · ✉️ Amy: "Got it. My name's on this. Good."
+4. *(the stronghold is won)* 📄 Scan → **Proof 2 of 3: the signed Helix memo**, "No data past 8 years. Long-term risk: probably fine." · ✉️ Amy: "I found the memo where Helix says nobody tested the cans past eight years. My name is on it, right next to Dr. Voss's."
 
 **The Records Office** · level 18, a stronghold · 📞 Lena · 🔴 **polished**
 1. 📞 *(a tower of filing cabinets; a loudspeaker)*: "Staff only. Staff only."
 2. 📞 Lena: "they kept everything. every complaint. every body"
-3. *(the stronghold is won)* 📄 Scan → **Proof 3 of 3: Sunnyside's files.** ✉️ Lena: "got it. 'do not say zombie. say product issue.' unreal"
-4. 📄 Scan, a board paper: "Stock is currency. Stock keeps the town calm. Outside sales continue under the Evergood label." · ✉️ Lena: "that's why they never stopped. cans are the only money left. and they sell them past the wire under a new name"
+3. *(the stronghold is won)* 📄 Scan → **Proof 3 of 3: Sunnyside's files.** ✉️ Lena: "got their files. there's a rule in here that says 'do not say zombie. say product issue.' unreal"
+4. 📄 Scan, a board paper: "Stock is currency. Stock keeps the town calm. Outside sales continue under the Evergood label." · ✉️ Lena: "and they never stopped making it, because cans are worth more than money now. they even sell them outside the valley under a different name"
 - In the Board Room on the top floor: the papers of "Free for a Year". The Chairman never ate it, and flew out on day 3.
 
 **The first grave** · about level 18, when someone who has cleared dies · 💬 · 🔴 **v6**
@@ -589,23 +589,23 @@ At 08:00 on a morning with no scene, at most one a level, never on a boss day. *
 | Level | Line |
 |---|---|
 | 2 | 💬 Ben: "Something came up in the garden. It's a weed. I'm proud of it anyway 🌱" |
-| 3 | 💬 Lena: "who keeps eating the last pickle" · 💬 Ben: "Medicinal." |
+| 3 | 💬 Lena: "who keeps eating the last pickle" · 💬 Ben: "It's medicine, Amy!" |
 | 4 | 📻 "A listener asks if the dead can swim. Please don't test it." |
 | 5 | 💬 Marcus: "Walls held. Good work, everyone." |
-| 6 | 💬 Amy: "Wash your hands. Not for them. For you." |
-| 7 | ✉️ Haven · Lena, on patrol: "saw a deer eating a can lid. we're not eating deer" |
-| 8 | 💬 Ben: "First real tomatoes 🍅 No labels on them." |
+| 6 | 💬 Amy: "Please wash your hands before breakfast, everyone. You too, Lena." |
+| 7 | ✉️ Haven · Lena, on patrol: "i just saw a deer trying to eat the lid of a can" |
+| 8 | 💬 Ben: "Our first real tomatoes 🍅 And they didn't come out of a can!" |
 | 9 | 📻 "Biscuit caught a mouse. The mouse was fine. Biscuit was not." |
-| 10 | 💬 Marcus: "Ten levels. I didn't think we'd see one." |
-| 11 | 💬 Lena: "the fog's back. I hate the fog" |
-| 12 | 💬 Marcus, under the pickup: "She runs. Mostly." **new** *(replaces the lorry text)* |
-| 13 | 💬 Amy: "Pickle count: 41. Ben, stop eating them." |
+| 10 | 💬 Marcus: "I didn't think we'd last a week out here. Look at this place now." |
+| 11 | 💬 Lena: "the fog's back. i hate the fog" |
+| 12 | 💬 Marcus, under the pickup: "The pickup is running again. Mostly." **new** *(replaces the lorry text)* |
+| 13 | 💬 Amy: "We only have 41 jars of pickles left. Ben, please stop eating them." |
 | 14 | 📻 "Somebody's been sending me pickles by crow. I don't know how. Thank you." |
-| 15 | 💬 Ben: "Planted an apple tree. Someone here will eat from it." |
-| 16 | ✉️ Haven · Lena, on the road: "sunnyside's billboard is still smiling at us" |
-| 17 | 💬 Amy: "I keep counting the years in my head. Stop me." |
+| 15 | 💬 Ben: "I planted an apple tree this morning. One day somebody here will pick an apple from it." |
+| 16 | ✉️ Haven · Lena, on the road: "the farmer on sunnyside's billboard is still smiling at us" |
+| 17 | 💬 Amy: "I keep thinking about all the years I worked for them. I can't stop." |
 | 18 | 📻 Moth: "Listener request: a song about hope. Still looking." |
-| 19 | 💬 Marcus: "Almost there. Rest tonight." |
+| 19 | 💬 Marcus: "We're almost there. Everyone should get some rest tonight." |
 
 ## Found phones: "Who it was" (W206)
 A fallen zombie drops a phone now and then (numbers for the Balance chat). Each has **one lock-screen photo** and **one last text it sent**, and fills that kind's "Who it was" line. Kinds with no phone (the Helix subjects, the animals) drop their thing instead, photographed by whoever found it.
@@ -620,7 +620,7 @@ A fallen zombie drops a phone now and then (numbers for the Balance chat). Each 
 | Lineman | a power pole at sunset | "cutting the power for repairs. back soon" |
 | Nurse | a rest-home lounge, cans on every tray *(and* ▶ **V24** *her rounds)* | "mrs h is up again. she died tuesday" |
 | The Alpha | a "Manager of the Month" plaque | "everyone follow me" |
-| Burnt | the Freshlock Works sign | "fire's out. don't think it's out" |
+| Burnt | the Freshlock Works sign | "they say the fire's out. i don't think it is" |
 | Bloated | a Taste Team group photo | "stew again" |
 | Bloater Queen | a gold spoon | "approved. approved. approved." |
 | Spitter | a row of paper cups | "never swallow" |
@@ -631,7 +631,7 @@ A fallen zombie drops a phone now and then (numbers for the Balance chat). Each 
 | Riot Zombie | a riot shield | "crowd control. why are they so slow" |
 | Hazmat | a clean-up checklist | "missed a spot" |
 | Delivery Driver | a lorry cab; Marcus is in the photo | "route 9 done. see you tomorrow" *(Private · Marcus, when found: "I knew him.")* |
-| Souphead | a mascot changing room *(and* ▶ **V21** *a store opening)* | "the hat won't come off" |
+| Souphead | a mascot's locker room *(and* ▶ **V21** *a store opening)* | "the hat won't come off" |
 | Fizzbomb | a birthday party *(and* ▶ **V22** *the balloons)* | "who wants a balloon 🎈" |
 | Soldier | a mess tent | "one meal any war lol" |
 | Soldier (medic) | a field kit | "patching them up. they keep getting up" |
@@ -728,7 +728,7 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 28. [Grow Food] **new** Lena: "what's for dinner"
 29. [Grow Food] Ben · **keep** *(approved; the numbers are the town's own)*: "We've got fourteen cans of food for five people. We should grow our own."
 30. [Grow Food] **new** Lena: "grow what exactly"
-31. [Grow Food] **new** Ben: "I found a bag of seeds in the shed. It's mostly beans."
+31. [Grow Food] **new** Ben: "I found a bag of seeds up in my uncle's loft. It's mostly beans."
 32. [Grow Food] **new** Lena: "ben"
 33. [Grow Food] **new** Ben: "I know. I KNOW."
 - **how?** today "Build, then Garden Plot." / "a farmer works it." → **new** Ben: "Tap Build, then Garden Plot." / "Anyone can look after it, but a farmer grows more. That's me 🙋"
@@ -786,11 +786,11 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 
 ### 3.10 Research · `HV.Research` (Amy)
 
-53. **new** Ben: "Amy, are you labelling the jars again?"
+53. **new** Ben: "Amy, are you labeling the jars again?"
 54. **new** Amy: "Someone has to. Half of these don't say what's in them."
 55. Amy · **keep** *(approved, "Work it out")*: "I need a workbench, so I can test things properly."
 - **how?** today "Build, then Workbench." / "tap it to pick a project." → **new** Amy: "Tap Build, then Workbench. Once it's up, tap it to pick a project."
-- **done:** **new** Amy: "My first project is finished, and it actually works!" · **new** Lena: "omg amy used an exclamation mark" · **new** Amy: "Lena."
+- **done:** **new** Amy: "My first project is finished, and it actually works!" · **new** Lena: "omg amy used an exclamation point" · **new** Amy: "Lena."
 
 ### 3.11 Hold the Line · `HV['Hold the Line']` (Marcus)
 
@@ -864,7 +864,7 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 ### 3.19 Day 2 and after: the scenes in code (`SCENES`, 14-missions-events.js)
 
 **beans** (spoken at the fire, kept in the chat)
-- Ben **keep**: "It's beans again. Sorry, everyone." · Lena **keep**: "like it was ever going to be anything else" · Marcus **keep** *(approved, owner kept it)*: "I've eaten beans for a year. I can't even taste them any more, and I'm still hungry after."
+- Ben **keep**: "It's beans again. Sorry, everyone." · Lena **keep**: "like it was ever going to be anything else" · Marcus **keep** *(approved, owner kept it)*: "I've eaten beans for a year. I can't even taste them anymore, and I'm still hungry after."
 - **new** Ben: "Amy, you gave me half your breakfast again. Are you okay?"
 - **new** Amy: "I'm fine. I just wasn't hungry."
 - **new** Marcus: "Eat something, Amy. We need you healthy."
@@ -873,7 +873,7 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 1. [photo] Lena · **keep**: "last week's pile"
 2. Lena · **keep**: "they're ready to burn"
 3. **new** Ben: "Oh wow. That's a lot of bodies."
-4. Amy · **keep**: "They were grey when we killed them. Now look at the colour of them."
+4. Amy · **keep**: "They were gray when we killed them. Now look at the color of them."
 5. Lena: "a year and they still don't smell. I'll never get used to it" ⚑ → "and they don't smell. it's been a year and they never smell. it's so creepy" *(case only)*
 6. Ben · **keep**: "Even the crows won't go near them."
 7. Amy · **keep**: "Some of them have been dead for a year. They should be bones by now."
@@ -938,28 +938,28 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 | Lv | Today | New answer(s) |
 |---|---|---|
 | 2 | Ben **keep**: "Something came up in the garden. It's a weed. I'm proud of it anyway 🌱" | **new** Lena: "it's literally a weed" / **new** Ben: "A proud weed." |
-| 3 | Lena **keep**: "who keeps eating the last pickle" · Ben **keep**: "Medicinal." | **new** Amy: "I'm counting them." |
+| 3 | Lena **keep**: "who keeps eating the last pickle" · Ben **keep**: "It's medicine, Amy!" | **new** Amy: "I'm counting them." |
 | 5 | Marcus **keep**: "Walls held. Good work, everyone." | **new** Lena: "yes sir" |
-| 6 | Amy **keep**: "Wash your hands. Not for them. For you." | **new** Lena: "yes mum" / **new** Amy: "I'm not your mother. Wash." |
-| 7 | ✉️ Lena **keep**: "saw a deer eating a can lid. we're not eating deer" | **new** Ben: "Is it OK?" / **new** Lena: "the deer's fine. the lid's not" |
-| 8 | Ben **keep**: "First real tomatoes 🍅 No labels on them." | **new** Lena: "ben. send one" / **new** Amy: "Wash them first." |
-| 10 | Marcus **keep**: "Ten levels. I didn't think we'd see one." | **new** Lena: "marcus is being sentimental" / **new** Marcus: "Don't get used to it." |
-| 11 | Lena **keep**: "the fog's back. I hate the fog" ⚑ → "the fog's back. i hate the fog" | **new** Marcus: "Stay in sight of the wall." |
-| 12 | Marcus **keep**: "She runs. Mostly." | **new** Lena: "which means no" / **new** Marcus: "Mostly." |
-| 13 | Amy **keep**: "Pickle count: 41. Ben, stop eating them." | **new** Ben: "Medicinal." *(Ben's own line from level 3)* |
-| 15 | Ben **keep**: "Planted an apple tree. Someone here will eat from it." | **new** Lena: "that takes like 5 years" / **new** Ben: "Then we stay 5 years." |
-| 16 | ✉️ Lena **keep**: "sunnyside's billboard is still smiling at us" | **new** Marcus: "Don't wave back." |
-| 17 | Amy **keep**: "I keep counting the years in my head. Stop me." | **new** Marcus: "Amy. Eat something." / **new** Ben: "Come sit. I'll talk about tomatoes." |
-| 19 | Marcus **keep**: "Almost there. Rest tonight." | **new** Ben: "Kettle's on." / **new** Amy: 👍 |
+| 6 | Amy **keep**: "Please wash your hands before breakfast, everyone. You too, Lena." | **new** Lena: "yes mom" / **new** Amy: "I'm not your mom. But yes, wash them." |
+| 7 | ✉️ Lena **keep**: "i just saw a deer trying to eat the lid of a can" | **new** Ben: "Oh no. Is it okay?" / **new** Lena: "the deer's fine. the lid isn't" |
+| 8 | Ben **keep**: "Our first real tomatoes 🍅 And they didn't come out of a can!" | **new** Lena: "ben i need one right now" / **new** Amy: "Wash it first, please." |
+| 10 | Marcus **keep**: "I didn't think we'd last a week out here. Look at this place now." | **new** Lena: "aww marcus is getting sentimental" / **new** Marcus: "Don't get used to it." |
+| 11 | Lena **keep**: "the fog's back. i hate the fog" ⚑ → "the fog's back. i hate the fog" | **new** Marcus: "Then stay close to the wall today." |
+| 12 | Marcus **keep**: "The pickup is running again. Mostly." | **new** Lena: "so that's a no" / **new** Marcus: "I said mostly." |
+| 13 | Amy **keep**: "We only have 41 jars of pickles left. Ben, please stop eating them." | **new** Ben: "It's medicine, Amy!" *(Ben's own line from level 3)* |
+| 15 | Ben **keep**: "I planted an apple tree this morning. One day somebody here will pick an apple from it." | **new** Lena: "doesn't that take like 5 years" / **new** Ben: "Then I guess we're staying for 5 years." |
+| 16 | ✉️ Lena **keep**: "the farmer on sunnyside's billboard is still smiling at us" | **new** Marcus: "Don't wave back." |
+| 17 | Amy **keep**: "I keep thinking about all the years I worked for them. I can't stop." | **new** Marcus: "Come and have breakfast with us, Amy." / **new** Ben: "You can sit next to me. I'll tell you all about my tomatoes." |
+| 19 | Marcus **keep**: "We're almost there. Everyone should get some rest tonight." | **new** Ben: "Good idea. I'll make us all some tea." / **new** Amy: 👍 |
 
 *(Levels 4, 9, 14 and 18 are Moth's radio; no founder speaks, so no chat change.)*
 
 ### 3.22 Later ✉️ Haven texts (eras 2 to 4; the words are kept, a reaction is added)
-- **Packed twelve days ago** (L8, Ben) · Ben **keep**: [photo] "Marcus. Look at the date." · Marcus **keep**: "That's a misprint." → **new** Ben: "It's on every can in the crate" · **new** Marcus: "Keep looking, then." · Ben **keep**: [photo] "There's a line running out back. I can hear it."
-- **Army rations** (L10, Lena) · all Lena, Amy lines **keep** · after Amy's "That contract is dated eleven years ago." **new** Lena: "eleven YEARS??" · after Lena's last line **new** Marcus: "Bring it home. All of it."
+- **Packed twelve days ago** (L8, Ben) · Ben **keep**: [photo] "Marcus, I'm at the Foundry. Look at the date on this can. It was packed twelve days ago." · Marcus **keep**: "That has to be a misprint." → **new** Ben: "It's the same on every can in the crate." · **new** Marcus: "Then keep looking around. Be careful." · Ben **keep**: [photo] "There are drums of Freshlock out back, and I can hear a canning machine running."
+- **Army rations** (L10, Lena) · all Lena, Amy lines **keep** · after Amy's "Lena, look at the date on it. That contract is eleven years old." **new** Lena: "eleven YEARS??" · after Lena's last line **new** Marcus: "Bring all of those papers home."
 - **Rook** (L12) · Lena **keep**: "you know what's in them and you still sell them" / "got one." *(the thread is Rook's; no change)*
-- **Proof 2** (L17, Amy) · Amy **keep**: "Got it. My name's on this. Good." · **new** Lena: "amy?" · **new** Amy: "Later."
-- **Proof 3** (L18, Lena) · Lena **keep**: "got it. 'do not say zombie. say product issue.' unreal" · Lena **keep**: "that's why they never stopped..." · **new** Marcus: "Photograph all of it."
+- **Proof 2** (L17, Amy) · Amy **keep**: "I found the memo where Helix says nobody tested the cans past eight years. My name is on it, right next to Dr. Voss's." · **new** Lena: "amy? are you ok?" · **new** Amy: "Not really. I'll tell you about it later."
+- **Proof 3** (L18, Lena) · Lena **keep**: "got their files. there's a rule in here that says 'do not say zombie. say product issue.' unreal" · Lena **keep**: "that's why they never stopped..." · **new** Marcus: "Take photos of every page."
 - **What your friends do next** (L20) · Lena **keep**: "queue at their hatch is half what it was"
 
 ### 3.23 The game-made texts: paper trips, phones, calls (`15-save.js`)
@@ -972,7 +972,7 @@ Today every founder says the same words. New: each speaks in their voice. `{plac
 | Marcus | "Back from {place}. Everyone's in one piece." | "This was in {where}." | "Scan it. Could be nothing." |
 | Amy | "We're back from {place}. No one's hurt." | "This was in {where}. I thought you should see it." | "Can you scan it when you have a minute?" |
 | Ben | "Back from {place}! Everyone's fine." | "Found this in {where}." | "Scan it? Might be nothing, I don't know." |
-- **new** reply (half the time, a different founder, from this pool): Marcus: "Good. Let's see what it says." · Amy: "Be careful with it, it looks old." · Lena: "ooh what does it say" · Ben: "Show me when you get in! I'm making soup"
+- **new** reply (half the time, a different founder, from this pool): Marcus: "Good. Let's see what it says." · Amy: "Please be careful with it. It looks old." · Lena: "ooh what does it say" · Ben: "Show me when you have a minute! I'm making soup"
 
 **A phone picked up at 06:00** (today: "the {kind} by the wall last night had a phone on it" / [phone] / "locked. still works")
 | | 1 | 3 (after the phone) |
@@ -984,7 +984,7 @@ Today every founder says the same words. New: each speaks in their voice. `{plac
 - **new** reply (pool): Amy: "That belonged to somebody. Let's look after it." · Lena: "that's creepy. i'm still going to look though" · Marcus: "See if there's anything useful on it."
 
 **Missed live call** · Marcus **keep**: "call me back when you can" ⚑ → "Call me back when you can." (Marcus: capital and full stop)
-**After the Sunnyside call (V4)** · Amy **keep**: "They're still eating that food." · **new** Ben: "Why, what's wrong with it?" · **new** Amy: "I'll explain later. Just please don't eat anything from there." · **new** Marcus: "We're not staying. We'll be back on the road in ten minutes."
+**After the Sunnyside call (V4)** · Amy **keep**: "They're still eating that food." · **new** Ben: "Hasn't anyone told them what's in it?" · **new** Amy: "I don't think so. Please don't eat anything while you're there, Marcus." · **new** Marcus: "We're not staying. We'll be back on the road in ten minutes."
 
 ### 3.24 Faction threads (Messages, `FACTIONS`, 3D.388/389) · no change
 June, the Toll Kings, Quarantine Command, Okafor, Voss, Hale, Penhallow already text in short messages with "typing..." (3D.389). Their words are kept. The founders' reactions after a first visit are in 3.20.
@@ -998,7 +998,7 @@ Each is sent once, the first time the job, building or danger turns up. They rep
 - `job:Guard` **Marcus:** "We've got a guard now. Put them on a guard post or at the gate." / **Marcus:** "They can take more than the rest of us."
 - `job:Police Officer` **Marcus:** "We've got a police officer. Give them a gun and keep the ammo coming." / **Marcus:** "They spot raiders sooner than anyone."
 - `job:Scavenger` **Lena:** "we have a scavenger! send them on trips, or to the wrecks around town" / **Lena:** "they can run the scrapyard too"
-- `job:Medic` **Amy:** "We have a medic. Please keep them near the fighting." / **Amy:** "The hurt get back on their feet faster with a medic around."
+- `job:Medic` **Amy:** "We have a medic. Please keep them near the fighting." / **Amy:** "People who get hurt are back on their feet faster with a medic around."
 - `job:Engineer` **Amy:** "We have an engineer now. Put them on the workbench, they research fastest."
 - `job:Mechanic` **Ben:** "We've got a mechanic! Put them on the generator and it burns less fuel." / **Ben:** "The other machines hardly run without one."
 - `job:Farmer` **Ben:** "A farmer! Put them on the gardens and the water, and we'll all eat better 🌱"
@@ -1006,9 +1006,9 @@ Each is sent once, the first time the job, building or danger turns up. They rep
 - `job:Civilian` **Marcus:** "We've got someone without a trade. They can do any job, just not as well." / **Marcus:** "Tap them and pick a profession when we need one."
 - `f:night` **Marcus:** "They come in three waves at night. The first one is the biggest." / **Marcus:** "Get everyone inside before dark, and keep the fighters at the wall."
 - `f:down` **Amy:** "Someone's down! Tap Send rescue on the alert, before they bleed out."
-- `f:boss` **Marcus:** "Something big is leading them tonight. It gets here at 21:00." / **Marcus:** "Re-arm the traps and get the hurt patched up."
+- `f:boss` **Marcus:** "Something big is leading them tonight. It gets here at 21:00." / **Marcus:** "Re-arm the traps, and get anyone who is hurt patched up."
 - `f:rank` **Ben:** "The Haven can level up! It needs enough people and buildings first." / **Ben:** "Town shows what's still missing. Then press Upgrade."
-- `f:ceiling` **Marcus:** "The bigger we get, the tougher they get." / **Marcus:** "If the nights are too hard, wait with the next upgrade and build up first."
+- `f:ceiling` **Marcus:** "The bigger we get, the tougher they get." / **Marcus:** "If the nights are too hard, hold off on the next upgrade and build up our defenses first."
 - `f:explore` **Lena:** "we can send people out to search places now. food, scrap, medicine, sometimes even survivors" / **Lena:** "the risky places have better stuff. leave a fighter at home though"
 - `f:power` **Ben:** "We've got power! Water gets it first, and the ammo factory last." / **Ben:** "It runs on fuel, so bring some back when you go out."
 - `f:ammo` **Marcus:** "Our guns use up ammo. When it runs out they're just clubs." / **Marcus:** "A mechanic at an Ammo Bench can make more."
@@ -1032,5 +1032,5 @@ Each is sent once, the first time the job, building or danger turns up. They rep
 - `b:lumber` **Lena:** "the lumber camp's up. put a scavenger on it, they chop faster"
 - `b:pallet` **Ben:** "We can turn 6 scrap into 4 wood a day there. A scavenger does it best."
 - First research: **Amy:** "There was a box of old research notes in the new Workbench." / **Amy:** "Tap it, then Research, and pick a project. The first one won't cost us any scrap."
-- Car alarm: **Lena:** "see that old car near them? i bet the alarm still works" / **Lena:** "tap it and set it off. they'll go and shout at the car instead of our fence"
+- Car alarm: **Lena:** "see that old car near them? i bet the alarm still works" / **Lena:** "tap it and set it off. they'll all go for the car instead of our fence"
 - A Banner is needed: **Marcus:** "The next level needs a banner over the Haven." / **Marcus:** "We can clear the Overrun Clinic and take one, or build a Trading Post or a Radio Tower."

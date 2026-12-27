@@ -105,7 +105,7 @@ function chooseFacility(s, urgentOnly = false, need = null) {
 const POLICIES = {
   balanced: { name: 'Balanced', icon: '⚖', desc: 'Shifts 7–12 and 13–18; fighters defend what comes close and fall back at your retreat setting. The sensible one.' },
   defend: { name: 'Defend the Town', icon: '🛡', desc: 'Fighters engage 40% farther and hold on longer, guards patrol more, workers leave their posts to fight. Production dips. Everyone\'s a hero.' },
-  produce: { name: 'Prioritise Production', icon: '⚙', desc: 'Second shift to 19:00, more hunger and fatigue before a break; fighters only engage nearby threats. Hustle culture survived.' },
+  produce: { name: 'Prioritize Production', icon: '⚙', desc: 'Second shift to 19:00, more hunger and fatigue before a break; fighters only engage nearby threats. Hustle culture survived.' },
   recover: { name: 'Recover & Heal', icon: '✚', desc: 'Fighters fall back 15% sooner, the hurt get treated earlier, work ends at 16:00. Spa week.' },
 };
 const policy = () => POLICIES[S.policy] ? S.policy : 'balanced';

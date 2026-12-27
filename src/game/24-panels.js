@@ -35,7 +35,7 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   townhall: 'Meetings, but with a roof. +3 renown a day and one more Specialist and Hybrid slot.', market: 'Capitalism survived the apocalypse. A trader comes every day.', watertower: 'A very tall drink. Pumps 30 water a day with power, a quarter without.',
   garage: 'Smells of oil and bad decisions. Holds one vehicle and fixes up the wrecks your squads find.',
   hq: 'Home, sort of. Upgrade it to unlock better buildings.', hq2: 'Now with actual walls. Unlocks Timber buildings.', hq3: 'Good luck knocking on this door. Unlocks the Stone tier.',
-  tent: 'Two beds and one zipper that sticks. Upgrade to a Cabin, then a Stone House.', cabin: 'Three beds and a door that shuts. Luxury.', stonehouse: 'Four beds, zero draughts. People wake up nearly cheerful.',
+  tent: 'Two beds and one zipper that sticks. Upgrade to a Cabin, then a Stone House.', cabin: 'Three beds and a door that shuts. Luxury.', stonehouse: 'Four beds, zero drafts. People wake up nearly cheerful.',
   house: 'One long-time resident, one front door, no roommates.', inn: 'Four beds and a guest book nobody signs.',
   bonfire: 'Light, warmth and ghost stories. Lights the camp about 4 tiles around at night.',
   barrel: 'It rains, you drink. Upgrade to a Rain Collector, then a Stone Well.', water: 'A bigger bucket with ambitions. A Farmer makes it collect more.', well: 'A hole, but the useful kind. The most water.',
@@ -78,7 +78,7 @@ function wallIcon(t) { if (GLASS && window.ZHIcons) return ZHIcons.svg(t === 'ga
    categories), a grid of big pictures with the name and the cost (locked ones last, with what they need), and a Manage list (the base, Demolish, Re-arm).
    The Glass look keeps the tabbed grid. */
 const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates', 'townhall']], ['food', 'Food & water', ['barrel', 'farm', 'canteen', 'watertower', 'pump', 'greenhouse', 'coldstore']],
-  ['defend', 'Defence', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
+  ['defend', 'Defense', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
   ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
 function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by. The picture is only drawn when asked for: a list of 55 to pick six from froze a phone (24 Dec) */

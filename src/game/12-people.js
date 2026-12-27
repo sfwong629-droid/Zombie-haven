@@ -52,7 +52,7 @@ function bedFor(s) {
 const RP_STARTER = 20;
 function rpStarter() {   /* V3D.13: the first research is a tutorial: the first Workshop comes with starter notes */
   if (S.rpGift || !bOf('workshop').length) return; S.rpGift = true; S.rp = (S.rp || 0) + RP_STARTER; banner('🔬 Starter notes: your first research is ready');   /* 3D.300: 20 (was 15), enough for the cheapest project, and the first costs no scrap */
-  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', [`A tip for anyone who's just set up a ${wn}: start small.`, "Your first project won't cost you any scrap."], { chat: [['Amy', `There was a box of old research notes in the new ${wn}.`], ['Amy', "Tap it, then Research, and pick a project. The first one won't cost us any scrap."]], key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
+  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', [`A tip for anyone who's just set up a ${wn}: start small.`, "Your first project won't cost you any scrap."], { chat: [['Amy', `I found a box of old research notes in the new ${wn}.`], ['Amy', "Tap it, then Research, and pick a project. The first one won't cost us any scrap."]], key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
@@ -392,7 +392,7 @@ function upgradeBuilding(b, place) {
   b.upg = newJob({ to: n.key, place: place || null }, bCost(n)); SFX('build');
   say(`${DEFS[b.type].name} → ${n.name}: ` + (canPay(bCost(n)) ? 'builders are bringing the materials.' : `still missing ${missText(bCost(n))}; survivors will gather it.`), true); saveGame(); ui(); return true;
 }
-function cancelUpgrade(b) { const u = b.upg; if (!u) return; for (const [k, v] of Object.entries(u.got || {})) S[k] = (S[k] || 0) + v; b.upg = null; say('Upgrade cancelled: delivered materials went back to the stockpile.'); ui(); saveGame(); }
+function cancelUpgrade(b) { const u = b.upg; if (!u) return; for (const [k, v] of Object.entries(u.got || {})) S[k] = (S[k] || 0) + v; b.upg = null; say('Upgrade canceled: delivered materials went back to the stockpile.'); ui(); saveGame(); }
 function queueResidentRequest(s) { S.requests.push({ type: 'resident', s }); showNextRequest(); }
 function showNextRequest() {
   const box = $('requestBox'); if (!box || box.innerHTML || !S.requests.length) return; const q = S.requests[0], s = q.s;

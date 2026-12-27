@@ -10,7 +10,7 @@ const OPEN_ASK = {
   quar3: { f: 'quar', label: 'Accept Safe Zone status', re: ['Okafor here. The Safe Zone offer is still open.'], ok: (F) => !F.ally && !F.revenge && F.att >= ASK_ALLY },
   helix3: { f: 'helix', label: 'Agree to the partnership', re: ['You came back! The partnership is still on the table 😊'], ok: (F) => !F.ally && !F.taken && !F.revenge && F.att >= ASK_ALLY },
   foundry3: { f: 'foundry', label: 'Become sister towns', re: ["Hale here. The offer's the same. Sister towns?"], ok: (F) => !F.ally && !F.war && !F.revenge && F.att >= ASK_ALLY },
-  foundry4: { f: 'foundry', label: 'Pay for a truce', cost: () => ({ mat: truceCost() }), re: () => [`You want to talk? ${truceCost()} scrap and we'll stop the raids.`], ok: (F) => !F.ally && (F.war || F.att <= -40) },
+  foundry4: { f: 'foundry', label: 'Pay for a truce', cost: () => ({ mat: truceCost() }), re: () => [`You want to talk? ${truceCost()} scrap and we'll ${(facLive('foundry') || {}).war ? 'stop the raids' : 'leave your town alone'}.`], ok: (F) => !F.ally && (F.war || F.att <= -40) },
   green2: { f: 'green', days: 2, label: 'Send 2 medicine', cost: () => ({ meds: 2 }), re: ['Did you find some medicine? The fever is still bad 🤒'], ok: (F) => !F.ally && !F.revenge, icon: '🌿', need: "June's sick child", act: 'Answer' },
   radio1: { days: 3, ok: () => true, icon: '📻', need: 'Radio signal', act: 'Listen', can: () => !askFight() && !!errandTeam('scout', 1).length },
 };

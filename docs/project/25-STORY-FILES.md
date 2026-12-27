@@ -53,11 +53,11 @@ Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's fa
 > A few reminders for October:
 > • Picture day is the 14th. Please, no costumes this year.
 > • The book fair needs two more volunteers.
-> • Lost property is overflowing. Come and get your coats.
+> • Lost and found is overflowing. Come and get your coats.
 > • **Good news!** From Monday, school lunch is free for every child, thanks to our new partner. No packed lunches needed.
 > Mrs. Alvarez, Principal
 > ✂ - - - - - - - - - - - - - - -
-> Child: **Tyler Dawson**, Grade 3 · Teacher: Mr. Boyd
+> Child: **Tyler Dawson**, 3rd grade · Teacher: Mr. Boyd
 > Free lunch: ☐ Yes please ☑ Other:
 > *Does he have to? He says it all tastes the same. I'll keep packing his. Also he lost a blue coat. — Karen Dawson*
 
@@ -67,7 +67,7 @@ Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's fa
 > Blood pressure 128/82. Weight 174 lb, unchanged since March.
 > Knee: still stiff in the mornings. Continue as before.
 > Hearing: declined the test again.
-> Son reports patient is "always hungry". Five to six meals a day, mostly canned. No weight gain. Bloods normal.
+> Son reports patient is "always hungry". Five to six meals a day, mostly canned. No weight gain. Blood work normal.
 > Patient says he feels fine. "Never better. Tell him to stop fussing."
 > Advised smaller portions. Flu shot given. Review in six months.
 
@@ -112,7 +112,7 @@ Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's fa
 ## 3b. Thread 2, "Route 9", in full
 Six papers. Marcus's old delivery route: fourteen towns, eleven years, every Tuesday.
 
-**☐ Paper 1 · A delivery sheet** · the cab of the truck from the opening, from level 2 · 🟢
+**☐ Paper 1 · A delivery sheet** · the cab of a Route 9 truck, from level 2 · 🟢
 > **SUNNYSIDE FOODS · DELIVERY SHEET** · Route **9** · Tuesday · Driver: **M. Reyes** · Truck 114
 > 1. Millbrook · Hadley's Market · 40 cases · ✔
 > 2. Hollis · Hollis Co-op · 55 cases · ✔
@@ -127,7 +127,7 @@ Six papers. Marcus's old delivery route: fourteen towns, eleven years, every Tue
 > **TO ALL DRIVERS**
 > • Loads are doubling from the 1st for the big promotion. Overtime is approved. Sign up with Carol.
 > • Returns: we are **not** taking product back. If a store refuses, leave it on the dock anyway.
-> • Canteen reminder: it's a product canteen. Please don't bring outside food on site.
+> • Cafeteria reminder: it's a product cafeteria. Please don't bring outside food on site.
 > • Truck 114's radio is fixed. Truck 109's is not. Stop asking.
 > • Whoever parks the red pickup across two spaces: we know it's you, Gary.
 > — Dispatch
@@ -147,12 +147,12 @@ Six papers. Marcus's old delivery route: fourteen towns, eleven years, every Tue
 > 08:45 · R4 back early, driver sick. Sent home.
 > 09:30 · Reyes: Millbrook, Hadley's is open but nobody's inside. Left the cases on the dock.
 > 11:15 · Reyes: Hollis. "There's people standing in the road. They're not moving right."
-> 11:20 · Told him to go round.
+> 11:20 · Told him to go around.
 > 12:40 · Told him to come back in. He says he has six stops left.
 > 13:05 · Phones are out.
 > 14:02 · Reyes, come in. *(nothing after this)*
 
-**☐ Paper 5 · The same route sheet, a year on** · given by Marcus after C5, from level 8 · 🟡
+**☐ Paper 5 · The same route sheet, a year on** · Marcus gave it to you, from level 8 · 🟡
 > *(a delivery sheet gone soft from a year in a pocket. Every stop has been written over by hand.)*
 > ~~Millbrook~~ · gone, week 1
 > ~~Hollis~~ · gone, week 1
@@ -179,22 +179,22 @@ Six papers. The hospital from the news clip (V8), hour by hour. Found in ambulan
 > **ST. MARY'S · WARD 3 · Handover, day to night** · from: J. Mercer · to: B. Okoye
 > Bed 2 · Mrs. Pell · hip, day 3 · wants to go home, is not going home
 > Bed 4 · Mr. Dunn · asleep since lunch, leave him
-> Bed 6 · **Mr. Alder, 79** · passed at 18:40, peaceful · family told · porter called
+> Bed 6 · **Mr. Alder, 79** · passed at 18:40, peaceful · family told · orderly called
 > Bed 9 · Mr. Voss sr. · asking for supper again. That's his third tray. Where is he putting it
 > Bed 11 · empty, needs making up
 > Also: the vending machine ate my money again. Tea's in the top cupboard. Quiet one tonight, lucky you.
 
-**☐ Paper 2 · The mortuary log** · a porter's trolley, from level 5 · 🟢
-> **MORTUARY · IN / OUT** · Thursday
+**☐ Paper 2 · The morgue log** · an orderly's cart, from level 5 · 🟢
+> **MORGUE · IN / OUT** · Thursday
 > 14:20 · IN · Baker, R. · drawer 2
-> 19:05 · IN · **Alder, E.** · drawer 4 · porter: Sam
+> 19:05 · IN · **Alder, E.** · drawer 4 · orderly: Sam
 > 20:30 · OUT · Baker, R. · collected, Hartley & Sons
 > 21:50 · Sam says he heard knocking from the drawers. Checked. Nothing. Told him to lay off the coffee.
 > 22:15 · Drawer 4 is open. **Drawer 4 is empty.** Called security.
 
-**☐ Paper 3 · A security incident form** · the security hut in the car park, from level 6 · 🟡
+**☐ Paper 3 · A security incident form** · the security hut in the parking lot, from level 6 · 🟡
 > **INCIDENT REPORT** · Officer: T. Banks · Thursday, 22:20 · B corridor, lower ground
-> What happened: *Elderly male in a gown walking the corridor. No shoes. Did not answer me. Cold to the touch, I thought he'd been outside. Took him for a confused patient and walked him back toward the lifts.*
+> What happened: *Elderly male in a gown walking the corridor. No shoes. Did not answer me. Cold to the touch, I thought he'd been outside. Took him for a confused patient and walked him back toward the elevators.*
 > *Nurse Okoye came to help. He bit her on the forearm. Would not let go. It took two of us.*
 > Injuries: *Nurse Okoye, left forearm, bleeding. Me, scratched.*
 > Police called: *22:31*
@@ -204,21 +204,21 @@ Six papers. The hospital from the news clip (V8), hour by hour. Found in ambulan
 > *(torn from a notepad shaped like a tooth, from a dentist's promotion)*
 > Bea,
 > Go home. I mean it. Get that arm seen by someone who isn't us.
-> You look grey and you're burning up. I'll cover the rest of your shift, you can owe me a Sunday.
+> You look gray and you're burning up. I'll cover the rest of your shift, you can owe me a Sunday.
 > Don't drive if you feel faint. Call your sister.
 > — J
-> PS it's bedlam down in A&E, go out the back way.
+> PS it's a madhouse down in the ER, go out the back way.
 - *(B. Okoye is on the army's crossing log in "The Dawsons": Day 8, 23:10, turned back.)*
 
-**☐ Paper 5 · The A&E whiteboard, copied down** · St. Mary's, the front desk (the new place), from level 9 · 🟡
+**☐ Paper 5 · The ER whiteboard, copied down** · St. Mary's, the front desk (the new place), from level 9 · 🟡
 > *(someone copied the board onto the back of a menu, in a hurry)*
 > 23:00 · waiting: 12 · beds: 3
 > 00:00 · waiting: 41 · beds: 0 · "bites??"
 > 01:00 · STOP ADMITTING
 > 01:30 · police on the doors
 > 02:00 · doors locked. **From the outside.**
-> 02:10 · there's a film crew in the car park
-> *(below, different pen)* the canteen is still serving. why is the canteen still serving
+> 02:10 · there's a film crew in the parking lot
+> *(below, different pen)* the cafeteria is still serving. why is the cafeteria still serving
 
 **☐ Paper 6 · A doctor's last entry** · St. Mary's, the on-call room, after C14 (from level 11) · 🔴
 > For whoever reads this.
@@ -235,7 +235,7 @@ Six papers. The hospital from the news clip (V8), hour by hour. Found in ambulan
 ## 3d. Thread 4, "Greenwater's parish book", in full
 Six papers. A small farming town that never ate cans, and what it knew and didn't say.
 
-**☐ Paper 1 · A chapel newsletter** · wrapped round a jar in June's first trade, from level 4 · 🟢
+**☐ Paper 1 · A chapel newsletter** · wrapped around a jar in June's first trade, from level 4 · 🟢
 > **GREENWATER CHAPEL NOTES** · October
 > • **Harvest supper**, Saturday at six. Bring a dish. Home-made only, please, you know who you are.
 > • **Pickling bee** at the Abbotts' barn, Sunday after service. Bring your own jars. Children welcome if they wash their hands.
@@ -299,15 +299,15 @@ Six papers. The local news, from the first evening to the last, through the news
 **☐ Paper 1 · A running order, the six o'clock news** · a Channel 6 news van on the highway, from level 6 · 🟢
 > **CHANNEL 6 · SIX O'CLOCK · Thursday** · Anchor: Hal · Producer: Jenny
 > 1. County fair: the results (pumpkin: 412 lb, a record)
-> 2. Route 9 roadworks, delays till the 20th
+> 2. Route 9 roadwork, delays till the 20th
 > 3. Free school lunches start Monday (sponsor read, 20 sec)
-> 4. Council votes on the new car park. Again.
+> 4. Council votes on the new parking lot. Again.
 > 5. Weather: Dale
-> 6. Sport: the Otters lost
-> *(by hand, at the top)* ADD?? Something at St. Mary's. Jenny's on the phone with a porter. **Hal says not till we have a second source.**
+> 6. Sports: the Otters lost
+> *(by hand, at the top)* ADD?? Something at St. Mary's. Jenny's on the phone with an orderly. **Hal says not till we have a second source.**
 > *(at the bottom)* Hal: tie.
 
-**☐ Paper 2 · A script page, the eleven o'clock news** · the same van, from level 7 · 🟡
+**☐ Paper 2 · A script page, the eleven o'clock news** · a Channel 6 news van on the highway, from level 7 · 🟡
 > **ELEVEN O'CLOCK · Thursday · PAGE 1** *(typed, then gone over hard in blue pen)*
 > Good evening.
 > We are getting reports tonight from St. Mary's Hospital of ~~patients who had died getting up~~ ~~the dead~~ *an incident. We don't know yet what we're looking at.*
@@ -320,7 +320,7 @@ Six papers. The local news, from the first evening to the last, through the news
 **☐ Paper 3 · A notice on the newsroom door** · a cameraman's bag at an army camp, from level 8 · 🟡
 > **WHO'S STILL COMING IN** · Day 4
 > ~~Dale~~ · ~~Priya~~ · ~~both Steves~~ · Jenny · Marco (camera) · Hal
-> • The canteen is shut. The sponsor sent six pallets, they're stacked in Studio B. Help yourselves, it's all there is.
+> • The cafeteria is shut. The sponsor sent six pallets, they're stacked in Studio B. Help yourselves, it's all there is.
 > • Generator: nine days of fuel if we turn the big lights off between bulletins.
 > • The army is sending a man to "help with scripts". Be polite.
 > • If you need to go to your family, go. Leave your pass on the desk. No hard feelings, I mean that.
@@ -337,9 +337,9 @@ Six papers. The local news, from the first evening to the last, through the news
 - *(This is the bulletin in V12, the clip on the soldier's phone at the same checkpoint.)*
 
 **☐ Paper 5 · Hal's desk diary** · the Channel 6 studio (a new place), after C14 (from level 12) · 🔴
-> *(a week-to-view diary. Most pages are blank. A few are not.)*
+> *(a weekly planner. Most pages are blank. A few are not.)*
 > **Day 31.** Just me and Jenny now. She reads the cards, I read the news. Nobody's told us to stop.
-> **Day 40.** Jenny's gone to find her mother. I gave her the van keys and the good torch.
+> **Day 40.** Jenny's gone to find her mother. I gave her the van keys and the good flashlight.
 > **Day 58.** Hungry all the time. Odd. I'm eating plenty, there's a whole studio of the stuff.
 > **Day 71.** Somebody up on a hill is repeating my sign-off on the radio. Word for word. Good for him.
 > **Day 90.** Fuel for a week. I'll do one more and tape it.
@@ -349,7 +349,7 @@ Six papers. The local news, from the first evening to the last, through the news
 > *(the back of a script page, taped at eye level)*
 > Gone to see who's at the door.
 > Back in a moment.
-> If I'm not: the tapes are in the blue cabinet, labelled by day. Somebody ought to keep them.
+> If I'm not: the tapes are in the blue cabinet, labeled by day. Somebody ought to keep them.
 > And turn the lamp off, it's the last bulb.
 > — H.
 - Thread complete. 💬 Lena: "he just went to answer the door" · ✉️ Moth: "I've got one of his tapes. I'd like the rest, if they're still there."
@@ -372,7 +372,7 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 
 **☐ Paper 2 · The clubhouse chore board, copied down** · the Kings' old clubhouse on a trip, from level 8 · 🟢
 > **KINGS MC · THIS WEEK**
-> Bar: Deke · Bins: Tiny (it's your turn, Tiny) · Bikes washed by Saturday, all of them
+> Bar: Deke · Trash: Tiny (it's your turn, Tiny) · Bikes washed by Saturday, all of them
 > Sunday ride: **cancelled**, the 9 is blocked past Hollis
 > Whoever borrowed the socket set, put it back
 > **Friday: the King's birthday.** 70. Bring a dish. Something cooked. He says he's sick of everything coming out of a can and I'm not arguing with him on his birthday. — R
@@ -391,7 +391,7 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 > **LARDER** · week 2
 > **IN:** everything from the Hollis co-op, 400 cases
 > **OUT:** 0
-> Friday. The King's wake. Three kegs, the good whiskey, everybody in colours.
+> Friday. The King's wake. Three kegs, the good whiskey, everybody in colors.
 > He sat up at eleven.
 > We buried him at one. We buried him again at four.
 > **From today nobody wearing a crown eats from a can.** Not one bite. I don't know why it's the cans. I know it's the cans.
@@ -400,9 +400,9 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 
 **☐ Paper 5 · A letter never sent** · the Larder's office, after C16 (from level 12) · 🔴
 > Lena,
-> I saw you at a gate off the 9 in the spring. You had Mum's coat on. I had the mask on so you didn't know me, and I let you not know me.
+> I saw you at a gate off the 9 in the spring. You had Mom's coat on. I had the mask on so you didn't know me, and I let you not know me.
 > I've written this four times. They all start "I can explain" and then I can't.
-> I've got Mum's ring. I've got the dog, he's fat now. I've got six thousand cases of something I won't let my own people eat and a line of hungry folk at my gate every morning.
+> I've got Mom's ring. I've got the dog, he's fat now. I've got six thousand cases of something I won't let my own people eat and a line of hungry folk at my gate every morning.
 > If I stop selling, somebody worse sells it. That's what I tell myself. It's a good line. I've nearly worn it out.
 > Come and shout at me. I'd take that.
 > — R
@@ -431,7 +431,7 @@ Six papers. The army ate it first. One young soldier's letters home, and the rep
 > Love you. Don't worry.
 > — Danny
 
-**☐ Paper 2 · A card from the mess hall** · the same camp, from level 10 · 🟡
+**☐ Paper 2 · A card from the mess hall** · an army camp on a trip, from level 10 · 🟡
 > **FORT HARLAN MESS · Field trial, year 10 · Weekly card**
 > Name: *Ruiz, D., Pvt.*
 > Meals eaten this week: *21 of 21*
@@ -445,7 +445,7 @@ Six papers. The army ate it first. One young soldier's letters home, and the rep
 > Mom,
 > Thank you for the socks. Pruitt says I'm the best-dressed feet in the platoon.
 > Bad week. We lost Corporal Hayes on the night exercise Tuesday. They're saying accident. He was a good one, he showed me how to fold a shirt so it passes inspection.
-> Funeral's Friday, full honours. I'm one of the six carrying him. I've been practising with a bench.
+> Funeral's Friday, full honors. I'm one of the six carrying him. I've been practicing with a bench.
 > I'm okay. I'm eating fine, before you ask. Everybody is, that's all anybody does here.
 > Tell Ana happy birthday from her favorite brother.
 > — Danny
@@ -453,8 +453,8 @@ Six papers. The army ate it first. One young soldier's letters home, and the rep
 **☐ Paper 4 · An incident report** · Okafor sends it (C23), from level 17 · 🔴 *(this is Recall Notice 13)*
 > **FORT HARLAN · INCIDENT REPORT · RESTRICTED**
 > Cpl. R. Hayes, deceased Tuesday (training accident, see file).
-> Friday, 03:10. Chapel of rest. Cpl. Hayes observed **upright**. Did not respond to orders.
-> Two of the honour guard injured (bites, hands and forearm). Subject restrained and reinterred under guard.
+> Friday, 03:10. Base chapel. Cpl. Hayes observed **upright**. Did not respond to orders.
+> Two of the honor guard injured (bites, hands and forearm). Subject restrained and reinterred under guard.
 > Six further cases in the same platoon within the month.
 > **Classification:** exercise accident.
 > **Action:** Contain. Transfer witnesses to cordon duty. **Do not cancel the contract.**
@@ -465,7 +465,7 @@ Six papers. The army ate it first. One young soldier's letters home, and the rep
 > I can't say what happened at the funeral. They told us ████████████ and ██████ and that it was ██████.
 > My hand's healing. It's nothing.
 > They've moved our whole platoon to a checkpoint on the north road. Pruitt says we're keeping people safe. I asked from what and he told me to check my boots.
-> I don't eat the packs any more. I trade mine for cigarettes and I don't even smoke.
+> I don't eat the packs anymore. I trade mine for cigarettes and I don't even smoke.
 > If you and Ana can go to Tía Rosa's in Brookfield, go. I can't say why. Go this week.
 > — Danny
 
@@ -495,7 +495,7 @@ Six papers. The Helix lab where Freshlock was tested on people for ten years, th
 > Handover note from days: *"Tobi, don't round the weights. Write what the scale says. — Amy"*
 > Wrote what the scale says.
 
-**☐ Paper 2 · Notes on a clipboard, day shift to night shift** · the same lab, from level 10 · 🔴
+**☐ Paper 2 · Notes on a clipboard, day shift to night shift** · Helix's field lab, from level 10 · 🔴
 > *(three hands, on sticky notes down the edge of a feeding chart)*
 > **Days (Amy):** S14 has had a double ration for six years and hasn't gained a gram. I'm flagging it to Dr. V. Again.
 > **Nights (Tobi):** He watches me eat. Not his tray. My sandwich. Through the glass, the whole time.
@@ -510,7 +510,7 @@ Six papers. The Helix lab where Freshlock was tested on people for ten years, th
 > 00:30 · Pulse 31. Checked the cuff. Checked it again on myself. The cuff is fine.
 > 02:00 · Ate my dinner at the desk. S14 turned his head to follow the fork.
 > 04:15 · Dr. V by phone: "keep observing." Asked observing for what. Line was bad.
-> 06:00 · Car park barrier is broken again, had to walk round by the bins.
+> 06:00 · Parking lot barrier is broken again, had to walk around by the trash cans.
 
 **☐ Paper 4 · An email, printed out** · Lab 7, the office, from level 17 · 🔴
 > **From:** Osei, T. · **To:** Voss, Dr. · **Subject:** S14, request to stop
@@ -552,16 +552,16 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the can, and
 > Wanted: male, 50s to 60s. Warm. Trustworthy. A grandfather you'd buy a truck from.
 > Must be able to wink on cue. Must be willing to eat the product on camera, repeatedly.
 > Own hat a plus.
-> **No. 31 · PELL, Gideon.** Community theatre (Our Town, twice). Was an actual farmer until the bank took the farm. Hands look right. Laughs like he means it.
+> **No. 31 · PELL, Gideon.** Community theater (Our Town, twice). Was an actual farmer until the bank took the farm. Hands look right. Laughs like he means it.
 > Ate four cans at the audition and asked if there was more.
 > **HIRED.** *Get him a better hat.*
 
-**☐ Paper 2 · His contract** · the same dressing room, from level 11 · 🔴 *(this is Recall Notice 10)*
+**☐ Paper 2 · His contract** · the dressing room at the Harvest Fair, from level 11 · 🔴 *(this is Recall Notice 10)*
 > **AGREEMENT** between Sunnyside Foods and **G. Pell** ("the Farmer")
 > 4. The Farmer will appear at fairs, stores and schools, two shows a day, six days a week.
 > 5. The Farmer will eat the product on stage at every show, with visible enjoyment.
 > 6. The Farmer **will not be seen eating any other food in public.** A supply of product is provided for the home.
-> 7. The hat, shirt and dungarees remain the property of Sunnyside Foods.
+> 7. The hat, shirt and overalls remain the property of Sunnyside Foods.
 > 9. Bonus: 2 cents for every can sold in the valley.
 > 11. Term: ten years.
 > *Signed:* G. Pell · *(in the margin, his hand)* "ten years of beans. Martha will laugh."
@@ -572,7 +572,7 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the can, and
 > I eat my beans like you said. Are your cows real? My grandpa says you are just a man in a hat.
 > from Tyler D., age 6
 >
-> *(clipped to it, typed, unsigned, never posted)*
+> *(clipped to it, typed, unsigned, never mailed)*
 > Dear Tyler,
 > The cows are painted on a board, I'm sorry to say. But I was a real farmer once, with real cows. Fourteen of them. I knew all their names.
 > Your grandpa sounds like a sensible man.
@@ -582,20 +582,20 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the can, and
 > **Dr. P. Nair · Riverside Family Clinic**
 > Re: **Mr. Gideon Pell**, 63
 > Mr. Pell tells me he eats between nine and twelve cans a day in the course of his work, and has done for some years.
-> Weight unchanged. Bloods unremarkable. He describes his appetite as "constant" and says he no longer feels full.
-> Mrs. Pell reports he hums in his sleep. The same tune. She was good-humoured about it.
+> Weight unchanged. Blood work unremarkable. He describes his appetite as "constant" and says he no longer feels full.
+> Mrs. Pell reports he hums in his sleep. The same tune. She was good-humored about it.
 > I advised a varied diet. He says his contract does not permit it.
 > I have asked him to come back in three months. I would be surprised if he does.
 
 **☐ Paper 5 · The director's shooting notes** · the film set behind the fair, from level 11 · 🔴
-> **FOREVER FRESH · AUTUMN ADVERT · Shooting notes**
+> **FOREVER FRESH · FALL COMMERCIAL · Shooting notes**
 > Take 12 · Too much wink.
 > Take 41 · Lovely. That's the one. Shoot a few more for safety.
 > Take 88 · G. asked to keep eating between takes. Props are running low on product.
 > Take 150 · Crew broke for lunch. G. stayed on the hay bale. Said he wasn't hungry for lunch.
-> Take 190 · He's not acting the smile any more. I can't tell you how I know.
+> Take 190 · He's not acting the smile anymore. I can't tell you how I know.
 > Take 212 · We wrapped an hour ago. He's still on the bale, eating, smiling at where the camera was.
-> I said, "Gideon, go home." He said, "Fresh for ever."
+> I said, "Gideon, go home." He said, "Fresh forever."
 > I turned the work light off and left him there. I'm not proud of that.
 
 **☐ Paper 6 · A sermon, in his hand** · the Hollow's chapel (the old supermarket, Aisle Seven), from level 12 · 🔴
@@ -618,14 +618,14 @@ Six papers. Months before the first night, a widow writes to Sunnyside about som
 **☐ Paper 1 · Her first letter** · the Records Office, from level 16 · 🔴
 > *(blue notepaper, neat handwriting)*
 > Dear Sir or Madam,
-> My husband Frank Kessler worked in your staff canteen for twelve years and was on the Taste Team for nine of them. He passed in March, his heart, at home in his chair.
-> I am writing about the viewing. I was sitting with him, and his hand moved. Then his eyes opened. Your undertaker said it happens, it's gases. I was married to Frank for forty-one years. I know when Frank is looking at me.
+> My husband Frank Kessler worked in your staff cafeteria for twelve years and was on the Taste Team for nine of them. He passed in March, his heart, at home in his chair.
+> I am writing about the viewing. I was sitting with him, and his hand moved. Then his eyes opened. Your funeral director said it happens, it's gases. I was married to Frank for forty-one years. I know when Frank is looking at me.
 > I would like someone to explain it, please.
-> Also his last pay slip has the wrong tax code and I'd be grateful if that could be put right.
-> Yours faithfully,
+> Also his last pay stub has the wrong tax withheld and I'd be grateful if that could be put right.
+> Sincerely,
 > Ruth Kessler (Mrs.)
 
-**☐ Paper 2 · The reply** · the same file, from level 16 · 🔴
+**☐ Paper 2 · The reply** · a complaint file in the Records Office, from level 16 · 🔴
 > **Forever Fresh · Customer Care** · Ref: **4471**
 > Dear Valued Customer,
 > Thank you for getting in touch! We're sorry to hear your recent experience didn't meet our high standards.
@@ -633,9 +633,9 @@ Six papers. Months before the first night, a widow writes to Sunnyside about som
 > Please enjoy the enclosed **6 coupons** with our compliments.
 > Have a sunny day! ☀️
 > D. Penhallow, Community Relations
-> *(stamped)* TAX CODE: REFER TO PAYROLL
+> *(stamped)* TAX WITHHOLDING: REFER TO PAYROLL
 
-**☐ Paper 3 · Her second letter** · the same file, from level 16 · 🔴
+**☐ Paper 3 · Her second letter** · a complaint file in the Records Office, from level 16 · 🔴
 > Dear Mrs. Penhallow,
 > I am returning your coupons.
 > Since I wrote, I have learned that the company doctor signed Frank's certificate in ten minutes without taking his coat off, and that Frank was cremated two days early "as a courtesy". Nobody asked me. I had picked a hymn.
@@ -653,22 +653,22 @@ Six papers. Months before the first night, a widow writes to Sunnyside about som
 > • Offer Tier 2 (settlement and a signed confidentiality form).
 > Note: that is the 37th Category P this quarter. Can we get a bigger tray. — DP
 
-**☐ Paper 5 · A lawyer's letter** · the same tray, from level 18 · 🔴
+**☐ Paper 5 · A lawyer's letter** · a manager's tray in the Records Office, from level 18 · 🔴
 > **Brandt, Leigh & Marsh · Attorneys**
 > Dear Mrs. Kessler,
 > We act for Sunnyside Foods. Without any admission of liability, and as a gesture of goodwill toward a valued former employee's family, our client offers the sum of **$18,000**.
 > The offer is conditional on your signing the enclosed undertaking not to discuss this matter with any person, publication or broadcaster.
 > We should mention that our client enjoys a long and friendly relationship with Channel 6 as its principal sponsor.
 > The offer lapses in fourteen days.
-> The tax code matter has been passed to Payroll.
+> The tax withholding matter has been passed to Payroll.
 
-**☐ Paper 6 · The form, sent back** · the same tray, from level 18 · 🔴
+**☐ Paper 6 · The form, sent back** · a manager's tray in the Records Office, from level 18 · 🔴
 > *(the confidentiality form, unsigned, a line through all of it. On the back, in blue ink:)*
 > No.
 > Keep your money. Frank would have been ashamed of me.
 > I went to see Hal at Channel 6 myself. He was kind. He said he believes me, and that he can't run it until he has a second source. I told him he'll have one soon enough.
 > I am going to stay with Frank's sister in Greenwater. She says they don't have any of this trouble there.
-> You still haven't fixed the tax code.
+> You still haven't fixed the tax withholding.
 > Ruth Kessler
 - Thread complete. 💬 Lena: "thirty-seven that quarter. they were counting" · *if Greenwater is friendly,* ✉️ June: "Ruth? She does our accounts. Terrifying woman. I'll tell her you found her letters."
 - *(Hal's note on the first evening, "not till we have a second source", is thread 5, paper 1.)*
@@ -681,13 +681,13 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 > **The idea:** a free crate on every doorstep in the valley, every week, for a year.
 > **Why:** people buy us for the cupboard. We want every meal. *When it's free, nobody cooks. After a year, nobody remembers how.*
 > **Also:** free school lunches · the Farmer on tour, two shows a day · every hour on Forever Fresh Radio
-> **Launch party:** the car park, noon. 400 balloons (cream and green). Bouncy castle. Catering: see separate sheet.
+> **Launch party:** the parking lot, noon. 400 balloons (cream and green). Bouncy castle. Catering: see separate sheet.
 > **Cost:** large. **Year two sales forecast:** larger.
 > **Risks:** none identified.
 
 > **Owner, 2 Dec, 09:56: "Would helix warns sunny side that there is no data past eight years?"** No: it went against Helix's own plan (it means to sell the treatment). Papers 2 to 4 are rewritten: **Helix tells Sunnyside it is safe and keeps its doubts in the lab; Sunnyside's own warning comes from its own complaints tray, and it launches anyway.** Each company hid what it knew from the other.
 
-**☐ Paper 2 · An email chain** · the same office, from level 18 · 🔴
+**☐ Paper 2 · An email chain** · an office at the plant, from level 18 · 🔴
 > **From:** Launch Team (Sunnyside) · **To:** Voss, Dr. (Helix) · **Subject:** safety sign-off for Doorstep
 > Hi Doc! Legal wants one line from Helix before we go valley-wide. Is Freshlock safe to eat every day, every meal, long term? A yes will do.
 >
@@ -703,8 +703,8 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 **☐ Paper 3 · Minutes of the board** · the boardroom (Shut the Line), after the main ending · 🔴
 > **SUNNYSIDE FOODS · BOARD** · Mr. A. Fenn in the chair · 7 present
 > 1. Third-quarter results. Good.
-> 2. Resurfacing the staff car park. Deferred again.
-> 3. **Project Doorstep.** Helix's safety certificate was tabled. Mr. Lindqvist raised the Customer Care figures: 37 "Category P" complaints this quarter, up from 4, every one of them about a long-serving member of staff. He asked what Category P was. Mrs. Penhallow said it was a filing category. The Chairman observed that long-serving staff are, by their nature, old, and that old people die.
+> 2. Resurfacing the staff parking lot. Deferred again.
+> 3. **Project Doorstep.** Helix's safety certificate was presented. Mr. Lindqvist raised the Customer Care figures: 37 "Category P" complaints this quarter, up from 4, every one of them about a long-serving member of staff. He asked what Category P was. Mrs. Penhallow said it was a filing category. The Chairman observed that long-serving staff are, by their nature, old, and that old people die.
 > **Approved, 6 to 1.** Mr. Lindqvist asked that his vote against be recorded.
 > 4. The Chairman's portrait. To hang in reception.
 > Lunch was served.
@@ -713,9 +713,9 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 > Arthur,
 > I am resigning from the board today.
 > I went down to Customer Care after the meeting and read the tray myself. Thirty-seven letters. Widows, mostly. They all describe the same thing, and we have a rule against writing down the word for it.
-> Every one of them worked here nine years or more and ate in our canteen every day. The army has been eating it nearly as long. For those people something happens around year ten, and we have decided not to find out what.
+> Every one of them worked here nine years or more and ate in our cafeteria every day. The army has been eating it nearly as long. For those people something happens around year ten, and we have decided not to find out what.
 > Now we are putting it on every doorstep in the valley.
-> Helix says it is safe. Helix is paid by the can. I notice nobody at Helix eats in our canteen.
+> Helix says it is safe. Helix is paid by the can. I notice nobody at Helix eats in our cafeteria.
 > I hope very much that I am a fool.
 > — Nils Lindqvist
 
@@ -725,7 +725,7 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 > Poached salmon, new potatoes, garden salad
 > Lemon tart
 > Wines as selected
-> *(across it, in fountain pen)* Marvellous day. 41,000 crates out by sundown and not a cloud in the sky. Had the salmon twice. — A.F.
+> *(across it, in fountain pen)* Marvelous day. 41,000 crates out by sundown and not a cloud in the sky. Had the salmon twice. — A.F.
 - *(There is nothing canned anywhere on the directors' menu.)*
 
 **☐ Paper 6 · A flight list** · the helipad on the plant's roof, after the main ending · 🔴
@@ -754,7 +754,7 @@ Six papers. What the army's fence round the valley is really for, and what is on
 > • Civilians approaching from inside: turn back. Do not discuss.
 > • Civilians approaching from outside: there won't be any.
 > • **Vehicles with Sunnyside plates, outbound, Tuesdays: wave through. Do not inspect. Do not log.**
-> • The tea urn is for everyone. Rinse your mug.
+> • The coffee urn is for everyone. Rinse your mug.
 > • Lost a glove? There's a box.
 
 **☐ Paper 3 · A freight schedule** · a truck stopped at the wire, after the main ending · 🔴
@@ -766,12 +766,12 @@ Six papers. What the army's fence round the valley is really for, and what is on
 > **Label: EVERGOOD** (do not ship valley labels outside the valley)
 > Driver's note: *same cans. they just peel the farmer off and stick a sunrise on.*
 
-**☐ Paper 4 · A newspaper from outside** · wrapped round a part in a crate of army supplies, after the main ending · 🔴
+**☐ Paper 4 · A newspaper from outside** · wrapped around a part in a crate of army supplies, after the main ending · 🔴
 > **THE BROOKFIELD COURIER**
 > **VALLEY QUARANTINE ENTERS SECOND YEAR**
-> Officials say the flu-like illness in the neighbouring valley remains "fully contained". Relatives are asked to be patient.
-> **Inside:** Council approves new roundabout · Otters to rebuild next season · Missing cat found in organ loft
-> *(a quarter-page advert at the foot of the page)*
+> Officials say the flu-like illness in the neighboring valley remains "fully contained". Relatives are asked to be patient.
+> **Inside:** Council approves new traffic circle · Otters to rebuild next season · Missing cat found in organ loft
+> *(a quarter-page ad at the foot of the page)*
 > **EVERGOOD. Good food, no fuss.**
 > **FREE FOR A YEAR — coming to every Brookfield doorstep this spring!**
 
@@ -779,9 +779,9 @@ Six papers. What the army's fence round the valley is really for, and what is on
 > *(in a sandwich bag, weighted with a stone)*
 > Mike,
 > I throw one of these over every month. I don't know if anyone picks them up.
-> We're at my sister's. Tyler's eight now. He's in the school play, he's a tree.
-> They started free lunches at his school this term. A new brand, a sunrise on the can.
-> He came home and said, Mum, it tastes the same.
+> We're at my sister's. Tyler's nine now. He's in the school play, he's a tree.
+> They started free lunches at his school this semester. A new brand, a sunrise on the can.
+> He came home and said, Mom, it tastes the same.
 > I've been packing his lunch again. The other mothers think I'm strange.
 > If you're alive, I'm at 14 Larch Street.
 > — K

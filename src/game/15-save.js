@@ -134,6 +134,7 @@ function filesData() { if (FILES_D) return Promise.resolve(FILES_D); if (!FILES_
 /* Review of 13 Dec (U92): a paper is in Files as soon as its photo reaches The Haven (u: 1, not scanned yet); Scan still reads it and clears u.
    A town saved before this files the papers still waiting (F.w) on load, the first time Files is touched. */
 function fileStore() { if (!S.files) S.files = { p: {} }; const F = S.files; if (!F.p) F.p = {}; if (!F.wf) { F.wf = 1; (F.w || []).forEach((x) => { if (!F.p[x.id]) F.p[x.id] = { d: x.d || S.day, n: 1, u: 1 }; }); } return F; }
+const paperH = (p) => p.h.replace(/<span class="fpNote" data-f="(\w+)">.*?<\/span>/g, (m, k) => (slFac(k) ? m : ''));   /* 27 Dec: what June or Okafor says about a paper, only while they are on good terms with the town */
 function fileAdd(k, i, u) { const F = fileStore(), id = k + '.' + i; if (F.p[id]) return false; F.p[id] = u ? { d: S.day, n: 1, u: 1 } : { d: S.day, n: 1 }; return true; }
 const paperScanned = (id) => { const f = fileStore().p[id]; return !!(f && !f.u); };
 function fileNew(k) { const P = (S.files && S.files.p) || {}; return Object.keys(P).filter((id) => P[id].n && (!k || id.split('.')[0] === k)).length; }
@@ -156,7 +157,7 @@ function showFiles(back) {
 }
 function showFolder(k, back) {
   closeP(); filesData().then((D) => { const T = D.find((t) => t.k === k); if (!T) return showFiles(back); const P = fileStore().p, h = T.p.filter((_, i) => P[k + '.' + i]).length;
-    const tile = (p, i) => { const f = P[k + '.' + i]; return f ? `<button class="flTile" data-i="${i}"><span class="flPg">${p.h.split('<br>').slice(0, 7).join('<br>')}</span>${f.n ? '<i class="flDot"></i>' : ''}<b>${esc(p.t)}</b><small>Day ${f.d}</small></button>`
+    const tile = (p, i) => { const f = P[k + '.' + i]; return f ? `<button class="flTile" data-i="${i}"><span class="flPg">${paperH(p).split('<br>').slice(0, 7).join('<br>')}</span>${f.n ? '<i class="flDot"></i>' : ''}<b>${esc(p.t)}</b><small>Day ${f.d}</small></button>`
       : `<div class="flTile flMiss"><span class="flPg">?</span><b>Paper ${i + 1}</b><small>not found yet</small></div>`; };
     filesBox(`<div class="flCount">${h} of ${T.p.length} found</div><div class="flGrid">${T.p.map(tile).join('')}</div>`, T.n, () => showFiles(back), 'Files');
     $('ib').querySelectorAll('.flTile[data-i]').forEach((b) => { b.onclick = () => showPaper(k, +b.dataset.i, back); });
@@ -165,7 +166,7 @@ function showFolder(k, back) {
 function showPaper(k, i, back) {
   closeP(); filesData().then((D) => { const T = D.find((t) => t.k === k), p = T && T.p[i], f = fileStore().p[k + '.' + i]; if (!p || !f) return showFiles(back);
     f.n = 0;
-    filesBox(`<div class="flPaper">${p.h}</div><div class="flFoot"><b>${esc(p.t)}</b><small>${esc(T.n)} · paper ${i + 1} of ${T.p.length}${p.x ? ' · ' + esc(p.x) : ''}</small><small>Found: ${esc(p.w)} · Day ${f.d}</small></div>`, 'Paper ' + (i + 1) + ' of ' + T.p.length, () => showFolder(k, back), T.n);
+    filesBox(`<div class="flPaper">${paperH(p)}</div><div class="flFoot"><b>${esc(p.t)}</b><small>${esc(T.n)} · paper ${i + 1} of ${T.p.length}${p.x ? ' · ' + esc(p.x) : ''}</small><small>Found: ${esc(paperWhere(p.w))} · Day ${f.d}</small></div>`, 'Paper ' + (i + 1) + ' of ' + T.p.length, () => showFolder(k, back), T.n);
   });
 }
 /* 3D.427 (W282, story job 19; owner, 7 Dec: "Yes scanner looks fine, rules are ok also"): papers come home from trips and you scan them.
@@ -196,7 +197,7 @@ const HV_PAPER = { Lena: [(p) => `we're back from ${p}`, (w) => `i found this in
   Amy: [(p) => `We're back from ${p}. No one's hurt.`, (w) => `I found this in ${w}, and I thought you should see it.`, 'Can you scan it when you have a minute?'], Ben: [(p) => `We're back from ${p}! Everyone's fine.`, (w) => `I found this in ${w}.`, "Could you scan it? It might be nothing, I'm not sure."] };
 const HV_PHONE = { Lena: [(n) => `the ${n} by the wall had a phone in its pocket`, "it's locked but it still turns on"], Marcus: [(n) => `That ${n} by the wall last night had a phone on it.`, "It's locked, but it still works."],
   Amy: [(n) => `The ${n} by the wall had a phone on it, so I picked it up.`, "It's locked, but it still works. Can we look at it together?"], Ben: [(n) => `The ${n} by the wall had a phone on it. Poor soul.`, "It's locked, but it still turns on."] };
-const HV_PAPER_RE = [['Marcus', "Good. Let's see what it says."], ['Amy', 'Be careful with it, it looks old.'], ['Lena', 'ooh what does it say'], ['Ben', "Show me when you get in! I'm making soup"]];
+const HV_PAPER_RE = [['Marcus', "Good. Let's see what it says."], ['Amy', 'Please be careful with it. It looks old.'], ['Lena', 'ooh what does it say'], ['Ben', "Show me when you have a minute! I'm making soup"]];
 const HV_PHONE_RE = [['Amy', "That belonged to somebody. Let's look after it."], ['Lena', "that's creepy. i'm still going to look though"], ['Marcus', "See if there's anything useful on it."]];
 const hvVoice = (T, who) => T[who] || T.Lena;
 function hvAnswer(P, who) { const n = (S.day || 0) + (S.txN || 0); if (n % 2) return []; const o = P.filter((x) => x[0] !== who && hvLive(x[0])); return o.length ? [o[(S.day || 0) % o.length]] : []; }
@@ -205,28 +206,28 @@ function paperTrip(dest, names, force) {   /* from expFinish: maybe a paper came
   filesData().then((D) => { const pk = paperPick(D, dest); if (!pk) return; const F = fileStore(); F.w = F.w || [];
     const who = names.find((n) => HV_CAST[n]) || names[0] || 'Lena', p = pk.T.p[pk.i];
     F.w.push({ id: pk.id, who, d: S.day }); fileAdd(pk.T.k, pk.i, 1);   /* U92: in Files at once; still waiting for its Scan */
-    const V = hvVoice(HV_PAPER, who), pl = d.name.replace(/^Raid: /, ''); hvBurst([[who, V[0](pl)], [who, V[1](paperWhere(p.w))], { w: 'paper', t: pk.id + '|' + who }, [who, V[2]], ...hvAnswer(HV_PAPER_RE, who)]);   /* 3D.539: each of the four in their own voice, and sometimes another answers */
+    const V = hvVoice(HV_PAPER, who), pl = d.name.replace(/^Raid: /, '').replace(/^(The )?(?!the |Greenwater|Checkpoint|Blackgate|Helix)/, 'the '); hvBurst([[who, V[0](pl)], [who, V[1](paperWhere(p.w))], { w: 'paper', t: pk.id + '|' + who }, [who, V[2]], ...hvAnswer(HV_PAPER_RE, who)]);   /* 3D.539: each of the four in their own voice, and sometimes another answers */
     const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); };
     setTimeout(go, 600); });
 }
 function paperCard(id) {   /* the photo in the thread, with Scan until it is scanned */
   const [k, j] = id.split('.'), i = +j, T = FILES_D && FILES_D.find((t) => t.k === k), p = T && T.p[i], done = paperScanned(id);
   if (!p) return '';
-  return `<div class="scCard" data-pp="${id}"><div class="scPhoto"><div class="scPg" style="width:150px;font-size:7px;transform:rotate(-5deg)">${p.h}</div></div><div class="row"><span><b>A paper</b><small>${esc(paperWhere(p.w))}</small></span>${done ? '<button class="scGo off" data-open="1">Scanned ✓</button>' : '<button class="scGo" data-scan="1">Scan</button>'}</div></div>`;
+  return `<div class="scCard" data-pp="${id}"><div class="scPhoto"><div class="scPg" style="width:150px;font-size:7px;transform:rotate(-5deg)">${paperH(p)}</div></div><div class="row"><span><b>A paper</b><small>${esc(paperWhere(p.w))}</small></span>${done ? '<button class="scGo off" data-open="1">Scanned ✓</button>' : '<button class="scGo" data-scan="1">Scan</button>'}</div></div>`;
 }
 const scanOpen = () => !!(typeof document !== 'undefined' && document.getElementById('scBox'));
 function scanPaper(id, back) {   /* the phone's document scanner */
   const [k, j] = id.split('.'), i = +j; filesData().then((D) => { const T = D.find((t) => t.k === k), p = T && T.p[i]; if (!p) return;
     closeP(); const old = $('scBox'); if (old) old.remove(); let auto = true, found = false, took = false;
     const box = document.createElement('div'); box.id = 'scBox'; box.className = 'scF scCam';
-    box.innerHTML = `<div class="top" id="scTop">Hold still · finding the page</div><div class="cam"><div class="scPg scBig" style="transform:rotate(-4deg)">${p.h}</div><div class="frm" id="scFrm"></div></div><div class="bot"><button id="scCancel">Cancel</button><button class="sh" id="scShot" aria-label="Take the scan"><i></i></button><button id="scAuto" class="on">Auto</button></div>`;
+    box.innerHTML = `<div class="top" id="scTop">Hold still · finding the page</div><div class="cam"><div class="scPg scBig" style="transform:rotate(-4deg)">${paperH(p)}</div><div class="frm" id="scFrm"></div></div><div class="bot"><button id="scCancel">Cancel</button><button class="sh" id="scShot" aria-label="Take the scan"><i></i></button><button id="scAuto" class="on">Auto</button></div>`;
     document.body.appendChild(box);
     const frm = $('scFrm'), pg = box.querySelector('.scBig'), cam = box.querySelector('.cam');
     const fit = () => { frm.style.left = (pg.offsetLeft - 3) + 'px'; frm.style.top = (pg.offsetTop - 3) + 'px'; frm.style.width = pg.offsetWidth + 'px'; frm.style.height = pg.offsetHeight + 'px'; };   /* the page's own box, turned with it */
     frm.style.left = '6%'; frm.style.top = '4%'; frm.style.width = '88%'; frm.style.height = '92%';
     const take = () => { if (took) return; took = true; fileAdd(k, i); const F = fileStore(); F.w = (F.w || []).filter((x) => x.id !== id); delete F.p[id].u;
       if (typeof SFX === 'function') SFX('pop'); box.className = 'scF scDone';
-      box.innerHTML = `<div class="flash"></div><div class="pg"><div class="scPg">${p.h}</div></div><div class="scTst"><span class="tk">✓</span><span><b>Saved to Files</b><small>${esc(T.n)} · ${i + 1} of ${T.p.length}</small></span><span class="btns"><button id="scDone">Done</button><button class="go" id="scOpen">Open</button></span></div>`;
+      box.innerHTML = `<div class="flash"></div><div class="pg"><div class="scPg">${paperH(p)}</div></div><div class="scTst"><span class="tk">✓</span><span><b>Saved to Files</b><small>${esc(T.n)} · ${i + 1} of ${T.p.length}</small></span><span class="btns"><button id="scDone">Done</button><button class="go" id="scOpen">Open</button></span></div>`;
       $('scDone').onclick = () => { box.remove(); showHaven(back); }; $('scOpen').onclick = () => { box.remove(); showPaper(k, i, () => showHaven(back)); }; saveGame(); ui(); };
     setTimeout(() => { if (!box.isConnected || took) return; fit(); found = true; $('scTop').textContent = auto ? 'Page found · hold still' : 'Page found · tap the shutter'; box.classList.add('found');
       setTimeout(() => { if (auto && box.isConnected) take(); }, 1100); }, 900);
@@ -242,7 +243,7 @@ function scanPaper(id, back) {   /* the phone's document scanner */
    for the Balance chat. Words from 22-STORY-TEXTS.md ("Who it was"); the photos are stand-ins (a sign on the colour) until the Art chat draws
    them; the four with a video (V21 to V24) get their "Last recorded" tile when the Video chat has made them. */
 const PHONE_KIND = {
-  walker: { e: '🧊', c: '#7f8c93', w: 'a fridge door with a shopping list', to: 'Mum', t: 'beans beans beans. did we get milk' },
+  walker: { e: '🧊', c: '#7f8c93', w: 'a fridge door with a shopping list', to: 'Mom', t: 'beans beans beans. did we get milk' },
   runner: { e: '⌚', c: '#45707f', w: 'a running watch, 10 km', to: 'Run club', t: 'one more lap' },
   crawler: { e: '🚗', c: '#2c3550', w: 'a jammed highway at night', to: 'Dad', t: 'not moving at all. stay home' },
   bloated: { e: '🥫', c: '#8f6247', w: 'a Taste Team group photo', to: 'Taste Team', t: 'stew again' },
@@ -251,9 +252,9 @@ const PHONE_KIND = {
   brute: { e: '📦', c: '#6a5a4a', w: "the Foundry's loading bay", to: 'Shift lead', t: 'double shift double rations' },
   screamer: { e: '🎙️', c: '#3a3946', w: 'a recording booth', to: 'Studio B', t: 'one more take of the jingle' },
   riot: { e: '🛡️', c: '#2e3b4e', w: 'a riot shield', to: 'Sarge', t: 'crowd control. why are they so slow' },
-  burnt: { e: '🏭', c: '#6a3a2a', w: 'the Freshlock Works sign', to: 'Station 4', t: "fire's out. don't think it's out" },
+  burnt: { e: '🏭', c: '#6a3a2a', w: 'the Freshlock Works sign', to: 'Station 4', t: "they say the fire's out. i don't think it is" },
   alpha: { e: '🏆', c: '#76663a', w: 'a "Manager of the Month" plaque', to: 'All staff', t: 'everyone follow me' },
-  sporehead: { e: '🎩', c: '#58496a', w: 'a mascot changing room', to: 'Events team', t: "the hat won't come off" },
+  sporehead: { e: '🎩', c: '#58496a', w: "a mascot's locker room", to: 'Events team', t: "the hat won't come off" },
   rotbomb: { e: '🎈', c: '#a05a74', w: 'a birthday party', to: 'Party 🎂', t: 'who wants a balloon 🎈' },
   bloater: { e: '🥄', c: '#9c7f36', w: 'a gold spoon', to: 'The board', t: 'approved. approved. approved.' },
   butcher: { e: '🍲', c: '#7a3a32', w: 'the Beef Stew line', to: 'Line 4', t: 'old recipe. back by demand' },
@@ -263,7 +264,7 @@ const PHONE_KIND = {
 const PHONE_KINDS = Object.keys(PHONE_KIND).filter((k) => !PHONE_KIND[k].story), PHONE_ALL = PHONE_KINDS.length;
 const PHONE_ODDS = 1 / 25, PHONE_BOSS = 1 / 2;
 const phoneName = (k) => k === 'denny' ? 'Denny Marsh' : (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.replace(/ Zombie$/, '').replace(/^The /, '');
-const PH_DAYS = ['Monday 11 March', 'Tuesday 12 March', 'Tuesday 12 March', 'Wednesday 13 March', 'Thursday 14 March', 'Friday 15 March', 'Saturday 16 March'];
+const PH_DAYS = ['Monday, October 11', 'Tuesday, October 12', 'Tuesday, October 12', 'Wednesday, October 13', 'Thursday, October 14', 'Friday, October 15', 'Saturday, October 16'];
 function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
 const PH_CRACK = '<svg class="fpCr" viewBox="0 0 390 844" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"><path d="M300 120 L250 210 L262 300 L210 420 L230 520 L180 700"/><path d="M250 210 L330 260 L390 250"/><path d="M262 300 L120 330 L0 310"/><path d="M210 420 L320 470 L390 520"/><path d="M230 520 L90 600 L0 640"/><path d="M300 120 L340 40 L360 0"/><path d="M250 210 L200 150 L140 90"/></g></svg>';
 function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail. Review of 13 Dec (U93, W297):
@@ -339,7 +340,7 @@ setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(
 const LV_SUNNY = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lvSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".55" stop-color="#2a2340"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><radialGradient id="lvGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="url(#lvSk)"/><g fill="#121218"><rect x="40" y="250" width="300" height="140"/><rect x="250" y="190" width="40" height="70"/><rect x="90" y="210" width="26" height="45"/></g>' + Array.from({ length: 24 }, (_, i) => `<rect x="${55 + (i % 8) * 34}" y="${272 + Math.floor(i / 8) * 34}" width="18" height="12" fill="${i % 5 === 2 ? '#1c1c22' : '#ffcf6a'}" opacity=".9"/>`).join('') + '<ellipse cx="195" cy="320" rx="230" ry="110" fill="url(#lvGl)"/><rect x="120" y="226" width="150" height="22" rx="3" fill="#e9e2c8"/><text x="195" y="242" text-anchor="middle" font-family="Georgia" font-size="14" font-weight="700" fill="#b8352b">SUNNYSIDE</text><path d="M0 700 L170 400 L220 400 L390 700 Z" fill="#17171c"/><path d="M195 410 L195 440 M195 470 L195 510 M195 550 L195 610" stroke="#c9c2a0" stroke-width="4"/></svg>';
 const LIVE_CALLS = {
   V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY, still: [[0, 'v4_wall'], [2.7, 'v4_billboard'], [5.4, 'v4_queue']],   /* review of 13 Dec (W297): the three approved stills in turn, "a far call: still pictures, his words under them" */
-    cap: [{ at: .4, t: 'Are you seeing this? There are people in there.' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating that food."], ['Ben', "Why, what's wrong with it?"], ['Amy', "I'll explain later. Just please don't eat anything from there."], ['Marcus', "We're not staying. We'll be back on the road in ten minutes."]] } };
+    cap: [{ at: .4, t: 'Are you seeing this? There are people in there.' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating that food."], ['Ben', "Hasn't anyone told them what's in it?"], ['Amy', "I don't think so. Please don't eat anything while you're there, Marcus."], ['Marcus', "We're not staying. We'll be back on the road in ten minutes."]] } };
 let LV = null;
 const lvOpen = () => !!(LV && (LV.st === 'ring' || LV.st === 'full'));
 const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
@@ -580,10 +581,10 @@ function showSettings(back) {
     + `<div class="setRow"><span class="moT"><b>Your name</b><small>The others call you by it</small></span><input id="stMe" class="stMe" maxlength="18" placeholder="Your name" autocomplete="off" aria-label="Your name" value="${esc(meName())}"></div>` + tg('stSwear', OPTS.swear !== false, 'Swearing in chat', 'Off shows it as f**k') + tg('stAdv', OPTS.advisor, 'Advisor tips') + tg('stSlow', OPTS.fightSlow, 'Normal speed in fights', 'Drops to 1× when a fight starts')
     + (OPTS.look !== 'glass' ? tg('stPics', OPTS.pics !== false, 'Survivor pictures', 'Show each person\'s picture in lists. Off shows the first letter of their name') : '')
     + tg('stBlood', OPTS.blood !== false, 'Blood', 'On the ground where someone is hit, until morning')
-    + tg('stLook', OPTS.look !== 'glass', 'Phone look', 'The new look, built screen by screen. So far: the town screen. Off shows the old look')
+    + tg('stLook', OPTS.look !== 'glass', 'Phone look', 'Off shows the old look')
     + ($('btnInk') ? tg('stInk', $('btnInk').style.opacity !== '.45', 'Ink outlines', 'Dark outlines around people and zombies') : '')
     + ($('btnInk') ? tg('stThinInk', OPTS.thinInk === true, 'Thinner outlines', 'Half as thick and a little lighter') : '')
-    + (window.ZH3D && ZH3D.trackPanel ? tg('stTrack', !!(ZH3D.track && ZH3D.track.on), 'Animation tracker', 'Shows what each survivor is doing and flags sliding. Tap Copy log and paste it to me') : '')
+    + (window.ZH3D && ZH3D.trackPanel ? tg('stTrack', !!(ZH3D.track && ZH3D.track.on), 'Animation tracker', 'Shows what each survivor is doing') : '')
     + (testTown() ? `<button class="setRow link" id="stTT"><span class="moT"><b>Test town tools</b></span><span class="moA">›</span></button>` : '')   /* 3D.424 */
     + `<button class="setRow link" id="stHow"><span class="moT"><b>How to play</b></span><span class="moA">›</span></button>`
     + `<div class="sm" style="margin-top:10px;opacity:.7">Music: instrument samples from the FluidR3 GM sound font by Frank Wen (CC BY 3.0); percussion from the Versilian Community Sample Library (CC0). A woman's hurt voice: "Female Gruntwork - 1" by PlumpDev (CC BY-SA 4.0). Other recorded sounds: CC0.</div>`
