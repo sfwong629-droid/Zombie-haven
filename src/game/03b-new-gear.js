@@ -57,8 +57,8 @@ const shotTo = (s, z, w) => { const t = w.fx === 'pierce' && s.thruTo; s.thruTo 
 function gearHorn(L, H) {   /* the Air Horn on the belt, looked at twice a second */
   const now = H ? H.t : tick; let F = null;
   for (const q of L) { if (q.hp <= 0 || !q.w || now < ((H ? (H.hornT || (H.hornT = {}))[q.id] : q.hornT) || 0) || !gearFx(q, 'horn') || (!H && (insideBuilding(q) || ['down', 'hospital', 'away'].includes(q.mode)))) continue;
-    F = F || gearFoes(H).filter((o) => !gearBig(o)); const near = F.filter((o) => dist(o.w, q.w) < NEWFX.hornReach && !o.gtF && gearFrom(q, o.w, H)); if (near.filter((o) => dist(o.w, q.w) < NEWFX.hornNear && o.mode !== 'sleep').length < NEWFX.horn) continue;
-    if (H) H.hornT[q.id] = now + NEWFX.hornRest; else q.hornT = now + NEWFX.hornRest; q.hornN = (q.hornN || 0) + 1; SFX('airhorn'); for (const o of near) { o.path = null; if (o.on) o.stunT = now + NEWFX.hornDaze;   /* one that hangs on the truck */ gearDaze(o, NEWFX.hornDaze); } if (H) shFx(q.w, '📣', '#ffd56b'); else emote(q, '📣', 90, true); }
+    F = F || gearFoes(H).filter((o) => !gearBig(o)); const near = F.filter((o) => dist(o.w, q.w) < NEWFX.hornReach && !o.gtF && !((o.hornU || 0) > now && o.hornU <= now + NEWFX.hornDaze) && gearFrom(q, o.w, H)); if (near.filter((o) => dist(o.w, q.w) < NEWFX.hornNear && o.mode !== 'sleep').length < NEWFX.horn) continue;
+    if (H) H.hornT[q.id] = now + NEWFX.hornRest; else q.hornT = now + NEWFX.hornRest; q.hornN = (q.hornN || 0) + 1; SFX('airhorn'); for (const o of near) { o.path = null; o.hornU = now + NEWFX.hornDaze;   /* one horn at a time: a friend's waits until these are over it */ if (o.on) o.stunT = now + NEWFX.hornDaze;   /* one that hangs on the truck */ gearDaze(o, NEWFX.hornDaze); } if (H) shFx(q.w, '📣', '#ffd56b'); else emote(q, '📣', 90, true); }
 }
 const gearCap = (t, dmg) => (t && t.job !== undefined && gearFx(t, 'cap') ? Math.min(dmg, S.sh && S.sh.units.includes(t) ? NEWFX.capH : NEWFX.cap) : dmg);
 const gearReload = (s, w, d) => Math.round((w.reload || d || 1) * 60 * (s && s.job !== undefined && gearFx(s, 'quick') ? NEWFX.quick : 1));   /* ticks to load again */

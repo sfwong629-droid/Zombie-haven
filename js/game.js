@@ -839,7 +839,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   scythe: { name: "Scythe", slot: "weapon", kind: "blade", atk: 18, rate: 1.35, cost: 9, fx: "sweep", plus: 9 },
   exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 0.9, cost: 6, fx: "spray", plus: 8 },
   thorns: { name: "Spiked Jacket", slot: "armor", def: 4, cost: 7, fx: "thorns", plus: 4 },
-  nailgun: { name: "Nail Gun", slot: "weapon", kind: "nail", atk: 3, rate: 1.1, range: 2.8, mag: 12, reload: 2.0, cost: 10, ranged: true, fx: "pin", plus: 6 },
+  nailgun: { name: "Nail Gun", slot: "weapon", kind: "nail", atk: 3, rate: 1.1, range: 2.8, mag: 12, reload: 2.0, cost: 10, ranged: true, fx: "pin", plus: 4 },
   harpoon: { name: "Harpoon Gun", slot: "weapon", kind: "bow", atk: 22, rate: 2.4, range: 4.2, mag: 1, reload: 3.0, cost: 13, ranged: true, fx: "pierce", plus: 6 },
   airhorn: { name: "Air Horn", slot: "acc", cost: 5, fx: "horn", plus: 6 },
   hoodie: { name: "Hoodie", slot: "armor", def: 1, cost: 2, st: { end: 1 } },
@@ -1316,8 +1316,8 @@ const shotTo = (s, z, w) => { const t = w.fx === 'pierce' && s.thruTo; s.thruTo 
 function gearHorn(L, H) {   /* the Air Horn on the belt, looked at twice a second */
   const now = H ? H.t : tick; let F = null;
   for (const q of L) { if (q.hp <= 0 || !q.w || now < ((H ? (H.hornT || (H.hornT = {}))[q.id] : q.hornT) || 0) || !gearFx(q, 'horn') || (!H && (insideBuilding(q) || ['down', 'hospital', 'away'].includes(q.mode)))) continue;
-    F = F || gearFoes(H).filter((o) => !gearBig(o)); const near = F.filter((o) => dist(o.w, q.w) < NEWFX.hornReach && !o.gtF && gearFrom(q, o.w, H)); if (near.filter((o) => dist(o.w, q.w) < NEWFX.hornNear && o.mode !== 'sleep').length < NEWFX.horn) continue;
-    if (H) H.hornT[q.id] = now + NEWFX.hornRest; else q.hornT = now + NEWFX.hornRest; q.hornN = (q.hornN || 0) + 1; SFX('airhorn'); for (const o of near) { o.path = null; if (o.on) o.stunT = now + NEWFX.hornDaze;   /* one that hangs on the truck */ gearDaze(o, NEWFX.hornDaze); } if (H) shFx(q.w, '📣', '#ffd56b'); else emote(q, '📣', 90, true); }
+    F = F || gearFoes(H).filter((o) => !gearBig(o)); const near = F.filter((o) => dist(o.w, q.w) < NEWFX.hornReach && !o.gtF && !((o.hornU || 0) > now && o.hornU <= now + NEWFX.hornDaze) && gearFrom(q, o.w, H)); if (near.filter((o) => dist(o.w, q.w) < NEWFX.hornNear && o.mode !== 'sleep').length < NEWFX.horn) continue;
+    if (H) H.hornT[q.id] = now + NEWFX.hornRest; else q.hornT = now + NEWFX.hornRest; q.hornN = (q.hornN || 0) + 1; SFX('airhorn'); for (const o of near) { o.path = null; o.hornU = now + NEWFX.hornDaze;   /* one horn at a time: a friend's waits until these are over it */ if (o.on) o.stunT = now + NEWFX.hornDaze;   /* one that hangs on the truck */ gearDaze(o, NEWFX.hornDaze); } if (H) shFx(q.w, '📣', '#ffd56b'); else emote(q, '📣', 90, true); }
 }
 const gearCap = (t, dmg) => (t && t.job !== undefined && gearFx(t, 'cap') ? Math.min(dmg, S.sh && S.sh.units.includes(t) ? NEWFX.capH : NEWFX.cap) : dmg);
 const gearReload = (s, w, d) => Math.round((w.reload || d || 1) * 60 * (s && s.job !== undefined && gearFx(s, 'quick') ? NEWFX.quick : 1));   /* ticks to load again */
@@ -12069,7 +12069,7 @@ function trkFly(z) {   /* from zai: thrown aside, whether or not the truck is st
   const f = z.gtF, dx = f.vx, dy = f.vy; f.t++; const L = Math.hypot(dx, dy); if (L > 0) moveSlide(z, { x: z.w.x + dx * 9, y: z.w.y + dy * 9 }, L); const k = Math.min(1, f.t / f.n); z.gtUp = f.h * 4 * k * (1 - k); z.gtRoll = k * f.r; z.moving = false;
   if (f.t >= f.n) { z.gtUp = 0; z.gtF = null; if (f.kill) { z.hp = 0; if (GT) GT.ran--; trkDead(z); } else { z.gtRoll = 0; z.stunT = tick + 40; } } }
 function trkLet(z) {   /* it gives up on the truck: back to whatever it was doing */
-  if (!z.on && !(GT && z.target === GT.t)) return; z.on = 0; z.target = null; z.path = null; z.stateTicks = 30; if (z.mode === 'zchase' || z.mode === 'zattack' || z.mode === 'zrecover') z.mode = z.siege ? 'zmarch' : 'idle'; }
+  if (!z.on && !(GT && (z.target === GT.t || (mtOn() && z.target === GT.crew[0])))) return; z.on = 0; z.target = null; z.path = null; z.stateTicks = 30; if (z.mode === 'zchase' || z.mode === 'zattack' || z.mode === 'zrecover') z.mode = z.siege ? 'zmarch' : 'idle'; }
 function trkStep(z) {   /* from zai, before anything else it might do out there: true while it goes for the truck */
   if (!GT || GT.ph !== 'drive' || !GT.real) { trkLet(z); return false; } if (z.human || z.held || z.raid || z.off || !trkSees(z) || ['zleap', 'zsurface', 'zbrush', 'zperch', 'zhold'].includes(z.mode)) { trkLet(z); return false; }
   if (mtOn()) return mtStep(z); const t = GT.t, d = dist(t.w, z.w), big = gtBig(z), def = zDef(z); if (!(z.on ? d < GTC.lose : d < GTC.see)) { trkLet(z); return false; }
@@ -12196,7 +12196,7 @@ function mtStep(z) {
   if (!big && z.on) { if (d <= Math.max(5.5, t.ear + MTC.give)) z.far = 0; else if ((z.far = (z.far || 0) + 1) > MTC.slow) { z.far = 0; trkLet(z); const k = mtLose(z) ? 'lost' : 'back'; if (!GT.saw[k]) { GT.saw[k] = 1; gtNews(k === 'lost' ? 'You lost them out here.' : 'Too fast. They turn to the town.'); } return false; } g = t; }
   else if (!big && d < t.ear && GT.led < MTC.cap) { if (z.mode === 'zattack' && z.target && z.target.hp > 0 && z.target.w && dist(z.target.w, z.w) < 1) return false;   /* busy with somebody */ z.on = 1; z.far = 0; GT.led++; if (z.ledN !== trkNight()) { z.ledN = trkNight(); GT.n++; } GT.best = Math.max(GT.best, GT.led); z.col = z.wallT = z.bldT = z.path = z.target = null; z.bite = 20; g = t; }
   if (dist(s.w, z.w) < (GT.off ? (big ? 1.8 : MTC.grab) : big ? 1.3 : 0)) g = s;   /* a big one doesn't follow, but it hits who comes near */
-  if (!g) { if (big && z.target === s) { z.target = null; if (z.mode === 'zchase' || z.mode === 'zattack') z.mode = z.siege ? 'zmarch' : 'idle'; } return false; }
+  if (!g) { if (z.target === s) {   /* out of reach: the town's own rules would throw rocks at them past the bar */ z.target = null; if (z.mode === 'zchase' || z.mode === 'zattack') z.mode = z.siege ? 'zmarch' : 'idle'; } return false; }
   if (z.cool > 0) z.cool--; if (z.bite > 0) z.bite--; z.stateTicks = 30; const c = dist(g.w, z.w), def = zDef(z), fast = z.type === 'runner';
   if (c < (big ? .9 : .62)) { z.moving = false; z.mode = 'zattack'; z.target = g; z.stateTicks = 9999; if (g === t) t.cling++; if (!z.bite) { z.bite = 50; if (GT.off && g === t) mtDent(z); else mtHurt(z, big ? 14 : GT.off ? MTC.foot : fast ? MTC.run : MTC.bite); } return true; }
   z.mode = 'zchase'; z.target = g; z.moving = true; const x = z.w.x, y = z.w.y; moveSlide(z, g.w, Math.min(.04, def.chase * (big ? 1.1 : fast ? 1.15 : 1.5)) * (isNight() || z.dh ? 1 : DAY_SLOW)); if (Math.hypot(z.w.x - x, z.w.y - y) < 1e-4) z.moving = false; return true; }
