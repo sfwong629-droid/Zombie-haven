@@ -125,8 +125,9 @@ function tkUpF(e, cancel) { const f = TK && TK.fin; if (!f || f.id !== e.pointer
 function tkStop() { if (!TK) return; TK.fin = null; if (CMD) CMD.paused = true; }   /* the phone goes to another app */
 const tkRest = (r) => ({ x: slRest(r), y: tkBot() - 20 - SLC.r }), tkBot = () => { const o = $('sl'); return innerHeight - (o ? parseFloat(getComputedStyle(o).paddingBottom) || 0 : 0); };
 /* ---- the view goes with you. A finger dragged over the map looks around; steering, or an order, brings it back ---- */
+const tkSteers = () => !!(TK && TK.fin && TK.fin.on && TK.pick == null);   /* the view stays with you, whatever the other hand does */
 function tkView() {
-  if (!TK) return; tkDom(); const now = performance.now(), dt = Math.min(.1, (now - (TK.vt || now)) / 1000); TK.vt = now; const l = tkLead(); if (!l || TK.free || CMD.paused || pointers.size) return;
+  if (!TK) return; tkDom(); const now = performance.now(), dt = Math.min(.1, (now - (TK.vt || now)) / 1000); TK.vt = now; const l = tkLead(); if (!l || CMD.paused || (!tkSteers() && (TK.free || pointers.size))) return;
   const w = l.rw || l.w, F = l.moving ? [] : tkFoes().filter((z) => dist(z.w, l.w) < 6), n = F.length || 1; let dx = F.reduce((a, z) => a + z.w.x - l.w.x, 0) / n, dy = F.reduce((a, z) => a + z.w.y - l.w.y, 0) / n; const m = Math.hypot(dx, dy) || 1, g = Math.min(1.2, m / 2) / m; dx *= g; dy *= g;
   const p = project(w.x + dx, w.y + dy), k = 1 - Math.pow(.03, dt); cam.x += (VW / 2 - p.x) * k; cam.y += (VH * .44 - p.y) * k; clampCam(); }
 /* ---- the screen: the stronghold's own ---- */
