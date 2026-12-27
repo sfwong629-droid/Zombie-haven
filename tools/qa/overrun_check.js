@@ -2,6 +2,7 @@
 // "more of a pov view ... so it looks like the character to talking to the player"): the opening's camp and its talk (25b-scenes.js scFolk, scHunt, scEye).
 //  - the camp has its twelve other people and the bandaged man; none of them is ever in the town's list;
 //  - after the bell: at least three are pulled down while the four stay on their feet and get out; two run on up the road; from the bandaged man's call on nobody else is there;
+//  - taps left over from the fight do not throw the camp being overrun away;
 //  - nobody runs through a parked car; each talk shot is seen through the player's eyes and whoever speaks is on the screen, head and all; the played pieces and the choice are not;
 //  - Skip, pressed all the way, still ends in the truck and Hello, with no scene person, zombie or view left behind; the town runs.
 // Run: ZH_NOSERVER=1 node tools/qa/overrun_check.js   (ONE=phone|phoneN|pc)
@@ -13,10 +14,10 @@ const open = async (b, w, h, errs, one) => { const p = await Q.page(b, { w, h, l
   await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.stageOpen && ZH.S.cut && ZH.S.cut.scene && window.ZH3D && ZH3D.ready && ZH3D.people().size, null, { timeout: 90000 }); await p.evaluate(() => __go(1, 0)); await p.waitForTimeout(300); return p; };   /* the page's own next frame has to come in before the clock is ours */
 (async () => { const b = await Q.launch();
   for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['pc', 1440, 900]]) { if (process.env.ONE && process.env.ONE !== n) continue; console.log('-- ' + n); const errs = []; let p = await open(b, w, h, errs);
-    const r = await p.evaluate(() => { const S = ZH.S, R = { folk: 0, inTown: 0, downs: {}, four: 0, talk: {}, off: [], eyePlay: 0, late: 0, car: {}, secs: {} }, four = S.sv.slice(0, 4);
+    const r = await p.evaluate(() => { const S = ZH.S, R = { folk: 0, inTown: 0, downs: {}, four: 0, talk: {}, off: [], eyePlay: 0, late: 0, still: 0, car: {}, secs: {} }, four = S.sv.slice(0, 4);
       const CARS = [[27.4, 3.9], [29.3, 5.5], [32.8, 3.3], [35.6, 4.0], [25.2, 5.0], [37.8, 6.0]]; let last = '';
       for (let i = 0; i < 9000; i++) { const C0 = S.cut, line = C0 && C0.cur && C0.cur.k === 'line' ? C0.cur : null; __go(1, line && C0.eye && line !== last && C0.typed > line.text.length - 3 ? 1 : 0);
-        const C = S.cut; if (!C || C.ph === 'hello') break; R.secs[C.scene] = Math.round(C.t / 1000); const F = (C.extras || []).filter((q) => q.folk); R.folk = Math.max(R.folk, F.length); R.inTown += S.sv.filter((q) => q.folk || q.cutName).length;
+        const C = S.cut; if (!C || C.ph === 'hello') break; if (C.cur && C.cur.still) { R.still += 33; if (i % 9 === 0) document.getElementById('cutBox').click(); } R.secs[C.scene] = Math.round(C.t / 1000); const F = (C.extras || []).filter((q) => q.folk); R.folk = Math.max(R.folk, F.length); R.inTown += S.sv.filter((q) => q.folk || q.cutName).length;
         for (const q of F) { if (q.mode === 'down') R.downs[C.scene + ':' + q.folk] = 1; if (C.scene === 'run' || C.hold) for (const [x, y] of CARS) if (Math.abs(q.w.x - x) < .8 && Math.abs(q.w.y - y) < .5) R.car[q.folk + '@' + x] = 1; }
         for (const q of four) if (q.mode === 'down' || q.para > 0) R.four++; if (C.eye && (C.play || C.pickFn)) R.eyePlay++;
         if (line && C.scene === 'run' && /not one of them|bitten|your call/.test(line.text) && F.length) R.late++;
@@ -24,6 +25,7 @@ const open = async (b, w, h, errs, one) => { const p = await Q.page(b, { w, h, l
         if (C.hold) C.hold.t += 60; }
       return R; });
     const d = Object.keys(r.downs); console.log('   ' + JSON.stringify(r)); ok(r.folk === 12 && r.inTown === 0, `${n}: ${r.folk} more people at the camp, ${r.inTown} of them in the town's list`); ok(d.length >= 3 && r.four === 0, `${n}: pulled down: ${d.join(', ')}; the four never`); ok(!r.late, `${n}: nobody else left when the bandaged man calls`); ok(!Object.keys(r.car).length, `${n}: nobody runs through a car ${Object.keys(r.car)}`);
+    ok(r.still > 13000, `${n}: somebody still tapping after the fight sees the whole way out: ${(r.still / 1000).toFixed(1)} s`);
     ok(Object.keys(r.talk).length === 4 && !r.off.length, `${n}: all four speak to you, on the screen: ${JSON.stringify(r.talk)} ${r.off.join(' ')}`); ok(!r.eyePlay, `${n}: the played pieces keep their own view`); await p.close();
     p = await open(b, w, h, errs, 1); const s = await p.evaluate(() => { let k = 0, truck = 0; for (let i = 0; i < 900; i++) { __go(3, 0); const C = ZH.S.cut; if (!C || C.ph === 'hello') break; if (document.querySelector('.scTr')) truck = 1; if (i % 5 === 0) { document.getElementById('cutSkip').click(); k++; } } const C = ZH.S.cut || {}; return { k, truck, ph: C.ph, ex: (C.extras || []).length, eye: !!C.eye, z: ZH.S.z.length, para: ZH.S.sv.filter((q) => q.para > 0 || q.act).length }; });
     ok(s.ph === 'hello' && !s.ex && !s.eye && !s.z && !s.para, `${n}: Skip all the way: ${JSON.stringify(s)}`); const run = await p.evaluate(() => { document.getElementById('hlGo').click(); __go(10, 2); const n = ZH.S.sv.length; ZH.S.cut = null; const h = ZH.S.hour; for (let i = 0; i < 1500; i++) ZH.simTick(); return { n, runs: ZH.S.hour > h }; }); ok(run.runs && run.n === 4, `${n}: the town starts with its four: ${JSON.stringify(run)}`);
