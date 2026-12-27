@@ -163,7 +163,7 @@ function openBag(bag, s) {
    idle survivors sweep up what is left. A bag still lying after a whole day opens by itself (nothing is ever lost), and past BAG_MAX
    the oldest open first. Before: any bag opened by itself after about 1.5 game hours. */
 const BAG_AGE = 24000, BAG_DAY = 1500, BAG_MAX = 60, BAG_SCOOP = 1.3, BAG_SAFE = 1.6;
-function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * TWs()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
+function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * tapTW()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
 function tapBag(bag) {
   if (S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, bag.w) < BAG_SAFE)) { say('Too close to a zombie: let the guards clear it first.'); return true; }
   const near = (S.bags || []).filter((b) => !b.opened && dist(b.w, bag.w) < BAG_SCOOP && !S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, b.w) < BAG_SAFE));

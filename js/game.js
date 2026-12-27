@@ -7,7 +7,7 @@ if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'session
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.737', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.738', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -94,12 +94,13 @@ const ORIGIN_Y = 14;
 function project(wx, wy) { return { x: VW / 2 + cam.x + (wx - wy) * BASE_TW / 2 * cam.z, y: ORIGIN_Y + cam.y + (wx + wy) * BASE_TH / 2 * cam.z }; }
 function unproject(px, py) { const a = (px - VW / 2 - cam.x) / (BASE_TW / 2 * cam.z), b = (py - ORIGIN_Y - cam.y) / (BASE_TH / 2 * cam.z); return { x: (a + b) / 2, y: (b - a) / 2 }; }
 const TWs = () => BASE_TW * cam.z;
+const NEAR_Z = 4.2, tapTW = () => BASE_TW * Math.min(cam.z, NEAR_Z);   /* 27 Dec: the player may zoom in to 6; past 4.2 a person's tap area stops growing (it left no ground to tap), and a jump to a place steps back to 4.2 (a full screen hides less of what it shows) */
 function clampCam() {
   const z = cam.z, left = (0 - ROWS) * BASE_TW / 2 * z, right = COLS * BASE_TW / 2 * z, bottom = (COLS + ROWS) * BASE_TH / 2 * z;
   const minX = VW * 0.28 - right, maxX = VW * 0.72 - left; cam.x = Math.max(minX, Math.min(maxX, cam.x));
   const minY = VH * 0.35 - bottom, maxY = VH * 0.55; cam.y = Math.max(minY, Math.min(maxY, cam.y));
 }
-function centerOn(wx, wy, z) { if (z) cam.z = z; const p = { x: (wx - wy) * BASE_TW / 2 * cam.z, y: (wx + wy) * BASE_TH / 2 * cam.z }; cam.x = -p.x; cam.y = VH * 0.46 - ORIGIN_Y - p.y; clampCam(); updateZoomLabel(); }
+function centerOn(wx, wy, z) { cam.z = z || Math.min(cam.z, NEAR_Z); const p = { x: (wx - wy) * BASE_TW / 2 * cam.z, y: (wx + wy) * BASE_TH / 2 * cam.z }; cam.x = -p.x; cam.y = VH * 0.46 - ORIGIN_Y - p.y; clampCam(); updateZoomLabel(); }
 function updateZoomLabel() { $('zv').textContent = Math.round(cam.z * 100) + '%'; }
 function resize() {
   const r = worldEl.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2); VW = Math.max(50, r.width); VH = Math.max(50, r.height);
@@ -305,7 +306,7 @@ function openBag(bag, s) {
    idle survivors sweep up what is left. A bag still lying after a whole day opens by itself (nothing is ever lost), and past BAG_MAX
    the oldest open first. Before: any bag opened by itself after about 1.5 game hours. */
 const BAG_AGE = 24000, BAG_DAY = 1500, BAG_MAX = 60, BAG_SCOOP = 1.3, BAG_SAFE = 1.6;
-function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * TWs()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
+function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * tapTW()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
 function tapBag(bag) {
   if (S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, bag.w) < BAG_SAFE)) { say('Too close to a zombie: let the guards clear it first.'); return true; }
   const near = (S.bags || []).filter((b) => !b.opened && dist(b.w, bag.w) < BAG_SCOOP && !S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, b.w) < BAG_SAFE));
@@ -4690,7 +4691,7 @@ let cmdPanT = 0; const cmdPanned = () => { if (!CMD) return; CMD.panAt = perform
 function cmdSeen(q) { const p = project(q.w.x, q.w.y), r0 = cv.getBoundingClientRect(), el = $('cmdPanel'), y1 = el ? el.getBoundingClientRect().top - r0.top : VH; return p.x > 0 && p.x < VW && p.y > 70 && p.y < y1 + 10; }
 function cmdShow(now) { if (!CMD) return; const L = cmdSel(); if (!L.length || L.some(cmdSeen) || (!now && performance.now() - (CMD.panAt || -1e9) < 20000)) return; const q = L.slice().sort((a, b) => cmdFit(b) - cmdFit(a))[0]; centerOn(q.w.x, q.w.y); CMD.panAt = 0; }
 function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter picks, a zombie is attacked, the ground is walked to */
-  cmdJoinAll(); const r = Math.max(26, .45 * TWs()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
+  cmdJoinAll(); const r = Math.max(26, .45 * tapTW()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
   const near = (L) => L.map((o) => [o, body(o)]).filter(([, d]) => d < r).sort((a, b) => a[1] - b[1]).map(([o]) => o)[0];
   if (CMD.throwMode) { cmdThrow(unproject(px, py)); cmdPanel(); return true; }   /* 3D.452: the tap is where the throw lands */
   if (CMD.holdMode && cmdSel().length) { cmdSend(unproject(px, py), true); cmdPanel(); return true; }   /* 25 Dec: the tap is the spot to hold, whoever stands on it */
@@ -4870,7 +4871,7 @@ var LD = null, LT = null, ldArm = !!window.ZH_LEAD;
 const LT_WAVES = [{ n: 14, kinds: ['walker'] }, { n: 22, kinds: ['walker', 'walker', 'runner'] }, { n: 30, kinds: ['walker', 'runner', 'burnt', 'walker'], big: 3 }];
 const testHas = () => gtHas() || !!LT || (ldArm && testTown());   /* a playable test runs, or is about to: no lessons, cards, hours away or saving */
 const ldOn = () => !!(LT && CMD && !CMD.paused && !CMD.holdMode && !CMD.throwMode);
-const ldBody = (L, p) => { const r = Math.max(26, .45 * TWs()); let b = null, bd = r; for (const o of L) { const q = project(o.w.x, o.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; b = o; } } return b; };
+const ldBody = (L, p) => { const r = Math.max(26, .45 * tapTW()); let b = null, bd = r; for (const o of L) { const q = project(o.w.x, o.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; b = o; } } return b; };
 const ldFoe = (p) => ldBody(S.z.filter((z) => z.hp > 0 && !z.zoo), p);
 /* ---- the finger ---- */
 function ldDown(p, id, ts) {   /* true: this finger is the lead's */
@@ -4970,7 +4971,7 @@ function ftSpot(L) {   /* a boss (one inside a store first), or the zombie neare
   const x = best.reduce((a, z) => a + z.w.x, 0) / best.length, y = best.reduce((a, z) => a + z.w.y, 0) / best.length;
   const m = best.reduce((a, z) => (dist(z.w, { x, y }) < dist(a.w, { x, y }) ? z : a)); return { x: m.w.x, y: m.w.y };   /* the one nearest the middle, not the middle: zoomed in close, that can be empty ground */
 }
-function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(cam.z, 1)); }
+function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1)); }
 function ftLead() { const L = ftFights(); if (L.length && ![...L, ...cmdFoes()].some((z) => !z.hold && ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */
 function ftHide() { ftSeen = ftGone = 0; ftAt = null; const el = $('fightTap'); if (el) { el.remove(); layoutTop(); } }
 function ftFrame(t) { if (t - ftT < 330 && t >= ftT) return; ftT = t; ftTick(); }
@@ -5733,7 +5734,7 @@ function cleanWatch() {   /* every 30 ticks */
   if (S.ash && tick > S.ash.until) { S.ash = null; bodyVer++; }
 }
 /* ---- moving the burn spot: tap the ground, then Burn here (the build bar, sel.kind 'burn') ---- */
-function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(cam.z, 1.1)); burnBar(); }
+function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); burnBar(); }
 function burnTap(tx, ty) { const o = ovenAt(tx, ty); sel.at = o ? ovenOf(o) : { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
 function burnBar() {
   $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; $('noBuild').textContent = 'Cancel';
@@ -5751,8 +5752,8 @@ function cleanPill() {
   if (!b) { const w = nStack('nTop'); if (!w) return; b = document.createElement('button'); b.id = 'cleanPill'; b.className = 'guestPill'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); if (b.dataset.t.startsWith('🔥')) { pileShow(); } else showClean(); }; }
   if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
 }
-function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * TWs()); }
-function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
+function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * tapTW()); }
+function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
   showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
@@ -6332,7 +6333,7 @@ function drawTrader() {
   const T = S.trader, p = project(T.w.x, T.w.y); if (!T.look) T.look = { sex: 'm', skin: 1, hair: 5 }; T.job = 'Trader';
   { const u = hudU(), y = p.y - CHAR_H * TWs() * 1.05; if (T.mode === 'stay') bubble({ x: p.x, y: y - 6 * u }, '🛒'); return; }   /* V3D.17: the 3D renderer draws the trader */
 }
-function hitTrader(px, py) { const T = S.trader; if (!T) return false; const p = project(T.w.x, T.w.y), d = Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); return d < Math.max(24, .45 * TWs()); }
+function hitTrader(px, py) { const T = S.trader; if (!T) return false; const p = project(T.w.x, T.w.y), d = Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); return d < Math.max(24, .45 * tapTW()); }
 
 /* ---------------- 24 Dec (the longer game, step 1): what a trained person can do, and Repair all ----------------
    A person at job level 5 gets an ability, stronger at job level 10 (their skills from job levels 3, 5 and 10 stay as they were).
@@ -6862,7 +6863,7 @@ const HELP_FOOD = 3;
    while until you see that person at the gate". A newcomer takes a tap from the moment they are on the road (hitGuest), and a small button under the
    Mission row says who is coming until they are answered; it also shows while a building is being placed, when the card itself has to wait. */
 function guestOpen() { const v = guest; if (!v || v.mode === 'leave') return; if (sel) endBuildMode(true); closeP(); if (v.asked) { nextEventPopup(); return; } v.mode = 'greet'; v.path = null; v.moving = false; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); }
-function hitGuest(px, py) { const v = guest; if (!v || !v.w || v.mode === 'leave') return false; const p = project(v.w.x, v.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(26, .45 * TWs()); }
+function hitGuest(px, py) { const v = guest; if (!v || !v.w || v.mode === 'leave') return false; const p = project(v.w.x, v.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(26, .45 * tapTW()); }
 function guestPill() {
   if (typeof document === 'undefined') return; const v = guest, on = !!v && v.mode !== 'leave' && !S.cut && !$('eventModal').classList.contains('live'); let b = $('guestPill');
   if (!on) { if (b) b.remove(); return; }
@@ -6871,7 +6872,7 @@ function guestPill() {
 }
 function guestAsk(v) {
   v.asked = 1;
-  const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
+  const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(Math.min(cam.z, NEAR_Z), 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
       { label: `Food for the road <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, get disabled() { return S.food < HELP_FOOD; }, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); fdMet(); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
@@ -8216,9 +8217,9 @@ function lesGearGift() { S.gifts = S.gifts || {}; S.gifts.walkers = 1; stashAdd(
 function lesGearRest() {   /* the other fighter takes the second bat and jacket, if they are better than what they have */
   for (const q of cmdFighters()) for (const id of ['bat', 'jacket']) if ((S.inv || {})[id] && itemScore(ITEMS[id]) > itemScore(itemOf(q, ITEMS[id].slot))) equip(q, id);
 }
-function lesBody(o) { const p = project(o.w.x, o.w.y), c = cv.getBoundingClientRect(), r = Math.max(26, .45 * TWs()); return { x: c.left + p.x - r, y: c.top + p.y - CHAR_H * TWs() * .5 - r, w: r * 2, h: r * 2 }; }   /* what a tap on a person or a zombie reaches (cmdTap) */
+function lesBody(o) { const p = project(o.w.x, o.w.y), c = cv.getBoundingClientRect(), r = Math.max(26, .45 * tapTW()); return { x: c.left + p.x - r, y: c.top + p.y - CHAR_H * TWs() * .5 - r, w: r * 2, h: r * 2 }; }   /* what a tap on a person or a zombie reaches (cmdTap) */
 function lesTapUnit(px, py) {   /* the gear lesson's first tap: only the ringed fighter, never the chooser */
-  const u = LES.tb, p = project(u.w.x, u.w.y); if (Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(34, .6 * TWs())) unitPanel(u);
+  const u = LES.tb, p = project(u.w.x, u.w.y); if (Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(34, .6 * tapTW())) unitPanel(u);
 }
 function lesGearStep() {   /* the fighter, Gear, Weapon, the bat, Clothing, the jacket */
   const u = LES.tb, nm = u.name.split(' ')[0], on = (k) => u.eq && u.eq[k] === (k === 'weapon' ? 'bat' : 'jacket'), q = (x) => $('ib').querySelector(x);
@@ -8312,7 +8313,7 @@ const LES_X = {
     step: () => {
       if (sel && sel.kind === 'outpost') {
         if (defPlan.size) return [4, 4, 'Tap Confirm', $('yesBuild'), 1];
-        const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(cam.z, 1)); }
+        const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(Math.min(cam.z, NEAR_Z), 1)); }
         const p = project(m.x, m.y), c = cv.getBoundingClientRect(), r = Math.max(24, .5 * TWs()), now = performance.now(); if (p.x > 0 && p.x < c.width && p.y > 0 && p.y < c.height) LES.off = 0; else if (!LES.off) LES.off = now; else if (now - LES.off > 3000) { LES.off = 0; LES.cen = 0; }   /* dragged away from it: after 3 seconds the map comes back */
         return [3, 4, 'Tap this piece of wall', { x: c.left + p.x - r, y: c.top + p.y - r, w: r * 2, h: r * 2 }, 1];
       }
@@ -8334,7 +8335,7 @@ const LES_X = {
 };
 function lesFenceView() {   /* the fence lessons look at the fence: the first gap in it, or for the gate the piece nearest the camp */
   const g = LES.b === 'wall:gate' ? null : (findGaps(1) || [])[0], h = campB() || world.buildings[0], E = [...(world.edges ? world.edges.values() : [])].filter((e) => e.type !== 'gate' && !e.broken).map((e) => Wd.edgeMid(e));
-  const at = g && g.edge ? Wd.edgeMid(g.edge) : h ? E.sort((a, b) => dist(a, h) - dist(b, h))[0] : E[0]; if (at) centerOn(at.x, at.y, Math.max(cam.z, 1));
+  const at = g && g.edge ? Wd.edgeMid(g.edge) : h ? E.sort((a, b) => dist(a, h) - dist(b, h))[0] : E[0]; if (at) centerOn(at.x, at.y, Math.max(Math.min(cam.z, NEAR_Z), 1));
 }
 const hasGate = () => !!world.edges && [...world.edges.values()].some((e) => e.type === 'gate');
 const lesNewT = () => !!S.lesNew && S.day <= 20;   /* a town that is still young: an older one has cleared its bodies many times (its save does not say so) */
@@ -8416,14 +8417,14 @@ function fdPick(p) {
 }
 function fdGap() {   /* the opening of the old pen: a gate on the first piece, so people still get out, and fence on the rest */
   let n = 0, at = null; for (let i = 0; i < 6; i++) { const g = (findGaps(1) || [])[0]; if (!g || !g.edge || !putEdge(g.edge.s, g.edge.x, g.edge.y, n || hasGate() ? 'wood' : 'gate')) break; n++; at = at || Wd.edgeMid(g.edge); Wd.bump(world); }
-  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
+  if (at) { centerOn(at.x, at.y, Math.max(Math.min(cam.z, NEAR_Z), 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
 const fdNear0 = () => (S.fd.gap && S.fd.gap.length ? { x: S.fd.gap[0], y: S.fd.gap[1] } : fdNear());   /* where the gap is, or was */
 function fdNear() { const g = (findGaps(1) || [])[0]; return g && g.edge ? Wd.edgeMid(g.edge) : { x: 15, y: 14 }; }
 /* ---- a thing put down in two taps: the tool is in hand from the start. Used for the camp and for the pick */
 function fdStep() {
   const trap = LES.b.startsWith('trap:');
   if (!sel || (trap ? sel.kind !== 'trap' : sel.type !== LES.b)) { startTool(trap ? { kind: 'trap', ttype: LES.b.slice(5) } : { kind: 'building', type: LES.b });
-    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(cam.z, 1.1)); } }
+    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); } }
   if (trap ? defPlan.size : preview && preview.ok) return [2, 2, trap ? 'Tap Confirm' : 'Tap Build', $('yesBuild'), 1];
   return [1, 2, !trap && preview ? "That spot won't work. Try another" : LES.b === 'hq' ? 'Tap any spot inside the fence' : 'Tap any open spot', null, 1];
 }
@@ -8452,7 +8453,7 @@ function fdHorde() {
   if (F.pick === 'wall') fdSpread();
   else if (F.pick === 'decoy') S.z.filter((z) => z.tut).forEach((z, i) => { if (i % 2) z.fdD = 1; });   /* every second one sees the Scarecrow from afar (decoyStep) */
   else if (F.pick === 'medic') for (const st of (S.sites || []).filter((q) => q.type === 'medic')) { st.got = { ...st.need }; st.cons = 1; }   /* picked late: the four have it up just in time */
-  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(cam.z, 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
+  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
 }
 function fdSpread() {   /* the gap is closed: every second Walker goes at a piece of the fence away from it, each at its own, so the four never face the whole crowd at once */
   const c = fdNear0(), top = {}; for (const e of world.edges.values()) if (e.s === 'h' && !e.broken && !e.open && (!top[e.x] || e.y < top[e.x].y)) top[e.x] = e;
@@ -9913,7 +9914,7 @@ function crateCard(c, later) { if (later && askFight()) { say('Too close to the 
   showEventPopup({ crate: c.id, valid: () => crateFree(c), title: later ? '📦 SUPPLY CRATE' : '📦 SUPPLY DROP', text: later ? 'The crate is still outside the walls.' : 'A parachute crate is coming down outside the walls.', stage: { scene: later ? 'radio' : 'drop', quiet: !!later, head: later ? 'Supply crate' : 'Supply drop!', team: t, who: t.map((q) => q.name).join(' & ') + ' can fetch it' }, short: 'The noise will wake the dead.', chips: [later ? 'Outside the walls' : 'Lands outside the walls'], buttons: [
     { label: `Send ${t.map((q) => q.name).join(' & ')}`, fn: () => { startErrand('drop', t, { crate: c.id }); centerOn(c.w.x, c.w.y); } },
     { label: 'Leave it', fn: () => { c.left = true; if (!later) say('It waits in Needs you.'); } }] }); }
-function hitCrate(px, py) { return (S.crates || []).find((c) => { if (!crateFree(c)) return false; const p = project(c.w.x, c.w.y); return Math.hypot(px - p.x, py - p.y) < Math.max(24, .45 * TWs()); }) || null; }
+function hitCrate(px, py) { return (S.crates || []).find((c) => { if (!crateFree(c)) return false; const p = project(c.w.x, c.w.y); return Math.hypot(px - p.x, py - p.y) < Math.max(24, .45 * tapTW()); }) || null; }
 /* "Wants to stay for good": the answer from the card, or later from the person's own page */
 function residentYes(s) { if (s.resident) return; s.resident = true; const top = S.requests[0], i = S.requests.findIndex((r) => r.s === s); if (i >= 0) S.requests.splice(i, 1); if (top && top.s === s) { const b = $('requestBox'); if (b) b.innerHTML = ''; }
   renownGain(4, 'New resident'); say(s.name + ' became a resident!', true); showNextRequest(); hvHead(); ui(); }
@@ -17461,7 +17462,7 @@ function scSearch(C) {
 /* ---------------- input ---------------- */
 const pointers = new Map(); let gesture = null, tapStart = null;
 const local = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-const ZOOM_MIN = .35, ZOOM_MAX = 4.2;   /* V2.49: wider zoom (was 0.5–1.9); 3D.153 owner: a bit more zoom in (was 3) */
+const ZOOM_MIN = .35, ZOOM_MAX = 6;   /* V2.49: wider zoom (was 0.5–1.9); 3D.153 owner: a bit more zoom in (was 3); 27 Dec owner: "let the player zoom in a little more", to see the new detail (was 4.2) */
 function zoomAt(px, py, nz) { nz = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nz)); const w = unproject(px, py); cam.z = nz; const p = project(w.x, w.y); cam.x += px - p.x; cam.y += py - p.y; clampCam(); updateZoomLabel(); }
 cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); const p = local(e); if (gtCtl()) { gtDown(p, e.pointerId, e.timeStamp, e.isPrimary); return; }   /* 18d-stick.js */ if (ldDown(p, e.pointerId, e.timeStamp)) return; pointers.set(e.pointerId, p); if (pointers.size === 1) { tapStart = { ...p, id: e.pointerId, cx: cam.x, cy: cam.y, moved: false, t: performance.now() }; if (edgeTool()) { const t = unproject(p.x, p.y); tapStart.edge = { x: Math.round(t.x), y: Math.round(t.y) }; edgeDraft = null; } else if (roadTool()) { const t = unproject(p.x, p.y); tapStart.road = { x: Math.floor(t.x), y: Math.floor(t.y) }; roadDraft = null; } } else if (pointers.size === 2) { if (tapStart) tapStart.moved = true;   /* V2.39: a second finger means a gesture, never a tap */ const a = [...pointers.values()]; gesture = { dist: Math.max(20, Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y)), z: cam.z, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; tapStart = null; edgeDraft = null; roadDraft = null; } });
 cv.addEventListener('pointermove', (e) => {
@@ -17491,7 +17492,7 @@ function showPick(px, py, c) {
   d.querySelectorAll('button').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const o = c[+el.dataset.k]; closePick(); if (o.kind === 'unit') unitPanel(o.ref); else if (o.kind === 'trader') showTrader(); else showBuildingInfo(o.ref); }; });
 }
 function hitUnit(px, py) {
-  let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * TWs()) && d < bd) { bd = d; best = s; } } return best;
+  let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * tapTW()) && d < bd) { bd = d; best = s; } } return best;
 }
 function tapAt(px, py) {
   if (S.sh && S.sh.view && S.sh.phase !== 'done') { selected = null; closeP(); return; }   /* 27 Dec: a tap beside a menu over a stronghold closes the menu; it never reaches the town underneath */
@@ -17516,7 +17517,7 @@ function tapAt(px, py) {
   { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }
   if (hitPile(px, py)) { pileCard(); return; }   /* idea 1: tap a dropped bag to pick it up */
   {   /* V3D.17: people and a building under the same tap → a small chooser instead of guessing */
-    const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * TWs())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
+    const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * tapTW())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
     const c = []; if (hitTrader(px, py)) c.push({ kind: 'trader' }); for (const s of us.slice(0, 4)) c.push({ kind: 'unit', ref: s });
     const bb = hitBuilding(px, py); if (bb) c.push({ kind: 'building', ref: bb });
     if (c.length > 1) { showPick(px, py, c); return; }
@@ -17856,6 +17857,7 @@ function gearStart() {
 /* 3D.183 owner: "too many of them in that map and when I let them attack, I can't follow them". The page now shows ONE zombie at a time, big,
    turning on the spot, with a survivor beside it for size (3D.184), and four buttons play it standing, walking, running or attacking in place (z.show; js/render3d.js draws it and the
    simulation still sees a frozen 'zoo' zombie). "Show all" brings the old line-up back; the buttons then work on every zombie in it. */
+const ZOO_Z = 4.2;   /* how close these test pages look: their own number, not the player's limit */
 let zooOne = null, zooAct = 'stand', zooTurn = true;
 const ZOO_RUNS = (t) => ['runner', 'dog', 'stag', 'lasher', 'stalker'].includes(t);   /* the kinds that run in the game */
 const zooIs = (q, t) => ZOO_NEW.some(([mk]) => mk === t) ? q.mk === t : !q.mk && (t === 'boss' ? q.type === 'boss' && !q.bk : q.type === t || q.bk === t);
@@ -17885,7 +17887,7 @@ function zooShow(t) {   /* one zombie alone, in the open, close up */
   const S0 = 11 - 2 * 2.1, x = (S0 - 3) / 2 + OFF, y = (S0 + 3) / 2 + OFF; if (z) { z.w = tc(x, y); if (z.home) z.home = tc(x, y); }   /* open ground north of the town, away from the fence */
   for (const [tx, ty] of [...TREE_SPOTS, ...ROCK_SPOTS]) if (Math.abs(tx - x) < 3 && Math.abs(ty - y) < 3) { const n = treeNode(tx, ty); if (n.left) { n.left = 0; n.regrow = 1e9; if (window.ZH3D && ZH3D.dirty) ZH3D.dirty(); } }
   zooRef(x + .5, y - .5);
-  centerOn(x + .75, y + .25, ZOOM_MAX); cam.y -= VH * .09; clampCam(); zooApply(); zooInfo(t);   /* the panel covers the lower half: the zombie stands in the upper one */
+  centerOn(x + .75, y + .25, ZOO_Z); cam.y -= VH * .09; clampCam(); zooApply(); zooInfo(t);   /* the panel covers the lower half: the zombie stands in the upper one */
 }
 function zooAll() { for (const q of S.z) q.escaped = true; zooRef(); zooOne = null; zooLine(); centerOn(6.3 + OFF, 9.3 + OFF, Math.max(.95, Math.min(1.3, VW / 330))); zooApply(); $('zooInfo').innerHTML = 'Everyone lined up. The buttons work on all of them at once. Tap a card to see one alone.'; }
 /* ---------------- 3D.190 Survivor test page (?svt): one survivor in the open, turning, playing whichever animation is tapped (owner, 17 Nov:
@@ -17931,7 +17933,7 @@ function svtPut() {   /* (re)make the survivor (and the newcomer beside, if aske
 let svtAimN = 0;
 function svtAim() {
   const A = svtAll(), d = $('zooPanel'); if (!A.length) return; const q = { w: { x: A.reduce((t, v) => t + v.w.x, 0) / A.length, y: A.reduce((t, v) => t + v.w.y, 0) / A.length } };
-  centerOn(q.w.x + .3, q.w.y + .3, ZOOM_MAX * (A.length > 1 ? 1.35 : 1.5)); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* closer than the game allows: this page is for looking at one person */
+  centerOn(q.w.x + .3, q.w.y + .3, ZOO_Z * (A.length > 1 ? 1.35 : 1.5)); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* one person fills the free part of the screen */
   /* where the survivor is on screen is measured (the 3D camera is tilted), then the view is slid until the survivor's middle sits a little below the middle of the free part */
   const my = ++svtAimN, mid = () => { const wr = $('world').getBoundingClientRect(); return (ZH3D.screenOf(q.w.x, q.w.y, 0).y + ZH3D.screenOf(q.w.x, q.w.y, 1.15).y) / 2 * wr.height; };
   const want = () => { const wr = $('world').getBoundingClientRect(); return Math.max(120, d.getBoundingClientRect().top - wr.top) * .55; };
