@@ -193,6 +193,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 24 Nov (Planning chat, W269; owner: "do B"): **Town walls stand on the lines between tiles**, not on tiles. A wall takes no land: the tiles on both sides stay free for buildings, roads and people. The grid itself stays as it is (40 × 42 tiles of about 3.5 m; splitting every tile in four was weighed and turned down as too big a change for now). How it works:
   - a wall piece is one tile long, laid along a tile's edge; cost and health per piece stay as today (a piece is the same length as today's wall tile);
   - a gate is an edge piece survivors walk through and zombies must break, one tile wide as today;
+    - 26 Dec (owner, on the card: "A: Wood arch", chosen over a steel gate and a sliding gate): **every gate shows that a car fits through**: tall posts with hazard bands, a high striped beam, two doors that still swing open; one look for all gates, whatever the fence (3D.718);
   - walking from one tile to the next is blocked when a wall stands on the line between them, and nobody cuts diagonally past a wall's end;
   - zombies break a wall piece from the tile next to it, on either side; workers repair it the same way;
   - walls are placed by tapping or dragging along the tile lines; nothing can be built on the line itself;
