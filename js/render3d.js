@@ -1407,8 +1407,8 @@ function shapedRoof(P, w, d, roof, H, half, rise, o, wall) {
   for (const s of [1, -1]) { let row = 0; for (let i = 0; i < L.length - 1; i++) { const [z0, y0] = L[i], [z1, y1] = L[i + 1], len = Math.hypot(z1 - z0, y1 - y0), a = Math.atan2(y0 - y1, z1 - z0);
       P.put(box(w + (round ? .24 : .4), .07, len + .03), round && i % 2 ? dk : roof, M4(0, H + (y0 + y1) / 2 + .03, s * (z0 + z1) / 2, 0, s * a));
       if (!round) { const N = Math.max(2, Math.round(len / .22)); for (let k = 0; k < N; k++) { const u = (k + .55) / N; P.put(box(w + .42, .035, len / N * 1.06), row++ % 2 ? dk : roof, M4(0, H + y0 + (y1 - y0) * u + .03 + .05 * Math.cos(a), s * (z0 + (z1 - z0) * u + .05 * Math.sin(a)), 0, s * (a + .06))); } }
-      else { const n = Math.round(w / .3); for (let k = 0; k <= n; k++) P.put(box(.045, .05, len + .04), lt, M4(-w / 2 + k * w / n, H + (y0 + y1) / 2 + .03 + .045 * Math.cos(a), s * ((z0 + z1) / 2 + .045 * Math.sin(a)), 0, s * a)); }
-      for (const x of [-1, 1]) P.put(box(.06, .13, len + .05), round ? lt : '#e8dcc0', M4(x * (w / 2 + (round ? .13 : .21)), H + (y0 + y1) / 2 + .02, s * (z0 + z1) / 2, 0, s * a)); } }   /* the edge board (barn) or rim (round) that draws the roof's shape on the end wall */
+      else { const n = Math.round(w / .36); for (let k = 0; k <= n; k++) P.put(new THREE.BoxGeometry(.045, .05, len + .04), lt, M4(-w / 2 + k * w / n, H + (y0 + y1) / 2 + .03 + .045 * Math.cos(a), s * ((z0 + z1) / 2 + .045 * Math.sin(a)), 0, s * a)); }
+      for (const x of [-1, 1]) P.put(new THREE.BoxGeometry(.06, .13, len + .05), round ? lt : '#e8dcc0', M4(x * (w / 2 + (round ? .13 : .21)), H + (y0 + y1) / 2 + .02, s * (z0 + z1) / 2, 0, s * a)); } }   /* the edge board (barn) or rim (round) that draws the roof's shape on the end wall */
   if (!round) P.put(box(w + .5, .1, .14), lt, M4(0, H + rise + .08, 0));
 }
 function cabin(P, w, d, roof, o = {}) {
@@ -1818,7 +1818,7 @@ const BUILD3 = {
     P.put(dode(.16, 0), '#c8b48a', M4(.8, .88, 1.3)); cy(P, .03, .03, .85, '#5a3b23', .8, .42, 1.3); bx(P, .4, .04, .04, '#5a3b23', .8, .7, 1.3); },
   storage: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
     cabin(S, cw, cd, '#7a4a2e', { windows: [], plank: true, wall: ['#8f4a3a', '#6f382c'], shape: 'barn', rise: 1.05, noVent: true }); sideSign(S, cw / 2 + .1, .72, 0, '#5a3b23', 'crate');
-    { const lx = cw / 2 + .01, ly = 1.2 * CAB_K + .36; bx(S, .04, .56, .5, '#e8dcc0', lx, ly, 0); bx(S, .05, .48, .42, '#6a4528', lx + .01, ly, 0); for (const k of [-1, 1]) bx(S, .03, .04, .6, '#e8dcc0', lx + .035, ly, 0, 0, k * .85); bx(S, .5, .08, .08, '#5a3b23', lx + .2, ly + .4, 0); rodP(S, lx + .38, ly + .4, 0, lx + .38, ly - .1, 0, .012, '#c8b48a'); cy(S, .05, .05, .06, '#3a3e42', lx + .38, ly - .1, 0); }   /* a barn: the hay-loft door and its hoist */
+    { const lx = cw / 2 + .01, ly = 1.2 * CAB_K + .36; bx(S, .04, .56, .5, '#e8dcc0', lx, ly, 0); bx(S, .05, .48, .42, '#6a4528', lx + .01, ly, 0); for (const k of [-1, 1]) bx(S, .03, .04, .6, '#e8dcc0', lx + .035, ly, 0, 0, k * .85); bx(S, .3, .08, .08, '#5a3b23', lx + .12, ly + .4, 0); rodP(S, lx + .22, ly + .4, 0, lx + .22, ly - .1, 0, .012, '#c8b48a'); cy(S, .05, .05, .06, '#3a3e42', lx + .22, ly - .1, 0); }   /* a barn: the hay-loft door and its hoist */
     bx(P, .82, .08, .04, '#6a4528', .35, .9, fz + .1); for (const k of [-1, 1]) { bx(P, .38, .76, .05, '#8a5a32', .35 + k * .2, .42, fz + .08); bx(P, .32, .05, .03, '#5a3b23', .35 + k * .2, .42, fz + .12, 0, 0, k * .9); }
     const hx = .45, hz = fz + .42; bx(P, .5, .06, .34, '#8a6038', hx, .3, hz); for (const k of [-1, 1]) { bx(P, .5, .12, .03, '#7a5232', hx, .38, hz + k * .16); cy(P, .14, .14, .05, '#4a3220', hx + .08, .14, hz + k * .2, 0, Math.PI / 2); rodP(P, hx - .25, .32, hz + k * .12, hx - .6, .15, hz + k * .12, .02, '#5a3b23'); }
     sackP(P, hx - .05, hz, .2); sackP(P, hx + .14, hz - .02, -.3, '#b8a47a');
@@ -2021,8 +2021,8 @@ const BUILD4 = {
     cy(P, .015, .015, 1.1, '#6a4528', .9, .55, -.4, 0, .1); bx(P, .1, .14, .1, '#2e3236', .9, 1.0, -.32); P.win(box(.06, .08, .06), M4(.9, .99, -.32)); },
   stonehouse: (P, w, d) => {   // a stone cottage with a flower box, a woodpile by the side and a bench (owner 19 Dec: less busy in front, no green on the side)
     const S = shiftP(P, 0, -.18), cw = w * .74, cd = d * .62, fz = -.18 + cd / 2; stoneHall(S, cw, cd, '#6a4a3a', { chimney: true, windows: [] });
-    if (!bRuin && bStage < 0) { const H = 1.3 * CAB_K, wx = cw * .25, ww = cw * .5, z1 = fz + .3, rs = .52, hw = ww / 2 + .14, ln = Math.hypot(hw, rs), an = Math.atan2(rs, hw), zl = cd * .62 + .3, RF = ROOF_OF.stonehouse, dk = '#' + new THREE.Color(RF).multiplyScalar(.72).getHexString(), F = '#c8b48a';   /* 27 Dec: a front room with its own pointed roof, so it is a cottage and not a stone Cabin */
-      bx(P, ww, H, .5, '#a8a196', wx, H / 2, z1 - .25); bx(P, ww + .12, .22, .5, '#7d776d', wx, .11, z1 - .2); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-ww / 2, 0, 0, ww / 2, 0, 0, 0, rs * ww / 2 / hw, 0], 3)); g.computeVertexNormals(); P.put(g, '#a8a196', M4(wx, H, z1)); }
+    if (!bRuin && bStage < 0) { const H = 1.3 * CAB_K, wx = cw * .25, ww = cw * .5, z1 = fz + .38, rs = .52, hw = ww / 2 + .14, ln = Math.hypot(hw, rs), an = Math.atan2(rs, hw), zl = cd * .62 + .38, RF = ROOF_OF.stonehouse, dk = '#' + new THREE.Color(RF).multiplyScalar(.72).getHexString(), F = '#c8b48a';   /* 27 Dec: a front room with its own pointed roof, so it is a cottage and not a stone Cabin */
+      bx(P, ww, H, .55, '#a8a196', wx, H / 2, z1 - .275); bx(P, ww + .12, .22, .5, '#7d776d', wx, .11, z1 - .2); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-ww / 2, 0, 0, ww / 2, 0, 0, 0, rs * ww / 2 / hw, 0], 3)); g.computeVertexNormals(); P.put(g, '#a8a196', M4(wx, H, z1)); }
       for (const k of [-1, 1]) { for (let i = 0; i < 4; i++) bx(P, .16, .17, .16, i % 2 ? '#b8b2a6' : '#8f8a80', wx + k * (ww / 2 - .03), .32 + i * H * .24, z1 - .04); bx(P, ln, .08, zl, RF, wx + k * hw / 2, H + rs / 2 + .03, z1 + .14 - zl / 2, 0, 0, -k * an); const N = 4; for (let i = 0; i < N; i++) { const u = (i + .6) / N; bx(P, ln / N * 1.05, .035, zl + .02, i % 2 ? dk : RF, wx + k * hw * u, H + rs * (1 - u) + .09, z1 + .15 - zl / 2, 0, 0, -k * (an + .07)); } bx(P, ln + .04, .12, .05, '#5a3b23', wx + k * hw / 2, H + rs / 2, z1 + .15, 0, 0, -k * an); }
       for (let i = 0; i < 6; i++) bx(P, .2, .1, .03, i % 2 ? '#8a847a' : '#b4aea2', wx + (hash(i, 3) - .5) * ww * .7, .35 + i * .22, z1 + .005);
       bx(P, .46, .4, .04, '#3b2a1a', wx, WIN_Y, z1 + .02); P.win(box(.36, .3, .03), M4(wx, WIN_Y, z1 + .035)); for (const [a, b, c, e] of [[0, .22, .54, .05], [0, -.22, .6, .05], [-.25, 0, .05, .46], [.25, 0, .05, .46], [0, 0, .03, .36], [0, 0, .42, .03]]) bx(P, c, e, .05, F, wx + a, WIN_Y + b, z1 + .05);
@@ -3092,9 +3092,10 @@ function fatWeapons() { const each = (root) => root.traverse((n) => { if (!n.nam
   for (const s of [MALE, FEMALE3D]) if (s) each(s.scene); }
 /* mixed hordes: the common zombies wear one of seven sets of clothes. Same model and texture, the cloth recoloured in the shader (not hands, head or blood) */
 /* the Burnt: the orange cracks painted on it (tools/art/zombie_look.py) glow by themselves, by day a little and by night like coals */
-let cinderM = null;   /* Cinder, the refinery's fire boss, is a Brute: the same model in a charred picture of his own */
-function cinderMat(src) { if (cinderM) return cinderM; const t = new THREE.TextureLoader().load('assets/characters/ai3d_v2/cinder.webp?v=1'), o = src.body.material.map; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = o.wrapS; t.wrapT = o.wrapT; t.anisotropy = o.anisotropy;
-  return cinderM = nightLit(charredMat(src, t), .2); }
+let cinderM = null, cinderT = null;   /* Cinder, the refinery's fire boss, is a Brute: the same model in a charred picture of his own. Until it is in (or if it never comes) he keeps the Brute's */
+function cinderSkin(a) { const put = () => { for (const n of a.skin) n.material = cinderM; }; if (cinderM) return put();
+  cinderT ||= new Promise((ok) => new THREE.TextureLoader().load('assets/characters/ai3d_v2/cinder.webp?v=1', (t) => { const o = a.src.body.material.map; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = o.wrapS; t.wrapT = o.wrapT; t.anisotropy = o.anisotropy; cinderM = nightLit(charredMat(a.src, t), .2); ok(); }, undefined, () => { cinderT = null; }));
+  cinderT.then(put); }
 function charredMat(src, map) { const m = new THREE.MeshToonMaterial({ map: map || src.body.material.map, gradientMap: grad });
   m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .7 * smoothstep(.3, .6, diffuseColor.r - diffuseColor.b);'); }; m.customProgramCacheKey = () => 'ember'; return m; }
 const ZCLOTH = { walker: 1, walker_f: 1, runner: 2, runner_f: 2 }, ZC_TOP = { 1: ['', '#a07c34', '#74486a', '#94503c', '#aaa392', '#4f6e48', '#50545e'], 2: ['', '#46688c', '#8d8d90', '#b5743c', '#3c3e46', '#4f7359', '#6d5274'] }, ZC_LEG = ['', '#5a4a3a', '#3b4252', '#6e6248', '#4a4a50', '#5b3f38', '#3f5470'];
@@ -3905,7 +3906,7 @@ function newZed(z) {   /* a zombie's 3D body, by its kind (also for a body lying
   else if (z.type === 'riot' && ZSRC.riot) { a = zombieOwn('riot'); a.setWeapon(null); a.setArmor(false); }   /* 3D.39 */
   else if (z.type === 'riot' && MALE.v2) { a = zombieV2('riot', false, (Math.random() * 4) | 0, true) || zStandBy('riot', 0); a.setWeapon(null); a.setArmor(true); addHat(a, 'SwatHelm', true); }
   else { const v = (Math.random() * 4) | 0; a = (MALE.v2 && (z.turned ? zombieV2(z.type, !!(FEMALE3D && z.turned.fem), v, true) : zombieV2(z.type, FEMALE3D && Math.random() < .4, v))) || zStandBy(z.type, v, z.turned && z.turned.fem); a.setWeapon(null); a.setArmor(false); }
-  if (z.name === 'Cinder' && z.type === 'brute' && a.src && a.src.zkey === 'brute') { const m = cinderMat(a.src); for (const n of a.skin) n.material = m; }
+  if (z.name === 'Cinder' && z.type === 'brute' && a.src && a.src.zkey === 'brute') cinderSkin(a);
   a.yaw = Math.random() * 6;
   if (z.glow) for (const n of a.skin) { n.material = n.material.clone(); n.material.emissive = new THREE.Color(z.glow, z.glow, z.glow * 1.08); n.material.color = new THREE.Color(1, 1, 1).multiplyScalar(1 + z.glow * .8); }   /* overnight 20 Dec (owner: "the Head of Security reads as a dark blob in the lit room"): a Stronghold test boss with glow lights his own skin a little (his own copy of the material, out of the night glow's list) */
   return a;
@@ -5051,8 +5052,8 @@ function vehModel(k) {
   if (VEHM[k]) return VEHM[k].clone(); const P = new Parts(), g = new THREE.Group(), wheel = (x, z, r = .2) => P.put(cyl(r, r, .14, 12), '#26262a', M4(x, r, z, 0, Math.PI / 2, 0)).put(cyl(r * .45, r * .45, .15, 8), '#9aa0a6', M4(x, r, z, 0, Math.PI / 2, 0));
   if (k === 'cart') {   /* 27 Dec, art review: planks with gaps, spoked wheels with iron tyres, a push bar, a prop to stand on and a load tied down */
     const W = ['#b98149', '#a87240', '#c48f56'], D = '#6a4528', IR = '#4a4e54', b = (w, h, d, c, x, y, z, ry = 0, rx = 0, rz = 0) => P.put(box(w, h, d), c, M4(x, y, z, ry, rx, rz));
-    for (const s of [-1, 1]) { b(1.02, .07, .06, D, -.02, .4, s * .22); rodP(P, .42, .41, s * .22, 1.16, .6, s * .25, .028, D); rodP(P, .93, .54, s * .24, 1.12, .59, s * .25, .036, '#3a2a1c'); }   /* the two beams run on into the handles */
-    P.put(cyl(.026, .026, .5, 8), D, M4(1.0, .56, 0, 0, Math.PI / 2, 0)); for (let i = 0; i < 6; i++) b(.15, .045, .62, W[i % 3], -.42 + i * .165, .455, 0);
+    for (const s of [-1, 1]) { b(1.02, .07, .06, D, -.02, .4, s * .22); rodP(P, .42, .41, s * .22, 1.04, .57, s * .25, .028, D); rodP(P, .85, .52, s * .24, 1.01, .565, s * .25, .036, '#3a2a1c'); }   /* the two beams run on into the handles */
+    P.put(cyl(.026, .026, .5, 8), D, M4(.82, .515, 0, 0, Math.PI / 2, 0)); for (let i = 0; i < 6; i++) b(.15, .045, .62, W[i % 3], -.42 + i * .165, .455, 0);
     for (const s of [-1, 1]) { for (let r = 0; r < 2; r++) b(1.0, .1, .035, W[(r + (s > 0 ? 1 : 0)) % 3], -.01, .54 + r * .12, s * (.32 + r * .02), 0, s * .14); for (const x of [-.4, .02, .42]) b(.05, .27, .05, D, x, .58, s * .355, 0, s * .14); for (const x of [-.4, .02, .42]) for (const y of [.54, .65]) P.put(cyl(.013, .013, .02, 6), '#8f9aa6', M4(x, y, s * .385, 0, Math.PI / 2)); }
     for (const x of [-1, 1]) for (let r = 0; r < 2 - (x > 0 ? 0 : 0); r++) b(.035, .1, .62, W[(r + 1) % 3], x * (.5 + r * .012) - .01, .54 + r * .12, 0, 0, 0, -x * .1);
     P.put(cyl(.025, .025, .86, 8), IR, M4(-.08, .31, 0, 0, Math.PI / 2)); for (const s of [-1, 1]) b(.1, .1, .06, IR, -.08, .35, s * .22);
