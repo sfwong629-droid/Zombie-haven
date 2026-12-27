@@ -129,7 +129,7 @@ These 14 are in the game and can be found and worn, but have no model of their o
 |---|---|---|---|
 | `assets/characters/ai3d_v2/gear_weapons.glb` | 27 weapon models in one file | **In game** | Built in Blender by `tools/art/b3d/gear3d.py` (3D.94); the seven guns (pistol, revolver, magnum, shotgun, SMG, hunting rifle, assault rifle) are rebuilt after their menu pictures by `tools/art/guns3d.mjs` (27 Dec 2026), picture for metal and wood drawn there too; no outside model. Check: `tools/qa/guns_check.js` |
 
-In it: Lead Pipe, Kitchen Knife, Crowbar, Nail Bat, Machete, Scrap Spear, Fire Axe, Sledgehammer, Katana, Revolver, Shotgun, SMG, Hunting Bow, Crossbow, Golf Club, Hatchet, Cleaver, Shovel, Road Sign, Spiked Club, Magnum, plus three size references (bat, pistol, rifle).
+In it: Lead Pipe, Kitchen Knife, Crowbar, Nail Bat, Machete, Scrap Spear, Fire Axe, Sledgehammer, Katana, Revolver, Shotgun, SMG, Hunting Bow, Crossbow, Golf Club, Hatchet, Cleaver, Shovel, Road Sign, Spiked Club, Magnum, Pistol, Hunting Rifle, Assault Rifle, plus three size references (bat, pistol, rifle).
 
 Four weapons use the models built into the survivor file instead: Baseball Bat, Pistol, Hunting Rifle and Assault Rifle. The survivor file also carries the things people hold at work: hammer, hoe, wrench, plank, bowl, crate. (3D.241: the hoe's blade was turned to face the ground and its shaft shortened from 0.99 to 0.73 (0.75 since 3D.242, on the lifted dig), `tools/art/b3d/build_hoe.sh`, since 3D.242 inside `build_work.sh`; check `tools/qa/hoe_check.sh`.)
 
