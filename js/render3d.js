@@ -4876,7 +4876,7 @@ const inkMat = new THREE.ShaderMaterial({
         tap(texture2D(tNrm, vUv + o), q1, q2, n0, thing, leaf0); tap(texture2D(tNrm, vUv - o), q2, q1, n0, thing, leaf0); }
       byP = max(byP, isP);
       float e = max(smoothstep(.03, .27, outer / 8.) * mix(.86, 1., byP), smoothstep(.06, .4, inner / 8.) * .6);
-      if (persp > .5) e *= 1. - (1. - byP) * smoothstep(4.5, 8., c);   /* through the player's eyes: only people keep their line further off, so none shows through the flames */
+      if (persp > .5) e *= 1. - smoothstep(6.5, 8.5, c + nq);   /* through the player's eyes: no lines on what is further off than the four, so none shows through the flames (c + nq: how far the thing is that the line goes round) */
       float hid = c - Z(texture2D(tAll, vUv).x);   /* tAll: depth of everything, also what is not inked. A stronghold wall in front hides lines and light on what is behind it */
       e *= 1. - smoothstep(.4, .7, hid + nq);
       vec3 g = col.rgb, W = vec3(.3, .59, .11); vec3 line = mix(g * .22, ink, max(byP, .45));
