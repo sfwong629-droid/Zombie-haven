@@ -1073,7 +1073,9 @@ function buildFarm() {
    along the wall line (u) and in towards the town (n). side: which way the town is. */
 const OP_DECK = 1.05;
 const opKind = (op) => { const e = G.Wd.edgeAt(G.world, op.s, op.x, op.y); return e ? e.type : 'metal'; };
+const opDeck = () => OP_DECK * wallK('metal');   /* a Stone Wall and an Electric Fence are pressed down alike, and the deck with them */
 function outpostPiece(P, op, y0, col, kind = 'metal') {
+  P = lowP(P, wallK('metal'));
   const v = op.s === 'v', x0 = (v ? op.x : op.x + .5) * T, z0 = (v ? op.y + .5 : op.y) * T, sd = op.side, ry = v ? Math.PI / 2 : 0, h = hash(op.x * 5 + 1, op.y * 3 + (v ? 2 : 0));
   const put = (g, c, u, y, n, rx = 0, rz = 0, ty = 0) => P.put(g, c, M4(v ? x0 + n * sd : x0 + u, y0 + y, v ? z0 + u : z0 + n * sd, ry + ty, rx, rz));
   const D = OP_DECK, L = T * .98, N0 = .16, N1 = 1.12, nm = (N0 + N1) / 2;
@@ -1122,6 +1124,15 @@ function buildPosts() {
 // ---------------------------------------------------------------- walls
 /* Electric Fence (owner, 22 Dec: "can we add some graphic to show the electric wall better?"): white insulators on every wire, a yellow
    stripe and a glass lamp on each post, and a yellow warning sign on every third piece. The current itself is efLive, below. */
+/* How high each kind of wall stands, against its first drawing (owner, 27 Dec: "we can make the fence and wall shorter"): the shapes below are written at
+   the first height and lowP presses them down. src/game/10r-body-heap.js WALL_K, because the zombies climb over the same height. */
+const wallK = (t) => (G && G.wallK && G.wallK[t]) || 1;
+function lowP(P, k) {   /* the same parts, k times as high */
+  if (k === 1) return P; const S = new THREE.Matrix4().makeScale(1, k, 1), on = (Q) => Q && { put: (g, c, m) => Q.put(g, c, S.clone().multiply(m)), win: (g, m) => Q.win(g, S.clone().multiply(m)) }; return { ...on(P), fine: on(P.fine) };
+}
+function atP(P, k, x, z) {   /* smaller all round, about the ground at x, z */
+  if (k === 1) return P; const S = new THREE.Matrix4().set(k, 0, 0, x * (1 - k), 0, k, 0, 0, 0, 0, k, z * (1 - k), 0, 0, 0, 1), on = (Q) => Q && { put: (g, c, m) => Q.put(g, c, S.clone().multiply(m)) }; return { ...on(P), fine: on(P.fine) };
+}
 const EF_WIRES = [.35, .7, 1.05, 1.4], EF_LAMP = 1.76, efBox = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const EF_BOLT = [[.05, .27], [-.14, -.04], [-.02, -.04], [-.06, -.25], [.14, .07], [.02, .07]];
 const efTri = (r) => new THREE.CylinderGeometry(r, r, .03, 3).rotateX(Math.PI / 2).rotateZ(Math.PI);   /* a triangle standing on its flat side */
@@ -1132,7 +1143,8 @@ function efSign(P0, x, z, ry) {   /* P.fine: thin parts that get no ink outline 
   for (const k of [1, -1]) { P.put(efTri(.47), '#ffc91f', M4(x + nx * .012 * k, .95, z + nz * .012 * k, ry, 0, up));
     P.put(new THREE.ShapeGeometry(new THREE.Shape(EF_BOLT.map(([u, v]) => new THREE.Vector2(u, v)))), '#1d1f22', M4(x + nx * .034 * k, .92, z + nz * .034 * k, ry + (k < 0 ? Math.PI : 0))); }
 }
-function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
+function wallPiece(P0, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
+  const lk = w.tall ? 1 : wallK(w.type), P = w.broken ? P0 : lowP(P0, lk);
   const s = hash(w.x, w.y);
   if (w.broken) { P.put(dode(.3, 0).scale(1.6, .45, 1.3), '#6a5a48', M4(cx, .1, cz, s * 6)); P.put(cyl(.08, .09, .7, 6), '#6f4a2c', M4(cx + .2, .12, cz - .1, s, 0, Math.PI / 2)); return; }
   const arms = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => has(w.x + dx, w.y + dy));
@@ -1146,9 +1158,9 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
     return;
   }
   if (w.type === 'efence') {   // 3D.104 Electric Fence: the same post, wires and sign as on the lines
-    linePost(P, 'efence', cx, cz, s);
+    linePost(P0, 'efence', cx, cz, s);
     for (const [dx, dy] of (arms.length ? arms : [[1, 0], [-1, 0]])) for (const y of EF_WIRES) (P.fine || P).put(box(dx ? T / 2 : .035, .035, dy ? T / 2 : .035), dmg ? '#6b6257' : '#59646c', M4(cx + dx * T / 4, y, cz + dy * T / 4));
-    if ((w.x + w.y) % 3 === 1) efSign(P, cx + (has(w.x, w.y + 1) ? 0 : T / 2), cz + (has(w.x, w.y + 1) ? T / 2 : 0), has(w.x, w.y + 1) ? Math.PI / 2 : 0);
+    if ((w.x + w.y) % 3 === 1) { const x = cx + (has(w.x, w.y + 1) ? 0 : T / 2), z = cz + (has(w.x, w.y + 1) ? T / 2 : 0); efSign(atP(P0, lk, x, z), x, z, has(w.x, w.y + 1) ? Math.PI / 2 : 0); }
     return;
   }
   if (w.type === 'metal') {
@@ -1183,6 +1195,7 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
    sets its look, a gate brings its own two) and each piece's panel running from post to post along its line. A broken piece leaves rubble and a fallen plank. */
 const LINE_RANK = { metal: 5, efence: 4, palisade: 3, wood: 1 };
 function linePost(P, type, x, z, sd) {
+  P = lowP(P, wallK(type));
   if (type === 'metal') { P.put(box(.46, 1.78, .46), '#8a8e92', M4(x, .89, z)); P.put(box(.54, .14, .54), '#6f7478', M4(x, 1.83, z)); return; }
   if (type === 'efence') {
     P.put(box(.14, 1.62, .14), '#4d555d', M4(x, .81, z)); P.put(efBox(.165, .13, .165), '#ffc91f', M4(x, 1.225, z)); P.put(efBox(.3, .08, .3), '#7d8186', M4(x, .04, z));
@@ -1205,7 +1218,8 @@ function gateArch(P, put, L, up) {   /* up: gateLift; put(shape, colour, along, 
   put(cyl(.13, .13, L + .7, 9), '#6a4528', 0, 2.77 + up, 0, 0, Math.PI / 2); for (const n of [-.15, .15]) for (let i = 0; i < 6; i++) put(box(.3, .24, .04), HZ[i % 2], (i - 2.5) * .3, 2.77 + up, n);
   for (const k of [-1, 1]) { put(box(.08, .52, .08), '#5a3b23', k * .9, 2.47 + up, 0, 0, k * -.8); put(cyl(.012, .012, .36, 6), '#3a3530', k * .8, 2.45 + up); put(box(.17, .04, .17), '#3a3530', k * .8, 2.26 + up); put(box(.17, .03, .17), '#3a3530', k * .8, 2.05 + up); put.win(box(.13, .18, .13), k * .8, 2.155 + up); }
 }
-function linePanel(P, e) {
+function linePanel(P0, e) {
+  const lk = e.type === 'gate' ? 1 : wallK(e.type), P = e.broken ? P0 : lowP(P0, lk);   /* the arch stays: a truck goes under it */
   const v = e.s === 'v', cx = (v ? e.x : e.x + .5) * T, cz = (v ? e.y + .5 : e.y) * T, ry = v ? Math.PI / 2 : 0, L = T, sd = hash(e.x * 2 + (v ? 1 : 0), e.y * 3 + 1);
   const at = (u, n = 0) => (v ? [cx + n, cz + u] : [cx + u, cz + n]), put = (g, col, u, y, n = 0, rx = 0, rz = 0) => { const [x, z] = at(u, n); P.put(g, col, M4(x, y, z, ry, rx, rz)); };
   const dmg = e.hp < e.max * .6;
@@ -1219,7 +1233,7 @@ function linePanel(P, e) {
     if (e.type === 'metal') put(dode(.26, 0).scale(1.2, .6, 1), '#8a8e92', .6, .14, -.2); return;
   }
   if (e.type === 'gate') { put.win = (g, u, y) => { const [x, z] = at(u); P.win(g, M4(x, y, z, ry)); }; gateArch(P, put, L, gateLift(e)); return; }   /* the arch; the two leaves swing (buildGates) */
-  if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(P, cx, cz, ry); return; }
+  if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(atP(P0, lk, cx, cz), cx, cz, ry); return; }
   if (e.type === 'metal') {   /* a stone wall with a darker cap; damaged: a bite out of the top */
     if (dmg) { put(box(L * .55, 1.5, .3), '#9a9a94', -L * .225, .75); put(box(L * .45, 1.0, .3), '#9a9a94', L * .275, .5); put(box(L * .55, .12, .36), '#7c7f80', -L * .225, 1.54); }
     else { put(box(L, 1.5, .3), '#9a9a94', 0, .75); put(box(L, .12, .36), '#7c7f80', 0, 1.54); for (let i = 0; i < 3; i++) put(box(.5, .04, .31), '#868682', -L / 3 + i * L / 3 + (sd - .5) * .2, .45 + (i % 2) * .5); }
@@ -1246,7 +1260,7 @@ function lineWalls(P, elist) {
    zombies. Our people, the trader, Greenwater's medics, pets and a vehicle being driven all open it; a zombie or a raider does not. */
 const GATE = { open: 1.35, hinge: 1.08, ahead: .75, near: .3, far: 1.4, kOpen: 16, kShut: 7 };   /* radians; units from the middle; seconds before the line, tiles from it (always, at most); how fast it follows */
 let gateList = [], gateShT = 0, gateShWant = false; const gateMem = new Map(), gateGo = new WeakMap();   /* gateMem: a gate keeps its swing when the walls are redrawn; gateGo: each walker's last place and speed */
-function leafParts(P, k, M = M4(0, 0, 0)) {   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
+function leafParts(P, k, M = M4(0, 0, 0)) { P = lowP(P, wallK('gate'));   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
   const put = (geo, c, u, y, z = 0, rz = 0) => P.put(geo, c, M.clone().multiply(M4(-k * u, y, z, 0, 0, -k * rz)));
   for (let i = 0; i < 4; i++) put(box(.25, 1.5 + (i % 2) * .07, .07), i % 2 ? '#94683d' : '#855a33', .15 + i * .262, .9);
   for (const n of [-.055, .055]) { for (const y of [.34, 1.4]) { put(box(1.06, .13, .06), '#5a3b23', .54, y, n); put(box(.42, .06, .075), '#4d5258', .2, y, n); } put(box(1.36, .11, .05), '#6f4a2c', .54, .87, n, .82); }   /* rails, straps and a brace on both faces: an open leaf shows its back */
@@ -1350,9 +1364,9 @@ function buildEfLive(elist, tiles) {
   if (efMesh) { scene.remove(efMesh); efMesh.geometry.dispose(); efMesh = null; } efPcs = [];
   const pos = [], uv = [], idx = [], lamps = new Set(), at2 = (x, z) => x.toFixed(2) + ',' + z.toFixed(2), quad = (c, q) => { const n = pos.length / 3; for (const v of c) pos.push(...v); for (const v of q) uv.push(...v); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   for (const e of elist) if (e.type === 'gate' && !e.broken) { const v = e.s === 'v'; lamps.add(at2(e.x * T, e.y * T)); lamps.add(at2((v ? e.x : e.x + 1) * T, (v ? e.y + 1 : e.y) * T)); }   /* a gate's posts carry no lamp */
-  const lamp = (x, z) => { const k = at2(x, z); if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, EF_LAMP - .03, z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
-  const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
-    quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
+  const lamp = (x, z) => { const k = at2(x, z); if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, (EF_LAMP - .03) * wallK('efence'), z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
+  const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, k = wallK('efence'), y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
+    quad([[x0, y0 * k, z0], [x1, y0 * k, z1], [x1, y1 * k, z1], [x0, y1 * k, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
     quad([[x0 - ox, .07, z0 - oz], [x1 - ox, .07, z1 - oz], [x1 + ox, .07, z1 + oz], [x0 + ox, .07, z0 + oz]], [[a, -1, sd, 2], [b, -1, sd, 2], [b, 1, sd, 2], [a, 1, sd, 2]]);
     efPcs.push({ o, at, n: o.zapN || 0 }); };
   for (const e of elist) { if (e.type !== 'efence' || e.broken) continue; const v = e.s === 'v', x0 = e.x * T, z0 = e.y * T, x1 = v ? x0 : x0 + T, z1 = v ? z0 + T : z0;
@@ -3708,7 +3722,7 @@ function syncPeople(dt, vis) {
     if (s.cutSnap) { s.cutSnap = 0; a.last = null; a.hist = null; a.spd = 0; a.movT = 9; const f = s.cutFace || s.faceW; if (f) a.yaw = Math.atan2(f.x - s.w.x, f.y - s.w.y); }   /* W326: a scene put them here while the picture was black: they already face the right way */
     if (s.show) { const sh = s.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.190 Survivor test: turning on the spot */
     a.place(s.w.x, s.w.y, tgt && s.mode === 'attack' ? tgt : s.show ? null : (!s.moving && (s.faceW || (a.look && a.name === 'idle' && a.look))) || null, dt);   // V3D.14: chatting / at the fire: face them
-    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (OP_DECK + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0;   /* up on an Outpost; coming off it, a quick drop back to the ground */
+    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (opDeck() + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0;   /* up on an Outpost; coming off it, a quick drop back to the ground */
     setClothing(a, s); setAccessory(a, s.eq && s.eq.acc);   /* 3D.28 */
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
@@ -5129,7 +5143,7 @@ function syncOpening() {
     const FP = new Parts(), wl = new Set(), tiles = [];   /* the town's wood fence: the east side (open where the dead come through) and the south side */
     for (let y = 1; y <= 9; y++) tiles.push([40, y, y === 3 || y === 4]); for (let x = 25; x <= 39; x++) tiles.push([x, 10, false]);
     for (const [x, y] of tiles) wl.add(x + ',' + y); const has = (x, y) => wl.has(x + ',' + y);
-    for (const [x, y, br] of tiles) wallPiece(FP, { x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
+    for (const [x, y, br] of tiles) wallPiece(FP, { tall: true, x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
     const pool = (x, z, r, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, .07, z); m.renderOrder = 2; openG.add(m); };
     ring(X(0), Z(0)); flame(X(0), Z(0), .8, 3.6);   /* W326: a fire on the road the four can sit round, in place of the burning drums */
     for (const [dx, dz] of [[-3.0, 1.2]]) pool(X(dx), Z(dz), 3.2, .32);   /* the lamps' light, so the tents read in the dark */
@@ -6049,7 +6063,7 @@ function campFenceKey(H) { return Object.values(H.fence || {}).map((f) => (f.dea
 function campFence(H) {   /* 3D.121 the camp fence from the town's own wall pieces; a broken section is rubble you can walk through */
   const g = new THREE.Group(), FP = new Parts(), AX = ZH.SH_AX, AY = ZH.SH_AY, F = H.fence || {}, has = (x, y) => { const f = F[(x - AX) + ',' + (y - AY)]; return !!f && !f.dead; };
   if (H.raid === 'toll') { tollFence(H, FP); FP.build(g, .03); return g; } if (CK_WALL[H.raid]) { const gw = []; campWall(H, FP, gw); FP.build(g, .03); if (gw.length) g.add(new THREE.Mesh(mergeGeometries(gw), CK_GLOWM[H.raid] || tkGlow)); return g; }
-  for (const f of Object.values(F)) wallPiece(FP, { x: AX + f.x, y: AY + f.y, type: f.type, hp: f.hp, max: f.max, broken: f.dead }, has, (AX + f.x + .5) * T, (AY + f.y + .5) * T);
+  for (const f of Object.values(F)) wallPiece(FP, { tall: true, x: AX + f.x, y: AY + f.y, type: f.type, hp: f.hp, max: f.max, broken: f.dead }, has, (AX + f.x + .5) * T, (AY + f.y + .5) * T);
   FP.build(g, .03); return g; }
 const hotLineM = new THREE.MeshBasicMaterial({ color: 0xff8a34, polygonOffset: true, polygonOffsetFactor: -5 }), hotIronM = new THREE.MeshLambertMaterial({ color: 0x5e4c44, polygonOffset: true, polygonOffsetFactor: -2 });
 const coneMat = new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: .28, depthWrite: false });
@@ -6371,7 +6385,7 @@ function shotPt(w, h) { const x = w.x * T, z = w.y * T; return new THREE.Vector3
 function syncShots(dt) {
   for (const sh of G.shots || []) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
-    const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
+    const a = shotPt(sh.a, .74 + (sh.up ? opDeck() : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     { const m = bossMuzzle(sh.a); if (m) a.copy(m).addScaledVector(dir, .1); else a.addScaledVector(dir, .32); }   // from the weapon, not the chest
     if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
     else fxGun(a, b, dir);

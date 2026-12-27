@@ -10,7 +10,8 @@
    - a set Fire Trench on or next to the heap's tile burns it for one of its uses.
    Drawn by js/render3d.js (syncHeaps). window.ZH_HEAP = 0 switches it off (for studies). Check: tools/qa/body_heap_check.js. */
 const HEAP = { lvl: 6, need: { wood: 8, gate: 8, palisade: 11, metal: 14, efence: 14 }, warn: 2, gap: 240, near: 1.6, burn: 260, up: 96, over: 26, rise: 60, land: .75 };
-const HEAP_TOP = { wood: 1.15, gate: 1.6, palisade: 1.95, metal: 1.65, efence: 1.5 };   /* how high it has to get, in the drawing's units */
+const WALL_K = window.ZH_TALL ? {} : { wood: .75, gate: .68, palisade: .62, metal: .72, efence: .72 };   /* how high each wall is drawn against its first height (js/render3d.js wallK). Owner, 27 Dec: "we can make the fence and wall shorter" */
+const HEAP_TOP = { wood: 1.15, gate: 1.6, palisade: 1.95, metal: 1.65, efence: 1.5 }; for (const k in WALL_K) HEAP_TOP[k] *= WALL_K[k];   /* how high it has to get, in the drawing's units */
 const HEAP_HEAVY = new Set(['boss', 'alpha', 'brute', 'riot', 'bloated', 'digger', 'dog', 'leaper', 'raider', 'thrower', 'sporehead', 'rotbomb']);
 const HEAPS = { ver: -1, dead: null, map: null, wv: -1, L: [], st: new Map() };   /* st: what is not saved, by heap: { next, fire } */
 const heapNight = () => (S.hour < 12 ? S.day - 1 : S.day);
