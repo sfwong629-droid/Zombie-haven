@@ -2609,12 +2609,12 @@ function toonScene(root, map, clean = false) {   // clean (the #v2 models): mipm
     if (!o.isMesh || o.userData.hull) return;
     const m = o.material; const tex = map || m.map || null;
     if (tex) { tex.colorSpace = THREE.SRGBColorSpace; if (clean) { tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; } else { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } }
-    o.material = new THREE.MeshToonMaterial({ color: m.color, map: tex, gradientMap: grad });
+    o.material = new THREE.MeshToonMaterial({ color: m.color, map: tex, gradientMap: grad, vertexColors: !!o.geometry.attributes.color });
     o.castShadow = false; o.receiveShadow = true;
     if (o.isSkinnedMesh) { o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .6, 0), 1.2); }
   });
   if (clean) return;
-  const ms = []; root.traverse((o) => { if (o.isMesh && !o.userData.hull) ms.push(o); }); for (const o of ms) addHull(o, o.isSkinnedMesh ? .022 : .018);
+  const ms = []; root.traverse((o) => { if (o.isMesh && !o.userData.hull) ms.push(o); }); for (const o of ms) addHull(o, o.isSkinnedMesh ? .022 : o.geometry.attributes.color ? .009 : .018);   /* the guns (tools/art/guns3d.mjs) have fine parts: a thick outline would fill the trigger guards */
 }
 function recolor(img, shirt, pants) {   // the flat-colour body texture: shirt pixels are exactly (240,240,240), trousers two blues
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
@@ -2778,7 +2778,17 @@ const STAND_OF = { walk: 'idle', walk_f: 'idle', jog: 'idle', run: 'idle', carry
 /* 3D.94 own models for the weapons that used to borrow the bat, axe, pistol or rifle (tools/art/b3d/gear3d.py builds them in
    the survivor's rest pose). Each is fitted next to the weapon it borrowed: same bone, same grip, so every clip still lines up. */
 const GEAR_REF = { pipe: 'bat', crowbar: 'bat', nailbat: 'bat', sledge: 'bat', spear: 'bat', golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat',
-  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', axe: 'axe' };   // 3D.95: axe last, it replaces the old fire axe in place
+  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47', axe: 'axe', pistol: 'pistol', rifle: 'rifle' };   // 3D.95: axe last, it replaces the old fire axe in place; so do the pistol and the hunting rifle, once the others have been fitted next to them
+/* the shooting clip turns the 'gun' bone right over (so the left hand holds the gun from below), and every long gun was fired upside down: magazine and
+   trigger up, scope below. The gun itself is turned back upright about the line through both fists. Measured from the pose, so it follows a change of clip smoothly. */
+const GUN_UP = new Set(['shotgun', 'rifle', 'smg', 'assault', 'crossbow']), GUN_PIN = new THREE.Vector3(-.0699, .6925, .22), gunU = new THREE.Vector3(), gunF = new THREE.Vector3(), gunQ = new THREE.Quaternion(), gunR0 = new THREE.Quaternion(0, Math.SQRT1_2, Math.SQRT1_2, 0).invert(), gunP = new THREE.Vector3();
+function gunUpright(a) {
+  const w = a.weapon && a.w[a.weapon], g = w && w.children[0]; if (!g || g.name !== 'gunUp') return;
+  gunQ.copy(gunR0); for (let b = w.parent; b && b !== a.o; b = b.parent) gunQ.premultiply(b.quaternion);   /* how the gun stands, in the figure's own space */
+  gunF.set(0, 0, 1).applyQuaternion(gunQ); gunU.set(0, 1, 0).applyQuaternion(gunQ); const flat = 1 - gunF.y * gunF.y, side = gunU.x * gunF.z - gunU.z * gunF.x, roll = flat > .3 ? Math.atan2(side, gunU.y) : 0;
+  const t = THREE.MathUtils.smoothstep(Math.abs(roll), 1.05, 2.6), k = roll * t; if (Math.abs(k - (g.userData.k || 0)) < 1e-3) return; g.userData.k = k;
+  g.quaternion.setFromAxisAngle(AXZ, k); g.position.copy(GUN_PIN).sub(gunP.copy(GUN_PIN).applyQuaternion(g.quaternion)); g.position.y += .025 * t; g.updateMatrix();
+}
 const SPEAR_SHIFT = new THREE.Matrix4().makeTranslation(0, 0, .04);   /* along the bat's own line, towards its tip (the bat's local +Z in the file; -Y once Blender has turned it upright) */
 function fitGear(gear, srcs) {
   gear.scene.updateMatrixWorld(true); const inv = new THREE.Matrix4(), R = new THREE.Matrix4();
@@ -2786,7 +2796,7 @@ function fitGear(gear, srcs) {
     const gw = gear.scene.getObjectByName('gw_' + k); if (!gw) continue; let ok = false;
     for (const src of srcs) { if (!src) continue; src.scene.updateMatrixWorld(true); const rn = src.scene.getObjectByName('weapon_' + ref); if (!rn || !rn.parent) continue;
       R.copy(inv.copy(rn.matrixWorld).invert()).multiply(gw.matrixWorld);   // the new weapon relative to the one it borrowed (both in the male rest pose)
-      const o = gw.clone(); o.name = 'weapon_' + k; o.matrix.copy(rn.matrix); if (k === 'spear') o.matrix.multiply(SPEAR_SHIFT); o.matrix.multiply(R);   /* 3D.213 owner: the hands closer to the spear's middle (the rear hand about 0.30 from the end, the front hand 0.28 further up); 3D.212 had it near the end */ o.matrix.decompose(o.position, o.quaternion, o.scale); o.visible = false; rn.parent.add(o); ok = true;
+      const long = GUN_UP.has(k), o = long ? new THREE.Group() : gw.clone(); if (long) { const c = gw.clone(); c.name = 'gunUp'; o.add(c); R.copy(inv.copy(rn.matrixWorld).invert()); } o.name = 'weapon_' + k; o.matrix.copy(rn.matrix); if (k === 'spear') o.matrix.multiply(SPEAR_SHIFT); o.matrix.multiply(R);   /* 3D.213 owner: the hands closer to the spear's middle (the rear hand about 0.30 from the end, the front hand 0.28 further up); 3D.212 had it near the end */ o.matrix.decompose(o.position, o.quaternion, o.scale); o.visible = false; rn.parent.add(o); ok = true;
       if (k === ref) { rn.name = 'weapon_old_' + ref; rn.visible = false; } }
     if (ok) { WMODEL[k] = k; WCLASS[k] = WCLASS[ref]; }
   }
@@ -2926,7 +2936,7 @@ class Actor {
     { const sit = SEATED.has(name) && !this.kind; if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.571 the log under anyone sitting */
     this.setExpr(EXPR_OF_CLIP[name] || this.mood || 'neutral');
   }
-  hands() { if (!this.fing.length) return; const fist = FISTY(this.name) || (this.fe && FISTFUL.has(this.fe.k)) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
+  hands() { gunUpright(this); if (!this.fing.length) return; const fist = FISTY(this.name) || (this.fe && FISTFUL.has(this.fe.k)) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
   setExpr(e) { if (this.faces && e !== this.expr) { this.expr = e; const m = this.faces(e); for (const k of this.skin) k.material = m; } }
   setMood(e) { this.mood = e; if (!EXPR_OF_CLIP[this.name]) this.setExpr(e || 'neutral'); }   // V3D.14: the face follows the survivor's emote between moves
   setWeapon(kind) { if (kind === this.weapon) return; this.weapon = kind; for (const k in this.w) this.w[k].visible = k === kind; }
@@ -3043,8 +3053,8 @@ function headUp() {
     for (const c of src.animations) { const want = LOOK_AHEAD[c.name]; if (want === undefined) continue; const tr = c.tracks.find((t) => t.name === 'head.quaternion'); if (!tr) continue; const ac = mx.clipAction(c); mx.stopAllAction(); ac.reset().play(); let pit = 0; const N = 8, Ps = []; for (let i = 0; i < N; i++) { ac.time = c.duration * i / N; mx.update(0); o.updateMatrixWorld(true); const f = fwd.clone().applyQuaternion(B.head.getWorldQuaternion(new THREE.Quaternion())); pit += Math.atan2(f.y, Math.hypot(f.x, f.z)) / N; if (i === 0) { Ps.push(B.head.parent.getWorldQuaternion(new THREE.Quaternion())); Ps.push(f); } }
       const d = want * Math.PI / 180 - pit; if (d < .03) continue; const f = Ps[1], ax = new THREE.Vector3(-f.z, 0, f.x).normalize(), W = new THREE.Quaternion().setFromAxisAngle(ax, Math.min(d, .75)), Pw = Ps[0], D = Pw.clone().invert().multiply(W).multiply(Pw), v1 = new Float32Array(tr.values.length), q = new THREE.Quaternion(); for (let i = 0; i < v1.length; i += 4) { q.fromArray(tr.values, i).premultiply(D).toArray(v1, i); } tr.values.set(v1); } mx.uncacheRoot(o); } }
 }
-/* clearer weapons: thin blades, clubs and handguns thicker and a little longer about the grip */
-const GUNS = new Set(['pistol', 'revolver', 'magnum', 'smg', 'bow']), FAT = { knife: [2, 1.9, 1.35], machete: [2, 1.6, 1.12], katana: [1.9, 1.35, 1], golf: [1.9, 1.5, 1], cleaver: [2, 1.5, 1.25], hatchet: [1.6, 1.4, 1.2], crowbar: [1.7, 1.6, 1.05], pipe: [1.4, 1.4, 1.05], pistol: [1.35, 1.3, 1.35], revolver: [1.35, 1.3, 1.35], magnum: [1.3, 1.25, 1.3], smg: [1.35, 1.2, 1.2], spear: [1.4, 1.4, 1], bow: [1.8, 1, 1], sledge: [1.25, 1.25, 1], axe: [1.35, 1.25, 1], roadsign: [1.2, 1.2, 1], shovel: [1.35, 1.35, 1] };
+/* clearer weapons: thin blades and clubs thicker and a little longer about the grip (the guns are built at their full size, tools/art/guns3d.mjs) */
+const GUNS = new Set(['bow']), FAT = { knife: [2, 1.9, 1.35], machete: [2, 1.6, 1.12], katana: [1.9, 1.35, 1], golf: [1.9, 1.5, 1], cleaver: [2, 1.5, 1.25], hatchet: [1.6, 1.4, 1.2], crowbar: [1.7, 1.6, 1.05], pipe: [1.4, 1.4, 1.05], spear: [1.4, 1.4, 1], bow: [1.8, 1, 1], sledge: [1.25, 1.25, 1], axe: [1.35, 1.25, 1], roadsign: [1.2, 1.2, 1], shovel: [1.35, 1.35, 1] };
 function fatWeapons() { const each = (root) => root.traverse((n) => { if (!n.name || !n.name.startsWith('weapon_')) return; const k = FAT[n.name.slice(7)]; if (!k) return; n.updateMatrix(); const w = new THREE.Matrix4(), bb = new THREE.Box3(), v = new THREE.Vector3(); n.updateWorldMatrix(true, true); w.copy(n.matrixWorld).invert(); n.traverse((q) => { if (!q.isMesh || q.userData.hull) return; const P = q.geometry.attributes.position; for (let i = 0; i < P.count; i++) bb.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(q.matrixWorld).applyMatrix4(w)); }); const c = bb.getCenter(new THREE.Vector3()); const G0 = GUNS.has(n.name.slice(7)) ? c : new THREE.Vector3(c.x, .434, 0), m = n.matrix.clone(); m.multiply(new THREE.Matrix4().makeTranslation(G0.x, G0.y, G0.z)).multiply(new THREE.Matrix4().makeScale(...k)).multiply(new THREE.Matrix4().makeTranslation(-G0.x, -G0.y, -G0.z)); m.decompose(n.position, n.quaternion, n.scale); });
   for (const s of [MALE, FEMALE3D]) if (s) each(s.scene); }
 /* mixed hordes: the common zombies wear one of seven sets of clothes. Same model and texture, the cloth recoloured in the shader (not hands, head or blood) */
