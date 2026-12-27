@@ -10,7 +10,7 @@ const VEH = {
   moto:   { name: 'Motorcycle', icon: '🏍️', fuel: 2, loot: 1, speed: 1, seats: 0, safe: 1, wear: 0, fix: 5, bait: 1, hd: { hp: 100, v: 1, ride: 0 }, restore: { mat: 8, fuel: 1 }, days: 2, desc: 'Leads zombies away at a horde.' },   /* 27 Dec: 18e-bait.js. bait: not for trips */
 };
 /* hd: against a horde (18c-truck.js): its health, its speed next to the pickup's, and how many ride along */
-const VEH_FIND = { van: { lvl: 10, at: ['military', 'mall'], ch: .2 }, pickup: { lvl: 7, at: ['gasstation', 'mall'], ch: .22 }, car: { lvl: 4, at: ['houses', 'gasstation'], ch: .3 }, moto: { lvl: 7, at: ['gasstation', 'mall'], ch: .2 } };   /* a better one every few levels; the fourth trip to one of its places has it for sure */
+const VEH_FIND = { van: { lvl: 10, at: ['military', 'mall'], ch: .2 }, pickup: { lvl: 7, at: ['gasstation', 'mall'], ch: .22 }, car: { lvl: 4, at: ['houses', 'gasstation'], ch: .3 }, moto: { lvl: 10, at: ['gasstation', 'mall'], ch: .2 } };   /* a better one every few levels; the fourth trip to one of its places has it for sure */
 const vehOf = (k) => (S.veh || {})[k];
 const vehOut = (k) => trkRide().length > 0 && GT.k === k;   /* driving out there right now (18c-truck.js) */
 const vehReady = (k) => { const v = vehOf(k); return !!(v && !vehOut(k) && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
