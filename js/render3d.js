@@ -1253,7 +1253,7 @@ function leafParts(P, k, M = M4(0, 0, 0)) {   /* one leaf from its hinge at 0: k
   for (const n of [-.075, .075]) put(cyl(.06, .06, .03, 12).rotateX(Math.PI / 2), '#c8372a', .92, .87, n);   /* a red reflector */
 }
 function leafGeo(k) { const P = new Parts(), g = new THREE.Group(); leafParts(P, k); P.build(g, .026); return g; }
-/* Wheel tracks through a gate, laid over the ground's bumps: about two tiles each way, less where a building stands (gateRoom). */
+/* Wheel tracks through a gate, laid over the ground's bumps: about two tiles each way, less where a building or a road is (gateRoom). */
 let trackMat = null;
 function trackM() {
   if (trackMat) return trackMat; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const q = c.getContext('2d');
@@ -1261,12 +1261,12 @@ function trackM() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   trackMat = new THREE.MeshToonMaterial({ gradientMap: grad, map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); trackMat.userData.snowP = true; return trackMat;   /* wheels keep the snow off */
 }
-function gateRoom(e) {   /* tiles free in front of the gate, on its low and its high side: 0, 1 or 2 */
-  const v = e.s === 'v', free = (k) => { for (let i = 0; i < 2; i++) { const o = k < 0 ? -1 - i : i; if (G.Wd.buildingAt(G.world, v ? e.x + o : e.x, v ? e.y : e.y + o)) return i; } return 2; }; return [free(-1), free(1)]; }
+function gateRoom(e) {   /* tiles in front of the gate free of buildings and of road (no mud on that), on its low and its high side: 0, 1 or 2 */
+  const W = G.world, D = G.Wd, taken = (x, y) => D.buildingAt(W, x, y) || D.isRoad(W, x, y) || (D.hwyAt && D.hwyAt(x, y)) || (D.farmIsOn() && (D.farmAt(x, y) === 'road' || (x >= D.FARM.road.ns.x0 && x <= D.FARM.road.ns.x1 && y >= D.FARM.road.ns.y0)));
+  const v = e.s === 'v', free = (k) => { for (let i = 0; i < 2; i++) { const o = k < 0 ? -1 - i : i; if (taken(v ? e.x + o : e.x, v ? e.y : e.y + o)) return i; } return 2; }; return [free(-1), free(1)]; }
 function gateGround(e) {   /* how the ground lies along the tracks, to the nearest .02 */
   const v = e.s === 'v', o = []; for (const a of [.3, .5, .7]) for (let n = -1.6; n < 1.7; n += .4) o.push(Math.round(groundH((v ? e.x + n : e.x + a) * T, (v ? e.y + a : e.y + n) * T) * 50)); return o.join(' '); }
 function gateTracks(e) {
-  { const W = G.world, road = (x, y) => G.Wd.isRoad(W, x, y) || (G.Wd.farmIsOn() && G.Wd.farmAt(x, y) === 'road'); if (road(e.x, e.y) && (e.s === 'v' ? road(e.x - 1, e.y) : road(e.x, e.y - 1))) return null; }   /* a road through it: no mud on that */
   const v = e.s === 'v', L = [], [r0, r1] = gateRoom(e).map((n) => [.15, .95, 1.7][n] * T), len = r0 + r1, u0 = ((v ? e.y : e.x) + .5) * T, n0 = (v ? e.x : e.y) * T + (r1 - r0) / 2; if (len < T) return null;
   for (const s of [-.47, .47]) { const g = new THREE.PlaneGeometry(.34, len, 2, 48).rotateX(-Math.PI / 2); if (v) g.rotateY(Math.PI / 2); g.translate(v ? n0 : u0 + s, 0, v ? u0 + s : n0); const a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, groundH(a.getX(i), a.getZ(i)) + .03); L.push(g); }
   const m = new THREE.Mesh(mergeGeometries(L), trackM()); m.receiveShadow = true; m.renderOrder = 1; m.userData.noInk = true; return m;
