@@ -65,7 +65,7 @@ const LES_X = {
     step: () => {
       if (sel && sel.kind === 'outpost') {
         if (defPlan.size) return [4, 4, 'Tap Confirm', $('yesBuild'), 1];
-        const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(cam.z, 1)); }
+        const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(Math.min(cam.z, NEAR_Z), 1)); }
         const p = project(m.x, m.y), c = cv.getBoundingClientRect(), r = Math.max(24, .5 * TWs()), now = performance.now(); if (p.x > 0 && p.x < c.width && p.y > 0 && p.y < c.height) LES.off = 0; else if (!LES.off) LES.off = now; else if (now - LES.off > 3000) { LES.off = 0; LES.cen = 0; }   /* dragged away from it: after 3 seconds the map comes back */
         return [3, 4, 'Tap this piece of wall', { x: c.left + p.x - r, y: c.top + p.y - r, w: r * 2, h: r * 2 }, 1];
       }
@@ -87,7 +87,7 @@ const LES_X = {
 };
 function lesFenceView() {   /* the fence lessons look at the fence: the first gap in it, or for the gate the piece nearest the camp */
   const g = LES.b === 'wall:gate' ? null : (findGaps(1) || [])[0], h = campB() || world.buildings[0], E = [...(world.edges ? world.edges.values() : [])].filter((e) => e.type !== 'gate' && !e.broken).map((e) => Wd.edgeMid(e));
-  const at = g && g.edge ? Wd.edgeMid(g.edge) : h ? E.sort((a, b) => dist(a, h) - dist(b, h))[0] : E[0]; if (at) centerOn(at.x, at.y, Math.max(cam.z, 1));
+  const at = g && g.edge ? Wd.edgeMid(g.edge) : h ? E.sort((a, b) => dist(a, h) - dist(b, h))[0] : E[0]; if (at) centerOn(at.x, at.y, Math.max(Math.min(cam.z, NEAR_Z), 1));
 }
 const hasGate = () => !!world.edges && [...world.edges.values()].some((e) => e.type === 'gate');
 const lesNewT = () => !!S.lesNew && S.day <= 20;   /* a town that is still young: an older one has cleared its bodies many times (its save does not say so) */

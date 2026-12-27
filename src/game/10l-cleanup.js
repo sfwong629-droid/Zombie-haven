@@ -210,7 +210,7 @@ function cleanWatch() {   /* every 30 ticks */
   if (S.ash && tick > S.ash.until) { S.ash = null; bodyVer++; }
 }
 /* ---- moving the burn spot: tap the ground, then Burn here (the build bar, sel.kind 'burn') ---- */
-function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(cam.z, 1.1)); burnBar(); }
+function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); burnBar(); }
 function burnTap(tx, ty) { const o = ovenAt(tx, ty); sel.at = o ? ovenOf(o) : { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
 function burnBar() {
   $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; $('noBuild').textContent = 'Cancel';
@@ -228,8 +228,8 @@ function cleanPill() {
   if (!b) { const w = nStack('nTop'); if (!w) return; b = document.createElement('button'); b.id = 'cleanPill'; b.className = 'guestPill'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); if (b.dataset.t.startsWith('🔥')) { pileShow(); } else showClean(); }; }
   if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
 }
-function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * TWs()); }
-function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
+function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * tapTW()); }
+function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
   showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });

@@ -306,7 +306,7 @@ function openBag(bag, s) {
    idle survivors sweep up what is left. A bag still lying after a whole day opens by itself (nothing is ever lost), and past BAG_MAX
    the oldest open first. Before: any bag opened by itself after about 1.5 game hours. */
 const BAG_AGE = 24000, BAG_DAY = 1500, BAG_MAX = 60, BAG_SCOOP = 1.3, BAG_SAFE = 1.6;
-function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * TWs()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
+function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * tapTW()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
 function tapBag(bag) {
   if (S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, bag.w) < BAG_SAFE)) { say('Too close to a zombie: let the guards clear it first.'); return true; }
   const near = (S.bags || []).filter((b) => !b.opened && dist(b.w, bag.w) < BAG_SCOOP && !S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, b.w) < BAG_SAFE));
@@ -4971,7 +4971,7 @@ function ftSpot(L) {   /* a boss (one inside a store first), or the zombie neare
   const x = best.reduce((a, z) => a + z.w.x, 0) / best.length, y = best.reduce((a, z) => a + z.w.y, 0) / best.length;
   const m = best.reduce((a, z) => (dist(z.w, { x, y }) < dist(a.w, { x, y }) ? z : a)); return { x: m.w.x, y: m.w.y };   /* the one nearest the middle, not the middle: zoomed in close, that can be empty ground */
 }
-function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(cam.z, 1)); }
+function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1)); }
 function ftLead() { const L = ftFights(); if (L.length && ![...L, ...cmdFoes()].some((z) => !z.hold && ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */
 function ftHide() { ftSeen = ftGone = 0; ftAt = null; const el = $('fightTap'); if (el) { el.remove(); layoutTop(); } }
 function ftFrame(t) { if (t - ftT < 330 && t >= ftT) return; ftT = t; ftTick(); }
@@ -5734,7 +5734,7 @@ function cleanWatch() {   /* every 30 ticks */
   if (S.ash && tick > S.ash.until) { S.ash = null; bodyVer++; }
 }
 /* ---- moving the burn spot: tap the ground, then Burn here (the build bar, sel.kind 'burn') ---- */
-function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(cam.z, 1.1)); burnBar(); }
+function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); burnBar(); }
 function burnTap(tx, ty) { const o = ovenAt(tx, ty); sel.at = o ? ovenOf(o) : { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
 function burnBar() {
   $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; $('noBuild').textContent = 'Cancel';
@@ -5752,8 +5752,8 @@ function cleanPill() {
   if (!b) { const w = nStack('nTop'); if (!w) return; b = document.createElement('button'); b.id = 'cleanPill'; b.className = 'guestPill'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); if (b.dataset.t.startsWith('🔥')) { pileShow(); } else showClean(); }; }
   if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
 }
-function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * TWs()); }
-function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
+function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * tapTW()); }
+function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(Math.min(cam.z, NEAR_Z), 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
   showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
@@ -6872,7 +6872,7 @@ function guestPill() {
 }
 function guestAsk(v) {
   v.asked = 1;
-  const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
+  const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(Math.min(cam.z, NEAR_Z), 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
       { label: `Food for the road <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, get disabled() { return S.food < HELP_FOOD; }, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); fdMet(); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
@@ -8313,7 +8313,7 @@ const LES_X = {
     step: () => {
       if (sel && sel.kind === 'outpost') {
         if (defPlan.size) return [4, 4, 'Tap Confirm', $('yesBuild'), 1];
-        const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(cam.z, 1)); }
+        const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(Math.min(cam.z, NEAR_Z), 1)); }
         const p = project(m.x, m.y), c = cv.getBoundingClientRect(), r = Math.max(24, .5 * TWs()), now = performance.now(); if (p.x > 0 && p.x < c.width && p.y > 0 && p.y < c.height) LES.off = 0; else if (!LES.off) LES.off = now; else if (now - LES.off > 3000) { LES.off = 0; LES.cen = 0; }   /* dragged away from it: after 3 seconds the map comes back */
         return [3, 4, 'Tap this piece of wall', { x: c.left + p.x - r, y: c.top + p.y - r, w: r * 2, h: r * 2 }, 1];
       }
@@ -8335,7 +8335,7 @@ const LES_X = {
 };
 function lesFenceView() {   /* the fence lessons look at the fence: the first gap in it, or for the gate the piece nearest the camp */
   const g = LES.b === 'wall:gate' ? null : (findGaps(1) || [])[0], h = campB() || world.buildings[0], E = [...(world.edges ? world.edges.values() : [])].filter((e) => e.type !== 'gate' && !e.broken).map((e) => Wd.edgeMid(e));
-  const at = g && g.edge ? Wd.edgeMid(g.edge) : h ? E.sort((a, b) => dist(a, h) - dist(b, h))[0] : E[0]; if (at) centerOn(at.x, at.y, Math.max(cam.z, 1));
+  const at = g && g.edge ? Wd.edgeMid(g.edge) : h ? E.sort((a, b) => dist(a, h) - dist(b, h))[0] : E[0]; if (at) centerOn(at.x, at.y, Math.max(Math.min(cam.z, NEAR_Z), 1));
 }
 const hasGate = () => !!world.edges && [...world.edges.values()].some((e) => e.type === 'gate');
 const lesNewT = () => !!S.lesNew && S.day <= 20;   /* a town that is still young: an older one has cleared its bodies many times (its save does not say so) */
@@ -8417,14 +8417,14 @@ function fdPick(p) {
 }
 function fdGap() {   /* the opening of the old pen: a gate on the first piece, so people still get out, and fence on the rest */
   let n = 0, at = null; for (let i = 0; i < 6; i++) { const g = (findGaps(1) || [])[0]; if (!g || !g.edge || !putEdge(g.edge.s, g.edge.x, g.edge.y, n || hasGate() ? 'wood' : 'gate')) break; n++; at = at || Wd.edgeMid(g.edge); Wd.bump(world); }
-  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
+  if (at) { centerOn(at.x, at.y, Math.max(Math.min(cam.z, NEAR_Z), 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
 const fdNear0 = () => (S.fd.gap && S.fd.gap.length ? { x: S.fd.gap[0], y: S.fd.gap[1] } : fdNear());   /* where the gap is, or was */
 function fdNear() { const g = (findGaps(1) || [])[0]; return g && g.edge ? Wd.edgeMid(g.edge) : { x: 15, y: 14 }; }
 /* ---- a thing put down in two taps: the tool is in hand from the start. Used for the camp and for the pick */
 function fdStep() {
   const trap = LES.b.startsWith('trap:');
   if (!sel || (trap ? sel.kind !== 'trap' : sel.type !== LES.b)) { startTool(trap ? { kind: 'trap', ttype: LES.b.slice(5) } : { kind: 'building', type: LES.b });
-    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(cam.z, 1.1)); } }
+    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); } }
   if (trap ? defPlan.size : preview && preview.ok) return [2, 2, trap ? 'Tap Confirm' : 'Tap Build', $('yesBuild'), 1];
   return [1, 2, !trap && preview ? "That spot won't work. Try another" : LES.b === 'hq' ? 'Tap any spot inside the fence' : 'Tap any open spot', null, 1];
 }
@@ -8453,7 +8453,7 @@ function fdHorde() {
   if (F.pick === 'wall') fdSpread();
   else if (F.pick === 'decoy') S.z.filter((z) => z.tut).forEach((z, i) => { if (i % 2) z.fdD = 1; });   /* every second one sees the Scarecrow from afar (decoyStep) */
   else if (F.pick === 'medic') for (const st of (S.sites || []).filter((q) => q.type === 'medic')) { st.got = { ...st.need }; st.cons = 1; }   /* picked late: the four have it up just in time */
-  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(cam.z, 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
+  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
 }
 function fdSpread() {   /* the gap is closed: every second Walker goes at a piece of the fence away from it, each at its own, so the four never face the whole crowd at once */
   const c = fdNear0(), top = {}; for (const e of world.edges.values()) if (e.s === 'h' && !e.broken && !e.open && (!top[e.x] || e.y < top[e.x].y)) top[e.x] = e;
@@ -9914,7 +9914,7 @@ function crateCard(c, later) { if (later && askFight()) { say('Too close to the 
   showEventPopup({ crate: c.id, valid: () => crateFree(c), title: later ? '📦 SUPPLY CRATE' : '📦 SUPPLY DROP', text: later ? 'The crate is still outside the walls.' : 'A parachute crate is coming down outside the walls.', stage: { scene: later ? 'radio' : 'drop', quiet: !!later, head: later ? 'Supply crate' : 'Supply drop!', team: t, who: t.map((q) => q.name).join(' & ') + ' can fetch it' }, short: 'The noise will wake the dead.', chips: [later ? 'Outside the walls' : 'Lands outside the walls'], buttons: [
     { label: `Send ${t.map((q) => q.name).join(' & ')}`, fn: () => { startErrand('drop', t, { crate: c.id }); centerOn(c.w.x, c.w.y); } },
     { label: 'Leave it', fn: () => { c.left = true; if (!later) say('It waits in Needs you.'); } }] }); }
-function hitCrate(px, py) { return (S.crates || []).find((c) => { if (!crateFree(c)) return false; const p = project(c.w.x, c.w.y); return Math.hypot(px - p.x, py - p.y) < Math.max(24, .45 * TWs()); }) || null; }
+function hitCrate(px, py) { return (S.crates || []).find((c) => { if (!crateFree(c)) return false; const p = project(c.w.x, c.w.y); return Math.hypot(px - p.x, py - p.y) < Math.max(24, .45 * tapTW()); }) || null; }
 /* "Wants to stay for good": the answer from the card, or later from the person's own page */
 function residentYes(s) { if (s.resident) return; s.resident = true; const top = S.requests[0], i = S.requests.findIndex((r) => r.s === s); if (i >= 0) S.requests.splice(i, 1); if (top && top.s === s) { const b = $('requestBox'); if (b) b.innerHTML = ''; }
   renownGain(4, 'New resident'); say(s.name + ' became a resident!', true); showNextRequest(); hvHead(); ui(); }
