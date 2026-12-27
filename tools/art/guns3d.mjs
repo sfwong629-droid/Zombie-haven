@@ -22,7 +22,7 @@ const STRIP = { metal: 0, wood: 1, check: 2, plain: 3 }, PER = 900;   // PER: pi
 // ---- materials: strip, main colour, colour of the bevelled edges (the light worn edges of the pictures)
 const lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 const mat = (s, c, e) => ({ s: STRIP[s], c: lin(c), e: lin(e || c) });
-const STEEL = mat('metal', '#8b91a0', '#d6d8d6'), BRIGHT = mat('metal', '#b9bcc0', '#eeeeea'), SMOKE = mat('metal', '#656b7a', '#aab0b8'), DARK = mat('plain', '#2f3542', '#5b6476'), BLACK = mat('plain', '#15171c', '#22252d'), WOOD = mat('wood', '#b0602b', '#dc9250'), OAK = mat('wood', '#b87d3e', '#e2ae68'), CHECK = mat('check', '#b2622e', '#cf8345'),
+const STEEL = mat('metal', '#767c8b', '#cfd1cf'), BRIGHT = mat('metal', '#b9bcc0', '#eeeeea'), SMOKE = mat('metal', '#545a69', '#9ca2ac'), DARK = mat('plain', '#2f3542', '#5b6476'), BLACK = mat('plain', '#15171c', '#22252d'), WOOD = mat('wood', '#a05428', '#cf8346'), OAK = mat('wood', '#b87d3e', '#e2ae68'), CHECK = mat('check', '#a4582a', '#c87c40'),
   NICKEL = mat('metal', '#a3a8b6', '#e9eae8'), PIN = mat('plain', '#dfe1dc'), RED = mat('plain', '#c8322a', '#ee6a52'), BRASS = mat('plain', '#dda83a', '#f4d27a'), LENS = mat('plain', '#4f8fc0', '#9cd0ee');
 
 const sub = (a, b) => a.map((v, i) => v - b[i]), len = (a) => Math.hypot(...a), nrm = (a) => { const l = len(a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -59,8 +59,8 @@ class Gun {
 // ---- the guns
 const G = {
   pistol(g) {   /* a steel slide over a dark frame, checkered wood grips with two screws */
-    g.plate([[-.030, .040], [.036, .040], [.026, -.082], [-.046, -.082]], .040, DARK).plate([[-.050, -.080], [.030, -.080], [.031, -.094], [-.052, -.094]], .046, STEEL);
-    g.plate([[-.022, .024], [.026, .024], [.018, -.070], [-.037, -.070]], .050, CHECK, { b: .003 }).pin(.004, .012, .05, .006).pin(-.010, -.058, .05, .006);
+    g.plate([[-.030, .040], [.036, .040], [.026, -.082], [-.046, -.082]], .034, DARK).plate([[-.050, -.080], [.030, -.080], [.031, -.094], [-.052, -.094]], .042, STEEL);
+    g.plate([[-.022, .024], [.026, .024], [.018, -.070], [-.037, -.070]], .041, CHECK, { b: .003 }).pin(.004, .012, .041, .006).pin(-.010, -.058, .041, .006);
     g.plate([[-.056, .034], [.146, .034], [.152, .058], [-.062, .058]], .044, SMOKE).plate([[-.072, .058], [.160, .058], [.168, .070], [.166, .098], [.156, .104], [-.070, .104], [-.076, .098]], .052, STEEL, { b: .006 });
     for (let i = 0; i < 5; i++) g.box(-.056 + i * .011, .079, .0045, .036, .055, DARK, { b: .001, rot: .16 });
     g.box(.052, .092, .046, .027, .055, BLACK, { b: .002, rot: 0 }).box(.004, .050, .030, .008, .050, PIN, { b: .002 });
@@ -74,8 +74,8 @@ const G = {
     big ? g.plate([[.074, .046], [L - .010, .046], [L - .002, .053], [L - .002, .064], [.074, .064]], .024, steel, { b: .004 }) : g.pipe(.074, L - .026, .053, .009, SMOKE, { seg: 6 });
     g.plate([[-.017, 0], [.012, 0], [.007, .020], [-.001, .020]], .010, big ? RED : DARK, { b: .002, at: [L - .020, .103] });
     g.plate([[-.046, .086], [-.076, .112], [-.068, .119], [-.034, .100]], .016, steel, { b: .003 }).guard(.062, .034, .034, .036, steel); },
-  revolver(g) { G.wheelgun(g, { steel: STEEL, L: .166, grip: (q) => { q.plate([[-.048, .034], [.026, .034], [.034, -.002], [.040, -.074], [.026, -.086], [-.040, -.086], [-.052, -.074]], .046, WOOD, { b: .008 }).pin(-.008, -.014, .046, .006); } }); },
-  magnum(g) { G.wheelgun(g, { steel: NICKEL, L: .204, big: 1, grip: (q) => { q.plate([[-.044, .034], [.024, .034], [.032, -.086], [-.046, -.086]], .040, BLACK); for (let i = 0; i < 5; i++) q.box(-.007 + i * -.0002, .018 - i * .0235, .078 + i * .001, .0205, .048, DARK, { b: .005, rot: -.03 }); q.pin(-.010, -.030, .048, .006, BRASS); } }); },
+  revolver(g) { G.wheelgun(g, { steel: STEEL, L: .166, grip: (q) => { q.plate([[-.048, .034], [.026, .034], [.034, -.002], [.040, -.074], [.026, -.086], [-.040, -.086], [-.052, -.074]], .040, WOOD, { b: .008 }).pin(-.008, -.014, .040, .006); } }); },
+  magnum(g) { G.wheelgun(g, { steel: NICKEL, L: .204, big: 1, grip: (q) => { q.plate([[-.044, .034], [.024, .034], [.032, -.086], [-.046, -.086]], .034, BLACK); for (let i = 0; i < 5; i++) q.box(-.007 + i * -.0002, .018 - i * .0235, .078 + i * .001, .0205, .041, DARK, { b: .005, rot: -.03 }); q.pin(-.010, -.030, .041, .006, BRASS); } }); },
   shotgun(g) {   /* a pump shotgun: long barrel over its tube, ribbed wooden pump, one red shell showing in the side */
     g.plate([[-.055, .030], [-.055, -.030], [-.100, -.046], [-.236, -.078], [-.242, .010], [-.120, .020]], .046, OAK, { b: .010 }).plate([[-.236, -.082], [-.254, -.084], [-.262, .012], [-.241, .013]], .050, SMOKE, { b: .005 });
     g.plate([[-.064, -.034], [.078, -.034], [.088, -.022], [.088, .032], [.078, .038], [-.056, .038], [-.066, .024]], .056, STEEL, { b: .007 });
@@ -114,7 +114,7 @@ const G = {
     let x = .088, y = -.036, a = .18; for (let i = 0; i < 6; i++) { g.box(x, y, .046, .0275, .032, SMOKE, { b: .004, rot: a }); x += Math.sin(a + .06) * .0255; y -= Math.cos(a + .06) * .0255; a += .12; } },
 };
 // ---- where they sit: the same places as the guns they replace (handheld ones along the hand from the middle of the fist; long ones at the chest, x forward)
-const HAND = { o: [-.206, .4287, 0], x: [-.2255, -.9742, 0], y: [0, 0, 1], z: [-.9742, .2255, 0] }, CHEST = { o: [-.0699, .7225, .22], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] };
+const HAND = { o: [-.206, .4287, .008], x: [-.2255, -.9742, 0], y: [0, 0, 1], z: [-.9742, .2255, 0] }, CHEST = { o: [-.0699, .7225, .22], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] };
 const SEAT = { pistol: HAND, revolver: HAND, magnum: HAND, shotgun: CHEST, smg: CHEST, rifle: CHEST, assault: CHEST };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }), doc = await io.read(IN), root = doc.getRoot(), buf = root.listBuffers()[0], scene = root.listScenes()[0];
