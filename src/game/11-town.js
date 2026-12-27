@@ -441,6 +441,7 @@ function petSheet(kind) {
 }
 const PETPOS = new WeakMap();
 function petPos(s) {   /* trails a little behind its owner */
+  if (s.lhPet) return { w: s.lhPet };   /* the Long Herd test: a dog lying at its own spot */
   const at = s.opOn ? opPt(s.opOn.p, 1.25) : { x: s.w.x + .36, y: s.w.y - .12 };   /* its owner is on an Outpost: it waits at the foot of the ladder, inside the wall */
   let p = PETPOS.get(s); const tx = at.x, ty = at.y, now = performance.now(); if (!p) { p = { w: { x: tx, y: ty }, t: now }; PETPOS.set(s, p); }
   const dt = Math.min(.25, Math.max(0, (now - (p.t || now)) / 1000)) * simSpeed; p.t = now;   /* 23 Dec: by the clock, not per frame (it was .06 of the gap a frame: fast on a quick phone, slow on a slow one) */

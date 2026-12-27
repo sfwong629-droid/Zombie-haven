@@ -630,6 +630,7 @@ function creditAway() { if (!awayFrom) return; const now = Date.now(), ms = now 
 function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
+  if (LH) return false;   /* the Long Herd test is never saved */
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
   { const k = slotCheck(); if (k === 'blocked') { saveFail(NO_STORE); return false; } if (k) { slotLost(k); return false; } }
   S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }

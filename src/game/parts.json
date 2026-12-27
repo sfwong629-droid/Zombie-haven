@@ -92,6 +92,10 @@
   "starts": "/* ---------------- the clean-up: bodies stay where they fell, a crew carts them out, you light the pile ----------------"
  },
  {
+  "file": "10n-long-herd.js",
+  "starts": "/* ---------------- 25 Dec: the Long Herd, a small playable test (Sik Fai, on the card \"Should I build a small test of the new Long Herd for you to play?\": \"Build a small test\") ----------------"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },
