@@ -421,7 +421,7 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
    your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. W326 (owner, 22 Dec: "going from a year before to a year after, it's just very hard to follow"): the four come with their faces, names and jobs; then the year itself goes by on the
    same phone, one day counter from Day 1 to Day 365 with three of her texts on the way (plYear), and the last one leads straight to the fire where the game's first
    scene opens (ONE YEAR LATER). The alarm text is no longer shown before that calm scene: it arrives inside it, when the bell rings (25b-scenes.js). Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
-const PL_NIGHT = [['d', 'Saturday, 15 October · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were passed out on route 9, so i dragged you back to our camp'], ['l', "i put my number in your phone in case you wake up and don't know where you are"],
+const PL_NIGHT = [['d', 'Saturday, October 15 · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were passed out on route 9, so i dragged you back to our camp'], ['l', "i put my number in your phone in case you wake up and don't know where you are"],
   ['d', '07:30'], ['l', "so what's your name?", 1], ['m', '{me}', 1], ['l', "come find us in tent 9. it's me, marcus, amy and ben, and you make five"], ['f', 'four'], ['m', 'thank you for getting me out of there'], ['l', "you'd have done the same for me. i think lol"]];
 const PL_YEAR = [[1, ''], [40, "you're on watch at 2am btw. don't fall asleep"], [212, "someone took a can of food again. i know it wasn't you"], [365, "it's been a year today. happy anniversary i guess", "can't sleep. come sit by the fire with us"]];
 async function plFirstNight(box, sleep, sfx, gone) {
@@ -467,8 +467,8 @@ function prologue(done) {
   const ns = () => box.querySelector('.plNs'), add = (html, snd) => { const t = document.createElement('div'); t.innerHTML = html; ns().prepend(t.firstElementChild); sfx(snd || 'ping'); };
   const clock = (tm, pct) => { box.querySelector('.ptTm').textContent = tm; box.querySelector('.ptSt').innerHTML = st('Valley Mobile · LTE', pct); };
   box.className = 'pl then';
-  box.innerHTML = `<div class="ptSt"></div><div class="ptD">Friday, 14 October</div><div class="ptTm"></div><div class="plNs"></div><div class="plBlack"></div><button class="plSkip" id="plSkip">Skip</button>`;
-  { const c = document.createElement('div'); c.className = 'plOpen'; c.innerHTML = '<b>Friday, 14 October</b><span>The day it started</span>'; box.insertBefore(c, $('plSkip')); setTimeout(() => c.classList.add('go'), 2600); setTimeout(() => c.remove(), 3600); }   /* W326: a date to count the year from */
+  box.innerHTML = `<div class="ptSt"></div><div class="ptD">Friday, October 14</div><div class="ptTm"></div><div class="plNs"></div><div class="plBlack"></div><button class="plSkip" id="plSkip">Skip</button>`;
+  { const c = document.createElement('div'); c.className = 'plOpen'; c.innerHTML = '<b>Friday, October 14</b><span>The day it started</span>'; box.insertBefore(c, $('plSkip')); setTimeout(() => c.classList.add('go'), 2600); setTimeout(() => c.remove(), 3600); }   /* W326: a date to count the year from */
   clock('18:42', .87);
   $('plSkip').onclick = () => finish(true);
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
@@ -478,12 +478,12 @@ function prologue(done) {
     add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(2300); if (fin) return;
     add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(2300); if (fin) return;
     clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
-    add(nf('plMum2', '#5d6b7a', 'M', 'Mom', 'now', 'are you watching the news', 'ring me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
+    add(nf('plMum2', '#5d6b7a', 'M', 'Mom', 'now', 'are you watching the news', 'call me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
     add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(1700); if (fin) return;
     await clip('v8'); if (fin) return;
     clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
     for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mom', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
-    add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to hospital'), 'event'); await sleep(1500); if (fin) return;
+    add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to the hospital'), 'event'); await sleep(1500); if (fin) return;
     ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
     box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;

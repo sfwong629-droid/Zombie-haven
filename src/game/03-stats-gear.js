@@ -32,7 +32,7 @@ const facilityRules = aliasT({   // V2.6: no prices. Survivors are fed by the da
   field: { need: 'hunger', use: 100, sat: 1, benefit: 22, label: 'Getting food' },
   gym: { need: 'train', stat: 'str', use: 170, sat: 1, benefit: 34, label: 'Lifting weights' },
   library: { need: 'train', stat: 'int', use: 170, sat: 1, benefit: 34, label: 'Studying' },
-  lounge: { need: 'train', stat: 'cha', use: 150, sat: 2, benefit: 34, label: 'Socialising' },
+  lounge: { need: 'train', stat: 'cha', use: 150, sat: 2, benefit: 34, label: 'Socializing' },
   range: { need: 'train', stat: 'per', use: 170, sat: 1, benefit: 34, label: 'Target practice' },
   track: { need: 'train', stat: 'agi', use: 170, sat: 1, benefit: 34, label: 'Running drills' },
   sparring: { need: 'train', stat: 'end', use: 170, sat: 1, benefit: 34, label: 'Sparring' },
