@@ -59,7 +59,7 @@ const qdBest = (H, k) => { const M = qdUp(H, k); return M.find((q) => q.id === H
 function qdPress(H, k) {   /* a squad's round button */
   if (performance.now() < (SLT.qdHush || 0) || !qdUp(H, k).length) return; SFX('click'); if (H.qdPick !== k) { H.qdPick = k; H.qdAuto = false; return; } slTake(H, qdBest(H, k).id); SLT.qdHush = performance.now() + QD.guard; }   /* the button now stands for the squad you left: a third tap does nothing for a moment */
 /* ---- in Pause: how many squads, and who is in which ---- */
-function qdCount(H, n) { if (n > qdMax(H) || n === (H.nSq || 1)) return; SLT.nSq = slSqN = n; qdSplit(H, n); H.come = true; SFX('click'); }
+function qdCount(H, n) { if (n > qdMax(H) || n === (H.nSq || 1)) return; SLT.nSq = slSqN = n; if (SLT.real) { OPTS.squads = n; saveOpts(); } qdSplit(H, n); H.come = true; SFX('click'); }
 function qdMan(H, id) { H.qdMan = H.qdMan === id ? null : id; SFX('click'); }
 function qdMove(H, k) {   /* the picked person joins squad k */
   const s = H.units.find((q) => q.id === H.qdMan); if (!s) return; const a = s.sq || 0; if (a === k) { H.qdMan = null; return; } if (qdUp(H, a).length < 2) { SLT.qdSay = performance.now() + 1500; return; } const me = H.lead === s.id, mate = qdUp(H, k)[0]; H.qdMan = null; SFX('click'); s.sq = k; qdFree(s); s.use = s.pick = null;

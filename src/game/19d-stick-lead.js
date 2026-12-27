@@ -8,7 +8,14 @@
    The three reviews behind the rules: docs/project/57-JOYSTICK-LEADER.md. */
 var SLT = null, slArm = (!!window.ZH_STICK && window.ZH_STICK !== 'town') || QS.has('stick');
 const SLC = { r: 48, dead: .18, leash: 80, sp: .024, start: 1.05, step: 1, cone: .766, run: .7, door: 18, body: .2, far: 4.5, near: 2, gap: .95, row: .55, hard: 1.4 };   /* hard: tougher than the Clinic at level 6, or every way of playing wins every time */
-const slHas = () => !!SLT || (slArm && testTown());
+/* 27 Dec: every stronghold visit (Sik Fai: "The squad control is good"), while it is watched and Stick in fights is on (10r, stickOn). SLT.real says it is no test. The raid camps and the defence of Greenwater have their own minds (20, 20b) and keep the taps.
+   Gone from the view, or switched off: nobody leads, and everybody does as before. The squads are still there on coming back. */
+function shStick() {   /* every drawn frame, and after a change in Settings */
+  if (SLT ? !SLT.real : slArm) return; const H = S.sh, on = !!(H && H.view && H.phase !== 'done' && !H.camp && !H.auto && stickOn());
+  if (!on) { if (!SLT) return; if (H && H.lead != null) { H.slWas = H.lead; H.lead = null; H.slMark = H.slBomb = null; H.come = false; H.qdPick = null; H.qdGone = [false, false, false]; H.qdZ = [null, null, null]; for (const q of H.units) if (q.hp > 0 && q.use == null && q.carry == null) { qdFree(q); q.pick = null; } } SLT = null; slDom(); slSay(null); shPanel(); return; }
+  if (!SLT) { slCss(); SLT = { real: true, way: 'stick', best: {}, card: null, fin: null, y: 0, news: null }; } if (slLead(H)) return; const up = H.units.filter((q) => q.hp > 0), l = up.find((q) => q.id === H.slWas) || up.find((q) => !q.ally) || up[0]; if (!l || (H.lead != null && H.phase === 'done')) return;
+  H.lead = l.id; H.come = true; H.trail = null; H.sel = []; H.order = null; H.focus = H.holdMode = H.throwMode = H.list = false; if (H.nSq == null) qdSplit(H, OPTS.squads || 2); shPanel(); }
+const slHas = () => (!!SLT && !SLT.real) || (slArm && testTown());
 const slLead = (H) => (H && H.lead != null ? H.units.find((q) => q.id === H.lead && q.hp > 0) || null : null);
 const slIs = (s) => !!(S.sh && S.sh.lead != null && S.sh.lead === s.id);
 /* ---- which way the leader is sent: { x, y } over the ground, length 1, or null ---- */
@@ -74,7 +81,7 @@ function slUp(e, cancel) { const f = SLT && SLT.fin; if (!f || f.id !== e.pointe
 /* a second finger soon after the first, before that one has led: the two of them zoom */
 const slBoth = () => { const f = SLT && SLT.fin; if (!f || f.on || SLT.way === 'stick') return null; SLT.fin = null; return f; };
 /* ---- the message line and the marks ---- */
-function slSay(H) { let o = $('slSay'); const e = $('say'); if (!H || !e || SLT.card) { if (o) o.remove(); return; } if (!o) { o = document.createElement('div'); o.id = 'slSay'; document.body.appendChild(o); } if (o.textContent !== e.textContent) o.textContent = e.textContent; o.style.opacity = getComputedStyle(e).opacity; const t = document.querySelector('#sl .top') || $('shTop'); o.style.top = Math.round((t ? t.getBoundingClientRect().bottom : 60) + 8) + 'px'; }   /* the game's messages: this page hides the town's own line */
+function slSay(H) { let o = $('slSay'); const e = $('say'); if (!H || !e || !SLT || SLT.card || SLT.real) { if (o) o.remove(); return; } if (!o) { o = document.createElement('div'); o.id = 'slSay'; document.body.appendChild(o); } if (o.textContent !== e.textContent) o.textContent = e.textContent; o.style.opacity = getComputedStyle(e).opacity; const t = document.querySelector('#sl .top') || $('shTop'); o.style.top = Math.round((t ? t.getBoundingClientRect().bottom : 60) + 8) + 'px'; }   /* the game's messages: this page hides the town's own line */
 function slDraw(H, HU) {   /* on the floor: the leader's ring, and where a slam will land */
   if (!SLT) return; const m = window.ZH3D && ZH3D.shProject && slAxes(H); if (!m) return; const ring = (w, r, col, fill, lw) => { ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832, p = ZH3D.shProject(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, .03); if (!p) return; if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); } if (fill) { ctx.fillStyle = fill; ctx.fill(); } ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); };
   slMarks(H, ring);

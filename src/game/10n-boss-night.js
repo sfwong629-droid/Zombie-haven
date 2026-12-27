@@ -54,7 +54,7 @@ function bnLimp(z) {   /* a trap he walks past gets his leg */
 }
 function bnAtTown(z) {   /* he is on his way in, or in */
   bnLimp(z);
-  if (tick % 60 === 0 && !CMD && !(S.focusT > tick + 900) && fenceGap(z.w) < BN.meet) focusBoss(true);   /* every ten seconds: some have broken off to hide or to get patched up */
+  if (tick % 60 === 0 && (!CMD || tkOn()) && !(S.focusT > tick + 900) && fenceGap(z.w) < BN.meet) focusBoss(true);   /* every ten seconds: some have broken off to hide or to get patched up */
   if (!z.raid && S.hour >= BN.raid + (z.lmp ? 2 : 0) && S.hour < 6 && tick % 30 === 0 && fenceGap(z.w) < BN.reach && (!z.target || S.hour > BN.raid) && !bnSpare()) {
     const far = (q) => dist(q, z.w) + (DEFS[q.type].fam === 'storage' ? 0 : DEFS[q.type].role === 'hq' ? 6 : 3), b = [...bOf('storage'), ...bOf('canteen'), ...world.buildings.filter((q) => DEFS[q.type].role === 'hq')].filter((q) => !q.burnt).sort((p, q) => far(p) - far(q))[0], p = b && bashSpot(z, b); if (!p) return;
     z.raid = { x: b.x, y: b.y, p: { x: p.x, y: p.y }, n: 0 }; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.mode = 'zmarch';
