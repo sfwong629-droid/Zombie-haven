@@ -3,7 +3,7 @@
 // normal view and must be smaller close up; a tap 18 px off its middle still collects at the closest zoom, and a tap well outside it does not.
 // Run: ZH_NOSERVER=1 node tools/qa/sign_zoom_check.js [size 0-2]  -> runs/sign_zoom/*.png   (SHOTS=old saves the pictures under that name, no checks)
 const Q = require('./lib'), path = require('path'), fs = require('fs'); const OUT = path.join(__dirname, '../../runs/sign_zoom'); fs.mkdirSync(OUT, { recursive: true });
-const SIZES = [[390, 844], [375, 667], [430, 932]], ZOOMS = [.6, 1.1, 1.55, 2.4, 4.2], TAG = process.env.SHOTS || '';
+const SIZES = [[390, 844], [375, 667], [430, 932]], ZOOMS = [.6, 1.1, 1.55, 2.4, 6], TAG = process.env.SHOTS || '';
 (async () => { const b = await Q.launch(); let ok = true; const fail = (m) => { ok = false; console.log('FAIL', m); };
   for (const [w, h] of process.argv[2] ? [SIZES[+process.argv[2]]] : SIZES) {
     const p = await Q.page(b, { w, h, dsf: 2, look: 'phone', expose: 'centerOn, cam, hitBonus, project' }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));

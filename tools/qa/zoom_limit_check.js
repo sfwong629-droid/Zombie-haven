@@ -1,0 +1,27 @@
+// tools/qa/zoom_limit_check.js (owner, 27 Dec: "Maybe we should let the player zoom in a little more if we put more detail")
+// The level 17 test town, zoomed as a player does it: the wheel and a two-finger pinch both stop at 6 (4.2 before) and at .35 the other way;
+// at 6 a tap on a survivor still picks that survivor, a one-finger drag still moves the view, and the zoom is kept in the save.
+// Run: ZH_NOSERVER=1 node tools/qa/zoom_limit_check.js [size 0-2]
+const Q = require('./lib'); const SIZES = [[390, 844], [320, 568], [430, 932]];
+(async () => { const b = await Q.launch(); let ok = true; const T = (c, m) => { if (!c) ok = false; console.log((c ? 'ok   ' : 'FAIL ') + m); };
+  for (const [w, h] of process.argv[2] ? [SIZES[+process.argv[2]]] : SIZES) {
+    const p = await Q.page(b, { w, h, dsf: 1, look: 'phone', expose: 'centerOn, cam, project, saveGame, closeP, getSel: () => selected' });
+    await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { state: 'attached', timeout: 60000 }); await p.evaluate(() => document.getElementById('tTT').click()); await p.waitForSelector('[data-tt="17"]', { state: 'attached', timeout: 20000 }); await p.evaluate(() => document.querySelector('[data-tt="17"]').click());
+    await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length, null, { timeout: 150000 }); await p.waitForFunction(() => { const e = document.getElementById('worldLoad'); return !e || getComputedStyle(e).display === 'none'; }, null, { timeout: 90000 }).catch(() => {});
+    const clear = async () => { await p.evaluate(() => { const e = document.getElementById('lkSw'); if (e) e.click(); const c = [...document.querySelectorAll('button')].find((q) => q.offsetParent && /^(Refuse|Later|Not yet)$/.test(q.textContent.trim() || q.title || q.getAttribute('aria-label') || '')); if (c) c.click(); }); await Q.clearCards(p); };
+    await p.waitForTimeout(3000); await clear(); await p.waitForTimeout(800); await clear();
+    await p.evaluate(() => { const S = ZH.S; S.hour = 11; S.z.length = 0; ZH.centerOn(15, 14, 2); });
+    const who = (x, y) => p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + '#' + e.id + '.' + e.className : ''; }, [x, y]);
+    const box = await p.evaluate(() => { const q = document.querySelector('canvas').getBoundingClientRect(); return { x: q.left, y: q.top }; }), z = () => p.evaluate(() => ZH.cam.z), cx = Math.round(w * .5), cy = Math.round(h * .62);
+    const wheel = (n, d) => p.evaluate(([n, d, x, y]) => { for (let i = 0; i < n; i++) document.getElementById('game').dispatchEvent(new WheelEvent('wheel', { deltaY: d, clientX: x, clientY: y, bubbles: true, cancelable: true })); }, [n, d, cx, cy]);
+    await wheel(25, -100); await p.waitForTimeout(600); const zi = await z(); T(zi === 6, `${w}x${h} wheel in stops at ${zi}`);
+    await wheel(45, 100); await p.waitForTimeout(600); const zo = await z(); T(zo === .35, `${w}x${h} wheel out stops at ${zo}`);
+    const c = await p.context().newCDPSession(p), touch = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }).then(() => p.waitForTimeout(60));
+    await p.evaluate(() => ZH.centerOn(15, 14, 3)); await clear(); await touch('touchStart', [[cx - 25, cy], [cx + 25, cy]]); for (let i = 1; i <= 8; i++) await touch('touchMove', [[cx - 25 - i * 14, cy], [cx + 25 + i * 14, cy]]); await touch('touchEnd', []); await p.waitForTimeout(500); const zp = await z(); T(zp === 6, `${w}x${h} pinch stops at ${zp}${zp === 6 ? '' : ' · under the fingers: ' + await who(cx - 25, cy) + ' ' + await who(cx + 25, cy)}`);
+    await clear(); await p.evaluate(() => { const S = ZH.S; S.z.length = 0; const q = S.sv.find((q) => q.hp > 0 && q.w && !['away', 'errand', 'hospital'].includes(q.mode)); window.__q = q; setInterval(() => { if (window.__q) { q.w.x = 14.55; q.w.y = 13.1; q.path = null; S.z.length = 0; } }, 30); ZH.centerOn(14.55, 13.1, 6); }); await p.waitForTimeout(1200); await clear(); await p.waitForTimeout(400);
+    const at = await p.evaluate(() => ZH.project(__q.w.x, __q.w.y)); const cam0 = await p.evaluate(() => ({ x: ZH.cam.x, y: ZH.cam.y })); await p.mouse.click(box.x + at.x, box.y + at.y - 60); await p.waitForTimeout(900);
+    T(await p.evaluate(() => { const s = ZH.getSel(); return !!s && s.ref === __q; }), `${w}x${h} at 6 a tap on a survivor picks them`); await p.evaluate(() => { window.__q = null; ZH.closeP(); ZH.centerOn(14.55, 13.1, 6); }); await p.waitForTimeout(400);
+    const sv = await p.evaluate(() => { ZH.saveGame(); for (const k of Object.keys(localStorage)) { try { const o = JSON.parse(localStorage[k]), s = o.save || o; if (s && s.cam && s.cam.z === 6) return 1; } catch (e) {} } return 0; }); T(sv, `${w}x${h} the save keeps the zoom`);
+    await touch('touchStart', [[cx, cy]]); for (let i = 1; i <= 6; i++) await touch('touchMove', [[cx - i * 10, cy]]); await touch('touchEnd', []); await p.waitForTimeout(400); const mv = await p.evaluate((x) => ZH.cam.x - x, cam0.x); T(Math.abs(mv) > 20, `${w}x${h} a one-finger drag at 6 moves the view (${Math.round(mv)} px)${Math.abs(mv) > 20 ? '' : ' · under the finger: ' + await who(cx, cy)}`);
+    T(!p.errs.length, `${w}x${h} no page errors ${p.errs.slice(0, 2).join(' | ')}`); await p.close(); }
+  console.log(ok ? 'ok: zoom limit' : 'FAILED'); await b.close(); process.exit(ok ? 0 : 1); })();

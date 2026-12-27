@@ -17044,7 +17044,7 @@ function scSearch(C) {
 /* ---------------- input ---------------- */
 const pointers = new Map(); let gesture = null, tapStart = null;
 const local = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-const ZOOM_MIN = .35, ZOOM_MAX = 4.2;   /* V2.49: wider zoom (was 0.5–1.9); 3D.153 owner: a bit more zoom in (was 3) */
+const ZOOM_MIN = .35, ZOOM_MAX = 6;   /* V2.49: wider zoom (was 0.5–1.9); 3D.153 owner: a bit more zoom in (was 3); 27 Dec owner: "let the player zoom in a little more", to see the new detail (was 4.2) */
 function zoomAt(px, py, nz) { nz = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nz)); const w = unproject(px, py); cam.z = nz; const p = project(w.x, w.y); cam.x += px - p.x; cam.y += py - p.y; clampCam(); updateZoomLabel(); }
 cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); const p = local(e); if (gtCtl()) { gtDown(p, e.pointerId, e.timeStamp, e.isPrimary); return; }   /* 18d-stick.js */ if (ldDown(p, e.pointerId, e.timeStamp)) return; pointers.set(e.pointerId, p); if (pointers.size === 1) { tapStart = { ...p, id: e.pointerId, cx: cam.x, cy: cam.y, moved: false, t: performance.now() }; if (edgeTool()) { const t = unproject(p.x, p.y); tapStart.edge = { x: Math.round(t.x), y: Math.round(t.y) }; edgeDraft = null; } else if (roadTool()) { const t = unproject(p.x, p.y); tapStart.road = { x: Math.floor(t.x), y: Math.floor(t.y) }; roadDraft = null; } } else if (pointers.size === 2) { if (tapStart) tapStart.moved = true;   /* V2.39: a second finger means a gesture, never a tap */ const a = [...pointers.values()]; gesture = { dist: Math.max(20, Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y)), z: cam.z, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; tapStart = null; edgeDraft = null; roadDraft = null; } });
 cv.addEventListener('pointermove', (e) => {
@@ -17439,6 +17439,7 @@ function gearStart() {
 /* 3D.183 owner: "too many of them in that map and when I let them attack, I can't follow them". The page now shows ONE zombie at a time, big,
    turning on the spot, with a survivor beside it for size (3D.184), and four buttons play it standing, walking, running or attacking in place (z.show; js/render3d.js draws it and the
    simulation still sees a frozen 'zoo' zombie). "Show all" brings the old line-up back; the buttons then work on every zombie in it. */
+const ZOO_Z = 4.2;   /* how close these test pages look: their own number, not the player's limit */
 let zooOne = null, zooAct = 'stand', zooTurn = true;
 const ZOO_RUNS = (t) => ['runner', 'dog', 'stag', 'lasher', 'stalker'].includes(t);   /* the kinds that run in the game */
 const zooIs = (q, t) => ZOO_NEW.some(([mk]) => mk === t) ? q.mk === t : !q.mk && (t === 'boss' ? q.type === 'boss' && !q.bk : q.type === t || q.bk === t);
@@ -17468,7 +17469,7 @@ function zooShow(t) {   /* one zombie alone, in the open, close up */
   const S0 = 11 - 2 * 2.1, x = (S0 - 3) / 2 + OFF, y = (S0 + 3) / 2 + OFF; if (z) { z.w = tc(x, y); if (z.home) z.home = tc(x, y); }   /* open ground north of the town, away from the fence */
   for (const [tx, ty] of [...TREE_SPOTS, ...ROCK_SPOTS]) if (Math.abs(tx - x) < 3 && Math.abs(ty - y) < 3) { const n = treeNode(tx, ty); if (n.left) { n.left = 0; n.regrow = 1e9; if (window.ZH3D && ZH3D.dirty) ZH3D.dirty(); } }
   zooRef(x + .5, y - .5);
-  centerOn(x + .75, y + .25, ZOOM_MAX); cam.y -= VH * .09; clampCam(); zooApply(); zooInfo(t);   /* the panel covers the lower half: the zombie stands in the upper one */
+  centerOn(x + .75, y + .25, ZOO_Z); cam.y -= VH * .09; clampCam(); zooApply(); zooInfo(t);   /* the panel covers the lower half: the zombie stands in the upper one */
 }
 function zooAll() { for (const q of S.z) q.escaped = true; zooRef(); zooOne = null; zooLine(); centerOn(6.3 + OFF, 9.3 + OFF, Math.max(.95, Math.min(1.3, VW / 330))); zooApply(); $('zooInfo').innerHTML = 'Everyone lined up. The buttons work on all of them at once. Tap a card to see one alone.'; }
 /* ---------------- 3D.190 Survivor test page (?svt): one survivor in the open, turning, playing whichever animation is tapped (owner, 17 Nov:
@@ -17514,7 +17515,7 @@ function svtPut() {   /* (re)make the survivor (and the newcomer beside, if aske
 let svtAimN = 0;
 function svtAim() {
   const A = svtAll(), d = $('zooPanel'); if (!A.length) return; const q = { w: { x: A.reduce((t, v) => t + v.w.x, 0) / A.length, y: A.reduce((t, v) => t + v.w.y, 0) / A.length } };
-  centerOn(q.w.x + .3, q.w.y + .3, ZOOM_MAX * (A.length > 1 ? 1.35 : 1.5)); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* closer than the game allows: this page is for looking at one person */
+  centerOn(q.w.x + .3, q.w.y + .3, ZOO_Z * (A.length > 1 ? 1.35 : 1.5)); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* one person fills the free part of the screen */
   /* where the survivor is on screen is measured (the 3D camera is tilted), then the view is slid until the survivor's middle sits a little below the middle of the free part */
   const my = ++svtAimN, mid = () => { const wr = $('world').getBoundingClientRect(); return (ZH3D.screenOf(q.w.x, q.w.y, 0).y + ZH3D.screenOf(q.w.x, q.w.y, 1.15).y) / 2 * wr.height; };
   const want = () => { const wr = $('world').getBoundingClientRect(); return Math.max(120, d.getBoundingClientRect().top - wr.top) * .55; };
