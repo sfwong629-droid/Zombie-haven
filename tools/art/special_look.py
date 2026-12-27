@@ -52,6 +52,8 @@ if KIND == 'dog':        # a shepherd: tan, a dark saddle and ears, a pale belly
     sk = np.clip(gaussian_filter(near('#7b7568', .2, .34) * (L > .2) * (L < .6) * (T[..., 0] - T[..., 1] < .10), 3) * 2.2 - .6, 0, 1); T = np.stack([median_filter(T[..., i], 9) for i in range(3)], -1) * sk[..., None] + T * (1 - sk[..., None]); O = T.copy(); y = Q[..., 1]; w = (noise(Q, 9) - .5) * .12
     O = paint(O, sk, '#7b7568', '#b98c55'); O = paint(O, sk * np.clip((y + w - .53) / .03, 0, 1) * (Q[..., 2] < .30), '#7b7568', '#4a4038'); O = paint(O, sk * np.clip((.42 + w - y) / .03, 0, 1) * (y > .30) * (np.abs(Q[..., 0]) < .09), '#7b7568', '#dcc79b')
     O = paint(O, sk * (y > .92), '#7b7568', '#4a4038')
+    red = gaussian_filter(((T[..., 0] - T[..., 1] > .10) * (y > .48) * (y < .74) * (Q[..., 2] > .16) * (Q[..., 2] < .36)).astype(np.float32), 3); O = O + (hexc('#4a4038') - O) * np.clip(red * 3 - .3, 0, 1)[..., None]   # the painted collar goes: he wears a real one
+    e = np.minimum(np.linalg.norm(Q - [-.053, .775, .39], axis=-1), np.linalg.norm(Q - [.053, .775, .39], axis=-1)); O = O + (hexc('#241d1a') - O) * np.clip((.036 - e) / .004, 0, 1)[..., None]; O = O + (hexc('#f6f3df') - O) * np.clip((.026 - e) / .004, 0, 1)[..., None]   # the dead white eyes
 elif KIND == 'stag':     # a darker back, a cream belly and throat, bone antlers, moss growing on it
     sk = near('#8f6d5f', .14, .24); y = Q[..., 1]; w = (noise(Q, 8) - .5) * .12; horn = np.clip((y + w * .2 - .80) / .02, 0, 1)
     O = paint(O, sk, '#8f6d5f', '#a5754c'); O = paint(O, sk * np.clip((y + w - .52) / .03, 0, 1) * (Q[..., 2] < .12), '#8f6d5f', '#6b4a35'); O = paint(O, sk * np.clip((.40 + w - y) / .03, 0, 1) * (y > .26), '#8f6d5f', '#d9c39a')
