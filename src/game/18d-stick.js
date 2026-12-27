@@ -1,15 +1,16 @@
 /* ---------------- 27 Dec: a joystick for the trucks (Sik Fai, after playing the motorcycle test with it: "Yes same joystick") ----------------
    The thumb that comes down is the stick, wherever that is: push to drive that way, let go to stop. A second finger zooms, also while driving; a tap on a zombie
    marks it for the riders. Until now the truck drove to the finger, and the hand hid the road ahead most of the time (tools/balance/moto_controls.md). */
-const STK = { r: 48, leash: 80, dead: .16, slip: 14, tap: 300, zmin: .55, zmax: 2 };   /* r: full speed; leash: pushed further, the ring comes along, so turning back is quick; slip: a finger that moves less is still a tap */
+const STK = { r: 48, leash: 80, dead: .16, slip: 14, tap: 300, off: .8, zmin: .55, zmax: 2 };   /* off: on the way home only a push this full takes the wheel back; r: full speed; leash: pushed further, the ring comes along, so turning back is quick; slip: a finger that moves less is still a tap */
 const stkOn = () => ['out', 'drive', 'foot'].includes(GT.ph) && !GT.pause && !GT.card;
 function stkLetGo() { GT.hold = null; GT.stk = null; GT.pin = null; for (const f of (GT.fin || (GT.fin = new Map())).values()) { f.x0 = f.x; f.y0 = f.y; f.gone = 0; } }   /* a finger still down may take the wheel again (gtMove) */
 /* ---- fingers: the first steers, a second one zooms; two at once only zoom ---- */
 function gtDown(p, id, at, first) {   /* first: no other finger is on the glass */
   if (first) { stkLetGo(); GT.fin.clear(); }
   if (!stkOn()) return; const F = GT.fin || (GT.fin = new Map()); if (F.size >= 2) return; F.set(id, { x: p.x, y: p.y, x0: p.x, y0: p.y, t: at || performance.now() });
+  const o = [...F.values()][0]; if (F.size === 2 && o.zoom && !GT.stk) { GT.stk = { id, bx: p.x, by: p.y, x: p.x, y: p.y }; GT.pin = { id: [...F.keys()][0], a: { x: p.x, y: p.y }, z: GT.zoom || cam.z, d: 0 }; GT.pin.d = stkPinch(); return; }   /* the thumb is back while the other finger still zooms */
   if (F.size === 1) { GT.stk = { id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
-  const a = GT.stk && stkPush() ? { x: GT.stk.bx, y: GT.stk.by } : null; if (!a) GT.stk = null; GT.pin = { id, a, z: GT.zoom || cam.z, d: 0 }; GT.pin.d = stkPinch(); }   /* a: where the steering thumb came down, so that steering doesn't zoom */
+  const a = GT.stk && stkPush() ? { x: GT.stk.bx, y: GT.stk.by } : null; if (a) F.get(id).zoom = 1; else GT.stk = null; GT.pin = { id, a, z: GT.zoom || cam.z, d: 0 }; GT.pin.d = stkPinch(); }   /* a: where the steering thumb came down, so that steering doesn't zoom */
 function stkPinch() { const L = [...GT.fin.values()], q = GT.fin.get(GT.pin.id), o = GT.pin.a || L.find((f) => f !== q); return Math.max(40, Math.hypot(q.x - o.x, q.y - o.y)); }
 function gtMove(p, id) {
   const f = GT.fin && GT.fin.get(id); if (!f) return; f.x = p.x; f.y = p.y; if (Math.hypot(f.x - f.x0, f.y - f.y0) > STK.slip) f.gone = 1; if (f.gone && GT.fin.size === 1 && !GT.stk && stkOn()) GT.stk = { id, bx: f.x0, by: f.y0, x: p.x, y: p.y };

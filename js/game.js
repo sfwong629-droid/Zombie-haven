@@ -11696,7 +11696,7 @@ function gtVia(a, b) {   /* the next point on the way: straight on, or round the
   return best || b; }
 const gtTurn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function gtDrive() {
-  const t = GT.t, push = stkPush(); GT.hold = push; let want = 0; if (push) { GT.goal = null; GT.home = null; GT.still = 0; const d = stkAlong(t.w, push, .55);   /* 18d-stick.js: the way it is pushed; let go, it stops */
+  const t = GT.t, k0 = stkPush(), push = k0 && GT.home && k0.n < STK.off ? null : k0; GT.hold = push; let want = 0; if (push) { GT.goal = null; GT.home = null; GT.still = 0; const d = stkAlong(t.w, push, .55);   /* 18d-stick.js: the way it is pushed; let go, it stops */
     if (d) { const a = gtTurn(t.yaw, Math.atan2(d.y, d.x)), k = Math.min(1, Math.abs(t.v) / .03); t.yaw += Math.max(-1, Math.min(1, a * 2.2)) * GTC.turn * (.45 + .55 * k); want = GTC.v * (Math.abs(a) > 1.9 ? .25 : Math.abs(a) > .9 ? .5 : 1) * Math.max(.3, d.n) * (gtPc() < 25 ? .8 : 1) * (GT.vk || 1); } }
   else if (GT.goal && dist(GT.goal, t.w) > .3) { let via = gtVia(t.w, GT.goal); if (via !== GT.goal && dist(via, t.w) < .7) via = gtVia(via, GT.goal);
     const d = dist(via, t.w), a = gtTurn(t.yaw, Math.atan2(via.y - t.w.y, via.x - t.w.x)), k = Math.min(1, Math.abs(t.v) / .03); t.yaw += Math.max(-1, Math.min(1, a * 2.2)) * GTC.turn * (.45 + .55 * k);
@@ -11758,14 +11758,14 @@ function gtApart() { const L = S.z.filter((z) => z.hp > 0 && !z.gtF); for (let i
 /* ---- broken down ---- */
 function gtBroke() {
   if (GT.real) { trkBroke(); return; }
-  const t = GT.t; t.v = 0; GT.ph = 'foot'; GT.goal = null; GT.hold = null; GT.mark = null; SFX('breach'); gtPuff(t.w, 14); const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; GT.home = near;
+  const t = GT.t; t.v = 0; GT.ph = 'foot'; GT.goal = null; GT.mark = null; stkLetGo(); SFX('breach'); gtPuff(t.w, 14); const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; GT.home = near;
   GT.crew.forEach((s, i) => { const a = t.yaw + [-1.57, -2.2, 1.57, 3.14][i], r = i === 3 ? 1.05 : .8;   /* the driver by the left door, the others over the sides and the tail */ delete s.gtRide; delete s.gtDrive; s.w = { x: t.w.x + Math.cos(a) * r, y: t.w.y + Math.sin(a) * r }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 30 + i * 7; s.gtIn = false; s.target = null; s.gtZ = null; }); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
   gtNews('It broke down! Run for the gate.', true);
 }
 function gtFoot() {
-  { const k = stkPush(), s = k && GT.crew.find((q) => q.hp > 0 && !q.gtIn); if (s) { GT.goal = { x: s.w.x + k.x * 1.6, y: s.w.y + k.y * 1.6 }; gtOut(GT.goal, .5); gtKeep(GT.goal); } }
+  { const k = stkPush(), s = k && GT.crew.find((q) => q.hp > 0 && !q.gtIn); if (!s) { if (GT.goal && GT.goal.stk) GT.goal = null; }   /* let go: on to the gate */ else { GT.goal = { stk: 1, x: s.w.x + k.x * 1.6, y: s.w.y + k.y * 1.6 }; gtOut(GT.goal, .5); gtKeep(GT.goal); } }
   for (const [i, s] of GT.crew.entries()) { if (s.hp <= 0 || s.gtIn) continue; if (s.hitT > 0) s.hitT--; const to = GT.goal || GT.home, g = { x: to.x + (GT.goal ? (i % 2 ? .3 : -.3) : 0), y: to.y + (GT.goal ? (i > 1 ? .45 : 0) : 0) }, via = gtVia(s.w, g), d = dist(via, s.w), gate = GT.box.gates.find((q) => dist(q, s.w) < .7);
-    if (gate && !GT.goal) { s.gtIn = true; s.mode = 'away'; SFX('chime'); gtFloat(s.w, '✓', '#a9e8a0'); continue; }
+    if (gate && (!GT.goal || GT.goal.stk)) { s.gtIn = true; s.mode = 'away'; SFX('chime'); gtFloat(s.w, '✓', '#a9e8a0'); continue; }
     const z = gtShoot(s, rangeOf(s) + (weaponOf(s).ranged ? 0 : .15));
     if (s.gtHalt > 0) { s.gtHalt--; s.moving = false; s.mode = 'attack'; s.target = z; s.stateTicks = s.gtCd || 0; if (z) continue; }   /* they stop for the shot or the swing, then run on */
     if (d > .12) { s.target = null; s.mode = 'walk'; s.moving = true; const k = Math.min(1, GTC.run / d); s.w = { x: s.w.x + (via.x - s.w.x) * k, y: s.w.y + (via.y - s.w.y) * k }; gtOut(s.w, .35); } else { s.moving = false; s.mode = z ? 'attack' : 'free'; s.target = z || null; s.stateTicks = s.gtCd || 0; } }
@@ -11791,7 +11791,7 @@ function gtCam(now) { const t = GT.t, on = GT.ph === 'foot' || GT.ph === 'end' ?
 /* ---- what the player sees ---- */
 function gtTop() { if (!(GT.topY > 0) || tick % 60 === 0) { const b = document.querySelector('#gt .box'); GT.topY = b ? b.getBoundingClientRect().bottom + 6 : 0; } return GT.topY; }   /* labels stay under the bar at the top */
 function gtCss() {
-  if (!$('gtCss')) { const c = document.createElement('style'); c.id = 'gtCss'; c.textContent = STK_CSS + `html.gtOn body *:not(canvas):not(:has(canvas)):not(#gt):not(#gt *):not(#worldLoad):not(#worldLoad *):not(#crash):not(#crash *){visibility:hidden!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  if (!$('gtCss')) { const c = document.createElement('style'); c.id = 'gtCss'; c.textContent = STK_CSS + `html.gtOn body{touch-action:none}html.gtOn body *:not(canvas):not(:has(canvas)):not(#gt):not(#gt *):not(#worldLoad):not(#worldLoad *):not(#crash):not(#crash *){visibility:hidden!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
     #gt{position:fixed;inset:0;z-index:70;pointer-events:none;font:700 15px Manrope,Nunito,sans-serif;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}#gt button{font:inherit;color:inherit;border:0;pointer-events:auto;touch-action:manipulation}
     #gt .top{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:8px;align-items:stretch}#gt .box{flex:1;min-height:48px;background:#161a21e8;border:1px solid #ffffff2b;border-radius:17px;padding:9px 14px;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;font-size:13px}#gt .bar{height:9px;border-radius:5px;background:#ffffff26;overflow:hidden}#gt .bar i{display:block;height:100%;width:100%;border-radius:5px;background:#ffb340}#gt .bar.f i{background:#8fd0ff}#gt .bar.low i{background:#ff6e62}
     #gt .wv{min-width:58px;border-radius:17px;background:#161a21e8;border:1px solid #ffffff2b;display:grid;place-content:center;text-align:center;font-size:17px;font-weight:800;line-height:1.1}#gt .wv small{display:block;font-size:12px;font-weight:700;color:#c5cbd6}#gt .rb{width:48px;min-height:48px;border-radius:17px;background:#161a21e8;border:1px solid #ffffff2b;font-size:17px}
@@ -11990,15 +11990,16 @@ function trkTest() {
 /* ---------------- 27 Dec: a joystick for the trucks (Sik Fai, after playing the motorcycle test with it: "Yes same joystick") ----------------
    The thumb that comes down is the stick, wherever that is: push to drive that way, let go to stop. A second finger zooms, also while driving; a tap on a zombie
    marks it for the riders. Until now the truck drove to the finger, and the hand hid the road ahead most of the time (tools/balance/moto_controls.md). */
-const STK = { r: 48, leash: 80, dead: .16, slip: 14, tap: 300, zmin: .55, zmax: 2 };   /* r: full speed; leash: pushed further, the ring comes along, so turning back is quick; slip: a finger that moves less is still a tap */
+const STK = { r: 48, leash: 80, dead: .16, slip: 14, tap: 300, off: .8, zmin: .55, zmax: 2 };   /* off: on the way home only a push this full takes the wheel back; r: full speed; leash: pushed further, the ring comes along, so turning back is quick; slip: a finger that moves less is still a tap */
 const stkOn = () => ['out', 'drive', 'foot'].includes(GT.ph) && !GT.pause && !GT.card;
 function stkLetGo() { GT.hold = null; GT.stk = null; GT.pin = null; for (const f of (GT.fin || (GT.fin = new Map())).values()) { f.x0 = f.x; f.y0 = f.y; f.gone = 0; } }   /* a finger still down may take the wheel again (gtMove) */
 /* ---- fingers: the first steers, a second one zooms; two at once only zoom ---- */
 function gtDown(p, id, at, first) {   /* first: no other finger is on the glass */
   if (first) { stkLetGo(); GT.fin.clear(); }
   if (!stkOn()) return; const F = GT.fin || (GT.fin = new Map()); if (F.size >= 2) return; F.set(id, { x: p.x, y: p.y, x0: p.x, y0: p.y, t: at || performance.now() });
+  const o = [...F.values()][0]; if (F.size === 2 && o.zoom && !GT.stk) { GT.stk = { id, bx: p.x, by: p.y, x: p.x, y: p.y }; GT.pin = { id: [...F.keys()][0], a: { x: p.x, y: p.y }, z: GT.zoom || cam.z, d: 0 }; GT.pin.d = stkPinch(); return; }   /* the thumb is back while the other finger still zooms */
   if (F.size === 1) { GT.stk = { id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
-  const a = GT.stk && stkPush() ? { x: GT.stk.bx, y: GT.stk.by } : null; if (!a) GT.stk = null; GT.pin = { id, a, z: GT.zoom || cam.z, d: 0 }; GT.pin.d = stkPinch(); }   /* a: where the steering thumb came down, so that steering doesn't zoom */
+  const a = GT.stk && stkPush() ? { x: GT.stk.bx, y: GT.stk.by } : null; if (a) F.get(id).zoom = 1; else GT.stk = null; GT.pin = { id, a, z: GT.zoom || cam.z, d: 0 }; GT.pin.d = stkPinch(); }   /* a: where the steering thumb came down, so that steering doesn't zoom */
 function stkPinch() { const L = [...GT.fin.values()], q = GT.fin.get(GT.pin.id), o = GT.pin.a || L.find((f) => f !== q); return Math.max(40, Math.hypot(q.x - o.x, q.y - o.y)); }
 function gtMove(p, id) {
   const f = GT.fin && GT.fin.get(id); if (!f) return; f.x = p.x; f.y = p.y; if (Math.hypot(f.x - f.x0, f.y - f.y0) > STK.slip) f.gone = 1; if (f.gone && GT.fin.size === 1 && !GT.stk && stkOn()) GT.stk = { id, bx: f.x0, by: f.y0, x: p.x, y: p.y };
@@ -16997,6 +16998,7 @@ cv.addEventListener('pointermove', (e) => {
 function pointerEnd(e) { if (gtCtl()) { gtUp(e.pointerId, e.timeStamp); pointers.clear(); tapStart = null; return; } if (LD && LD.id === e.pointerId) { const on = LD.on, tap = ldTap(e.timeStamp); ldStop(); if (on) { pointers.delete(e.pointerId); tapStart = null; if (tap && CMD) { const p = local(e); cmdTap(p.x, p.y); } return; } } if (tapStart && tapStart.road && tapStart.moved && tapStart.id === e.pointerId && roadDraft && roadTool()) roadDraftLay(); roadDraft = null; const p = local(e), wasTap = tapStart && tapStart.id === e.pointerId && !tapStart.moved && pointers.size === 1; if (tapStart && tapStart.edge && tapStart.moved && tapStart.id === e.pointerId && edgeDraft && edgeTool()) edgeDraftToPlan(); else if (tapStart && tapStart.id === e.pointerId) edgeDraft = null; pointers.delete(e.pointerId); if (pointers.size < 2) gesture = null;
   if (pointers.size === 1) { const [id, q] = [...pointers.entries()][0]; tapStart = { ...q, id, cx: cam.x, cy: cam.y, moved: true, t: performance.now() }; }   /* V2.39: pinch → one finger keeps panning from where it is (no jump) */
   if (wasTap) { const q = tapStart.road && roadTool() ? tapStart : p; tapAt(q.x, q.y); } if (!pointers.size) tapStart = null; }
+addEventListener('pointerdown', (e) => { if (gtCtl() && (e.target === document.body || e.target === document.documentElement)) { cv.setPointerCapture(e.pointerId); gtDown(local(e), e.pointerId, e.timeStamp, e.isPrimary); } });   /* a phone on its side: the dark bands beside the town take the stick too */
 cv.addEventListener('pointerup', pointerEnd); cv.addEventListener('pointercancel', (e) => { if (gtCtl()) gtUp(e.pointerId, 0, true); if (LD && LD.id === e.pointerId) ldStop(); pointers.delete(e.pointerId); gesture = null; tapStart = null; edgeDraft = null; roadDraft = null; });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); if (gtCtl()) { gtWheel(e.deltaY < 0); return; } const p = local(e); zoomAt(p.x, p.y, cam.z * (e.deltaY < 0 ? 1.1 : .91)); }, { passive: false });
 function hitBuilding(px, py) {   /* 3D.129 the building under the finger in the 3D view (was the outline of the old 2D picture); falls back to the tile */
