@@ -73,7 +73,7 @@ function foundryDaily() {
 }
 function foundryHour() {
   const F = (S.fac || {}).foundry; if (!F || !F.met || F.goneUntil > S.day) return;
-  if (F.raidAt === S.day && bossNear()) F.raidAt = S.day + 1;   /* 3D.252 (W172): no raid on a boss day or the day before, it moves a day */
+  if (F.raidAt === S.day && (bossNear() || hxToday())) F.raidAt = S.day + 1;   /* 3D.252 (W172): no raid on a boss day or the day before, it moves a day */
   if (F.raidAt === S.day && S.hour === 20 && quietOn()) F.raidAt++;   /* half the town is down: a day later */
   if (F.raidAt === S.day && S.hour === 20) { F.raidAt = 0; banner('🏭 THE FOUNDRY MARCHES IN'); spawnRaid('foundry', F.warN % 3 === 0); }
   if (F.sabAt === S.day && S.hour === 2) { F.sabAt = 0; foundrySabotage(); }
@@ -174,10 +174,10 @@ function hollowShepherd() { spawnRaid('hollow', true, true); const L = S.z[S.z.l
 function facHour() {
   fcHour();   /* 20b-friend-calls.js */ hxHour();   /* 20d-helix-night.js */
   const Q = facLive('quar'), X = facLive('helix'), H = facLive('hollow');
-  if (Q && Q.raidAt === S.day && bossNear()) Q.raidAt = S.day + 1;
+  if (Q && Q.raidAt === S.day && (bossNear() || hxToday())) Q.raidAt = S.day + 1;
   if (Q && Q.raidAt === S.day && S.hour === 20 && quietOn()) Q.raidAt++;
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
-  if (X) { if (X.raidAt === S.day && (bossNear() || (dhToday() && !S.hx?.on))) { X.raidAt = S.day + 1; hxBedBack(); }
+  if (X) { if (X.raidAt === S.day && hxWait()) { X.raidAt = S.day + 1; hxBedBack(); }
     if (X.raidAt === S.day && S.hour === 21 && quietOn()) { X.raidAt++; hxBedBack(); renderAlerts(); }
     if (X.raidAt === S.day && S.hour === 21 && !hxNight(X)) { X.raidAt++; hxBedBack(); renderAlerts(); }   /* that person is away: they wait a night */
     if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && (quietOn() || bossTonight())) { X.stalkAt++; X.stalk.next = Math.max(X.stalk.next || 0, X.stalkAt + 1); } if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.lead)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }

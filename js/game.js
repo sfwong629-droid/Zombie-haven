@@ -3589,7 +3589,7 @@ function eventSchedule() {   /* called every game hour */
   if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && !quietOn() && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
   if (S.day >= 4 && now >= S.nextRaid) {   /* 3D.64 balance: raiders from day 4 (was 2) */
   if (!raidsOpen()) S.nextRaid = now + 1 + rnd() * .5;   /* 3D.298 (overnight, W183 fix 4): no raiders before level 3, the first sitting; the first comes within 1.5 days of it */
-  else if (graceOn()) S.nextRaid = now + 1; else if (bossNear()) S.nextRaid = Math.floor(now) + 1 + rnd() * .4;   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
+  else if (graceOn()) S.nextRaid = now + 1; else if (bossNear() || hxToday()) S.nextRaid = Math.floor(now) + 1 + rnd() * .4;   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
   else { spawnRaid(); S.nextRaid = now + (2 + rnd() * 1.5) * DF().raid; } }
   if (S.day === S.nextBoss && S.hour === 17 && graceOn()) { bossLater();  }
      /* V3D.17: no warning in 3D; the boss card shows when it appears */
@@ -8610,7 +8610,7 @@ function foundryDaily() {
 }
 function foundryHour() {
   const F = (S.fac || {}).foundry; if (!F || !F.met || F.goneUntil > S.day) return;
-  if (F.raidAt === S.day && bossNear()) F.raidAt = S.day + 1;   /* 3D.252 (W172): no raid on a boss day or the day before, it moves a day */
+  if (F.raidAt === S.day && (bossNear() || hxToday())) F.raidAt = S.day + 1;   /* 3D.252 (W172): no raid on a boss day or the day before, it moves a day */
   if (F.raidAt === S.day && S.hour === 20 && quietOn()) F.raidAt++;   /* half the town is down: a day later */
   if (F.raidAt === S.day && S.hour === 20) { F.raidAt = 0; banner('🏭 THE FOUNDRY MARCHES IN'); spawnRaid('foundry', F.warN % 3 === 0); }
   if (F.sabAt === S.day && S.hour === 2) { F.sabAt = 0; foundrySabotage(); }
@@ -8711,10 +8711,10 @@ function hollowShepherd() { spawnRaid('hollow', true, true); const L = S.z[S.z.l
 function facHour() {
   fcHour();   /* 20b-friend-calls.js */ hxHour();   /* 20d-helix-night.js */
   const Q = facLive('quar'), X = facLive('helix'), H = facLive('hollow');
-  if (Q && Q.raidAt === S.day && bossNear()) Q.raidAt = S.day + 1;
+  if (Q && Q.raidAt === S.day && (bossNear() || hxToday())) Q.raidAt = S.day + 1;
   if (Q && Q.raidAt === S.day && S.hour === 20 && quietOn()) Q.raidAt++;
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
-  if (X) { if (X.raidAt === S.day && (bossNear() || (dhToday() && !S.hx?.on))) { X.raidAt = S.day + 1; hxBedBack(); }
+  if (X) { if (X.raidAt === S.day && hxWait()) { X.raidAt = S.day + 1; hxBedBack(); }
     if (X.raidAt === S.day && S.hour === 21 && quietOn()) { X.raidAt++; hxBedBack(); renderAlerts(); }
     if (X.raidAt === S.day && S.hour === 21 && !hxNight(X)) { X.raidAt++; hxBedBack(); renderAlerts(); }   /* that person is away: they wait a night */
     if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && (quietOn() || bossTonight())) { X.stalkAt++; X.stalk.next = Math.max(X.stalk.next || 0, X.stalkAt + 1); } if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.lead)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
@@ -14564,6 +14564,7 @@ Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.2
 const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) || (moving && hxKey(moving) === k ? moving : null) : null), hxNm = (q) => q.name.split(' ')[0];
 const hxMe = () => (S.hx ? S.sv.find((q) => q.id === S.hx.who) : null);
 const hxToday = () => !!(S.hx && (S.hx.on || ((S.fac || {}).helix || {}).raidAt === S.day));   /* the day horde waits a day: one big thing at a time, and the soldiers need the room */
+const hxWait = () => bossNear() || dhToday() || !!(S.crisis && S.crisis.night === S.day);   /* a boss, a day horde or a crisis that day: Helix comes a day later */
 const hxDue = () => !!S.hx && (!!S.hx.on || ((S.fac || {}).helix || {}).raidAt === S.day && S.hour >= HX.from);
 const hxCrew = () => S.z.filter((z) => z.hx && z.hp > 0 && !z.escaped);
 const HX_NOT = new Set(['generator', 'pump', 'fuelstill', 'fuelburn', 'watertower', 'floodlight', 'turbine', 'solar']);   /* nobody fits in these */
