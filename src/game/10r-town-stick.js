@@ -1,7 +1,7 @@
 /* ---------------- 27 Dec: the stick and the squads on the town map, a playable test (Sik Fai: "How does this work in regular map also?", and of the same controls in a stronghold: "It's not bad") ----------------
    Every day nothing changes. When an attack is on its way, Take command puts the stronghold's controls on the town: the stick, your own faces, a round button for each other squad, Come.
    You are one fighter and your squad runs with you. Every other squad defends the town by itself, as today, until you give it a job: with you, holding a spot, or after one zombie.
-   Whoever holds a guard post stays on it and is in no squad. Squads: 2 from 4 fighters off post, 3 from 8. The stick stops at a gate with a swarm at it; only a squad sent beyond it goes out.
+   Whoever holds a guard post stays on it and is in no squad, unless fewer than 4 others can fight: then everybody comes. Squads: 2 from 4 fighters off post, 3 from 8. The stick stops at a gate with a swarm at it; only a squad sent beyond it goes out.
    Badly hurt people still go to be treated; when that is you, you become the nearest fit fighter. It ends by itself when the attack is over.
    The orders under it are Take command's own (10d): q.cmd exists only for your squad and for squads with a job. The screen is the stronghold's (19e, 19f).
    Only on a page with window.ZH_STICK = 'town'. Three attacks come at the level 12 town; nothing in it is saved. The reviews behind the rules: docs/project/57-JOYSTICK-LEADER.md */
@@ -21,7 +21,7 @@ const tkFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !z.ab && !zGone(z) 
 const tkLive = (z) => z.hp > 0 && (S.z.includes(z) || (z === S.ftk && ftkLive()));
 const tkLead = () => (tkOn() ? S.sv.find((q) => q.id === TK.lead && cmdAble(q)) || null : null), tkIs = (q) => tkOn() && q.id === TK.lead;
 const tkSq = (q) => TK.sq.get(q.id), tkAll = (k) => S.sv.filter((q) => tkSq(q) === k), tkUp = (k) => cmdFighters().filter((q) => tkSq(q) === k), tkMe = () => TK.sq.get(TK.lead) || 0, tkOthers = () => [0, 1, 2].slice(0, TK.n).filter((k) => k !== tkMe());
-const tkPost = (q) => !!q.opOn || (!!myPost(q) && postActive(myPost(q))), tkOff = () => cmdFighters().filter((q) => !tkPost(q)), tkMax = () => { const n = tkOff().length; return n >= TKC.need[3] ? 3 : n >= TKC.need[2] ? 2 : 1; };
+const tkHeld = (q) => !!myPost(q) && postActive(myPost(q)), tkPost = (q) => !!q.opOn || (TK.posts !== false && tkHeld(q)), tkOff = () => cmdFighters().filter((q) => !tkPost(q)), tkMax = () => { const n = tkOff().length; return n >= TKC.need[3] ? 3 : n >= TKC.need[2] ? 2 : 1; };
 const tkGoes = (q) => tkSq(q) === tkMe() ? !TK.alone : TK.job[tkSq(q)] === 'with';   /* runs with you */
 const tkSay = (w, t, col) => floats.push({ w: { ...w }, t, col: col || '#ffe9b8', a: 70, tk: 1 });
 /* ---- squads: even, somebody who hits and somebody who shoots in each, you in the first ---- */
@@ -38,7 +38,7 @@ function tkJoin() {   /* from cmdJoinAll: somebody back on their feet, or off th
     if (k === me ? TK.alone && q.id !== TK.lead : TK.job[k] === 'def') { tkFree(q); continue; } if (q.cmd) continue; const c = tkGive(q); if (k === me) continue; if (TK.job[k] === 'z') c.order = TK.z[k]; else if (TK.job[k] === 'spot') c.moveTo = TK.at[k] ? { ...TK.at[k] } : null; } }
 function tkBegin() {   /* from cmdStart: you are the fit fighter nearest to them */
   for (const q of cmdFighters()) if (q.sleeping && cmdFit(q)) cmdOut(q);   /* the attack wakes them */
-  const Z = tkFoes(), F = tkOff(), near = (q) => Math.min(...Z.map((z) => dist(z.w, q.w)), 1e3), ok = F.filter((q) => cmdFit(q) && !q.carrying), l = (ok.length ? ok : F.length ? F : cmdFighters()).sort((a, b) => near(a) - near(b))[0]; TK.lead = l.id; TK.trail = []; TK.fin = null; TK.free = false; tkSplit(TK.want); tkGive(l); CMD.sel = [l.id]; cam.z = Math.max(TKC.zoom[0], Math.min(TKC.zoom[1], cam.z)); centerOn(l.w.x, l.w.y); }
+  TK.posts = cmdFighters().filter((q) => !q.opOn && !tkHeld(q)).length >= TKC.need[2];   /* a small town: the guards leave their posts and come with you, or you would fight alone */ const Z = tkFoes(), F = tkOff(), near = (q) => Math.min(...Z.map((z) => dist(z.w, q.w)), 1e3), ok = F.filter((q) => cmdFit(q) && !q.carrying), l = (ok.length ? ok : F.length ? F : cmdFighters()).sort((a, b) => near(a) - near(b))[0]; TK.lead = l.id; TK.trail = []; TK.fin = null; TK.free = false; tkSplit(TK.want); tkGive(l); CMD.sel = [l.id]; cam.z = Math.max(TKC.zoom[0], Math.min(TKC.zoom[1], cam.z)); centerOn(l.w.x, l.w.y); }
 /* ---- which way you are sent: { x, y } over the ground, length 1, or null ---- */
 const tkGround = () => { const o = project(0, 0), a = project(1, 0), b = project(0, 1); return { m00: a.x - o.x, m01: b.x - o.x, m10: a.y - o.y, m11: b.y - o.y }; };
 function tkPush() { if (TK.bot !== undefined) return TK.bot;   /* the checks and the automatic players steer here */ const F = TK.fin; if (!F || F.old || CMD.paused) return null; const x = F.x - F.bx, y = F.y - F.by; if (Math.hypot(x, y) < SLC.r * SLC.dead) return null; const v = slGround(tkGround(), x, y), l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; }

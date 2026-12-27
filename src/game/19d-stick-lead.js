@@ -7,7 +7,7 @@
    A leader does nothing by themself but fight within reach; walking always wins over fighting. Only on a page with window.ZH_STICK, or ?stick=1. Nothing in it is saved.
    The three reviews behind the rules: docs/project/57-JOYSTICK-LEADER.md. */
 var SLT = null, slArm = (!!window.ZH_STICK && window.ZH_STICK !== 'town') || QS.has('stick');
-const SLC = { r: 48, dead: .18, leash: 80, sp: .024, start: 1.05, step: 1, cone: .766, run: .7, door: 18, body: .2, far: 4.5, near: 2, gap: .95, row: .55, hard: 1.4 };   /* hard: tougher than the Clinic at level 6, or every way of playing wins every time */
+const SLC = { r: 48, dead: .18, leash: 80, sp: .024, start: 1.05, step: 1, cone: .766, run: .7, door: 18, body: .2, far: 4.5, near: 2, gap: .95, row: .55, hard: 1.4, bite: 1.75 };   /* hard: tougher than the Clinic at level 6, or every way of playing wins every time */
 /* 27 Dec: every stronghold visit (Sik Fai: "The squad control is good"), while it is watched and Stick in fights is on (10r, stickOn). SLT.real says it is no test. The raid camps and the defence of Greenwater have their own minds (20, 20b) and keep the taps.
    Gone from the view, or switched off: nobody leads, and everybody does as before. The squads are still there on coming back. */
 function shStick() {   /* every drawn frame, and after a change in Settings */
@@ -16,6 +16,7 @@ function shStick() {   /* every drawn frame, and after a change in Settings */
   if (!SLT) { slCss(); SLT = { real: true, way: 'stick', best: {}, card: null, fin: null, y: 0, news: null }; } if (slLead(H)) return; const up = H.units.filter((q) => q.hp > 0), l = up.find((q) => q.id === H.slWas) || up.find((q) => !q.ally) || up[0]; if (!l || (H.lead != null && H.phase === 'done')) return;
   H.lead = l.id; H.come = true; H.trail = null; H.sel = []; H.order = null; H.focus = H.holdMode = H.throwMode = H.list = false; if (H.nSq == null) qdSplit(H, OPTS.squads || 2); shPanel(); }
 const slHas = () => (!!SLT && !SLT.real) || (slArm && testTown());
+const slBite = (H) => (SLT && SLT.real && H.lead != null ? SLC.bite : 1);   /* led by hand a squad keeps together and wastes nothing: the dead hit harder then, or every visit is won (measured 27 Dec) */
 const slLead = (H) => (H && H.lead != null ? H.units.find((q) => q.id === H.lead && q.hp > 0) || null : null);
 const slIs = (s) => !!(S.sh && S.sh.lead != null && S.sh.lead === s.id);
 /* ---- which way the leader is sent: { x, y } over the ground, length 1, or null ---- */
@@ -45,6 +46,7 @@ function slLeader(s, zs) {
   if (v && !((s.use != null || s.pick != null) && s.slHeld && H.slBot === undefined)) { s.use = null; s.pick = null; } if (!v) s.slHeld = 0;
   if (s.use != null || s.pick != null) { s.slAt = { ...s.w }; return false; }
   s.moveTo = null; s.shPost = null; s.shPostDoor = null; s.path = null;   /* nobody else's orders */
+  if (s.carry != null) { s.target = null; s.slAt = null; s.moving = !!v && slWalk(H, s, v, slSpeed(H, s)); s.mode = s.moving ? 'walk' : 'free'; return true; }   /* both hands full: no fighting, as for everyone */
   if (s.reloadT > 0 && --s.reloadT <= 0) reloadGun(s);
   const near = (R, ok) => { let b = null, bd = R; const o = H.slMark && H.slMark.hp > 0 ? H.slMark : null; if (o && dist(o.w, s.w) <= R && (slSees(H, s, o) || (o.mode === 'sleep' && !o.hid && shSee(s.w, o.w))) && (!ok || ok(o))) return o; for (const z of zs) { const d = dist(z.w, s.w); if (d <= bd && slSees(H, s, z) && (!ok || ok(z))) { bd = d; b = z; } } return b; };
   const toward = (z) => { const dx = z.w.x - s.w.x, dy = z.w.y - s.w.y, l = Math.hypot(dx, dy) || 1; return (dx * v.x + dy * v.y) / l > SLC.cone; }, ready = H.t >= (s.slCd || 0) && !(s.reloadT > 0);
