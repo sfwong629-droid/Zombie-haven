@@ -7,11 +7,11 @@ the picture's own light and shade are kept, and skin, boots and the other cloths
 """
 import io, json, struct, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 LOOK = {
-    'leather': [('#61421f', '#80502c', .16)], 'mechanic': [('#1f2c55', '#38539c', .75)], 'military': [('#5b642c', '#687a40', .16), ('#6a4f30', '#735a38', .12)],
-    'parka': [('#1c4040', '#1f766f', .30)], 'raincoat': [('#40601e', '#5b9032', .30)], 'knight': [('#84817c', '#b0bdca', .16)],
+    'leather': [('#61421f', '#80502c', .16)], 'mechanic': [('#1f2c55', '#2b4488', .75)], 'military': [('#5b642c', '#687a40', .16), ('#6a4f30', '#735a38', .12)],
+    'parka': [('#1c4040', '#1d5c4b', .30)], 'raincoat': [('#40601e', '#5b9032', .30)], 'knight': [('#84817c', '#b0bdca', .16)],
     'samurai': [('#8a2a28', '#b53a32', .34), ('#33456b', '#44659f', .30)], 'tactical': [('#5f6a2e', '#66764a', .12), ('#9c834b', '#b89a5c', .14)], 'ghillie': [('#66682c', '#6f8036', .14), ('#6c5626', '#94773a', .12)] }
 IN, OUT, KIND = sys.argv[1:4]
 raw = open(IN, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; G = json.loads(raw[20:20 + n]); B = raw[28 + n:28 + n + struct.unpack('<I', raw[20 + n:24 + n])[0]]
@@ -23,9 +23,9 @@ rules = LOOK[KIND]; D = [np.linalg.norm(chroma - hexc(a) / (hexc(a) @ W), axis=-
 for i, (a, to, w) in enumerate(rules):
     m = np.clip((w * 1.5 - D[i]) / (w * .5), 0, 1) * (1 - skin); 
     for j, d in enumerate(D): m = m * (1 if j == i else np.clip((d - D[i]) / .04 + .5, 0, 1))   # the nearer of two cloths wins
-    if KIND == 'mechanic': m = np.clip((T[..., 2] - T[..., 0] - .05) / .05, 0, 1) * (1 - skin)            # so dark that its colour is told by blue over red
+    if KIND == 'mechanic': m = np.clip((T[..., 2] - T[..., 0] - .05) / .05, 0, 1) * (1 - skin); m = np.maximum(m, np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(15))).astype(np.float32) / 255 * (L < .3))   # so dark that its colour is told by blue over red; the black flecks inside the cloth are filled in
     if KIND == 'knight': m = m * np.clip((L - .28) / .1, 0, 1)                                    # the gaps between the plates stay dark
-    O = O + (np.clip(hexc(to) * np.clip(L / (hexc(a) @ W), .35, 1.45)[..., None], 0, 1) - O) * m[..., None]
+    O = O + (np.clip(hexc(to) * np.clip(L / (hexc(a) @ W), .62 if KIND == 'mechanic' else .35, 1.45)[..., None], 0, 1) - O) * m[..., None]
 buf = io.BytesIO(); Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8)).save(buf, 'WEBP', quality=88, method=6); new = buf.getvalue(); parts, at = [], 0
 def off(v): e = v.get('extensions', {}).get('EXT_meshopt_compression'); return (e, e['byteLength'], e.get('byteOffset', 0)) if e and e['buffer'] == 0 else (v, v['byteLength'], v.get('byteOffset', 0)) if v.get('buffer', 0) == 0 else None
 for i, (o, ln, was) in sorted(((i, off(v)) for i, v in enumerate(G['bufferViews']) if off(v)), key=lambda x: x[1][2]):   # the same file with the one picture swapped
