@@ -2300,6 +2300,45 @@ function raggedWalls(P, w, d, H, wall, plank, hf) {
       for (let k = 0; k < rows; k++) { const y = r + k * 2 * r; let a = -1; for (let i = 0; i <= n; i++) { const on = i < n && hf((i + .5) / n, side) > y; if (on && a < 0) a = i; if (!on && a >= 0) { const l = (i - a) / n * L + (i === n || a === 0 ? .1 : 0), [x, z] = at((a + i) / 2 / n); P.put(cyl(r, r, l, 7), wall[k % 2], M4(x, y + (ry ? r * .5 : 0), z, ry, 0, Math.PI / 2)); a = -1; } } } }
   }
 }
+/* the four houses keep their own shape when they fall (27 Dec 2026, the second art review: their ruins differed only in colour). Cabin: the pointed log end wall, the ridge beam fallen from
+   its tip, a tall chimney. Stone House: low walls with square corner stones round a hearth. Storehouse: the barn-shaped end wall with its cream edge and half the two-angle roof. Warehouse: bare
+   round ribs with torn sheets. Every other cabin-built house uses the common ruin below. */
+function ruinHouse(P, w, d, H, roof, dk, wall, half, rise, o) {
+  const k = roofFor; if (!['cabin', 'stonehouse', 'storage', 'warehouse'].includes(k)) return false;
+  const RL = roofLine(o, half, rise), top = (z) => { z = Math.abs(z); for (let i = 0; i < RL.length - 1; i++) if (z <= RL[i + 1][0]) { const [z0, y0] = RL[i], [z1, y1] = RL[i + 1]; return H + y0 + (y1 - y0) * (z - z0) / (z1 - z0 || 1); } return H; };
+  const jag = (t, sd, q) => (hash(Math.floor(t * 9) + sd * 11, 3 + k.length) - .5) * q, burnt = ['#2b211b', '#3a2a20'], stone = '#8c8478';
+  const beam = (a, b, r, c) => { const D = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = D.length(), m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), D.normalize())); m.setPosition((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); P.put(box(r, r, L), c, m); };
+  const sheet = (x0, x1, za, ya, zb, yb, c, th = .05) => P.put(box(x1 - x0, th, Math.hypot(zb - za, yb - ya) + .02), c, M4((x0 + x1) / 2, (ya + yb) / 2, (za + zb) / 2, 0, Math.atan2(ya - yb, zb - za)));
+  const loose = (n, c, sx, sz) => { for (let i = 0; i < n; i++) P.put(box(sx, .045, sz), c[i % c.length], M4((hash(i, 31) - .4) * w * .62, .14 + hash(i, 32) * .12, (hash(i, 33) - .4) * d * .62, hash(i, 34) * 3, (hash(i, 35) - .5) * .5, (hash(i, 36) - .5) * .5)); };
+  const rubble = (n, c) => { for (let i = 0; i < n; i++) P.put(lump(.08 + hash(i, 3) * .1, i * 7, .3).scale(1.2, .7, 1), c[i % c.length], M4((hash(i, 1) - .5) * w * .8, .12, (hash(i, 5) - .5) * d * .8, i)); };
+  P.put(box(w - .1, .06, d - .1), '#1f1a17', M4(0, .06, 0));
+  if (k === 'cabin') {
+    raggedWalls(P, w, d, H + rise, wall, o.plank, (t, sd) => sd === 3 ? (t < .72 ? top((t - .5) * d) - .04 : H * (.95 - (t - .72) * 1.6)) + jag(t, sd, .1) : H * (sd === 0 ? .2 + .3 * t : sd === 1 ? .75 - .42 * t : .8 - .3 * t) + jag(t, sd, .25));
+    const tip = H + rise - .16; beam([-w / 2, tip, 0], [w * .3, .16, d * .22], .1, burnt[1]);
+    for (const z of [-.3, .12]) beam([-w / 2 + .1, top(z * d) - .12, z * d], [-w * .02, .14, z * d + d * .3], .07, burnt[0]);
+    for (let i = 0; i < 4; i++) P.put(box(w * .42, .05, .24), i % 2 ? dk : roof, M4(w * .1, H * .62 - i * .17, -d * .36 + i * .17, 0, .78, .1));
+    P.put(box(.34, H + rise * .72, .34), stone, M4(w * .34, (H + rise * .72) / 2, -d * .3)); P.put(box(.42, .12, .42), '#7a7268', M4(w * .34, H + rise * .72, -d * .3)); rubble(8, ['#5a4a3e', '#6b5a4a']);
+  } else if (k === 'stonehouse') {
+    raggedWalls(P, w, d, H, wall, true, (t, sd) => { const c = Math.abs(t - .5) * 2; return H * (sd === 0 ? .14 : sd === 1 ? .22 : .3) + H * .16 * c * c + jag(t, sd, .16); });
+    [[-1, -1, 5], [1, -1, 4], [1, 1, 2], [-1, 1, 3]].forEach(([x, z, n]) => { for (let i = 0; i < n; i++) P.put(box(.26, .19, .26), i % 2 ? '#b8b2a6' : '#8f8a80', M4(x * w / 2, .12 + i * .19, z * d / 2, (i % 2) * .08)); });
+    /* the hearth and its chimney stand alone */
+    const hx = w * .22, hz = -d * .36, h = H * 1.35; P.put(box(.86, .72, .36), '#9a948a', M4(hx, .36, hz)); P.put(box(.42, .4, .1), '#17120f', M4(hx, .3, hz + .16)); P.put(box(.98, .1, .46), '#b8b2a6', M4(hx, .74, hz + .03)); P.put(box(.46, h - .7, .32), '#8f8a80', M4(hx, .7 + (h - .7) / 2, hz)); P.put(box(.24, .2, .32), '#a8a196', M4(hx - .1, h + .08, hz));
+    loose(12, [roof, dk], .42, .3); beam([-w * .4, .16, d * .3], [w * .06, .5, -d * .3], .09, burnt[1]); beam([-w * .1, .14, d * .36], [-w * .42, H * .5, -d * .2], .08, burnt[0]); rubble(16, ['#a8a196', '#8f8a80', '#b8b2a6']);
+  } else if (k === 'storage') {
+    raggedWalls(P, w, d, H + rise, wall, o.plank, (t, sd) => sd === 3 ? (t < .8 ? top((t - .5) * d) - .06 : H * .6) + jag(t, sd, .05) : sd === 2 ? H * (t < .62 ? 1 : .5) + jag(t, sd, t < .62 ? 0 : .2) : H * (sd === 0 ? .18 + .2 * t : .5 - .3 * t) + jag(t, sd, .22));
+    const x0 = -w / 2 - .14, x1 = w * .1; for (let i = 0; i < RL.length - 1; i++) { const [z0, y0] = RL[i], [z1, y1] = RL[i + 1], n = i ? 2 : 3; for (let j = 0; j < n; j++) { const u = j / n, v = (j + 1) / n; sheet(x0, x1 + hash(i, j + 40) * w * .22, -(z0 + (z1 - z0) * u), H + y0 + (y1 - y0) * u, -(z0 + (z1 - z0) * v), H + y0 + (y1 - y0) * v, (i * 3 + j) % 2 ? dk : roof); } sheet(x0 - .03, x0 + .04, -z0, H + y0 + .01, -z1, H + y1 + .01, '#e8dcc0', .14); }
+    sheet(x0 - .03, x0 + .04, 0, H + RL[0][1] + .01, RL[1][0], H + RL[1][1] + .01, '#e8dcc0', .14);   /* the cream edge on the front half of the end wall */
+    beam([-w / 2 + .1, top(half * .5) - .1, half * .5], [w * .2, .16, d * .3], .09, burnt[1]); beam([x1, top(half * .56) - .1, -half * .5], [w * .3, .14, d * .1], .08, burnt[0]); loose(5, [roof, dk], .5, .34); rubble(7, wall);
+  } else {
+    raggedWalls(P, w, d, H, wall, true, (t, sd) => H * (sd === 0 ? .24 : sd === 1 ? .34 : .62) + H * .14 * Math.abs(t - .5) + jag(t, sd, .2));
+    const lt = '#' + new THREE.Color(roof).multiplyScalar(1.16).getHexString(), R = (a, x) => [x, H * .98 + rise * Math.sin(a), half * Math.cos(a) * .94];   /* a: 0 at the front eave, pi at the back */
+    [[-w * .46, Math.PI], [-w * .16, Math.PI], [w * .14, 2.2], [w * .44, 1.05]].forEach(([x, len], j) => { const from = j < 2 ? 0 : Math.PI - len, to = Math.PI, n = Math.round((to - from) / .26); for (let i = 0; i < n; i++) beam(R(from + (to - from) * i / n, x), R(from + (to - from) * (i + 1) / n + .02, x), .085, lt); });
+    for (const x of [-w * .46, -w * .16, w * .14, w * .44]) for (const z of [-1, 1]) if (z < 0 || x < 0) P.put(box(.085, H * .98, .085), lt, M4(x, H * .49, z * half * .94));
+    for (let i = 0; i < 6; i++) { const a = Math.PI - i * .26, p = R(a, 0), q = R(a - .26, 0); sheet(-w * .5, [w * .5, w * .42, w * .2, w * .16, -w * .1, -w * .2][i], p[2], p[1] + .05, q[2], q[1] + .05, i % 2 ? dk : roof, .04); }   /* the back of the shell, torn in steps */
+    for (let i = 0; i < 4; i++) P.put(box(w * .4, .04, .3), i % 2 ? dk : roof, M4(w * .2, .2 + .1 * Math.sin(i / 3 * Math.PI) + i * .02, d * (.02 + i * .1), .3, .5 - i * .33)); rubble(8, wall);
+  }
+  return true;
+}
 /* a cabin-built house as a ruin, or part-way through being built */
 function cabinShell(P, w, d, roof, o) {
   const H = (o.h || 1.2) * CAB_K, wall = o.wall || ['#7b5232', '#6f4a2c'], rise = o.rise || .7, half = d / 2 + .22, len = Math.hypot(half, rise), ang = Math.atan2(rise, half), was = bKeep; bKeep = true;
@@ -2308,6 +2347,7 @@ function cabinShell(P, w, d, roof, o) {
   try {
     foot();
     if (bRuin) {
+      if (ruinHouse(P, w, d, H, roof, dk, wall, half, rise, o)) return;
       const S = w * 13 + d * 7, hf = (t, sd) => { const c = Math.abs(t - .5) * 2, n = hash(Math.floor(t * 9) + sd * 11, Math.round(S)); return H * ((sd === 0 ? .16 : sd === 1 ? .3 : .55) + (sd === 0 ? .5 : .45) * c * c + (n - .5) * (wall[0] === '#a8a196' ? .16 : .28)); };
       P.put(box(w - .1, .06, d - .1), '#1f1a17', M4(0, .06, 0)); raggedWalls(P, w, d, H, wall, o.plank, hf);
       /* a slab of the roof hangs off the back wall into the room, the rest is rafters and shards */
@@ -5359,6 +5399,9 @@ function gwModel(dress) {   /* dress (r9Model): { pal: other colours, skip: part
   tube(.69, .86, 0, .57, 1.24, 0, .018, C); b(.05, .1, .9, C, .69, .87, 0); b(.04, .06, .9, C, .09, 1.22, 0); b(.05, .06, .3, D, .085, 1.03, 0); b(.3, .1, .8, '#6a5340', .3, .6, 0); b(.09, .34, .8, '#5a4636', .15, .78, 0); P.put(new THREE.TorusGeometry(.1, .015, 6, 16), '#1c1d20', M4(.55, .9, -.2, Math.PI / 2)); b(.14, .08, .84, D, .62, .84, 0);
   ex([[.02, 1.22], [.03, 1.31, .16, 1.33], [.46, 1.33], [.68, 1.32, .7, 1.24], [.7, 1.22]], .98, C, 0, .03); b(.05, .03, .92, C2, .7, 1.235, 0); b(.2, .015, .26, RU[0], .2, 1.365, -.2, .2);
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(.84, .38), new THREE.MeshBasicMaterial({ color: 0x9fc4d2, transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false })); m.position.set(.63, 1.05, 0); m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2; m.rotation.x = -.3; m.renderOrder = 3; body.add(m); }
+  /* 27 Dec: its headlights and tail lights, lit on the road at night like the other trucks' (vehMove) */
+  if (!dress) { const lit = (r, x, y, z, col) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 14).rotateY(Math.PI / 2 * Math.sign(x)), new THREE.MeshBasicMaterial({ color: col })), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); s.position.set(x + .06 * Math.sign(x), y, z); s.scale.setScalar(r * 6); body.add(m, s); return { m, s, on: 1 }; };
+    U.lamps = [-1, 1].map((s) => lit(.08, 1.405, .7, s * .4, 0xfff0c0)); U.tails = [-1, 1].map((s) => lit(.045, -1.49, .47, s * .42, 0xff3a22)); }
   /* the orange light bar, and the one big horn on its pole */
   b(.14, .04, .74, D, .4, 1.38, 0); for (const s of [-1, 1]) { c0(.065, .075, .1, '#ff9a2a', .4, 1.44, s * .26); P.win(new THREE.CylinderGeometry(.05, .055, .085, 12), M4(.4, 1.45, s * .26)); } b(.1, .08, .34, '#ff9a2a', .4, 1.435, 0); P.win(box(.105, .04, .28), M4(.4, 1.44, 0));
   tube(-.06, .5, 0, -.06, 2.02, 0, .032, PD); tube(-.06, 1.5, 0, .09, 1.24, 0, .018, PD); { const pr = [[.03, 0], [.035, .12], [.05, .22], [.09, .32], [.16, .4], [.23, .44]].map(([r, y]) => new THREE.Vector2(r, y)), h = new THREE.LatheGeometry([...pr, ...pr.slice().reverse().map((q) => new THREE.Vector2(Math.max(.006, q.x - .014), q.y))], 20); P.put(h, '#d9d5c6', M4(-.02, 1.98, 0, 0, 0, -Math.PI / 2 + .12)); P.put(new THREE.TorusGeometry(.225, .014, 6, 22), '#c8603a', M4(.418, 2.035, 0, 0, 0, .12).multiply(M4(0, 0, 0, Math.PI / 2))); } c0(.055, .055, .12, PD, -.08, 1.97, 0, 0, 0, Math.PI / 2 + .12); b(.08, .1, .08, D, -.06, 1.86, 0);
@@ -5396,7 +5439,7 @@ function vehMove(m, o, dt) {   /* wheels that turn and steer, a body that leans 
   m.position.set(x, o.go || o.out ? groundH(x, z) : .06, z); m.rotation.set(0, -o.yaw, 0); const on = o.go ? 1 : 0; U.body.position.y = on * (Math.sin(performance.now() / 1000 * 47) * .003 + Math.sin(K.dist * 2.3) * .01 * Math.min(1, Math.abs(K.v) / 4)); U.body.rotation.set(on * K.r, 0, on * K.p);
   if (K.cast !== !o.go) { K.cast = !o.go; m.traverse((q) => { if (!q.isMesh) return; if (q.userData.cs0 === undefined) q.userData.cs0 = q.castShadow; q.castShadow = q.userData.cs0 && K.cast; }); renderer.shadowMap.needsUpdate = true; }   /* the sun's shadows are not redrawn every frame: on the move it has only the soft one under it */
   for (const w of U.wheels) { w.w.rotation.z -= d / (W.r * GTK[U.k].s); w.h.rotation.y = w.f > 0 ? -K.st * on : 0; } if (U.hood) U.hood.rotation.z = o.up && !o.go ? 1.0 : 0; if (U.engine) U.engine.visible = !!(o.up && !o.go);
-  if (U.lamps) { const nt = o.go ? Math.max(.12, glowNow) : 0; for (const l of U.lamps) { l.m.material.color.set(o.go ? 0xfff4d2 : 0x8f8a7c); l.s.material.opacity = nt * .75; } for (const l of U.tails) l.s.material.opacity = o.go ? .4 : 0; }
+  if (U.lamps) { const lit = o.go || (U.k === 'gwtruck' && o.out), nt = lit ? Math.max(.12, glowNow) : 0; for (const l of U.lamps) { l.m.material.color.set(lit ? 0xfff4d2 : 0x8f8a7c); l.s.material.opacity = nt * .75; } for (const l of U.tails) l.s.material.opacity = lit ? .4 : 0; }   /* Greenwater's truck keeps them on while it stands loading */
 }
 function syncVehicles(dt) { gtSync(dt);
   const V = G.S.veh || {}, want = new Map(), trip = G.S.trip, gb = V.cart && G.world.buildings.find((b) => b.type === 'garage' && !b.unpaid && !b.burnt && !(b.veh && V[b.veh] && !V[b.veh].waiting));   /* the cart waits in an empty Garage */

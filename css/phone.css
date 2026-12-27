@@ -66,6 +66,8 @@ html.phone .phFoot { margin: 12px 12px 0; text-align: center; opacity: .6; }
 html.glass.phone #infoPanel.phPerson .ph { position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 52px; padding: 0; border-radius: 34px 34px 0 0; transition: background .2s; }
 html.glass.phone #infoPanel.phPerson.scr .ph { background: rgba(24, 28, 36, .78); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 html.glass.phone #infoPanel.phPerson .ph h3 { display: none; }
+html.glass.phone #infoPanel.phPerson.scr .ph h3 { display: block; position: absolute; left: 84px; right: 84px; top: 0; width: auto; max-width: none; height: 52px; margin: 0; padding: 0; font-size: 0 !important; line-height: 0; pointer-events: none; }   /* 27 Dec: scrolled past the picture, the bar says whose page it is */
+html.glass.phone #infoPanel.phPerson.scr .ph h3::after { content: attr(data-n); display: block; font: 700 17px/52px Manrope, system-ui, sans-serif; color: #fff; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.glass.phone #infoPanel.phPerson #pBack { position: absolute; left: 6px; top: 4px; width: auto; min-width: 44px; height: 44px; padding: 0 10px 0 6px; border-radius: 12px; background: none; box-shadow: none; color: #fff; font: 600 16px Manrope, system-ui, sans-serif; text-shadow: 0 1px 3px rgba(0, 0, 0, .45); white-space: nowrap; }
 html.glass.phone #infoPanel.phPerson #pBack::after { content: ' ' attr(data-t); }
 html.glass.phone #infoPanel.phPerson #closeInfo { position: absolute; right: 6px; top: 4px; width: 44px; height: 44px; background: none; box-shadow: none; font-size: 0; color: transparent; }
@@ -1197,3 +1199,4 @@ html.glass.phone body:has(.vmMap) #say { background: rgba(34, 42, 54, .9); }
 html.phone body:has(#infoPanel.show) .nfMore { display: none; }
 @media (max-width: 340px) { html.phone .phList .phRow { gap: 8px; } html.phone .phList .phHp { width: 26px; } html.phone .phList .pjS { font-size: 13px; } html.phone .phList .abStar { letter-spacing: -2px; margin-left: 2px; }
   html.phone .phList .phRow:has([data-dn]) .phMini { padding: 0 5px; font-size: 12.5px; } html.phone .phList .phRow:has([data-dn]) .phFace { width: 32px; height: 32px; } }
+@media (max-width: 340px) { html.glass.phone #rare { translate: 0 7px; } }   /* 27 Dec: the bag's number lay half under the clock strip */
