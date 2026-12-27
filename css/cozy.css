@@ -350,6 +350,7 @@ html body:has(#cmdPill) #nBot, html.glass.phone body:has(#cmdPill) #nBot { botto
 body:has(#expBar) #cmdPill { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn #expBar { display: none; } html body:has(#expBar) #srPill { display: none !important; }
 html body:has(#expBar):has(#cmdPill) #nBot, html.glass.phone body:has(#expBar):has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 224px) / var(--u, 1)); }
 html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bottom: var(--cmdH, 200px); }
+html.shView body #nBot { bottom: var(--shH, 200px) !important; }   /* over the rules for a trip, Take command and the trucks */
 
 /* the holding line on a team chip */
 .shT small.shHoldT { display: block; font: 700 10px Fredoka, sans-serif; line-height: 1.05; color: #7a4a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
@@ -357,7 +358,10 @@ html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bott
 /* 25 Dec (the owner's yes to the review of both combat menus): one combat menu for the town and the strongholds (src/game/10p-combat-bar.js).
    Every button is at least 44 px, and an icon sits over its word so that no word is cut on a 320 px phone. */
 .shPanel > [data-sec]:empty { display: none; } .shPanel .shTeams { margin-bottom: 0; }
-.shPanel.town { width: auto; min-width: 120px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body:has(#expBar) .shPanel.town { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); }   /* over the dock, not on its Town button */
+.shPanel.town { width: auto; min-width: 120px; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--sqB, 112px)); }   /* over the dock, not on its Town button */
+/* 27 Dec: --sqB is where the Squad button sits (higher with a trip bar), and the line of news sits over the button, which covered it. Take command and the trucks wait until the squad is home */
+body:has(#expBar) { --sqB: 168px; }
+html body:has(> #shPanel.town):has(> #shPanel) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + var(--sqB, 112px) + 62px) / var(--u, 1)) !important; }
 .shPanel button.cbB { position: relative; min-width: 44px; min-height: 48px; padding: 5px 3px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; overflow: visible; line-height: 1; }
 .shPanel button.cbB .ic { position: relative; display: block; height: 20px; font-size: 18px; line-height: 20px; } .shPanel button.cbB .ic svg, .shPanel button.cbB .ic img { width: 20px; height: 20px; vertical-align: top; }
 .shPanel button.cbB .lb { display: block; font-size: 11.5px; line-height: 14px; letter-spacing: -.1px; }
