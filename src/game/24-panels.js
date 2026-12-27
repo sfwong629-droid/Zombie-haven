@@ -33,6 +33,7 @@ function tabStuck() {
 }
 const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The first sentence is also the toast when it is built. Numbers live in the Makes / Uses table. */
   townhall: 'Meetings, but with a roof. +3 renown a day and one more Specialist and Hybrid slot.', market: 'Capitalism survived the apocalypse. A trader comes every day.', watertower: 'A very tall drink. Pumps 30 water a day with power, a quarter without.',
+  catapult: 'Physics is on our side. When the dead come, pull back and let go. Refilled every morning, two scrap a barrel.',
   garage: 'Smells of oil and bad decisions. Holds one vehicle and fixes up the wrecks your squads find.',
   hq: 'Home, sort of. Upgrade it to unlock better buildings.', hq2: 'Now with actual walls. Unlocks Timber buildings.', hq3: 'Good luck knocking on this door. Unlocks the Stone tier.',
   tent: 'Two beds and one zipper that sticks. Upgrade to a Cabin, then a Stone House.', cabin: 'Three beds and a door that shuts. Luxury.', stonehouse: 'Four beds, zero draughts. People wake up nearly cheerful.',
@@ -62,13 +63,13 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   ammofactory: 'For when one bench is not enough. With power and a daily check it makes 64 rounds a day.',
 };
 const BCAT = [['live', 'Living', ['tent', 'bonfire', 'barrel', 'farm', 'canteen', 'crates', 'bench', 'scrapyard', 'tradepost', 'kennel', 'garage', 'townhall', 'market', 'watertower', 'lumber', 'pallet', 'quarry', 'generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio', 'pump', 'greenhouse', 'coldstore']], ['care', 'Care', ['medic']],
-  ['train', 'Train', ['gym', 'library', 'school', 'lounge', 'range', 'track', 'sparring']], ['defend', 'Defend', ['road', 'wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']]];
+  ['train', 'Train', ['gym', 'library', 'school', 'lounge', 'range', 'track', 'sparring']], ['defend', 'Defend', ['road', 'wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'catapult', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']]];
 let bCat = 'live';
 function bImg(k, bw, bh) {   /* a picture of the 3D building, fitted to a box (empty until the 3D view is ready) */
   const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, Math.round(bw * 2), Math.round(bh * 2));
   return u ? `<img src="${u}" style="width:${bw}px;height:${bh}px;object-fit:contain" alt="">` : `<span style="display:inline-block;width:${bw}px;height:${bh}px"></span>`;
 }
-function buildLock(k) { const d = DEFS[k]; if (d.lvl && (S.lvl || 1) < d.lvl) return `Level ${d.lvl} (the City)`; if ((d.tier || 1) > hqTier()) return 'Needs ' + hqName(d.tier); if (S.rank < d.rank) return `Level ${lvlOfRank(d.rank)}`; if (!researched(d.res)) return 'Research: ' + (RESEARCH[d.res] ? RESEARCH[d.res].name : d.res); return ''; }
+function buildLock(k) { const d = DEFS[k]; if (d.lvl && (S.lvl || 1) < d.lvl) return `Level ${d.lvl}${d.lvl > 15 ? ' (the City)' : ''}`; if (d.one && world.buildings.concat(S.sites || []).some((b) => b.type === k)) return 'One is enough'; if ((d.tier || 1) > hqTier()) return 'Needs ' + hqName(d.tier); if (S.rank < d.rank) return `Level ${lvlOfRank(d.rank)}`; if (!researched(d.res)) return 'Research: ' + (RESEARCH[d.res] ? RESEARCH[d.res].name : d.res); return ''; }
 function propPic(k, fb) {   /* 3D.103 Build menu: the real 3D look of walls, gates, roads, posts and traps (falls back to the flat icon) */
   const u = (window.ZH3D) && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(k, 208, 156); return u ? `<img src="${u}" style="width:104px;height:78px;object-fit:contain" alt="">` : fb; }
 const opLock = () => (Wd.WALL_DEFS.metal.tier > hqTier() ? hqName(Wd.WALL_DEFS.metal.tier) : '');   /* an Outpost comes with the Stone Wall */
@@ -78,7 +79,7 @@ function wallIcon(t) { if (GLASS && window.ZHIcons) return ZHIcons.svg(t === 'ga
    categories), a grid of big pictures with the name and the cost (locked ones last, with what they need), and a Manage list (the base, Demolish, Re-arm).
    The Glass look keeps the tabbed grid. */
 const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates', 'townhall']], ['food', 'Food & water', ['barrel', 'farm', 'canteen', 'watertower', 'pump', 'greenhouse', 'coldstore']],
-  ['defend', 'Defence', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
+  ['defend', 'Defence', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'catapult', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
   ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
 function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by. The picture is only drawn when asked for: a list of 55 to pick six from froze a phone (24 Dec) */

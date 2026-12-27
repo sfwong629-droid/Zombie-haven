@@ -208,6 +208,10 @@
   "starts": "/* ---------------- 27 Dec: the motorcycle against a horde (Sik Fai, after playing the test: \"It is fun enough\") ----------------"
  },
  {
+  "file": "18f-catapult.js",
+  "starts": "/* ---------------- 27 Dec: the catapult (Sik Fai, after playing the test: \"It's actually not bad. The catapult is a good idea\") ----------------"
+ },
+ {
   "file": "19-strongholds.js",
   "starts": "/* ---- 3D.108 Strongholds as their own map (owner 11 Nov: \"Yes build them\"). The squad of up to 4 leaves the town and fights"
  },

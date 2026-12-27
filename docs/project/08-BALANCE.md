@@ -160,6 +160,7 @@ The town holds 600 rounds plus 300 per storage tier (crates 1, storehouse 2, war
 | Spike Strip | 2 | Trap: damage and a stumble. |
 | Barbed Wire | 3 | Trap: half speed for zombies crossing. |
 | Swinging Log | 3 | Trap: 30 damage to 3 or more zombies within 1.5 tiles (or a boss), and they fall; 3 swings. |
+| Catapult | 6 | One to a town, two by two tiles; 26 wood, 12 scrap, 8 stone. In an attack the player works it: pull back, let go, and a barrel flies over the fence, rolls through whoever is in its line and goes up. 12 barrels, filled up at 06:00 for 2 scrap each. Test nights (27 Dec, boss nights at levels 9 to 20): 15 to 45 of the dead a night well aimed, at most 4% of a boss for each barrel, and as many people hurt as without it. `src/game/18f-catapult.js`. |
 | Fire Trench, Land Mine, Noise Lure | 7 | Traps: burns a crossing zombie; one blast in a small area; pulls part of a boss's horde aside. |
 
 **The City (levels 16–17)**
