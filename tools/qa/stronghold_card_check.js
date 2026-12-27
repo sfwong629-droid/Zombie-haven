@@ -1,0 +1,28 @@
+// tools/qa/stronghold_card_check.js — 27 Dec: a card that comes while a squad is inside a stronghold can be answered.
+// Sim only (no 3D), through the real screens. Starts its own small web server.   Run: node tools/qa/stronghold_card_check.js
+// CSS=dir/of/old/css runs it with other style sheets (every kind of card but the ordinary one should then fail).
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const ROOT = path.join(__dirname, '..', '..');
+const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const EXPOSE = 'P7: { g: (x) => eval(x) },';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } let body = fs.readFileSync(process.env.CSS && f.endsWith('.css') ? path.join(process.env.CSS, path.basename(f)) : f); if (f.endsWith(path.join('js', 'game.js'))) { body = fs.readFileSync(process.env.GAME || f, 'utf8').replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, ' + EXPOSE); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(body); });
+  await new Promise((go) => srv.listen(0, '127.0.0.1', go)); const br = await chromium.launch(), base = 'http://127.0.0.1:' + srv.address().port;
+  const open = async (lv, look, vp) => {
+    const ctx = await br.newContext({ viewport: vp }); let sv = null;
+    if (lv) { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/testtowns/L' + lv + '.json'), 'utf8')); sv = d.save || d; sv.S.testTown = { lvl: lv, build: '' }; sv.S.savedAt = Date.now() + 60000; }
+    await ctx.addInitScript(([t, lk]) => { window.ZH_NO_LOAD_WAIT = 1; try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (t) localStorage.setItem('zombieHavenR1', t); const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); o.meAsked = 1; o.meTest = 1; o.look = lk; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) { /* */ } }, [sv && JSON.stringify(sv), look]);
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto(base + '/index.html?test=shcard&nocut=1'); await p.waitForFunction('window.ZH && ZH.S && ZH.S.sv.length > 0', null, { timeout: 30000 }); await p.evaluate(() => { window.requestAnimationFrame = () => 0; window.ZH_NO_REVEAL = 1; }); return p; };
+  const done = async (p) => { ok(!p.errs.length, 'no page error ' + p.errs.join(' | ')); await p.context().close(); };
+
+  /* the real cards, answered by real taps: a radio call, a faction's texts, an emergency alert, an ordinary card */
+  const CARDS = { call: "{ title: 'Call', call: { who: 'June', from: 'Greenwater', line: 'Can you help?' }, buttons: [{ label: 'Yes' }, { label: 'No' }] }", texts: "{ thread: 'green', msgs: ['One line'], text: 'One line' }", alert: "{ title: 'ALERT', alert: { line: 'Storm coming.', sub: 'x' }, text: 'Storm coming.', buttons: [{ label: 'OK' }] }", ordinary: "{ title: 'Hello', text: 'x' }" };
+  const run = async (look, w, h) => { const p = await open(12, look, { width: w, height: h }), g = (x) => p.evaluate((c) => ZH.P7.g(c), x), out = {};
+    await g("(() => { S.cut = null; LES = null; eventQueue.length = 0; $('eventModal').innerHTML = ''; $('eventModal').className = ''; modalOpen = false; closeP(); S.trip = null; S.z.length = 0; S.shTryDay = {}; S.leads = [{ id: 'q', dest: 'prison', risk: 'high', text: 't', untilH: nowH() + 20 }]; S.sv.forEach((q) => { if (q.mode !== 'away') { q.hp = q.max; q.mode = 'free'; } }); })()");
+    const st = await g("startStronghold('prison', S.sv.filter((q) => q.hp > 0 && q.mode !== 'away').slice(0, 4).map((q) => q.id), {})"); await p.waitForTimeout(150);
+    for (const [k, o] of Object.entries(CARDS)) { await g("(eventQueue.length = 0, $('eventModal').innerHTML = '', modalOpen = false, 1)"); await g(`showEventPopup(${o})`); out[k] = 'stuck';
+      for (let i = 0; i < 25; i++) { await p.waitForTimeout(150); if (!(await g('modalOpen'))) { out[k] = 'answered'; break; } const b = await p.evaluate(() => { const l = [...document.querySelectorAll('#eventModal button')].filter((x) => !x.disabled && x.offsetWidth).pop(); if (!l) return null; const r = l.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); if (b) await p.mouse.click(b[0], b[1]); } }
+    out.inside = await g('!!S.sh'); const t0 = await g('S.sh && S.sh.t'); ok(st.ok && out.inside && Object.keys(CARDS).every((k) => out[k] === 'answered'), `${look} ${w}×${h} ` + JSON.stringify(out));
+    /* with no card the stronghold still takes the taps */ ok(await p.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight * .45); return !!e && e.id === 'shTap'; }), 'and with the card gone the map takes the taps again'); ok(!p.errs.length, 'no page error ' + p.errs.join(' | ')); await p.context().close(); };
+  await Promise.all([run('phone', 360, 640), run('phone', 390, 844), run('phone', 430, 932)]); await Promise.all([run('phone', 844, 390), run('glass', 390, 844)]);
+  await br.close(); srv.close(); console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0); })();
