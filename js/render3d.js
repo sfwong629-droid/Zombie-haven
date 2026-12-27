@@ -1259,7 +1259,8 @@ function trackM() {
   if (trackMat) return trackMat; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const q = c.getContext('2d');
   for (let y = 0; y < 256; y += 8) { const e = Math.min(1, Math.min(y, 248 - y) / 80); q.fillStyle = `rgba(124,92,60,${.62 * e})`; q.fillRect(8, y, 48, 8); q.fillStyle = `rgba(78,55,36,${.8 * e})`; for (const s of [0, 1]) { q.save(); q.translate(s ? 44 : 20, y + 4); q.rotate(s ? .5 : -.5); q.fillRect(-10, -1.6, 20, 3.2); q.restore(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  trackMat = new THREE.MeshToonMaterial({ gradientMap: grad, map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); trackMat.userData.snowP = true; return trackMat;   /* wheels keep the snow off */
+  trackMat = new THREE.MeshToonMaterial({ gradientMap: grad, map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); trackMat.userData.snowP = true;   /* wheels keep the snow off */
+  const keep = new THREE.Mesh(new THREE.BufferGeometry(), trackMat); keep.visible = false; keep.userData.noInk = true; scene.add(keep); return trackMat;   /* one out of sight stays in the scene, or freeTree throws the material away at every redraw of the walls and its shader is made again */
 }
 function gateRoom(e) {   /* tiles in front of the gate free of buildings and of road (no mud on that), on its low and its high side: 0, 1 or 2 */
   const W = G.world, D = G.Wd, taken = (x, y) => D.buildingAt(W, x, y) || D.isRoad(W, x, y) || (D.hwyAt && D.hwyAt(x, y)) || (D.farmIsOn() && (D.farmAt(x, y) === 'road' || (x >= D.FARM.road.ns.x0 && x <= D.FARM.road.ns.x1 && y >= D.FARM.road.ns.y0)));
