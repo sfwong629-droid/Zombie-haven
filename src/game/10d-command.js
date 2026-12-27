@@ -277,7 +277,7 @@ function ordFx(from, to, col, atk, sh, z) { if (!from || !to) return; const R = 
 function ordMarks() {   /* what lies on the ground this frame: { k: dot | ring | aim, x, y, r (tiles), col, a }; asked for by the 3D view */
   const now = performance.now(), sh = !!(S.sh && S.sh.view), out = [], cl = (v) => Math.max(0, Math.min(1, v)); for (let i = ORD_FX.length - 1; i >= 0; i--) if ((now - ORD_FX[i].t0) / 1000 > ORD_LIFE) ORD_FX.splice(i, 1);
   if (!sh && TK) tkRings(out); else if (!sh && CMD) for (const q of cmdFighters()) { if (!q.cmd || insideBuilding(q)) continue; const on = CMD.sel.includes(q.id); out.push({ k: 'ring', x: q.w.x, y: q.w.y, r: on ? .19 : .165, col: on ? '#c6f24e' : CMD_COL[q.cmd.tm] || CMD_COL[0], a: on ? .9 : .5 }); }
-  for (const o of ORD_FX) { if (o.sh !== sh) continue; const t = (now - o.t0) / 1000, col = o.atk ? ORD_RED : o.col, N = o.dots.length;
+  for (const o of ORD_FX) { if (o.sh !== sh) continue; const t = (now - o.t0) / 1000, col = o.atk && !TK ? ORD_RED : o.col, N = o.dots.length;
     o.dots.forEach((d, i) => { const ap = .4 * i / N, a = t < ap ? 0 : cl((t - ap) / .08) * cl(1 - (t - ap - .25) / .45); if (a > 0) out.push({ k: 'dot', x: d.x, y: d.y, r: .06, col, a: a * .92 }); });
     const a = t < .35 ? cl(t / .15) : cl(1 - (t - .7) / .4); const at = o.z && o.z.w && o.z.hp > 0 ? o.z.w : o.T; if (a > 0) out.push({ k: o.atk ? 'aim' : 'ring', x: at.x, y: at.y, r: (o.atk ? .27 : .18) * (1 + .4 * cl(1 - t / .22)), col, a: a * .9 }); }
   return out; }
