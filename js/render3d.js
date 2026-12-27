@@ -1247,7 +1247,7 @@ function lineWalls(P, elist) { for (const o of lineItems(elist)) o.put(P); }
    of the survivior going through it"). Each gate has two plank leaves hinged at its posts. They open away from whoever is about to walk through,
    stay open while anyone is in the way, and close behind them. Only the look: the town's rules still count a gate as open to people and shut to
    zombies. Our people, the trader, Greenwater's medics, pets and a vehicle being driven all open it; a zombie or a raider does not. */
-const GATE = { open: 1.35, hinge: 1.08, ahead: .75, near: .3, far: 1.4, kOpen: 16, kShut: 7 };   /* radians; units from the middle; seconds before the line, tiles from it (always, at most); how fast it follows */
+const GATE = { open: 1.35, wide: 1.55, hinge: 1.08, ahead: .75, near: .3, far: 1.4, farVeh: 2.6, kOpen: 16, kShut: 7 };   /* radians (wide: for a vehicle); units from the middle; seconds before the line, tiles from it (always, at most); how fast it follows */
 let gateList = [], gateShT = 0, gateShWant = false; const gateMem = new Map(), gateGo = new WeakMap();   /* gateMem: a gate keeps its swing when the walls are redrawn; gateGo: each walker's last place and speed */
 function leafParts(P, k, M = M4(0, 0, 0)) {   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
   const put = (geo, c, u, y, z = 0, rz = 0) => P.put(geo, c, M.clone().multiply(M4(-k * u, y, z, 0, 0, -k * rz)));
@@ -1290,31 +1290,33 @@ function poseGate(o) { for (const { g, k } of o.leaves) g.rotation.y = o.v ? -Ma
 function gateCross(o, p, s) {
   let far = GATE.far;
   const N = o.v ? 'x' : 'y', U = o.v ? 'y' : 'x', seg = (a, b) => { const da = a[N] - o.n, db = b[N] - o.n; if ((da < 0) === (db < 0)) return -1; const f = da / (da - db), u = a[U] + (b[U] - a[U]) * f - o.u; return u > -.05 && u < 1.05 ? f : -1; };
+  if (p.way) {   /* a vehicle: along its own line, so a bend just before the gate doesn't hide it */
+    const L = p.way.path; let a = p, d = 0; for (let i = Math.floor(p.way.i) + 1; i < L.length && d < GATE.farVeh; i++) { const b = L[i], l = Math.hypot(b.x - a.x, b.y - a.y), f = seg(a, b); if (f >= 0) return { d: d + l * f, dir: b[N] > a[N] ? 1 : -1 }; d += l; a = b; } return null; }
   if (s && s.path && s.path.length) { let a = p, d = 0; far = GATE.near + p.v * .15; for (const b of s.path) { const l = Math.hypot(b.x - a.x, b.y - a.y), f = seg(a, b); if (f >= 0) return { d: d + l * f, dir: b[N] > a[N] ? 1 : -1 }; d += l; if (d > GATE.far) break; a = b; } }
   if (p.v < .1) return null; const k = far / p.v, b = { x: p.x + p.vx * k, y: p.y + p.vy * k }, f = seg(p, b); return f >= 0 ? { d: far * f, dir: b[N] > p[N] ? 1 : -1 } : null;
 }
 function gateWalkers(dt) {   /* everyone who opens gates, in tiles, with a smoothed speed */
-  const out = [], add = (key, x, y, s, r) => { let p = gateGo.get(key); if (!p) gateGo.set(key, p = { x, y, vx: 0, vy: 0, v: 0 }); const jump = Math.hypot(x - p.x, y - p.y) > 1.5, k = Math.min(1, dt * 12);
-    p.vx = jump ? 0 : p.vx + ((x - p.x) / dt - p.vx) * k; p.vy = jump ? 0 : p.vy + ((y - p.y) / dt - p.vy) * k; p.x = x; p.y = y; p.v = Math.hypot(p.vx, p.vy); p.s = s; p.r = r; out.push(p); };
+  const out = [], add = (key, x, y, s, r, way) => { let p = gateGo.get(key); if (!p) gateGo.set(key, p = { x, y, vx: 0, vy: 0, v: 0 }); const jump = Math.hypot(x - p.x, y - p.y) > 1.5, k = Math.min(1, dt * 12);
+    p.vx = jump ? 0 : p.vx + ((x - p.x) / dt - p.vx) * k; p.vy = jump ? 0 : p.vy + ((y - p.y) / dt - p.vy) * k; p.x = x; p.y = y; p.v = Math.hypot(p.vx, p.vy); p.s = s; p.r = r; p.way = way && way.path && way.path.length > 1 ? way : null; out.push(p); };
   const units = G.S.sh && G.S.sh.units;
   for (const [s, a] of people) if (a.o.visible && !(a.upY > .3) && !(units && units.includes(s))) add(a, a.o.position.x / T, a.o.position.z / T, s, .1);
   for (const a of pets.values()) if (a.o.visible) add(a, a.o.position.x / T, a.o.position.z / T, null, .1);
-  for (const [k, m] of vehShown) if (k === 'gwtruck' || (G.S.drive && G.S.drive.k === k)) add(m, m.position.x / T, m.position.z / T, null, .6);   /* long: it needs the gate open until its tail is through */
-  if (gtG && G.gt() && G.gt().ph !== 'drive') add(gtG, gtG.position.x / T, gtG.position.z / T, null, .6);
+  for (const [k, m] of vehShown) if (k === 'gwtruck' || (G.S.drive && G.S.drive.k === k)) add(m, m.position.x / T, m.position.z / T, null, .6, k === 'gwtruck' ? null : G.S.drive);   /* long: it needs the gate open until its tail is through */
+  if (gtG && G.gt() && G.gt().ph !== 'drive') add(gtG, gtG.position.x / T, gtG.position.z / T, null, .6, G.gt().way);
   return out;
 }
 function syncGates(dt) {
   gateShT -= dt;
   if (!gateList.length || !(dt > 0) || (G.S.sh && G.S.sh.view)) return; const W = gateWalkers(dt);
-  for (const o of gateList) { const m = o.m; let dir = 0, best = 1e9, stay = false;
-    for (const p of W) { const n = (o.v ? p.x : p.y) - o.n, u = (o.v ? p.y : p.x) - o.u; if (Math.abs(n) > GATE.far + p.r || u < -1.5 || u > 2.5) continue;
-      const c = gateCross(o, p, p.s); if (c && p.v > .05 && (c.d < GATE.near + p.r || c.d < p.v * GATE.ahead + p.r) && c.d < best) { best = c.d; dir = c.dir; }
-      if (u > -.1 && u < 1.1 && n * m.dir > -.15 - p.r && n * m.dir < .55 + p.r) stay = true; }   /* in the opening, or where the leaves stand */
+  for (const o of gateList) { const m = o.m; let dir = 0, best = 1e9, stay = false, veh = false;
+    for (const p of W) { const n = (o.v ? p.x : p.y) - o.n, u = (o.v ? p.y : p.x) - o.u; if (Math.abs(n) > (p.way ? GATE.farVeh : GATE.far + p.r) || u < -1.5 || u > 2.5) continue;
+      const c = gateCross(o, p, p.s); if (c && p.v > .05 && (c.d < GATE.near + p.r || c.d < p.v * GATE.ahead + p.r) && c.d < best) { best = c.d; dir = c.dir; if (p.r > .5) veh = true; }
+      if (u > -.1 && u < 1.1 && n * m.dir > -.15 - p.r && n * m.dir < .55 + p.r) { stay = true; if (p.r > .5) veh = true; } }   /* in the opening, or where the leaves stand */
     const busy = stay && m.q > .2;
     if (o.e.open) { m.dir = o.e.openDir || 1; dir = m.dir; }   /* a swarm pushed it (src/game/10l-gates.js): it stands wide until somebody shuts it */
     if (dir && !busy) m.dir = dir;   /* nobody in the way: it swings the way this one is walking, through shut if it was still closing */
-    m.hold = dir || busy ? .25 : Math.max(0, m.hold - dt);
-    const want = m.hold > 0 ? GATE.open * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
+    if (dir || busy) m.wide = veh; m.hold = dir || busy ? .25 : Math.max(0, m.hold - dt);
+    const want = m.hold > 0 ? (m.wide ? GATE.wide : GATE.open) * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
     if (Math.abs(want - m.a) < .012 && Math.abs(want - m.f) < .012) m.a = m.f = want;
     if (m.a !== was) poseGate(o);
     const rest = Math.abs(want - m.a) < .1; if (rest && !m.rest) gateShWant = true; m.rest = rest; }
