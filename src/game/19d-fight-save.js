@@ -18,13 +18,13 @@ function shSnap(H) {
   const pack = (o) => { const n = seen.get(o); if (n === 0) return body(o); if (n < 0) { const i = T.length; seen.set(o, i + 1); T.push(null); T[i] = body(o); return { $: i }; } return { $: n - 1 }; };
   const h = pack(H); return JSON.stringify({ v: 1, dest: H.dest, lvl: H.lvl, print: H.plan ? shPrint(H.plan) : 0, dk: H.plan ? H.plan.doors.map((d) => d[7] || 0) : 0, wv: H.plan ? (H.plan.waves || []).map((w) => (w.sent ? 1 : 0)) : 0, h, T });
 }
-function shWake(raw, left) {   /* true: the squad is back inside, and everything waits for ▶ */
+function shWake(raw, left, home) {   /* true: the squad is back inside, and everything waits for ▶. When the visit itself (S.sh) gets a field it can't do without, raise v in both places */
   if (!raw || typeof raw !== 'string') return false;
   try {
     const d = JSON.parse(raw), made = d.T.map((o) => (Array.isArray(o) ? [] : {})), plan = d.print ? shMakePlan(d.dest, d.lvl) : null; if (!SH_DEFS[d.dest] || d.v !== 1 || (plan && shPrint(plan) !== d.print)) return false;
     if (plan) { plan.doors.forEach((q, i) => { if ((q[7] || 0) !== d.dk[i]) q[7] = d.dk[i] || null; }); (plan.waves || []).forEach((w, i) => { if (d.wv[i]) w.sent = true; }); }   /* the two things a visit changes in its plan: a heavy gate Amy knows the code to, a wave already sent */
     const val = (v) => { if (!v || typeof v !== 'object') return v; if (typeof v.$ === 'number') return made[v.$]; if (v.$n) return Number(v.$n); return fill(Array.isArray(v) ? [] : {}, v); }, fill = (to, from) => { for (const k in from) to[k] = val(from[k]); return to; };
-    d.T.forEach((o, i) => fill(made[i], o)); const H = val(d.h); if (!H || H.phase !== 'fight' || H.t !== (left || {}).t || !Array.isArray(H.zs) || !Array.isArray(H.units) || !H.units.some((u) => !u.ally) || ![...H.units, ...H.zs].every((o) => o && o.w && Number.isFinite(o.w.x) && Number.isFinite(o.w.y) && Number.isFinite(o.hp))) return false;
+    d.T.forEach((o, i) => fill(made[i], o)); const H = val(d.h); if (!H || H.phase !== 'fight' || H.t !== (left || {}).t || !Array.isArray(H.zs) || !Array.isArray(H.units) || H.units.filter((u) => u && !u.ally).map((u) => u.id).join() !== home.map((u) => u.id).join() || !['doors', 'things', 'sel'].every((k) => Array.isArray(H[k])) || !H.rev || (plan ? H.doors.length !== plan.doors.length : !Array.isArray(H.grid)) || ![...H.units, ...H.zs].every((o) => o && o.w && Number.isFinite(o.w.x) && Number.isFinite(o.w.y) && Number.isFinite(o.hp))) return false;
     for (const u of H.units) if (!u.ally) u.shHome = { w: { ...u.w }, mode: 'free' };
     S.sh = null; if (plan) shSetPlan(plan); else shUseLayout(d.dest); Object.assign(H, { plan, fx: [], view: true, paused: true, throwMode: false, holdMode: false }); S.sh = H; return true;
   } catch (e) { console.warn('the fight could not be opened', e); S.sh = null; return false; }
