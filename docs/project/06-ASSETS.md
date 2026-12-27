@@ -127,7 +127,7 @@ These 14 are in the game and can be found and worn, but have no model of their o
 ## 5. Weapons
 | File | What | Status | Source |
 |---|---|---|---|
-| `assets/characters/ai3d_v2/gear_weapons.glb` | 24 weapon models in one file | **In game** | Built in Blender by `tools/art/b3d/gear3d.py` (3D.94); no outside model |
+| `assets/characters/ai3d_v2/gear_weapons.glb` | 27 weapon models in one file | **In game** | Built in Blender by `tools/art/b3d/gear3d.py` (3D.94); the seven guns (pistol, revolver, magnum, shotgun, SMG, hunting rifle, assault rifle) are rebuilt after their menu pictures by `tools/art/guns3d.mjs` (27 Dec 2026), picture for metal and wood drawn there too; no outside model. Check: `tools/qa/guns_check.js` |
 
 In it: Lead Pipe, Kitchen Knife, Crowbar, Nail Bat, Machete, Scrap Spear, Fire Axe, Sledgehammer, Katana, Revolver, Shotgun, SMG, Hunting Bow, Crossbow, Golf Club, Hatchet, Cleaver, Shovel, Road Sign, Spiked Club, Magnum, plus three size references (bat, pistol, rifle).
 
