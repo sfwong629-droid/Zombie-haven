@@ -8,6 +8,7 @@ apart by their brightness. The bag pictures (assets/items/art) go through the sa
 import io, json, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy.ndimage import label
 
 IN, OUT, KIND = sys.argv[1:4]
 hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255
@@ -29,15 +30,17 @@ def look(im):
     warm = step(S[..., 0] - S[..., 2], .09, .14)                                    # skin, boots: left alone
     def dye(o, m, ref, to, lo=.5, hi=1.6): return o + (np.clip(hexc(to) * np.clip(L / ref, lo, hi)[..., None], 0, 1) - o) * m[..., None]
     O = T.copy(); cloth = 1 - warm
+    def solid(m, n):   # only patches of a real size: specks and slivers go back to what is round them
+        b, k = label(m > .5); s = np.bincount(b.ravel()); s[0] = 0; m = m * (s[b] >= n); h, k = label(m <= .5); s = np.bincount(h.ravel()); s[0] = 1 << 30; return np.maximum(m, (s[h] < n) * 1.)
     if KIND == 'biker':
         shine = step(L, .36, .44)                                                    # buckles and zips stay steel
-        pad = step(SL, .245, .275) * cloth * (1 - shine); O = dye(O, cloth * (1 - pad) * (1 - shine), .2, '#2f2b2e'); O = dye(O, pad, .3, '#a3322b')
+        pad = solid(step(SL, .25, .275), 700) * cloth * (1 - shine); O = dye(O, cloth * (1 - pad) * (1 - shine), .2, '#2f2b2e'); O = dye(O, pad, .3, '#a3322b')
     elif KIND == 'riot':
-        R = np.asarray(im.convert('RGB').filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255; navy = step(R[..., 2] - R[..., 0], .035, .05); O = dye(O, cloth * (1 - navy), .34, '#8593a3', .5, 1.35); O = dye(O, cloth * navy, .3, '#2c3f66')
+        R = np.asarray(im.convert('RGB').filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255; navy = solid(step(R[..., 2] - R[..., 0], .035, .045), 1500); O = dye(O, cloth * (1 - navy), .34, '#8593a3', .72, 1.35); O = dye(O, cloth * navy, .3, '#2c3f66')
     elif KIND == 'swatarmor':
         pad = step(SL, .275, .3) * cloth; O = dye(O, cloth * (1 - pad), .22, '#2b2e33'); O = dye(O, pad, .32, '#93805a')
     elif KIND == 'kevlar':
-        navy = step(S[..., 2] - S[..., 0], .055, .085); shirt = step(SL, .315, .34) * (1 - navy) * cloth; O = dye(O, navy, .21, '#3059a0'); O = dye(O, shirt, .38, '#a39c91')
+        navy = solid(step(S[..., 2] - S[..., 0], .055, .07), 600); shirt = step(SL, .315, .34) * (1 - navy) * cloth; O = dye(O, navy, .21, '#3059a0', .72, 1.3); O = dye(O, shirt, .38, '#a39c91')
     else: sys.exit('no look for ' + KIND)
     return Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8))
 
