@@ -65,13 +65,14 @@ const gearReload = (s, w, d) => Math.round((w.reload || d || 1) * 60 * (s && s.j
 function gearLed(s, H) {   /* what the Sheriff's Coat of a friend close by does for s */
   const L = H ? H.units : GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv; for (const q of L) if (q !== s && q.hp > 0 && q.w && s.w && gearFx(q, 'led') && dist(q.w, s.w) < NEWFX.ledReach && (H || !['down', 'hospital', 'away'].includes(q.mode))) return NEWFX.led; return 1;
 }
+const gearRises = (q) => q.mode === 'down' && !!q.zapOn && q.zapDay !== S.day && gearFx(q, 'zap') && !beingCarried(q);   /* town: this one will get up by themselves. zapOn: they had the vest on when they fell (knockDown); one put on somebody lying down does nothing */
 function gearZap(L, H) {   /* the Defib Vest: whoever went down in one lies still for a moment, then it goes off. In a visit it goes off at once for the last one standing */
   let last = !!H && !L.some((q) => q.hp > 0 && !q.ally);
-  for (const q of L) { if (q.hp > 0 || q.mode !== 'down' && !H || !q.w || !gearFx(q, 'zap')) { q.zapT = 0; continue; } if ((H && H.practice ? (H.zapped || {})[q.id] : q.zapDay === S.day) || beingCarried(q)) continue;
+  for (const q of L) { if (q.hp > 0 || !q.w || !gearFx(q, 'zap')) { q.zapT = 0; continue; } if (H ? (H.practice ? (H.zapped || {})[q.id] : q.zapDay === S.day) : !gearRises(q)) continue;
     if ((q.zapT = (q.zapT || 0) + 1) < NEWFX.zapWait && !last) continue; q.zapT = 0; last = false; if (H && H.practice) (H.zapped || (H.zapped = {}))[q.id] = 1; else q.zapDay = S.day;
     q.hp = Math.max(1, Math.round(q.max * NEWFX.zapHp)); q.hitT = 0; SFX('zap');
     if (H) { q.mode = 'free'; q.stateTicks = 0; q.target = null; q.path = null; delete q.downT; shFx(q.w, '⚡ BACK UP', '#7fd35a'); say(`${q.name} is back up!`); }
-    else { const r = q.rescuer; q.rescuer = null; q.bleed = null; q.warned = false; q.stable = false; q.wounded = !(q.immune || (S.vaccine && rnd() < .5)); if (r) { r.rescuing = null; endAid(r); enterFree(r, 30); } enterFree(q, 20); q.why = 'Back on their feet (Wounded)'; floats.push({ w: { ...q.w }, t: '⚡ BACK UP', col: '#7fd35a', a: 80 }); note('routine', `${q.name}'s Defib Vest got them back on their feet. ${q.name} is Wounded until treated.`); }
+    else { const r = q.rescuer; q.rescuer = null; q.bleed = null; q.warned = false; q.stable = false; q.wounded = !(q.immune || (S.vaccine && rnd() < .5)); if (r && !r.medic) { r.rescuing = null; endAid(r); if (r.hp > 0) enterFree(r, 30); }   /* Greenwater's medics turn back by themselves */ enterFree(q, 20); q.why = 'Back on their feet (Wounded)'; floats.push({ w: { ...q.w }, t: '⚡ BACK UP', col: '#7fd35a', a: 80 }); note('routine', `${q.name}'s Defib Vest got them back on their feet. ${q.name} is Wounded until treated.`); }
     for (const o of gearFoes(H)) if (!gearBig(o) && dist(o.w, q.w) < NEWFX.zapReach && !o.gtF && gearSees(q.w, o.w, H)) { o.path = null; gearDaze(o, NEWFX.zapDaze); } }
 }
 function gearShove(L, H) {   /* those the blast has hit slide back over a few ticks, never through a wall */
