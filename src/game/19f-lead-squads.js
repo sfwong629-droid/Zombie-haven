@@ -13,28 +13,30 @@ const qdMax = (H) => { const n = H.units.filter((q) => q.hp > 0).length; return 
 function qdSplit(H, n) {
   n = Math.max(1, Math.min(n, qdMax(H))); const l = slLead(H), L = H.units.slice().sort((a, b) => (b === l) - (a === l) || (b.hp > 0) - (a.hp > 0)), cap = Math.ceil(L.length / n), Q = [[], [], []].slice(0, n), gun = (q) => !!weaponOf(q).ranged;
   for (const g of [l ? gun(l) : false, !(l && gun(l))]) for (const s of L.filter((q) => gun(q) === g)) { const k = Q.map((q, i) => [q.filter((o) => gun(o) === g).length, q.length, i]).filter((q) => q[1] < cap).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])[0][2]; Q[k].push(s); s.sq = k; }
-  H.nSq = n; H.qdGone = [false, false, false]; H.qdZ = [null, null, null]; H.qdRoom = [null, null, null]; H.qdLeft = [null, null, null]; H.qdBad = [0, 0, 0]; H.qdPick = null; H.qdMan = null; H.slMark = null; for (const s of H.units) { s.shPost = s.order = null; s.path = null; } }
+  H.nSq = n; H.qdGone = [false, false, false]; H.qdZ = [null, null, null]; H.qdRoom = [{}, {}, {}]; H.qdLeft = [null, null, null]; H.qdBad = [0, 0, 0]; H.qdPick = null; H.qdMan = null; H.slMark = null; H.free = false; for (const s of H.units) { s.shPost = s.order = null; s.path = null; } }
 const qdFree = (s) => { s.path = null; s.order = s.moveTo = s.shPost = null; s.shPostDoor = s.shAim = null; };
 /* ---- the jobs ---- */
 function qdHold(H, k) { H.qdGone[k] = true; H.qdZ[k] = null; for (const q of qdUp(H, k)) if (q.use == null && q.pick == null) { qdFree(q); q.shPost = { ...q.w }; } }   /* whoever works on something finishes it first, and holds then (qdTick) */
 const qdOut = (H) => (H.qdPick != null ? [H.qdPick] : qdOthers(H)).some((k) => H.qdGone[k] && qdUp(H, k).length);   /* the button reads Come */
-function qdCome(H, k) { H.qdGone[k] = false; H.qdZ[k] = H.qdRoom[k] = null; for (const q of qdOf(H, k)) { qdFree(q); q.use = q.pick = null; } }
+function qdCome(H, k) { H.qdGone[k] = false; H.qdZ[k] = null; H.qdRoom[k] = {}; for (const q of qdOf(H, k)) { qdFree(q); q.use = q.pick = null; } }
 function qdStay(H) {   /* the button: the picked squad, or all the others. Come once any of them is away */
   const l = slLead(H), K = H.qdPick != null ? [H.qdPick] : qdOthers(H), come = qdOut(H); for (const k of K) come ? qdCome(H, k) : qdHold(H, k); qdPick(H, null); if (l) shFx(l.w, come ? 'Come' : 'Stay', '#ffe9b8'); }
-function qdPick(H, k) { if (H.qdPick != null && k == null) H.free = false; H.qdPick = k; }   /* the view comes back to you */
+function qdPick(H, k) { if (H.qdPick != null && k == null) H.free = false; H.qdPick = k; H.qdAuto = false; }   /* the view comes back to you */
+function qdAgain(H, k, free) { if (SLT.way === 'stick' && !(SLT.fin && SLT.fin.on)) { H.qdPick = k; H.qdAuto = true; H.free = free; } }   /* they stopped at a shut door: still picked, the view where it was, so one more tap sends them in. Steering ends it */
 const qdShut = (H, r) => !!r && !H.woke[r];   /* nobody has been in there yet */
 function qdSpots(H, at, n) {   /* room for n people around a spot, all in its room */
   const r = shRoomAt(at), L = []; for (const [x, y] of [[0, 0], [.7, 0], [0, .7], [-.7, 0], [0, -.7], [.7, .7], [-.7, -.7], [.7, -.7], [-.7, .7], [1.3, 0], [0, 1.3], [-1.3, 0], [0, -1.3]]) { if (L.length >= n) break; const p = shSolidOut({ x: at.x + x, y: at.y + y }); if (shRoomAt(p) === r && slFree(H, p.x, p.y, .12) && (!x && !y || shSee(at, p)) && !L.some((q) => dist(p, q) < .5)) L.push(p); } if (!L.length) L.push(shSolidOut(at)); while (L.length < n) L.push({ ...L[0] }); return L; }
 function qdGo(H, k, at, skip) {   /* to a spot, and hold it. Never into a room nobody has opened: they stop at its door, and a second order lets them in. false: no way */
   const M = qdUp(H, k), s = M.slice().sort((a, b) => dist(a.w, at) - dist(b.w, at))[0]; if (!s) return false; const way = shPath(s.w, at, 'u'); if (!way) return false; let to = at, room = null, last = { ...s.w };
-  for (const p of way) { const r = shRoomAt(p); if (qdShut(H, r) && r !== H.qdRoom[k]) { room = r; to = last; break; } if (r) last = { ...p }; } H.qdRoom[k] = room; H.qdGone[k] = true; H.qdZ[k] = null;
+  for (const p of way) { const r = shRoomAt(p); if (qdShut(H, r) && !H.qdRoom[k][r]) { room = r; to = last; break; } if (r) last = { ...p }; } if (room) H.qdRoom[k][room] = 1; H.qdGone[k] = true; H.qdZ[k] = null;
   const P = qdSpots(H, to, M.length); M.filter((q) => q !== skip).sort((a, b) => dist(a.w, to) - dist(b.w, to)).forEach((q, i) => { qdFree(q); q.use = q.pick = null; q.shPost = P[i]; q.qdOff = H.t + QD.off; q.qdAt = null; }); shFx(to, room ? 'Tap again: go in' : '🚩', QD.col[k]); return room ? 'door' : true; }
 function qdSend(H, c, at, off) {   /* the tap after picking a squad */
-  const k = H.qdPick, hit = (t, R) => c.find((q) => q.k === t && q.d < R), z = hit('z', 34), M = qdUp(H, k); qdPick(H, null); if (!M.length) return; SFX('click');
-  if (z) { H.qdGone[k] = true; H.qdRoom[k] = null; for (const q of M) { qdFree(q); q.use = q.pick = null; q.order = z.o; } H.qdZ[k] = z.o; shFx(z.o.w, '🎯', QD.col[k]); return; }
+  const k = H.qdPick, free = H.free, hit = (t, R) => c.find((q) => q.k === t && q.d < R), z = hit('z', 34), M = qdUp(H, k); qdPick(H, null); if (!M.length) return; SFX('click');
+  if (z) { H.qdGone[k] = true; for (const q of M) { qdFree(q); q.use = q.pick = null; q.order = z.o; } H.qdZ[k] = z.o; shFx(z.o.w, '🎯', QD.col[k]); return; }
   const w = [hit('t', 28), hit('d', 28)].find((q) => q && (q.k === 't' ? !q.o.t.carry && shThingReady(q.o.t) : q.o.d.locked && !q.o.d.open && !q.o.d.sealed && SH_DOORS[q.o.i][7] !== 'heavy'));   /* a switch, or a lock: the best of them works on it, the rest guard. Carrying is for the squad you lead */
-  if (w) { const go = w.k === 't' ? qdGo(H, k, w.o.w) : true; if (go === 'door') H.qdPick = k; if (go === true) { if (w.k === 'd') qdHold(H, k); const sel = H.sel, own = M.map((q) => q.shPost); H.sel = M.map((q) => q.id); shAct(w); H.sel = sel; M.forEach((q, i) => { if (q.use == null && q.pick == null) q.shPost = own[i] || { ...q.w }; }); } else if (!go) shFx(w.o.w, 'No way', '#ffb060'); return; }
-  const r = at && !off && qdGo(H, k, at); if (r === 'door') H.qdPick = k; else if (!r) shFx(at || M[0].w, 'No way', '#ffb060'); }
+  if (w) { const go = w.k === 't' ? qdGo(H, k, w.o.w) : true; if (go === 'door') qdAgain(H, k, free); if (go === true) { if (w.k === 'd') qdHold(H, k); const sel = H.sel, own = M.map((q) => q.shPost); H.sel = M.map((q) => q.id); shAct(w); H.sel = sel; M.forEach((q, i) => { if (q.use == null && q.pick == null) q.shPost = own[i] || { ...q.w }; }); } else if (!go) shFx(w.o.w, 'No way', '#ffb060'); return; }
+  const r = at && !off && qdGo(H, k, at); if (r === 'door') qdAgain(H, k, free); else if (!r) shFx(at || M[0].w, 'No way', '#ffb060'); }
+const qdPass = (a, b) => S.sh.nSq > 1 && a.sq != null && b.sq != null && a.sq !== b.sq && [a, b].some((q) => q.slFar || (q.shPost && dist(q.w, q.shPost) > QD.there));   /* two squads meeting in a doorway go through each other, or neither gets out */
 /* ---- one of a squad on a spot of its own, on the way there. null: they are there, 19e's rule for holding goes on ---- */
 function qdWalk(H, s, zs) {
   if (dist(s.w, s.shPost) <= QD.there) { s.qdAt = null; return null; } if (s.mode === 'attack') return null; if (s.reloadT > 0 && --s.reloadT <= 0) reloadGun(s);   /* they load as they walk */ if (s.mode === 'recover') { s.moving = false; if (--s.stateTicks > 0) return true; s.mode = 'free'; }
@@ -51,10 +53,10 @@ function qdTick(H) {
 /* ---- you become somebody of another squad: the one you leave holds where it is; a third squad that was with you stays with you only when it is near ---- */
 function qdSwap(H, was, q, fell) {
   const a = was ? was.sq || 0 : H.qdLast || 0, b = q.sq || 0; H.qdPick = null; if (was) H.qdLeft[a] = was.id; if (a === b) return; const mark = H.qdZ[b]; for (const k of qdOthers(H)) if (k !== b && k !== a && !H.qdGone[k] && !qdUp(H, k).some((o) => dist(o.w, q.w) < SLQ.near)) qdHold(H, k);
-  H.qdZ[b] = null; H.qdGone[b] = false; H.qdRoom[b] = null; for (const o of qdUp(H, b)) { const u = o.use, p = o.pick; qdFree(o); o.use = u; o.pick = p; } H.lead = q.id; H.qdLast = b; qdHold(H, a); H.slMark = mark && mark.hp > 0 ? mark : null; }
+  H.qdZ[b] = null; H.qdGone[b] = false; H.qdRoom[b] = {}; for (const o of qdUp(H, b)) { const u = o.use, p = o.pick; qdFree(o); o.use = u; o.pick = p; } H.lead = q.id; H.qdLast = b; qdHold(H, a); H.slMark = mark && mark.hp > 0 ? mark : null; }
 const qdBest = (H, k) => { const M = qdUp(H, k); return M.find((q) => q.id === H.qdLeft[k]) || M.find((q) => q.carry == null && q.use == null) || M[0] || null; };
 function qdPress(H, k) {   /* a squad's round button */
-  if (performance.now() < (SLT.qdHush || 0) || !qdUp(H, k).length) return; SFX('click'); if (H.qdPick !== k) { H.qdPick = k; return; } slTake(H, qdBest(H, k).id); SLT.qdHush = performance.now() + QD.guard; }   /* the button now stands for the squad you left: a third tap does nothing for a moment */
+  if (performance.now() < (SLT.qdHush || 0) || !qdUp(H, k).length) return; SFX('click'); if (H.qdPick !== k) { H.qdPick = k; H.qdAuto = false; return; } slTake(H, qdBest(H, k).id); SLT.qdHush = performance.now() + QD.guard; }   /* the button now stands for the squad you left: a third tap does nothing for a moment */
 /* ---- in Pause: how many squads, and who is in which ---- */
 function qdCount(H, n) { if (n > qdMax(H) || n === (H.nSq || 1)) return; SLT.nSq = slSqN = n; qdSplit(H, n); H.come = true; SFX('click'); }
 function qdMan(H, id) { H.qdMan = H.qdMan === id ? null : id; SFX('click'); }
