@@ -498,7 +498,7 @@ function ai(s) {
          3 game hours. A chase that has not closed in by half a tile in 10 game minutes is given up, unless the target is on someone or is the one the player marked in Take command */
       { const P = s.chP; if (!P || P.z !== s.target) s.chP = { z: s.target, d, t: tick }; else if (d < P.d - .5 || d <= rng) { P.d = d; P.t = tick; }   /* in reach counts as closing in */
         else if (tick - P.t > hbChaseGive(s) && !(s.cmd && s.cmd.order === s.target) && !(s.target.target && S.sv.includes(s.target.target) && dist(s.target.w, s.target.target.w) < 2.5)) { s.skipZ = { z: s.target, t: tick + 1500 }; s.chP = null; s.target = null; s.why = "Couldn't catch it"; enterFree(s, 30); return; } }
-      if (d > rng) {
+      if (d > rng || (wFx(s) === 'spray' && wallCut(s.w, s.target.w))) {   /* the extinguisher's longer reach stops at a wall */
       /* V3D.21: close in on a target others are already fighting through your own spot around it (evenly spaced round the
          target from the first fighter's side), instead of queuing behind the one who is swinging */
       const mates = d < 2.4 ? S.sv.filter((q) => q.target === s.target && q.hp > 0 && (q.mode === 'chase' || q.mode === 'attack')).sort((a, b) => a.id - b.id) : [];

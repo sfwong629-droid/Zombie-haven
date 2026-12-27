@@ -131,6 +131,10 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   spiked: { name: "Spiked Club", slot: "weapon", kind: "blunt", atk: 36, rate: 1.15, cost: 13 },
   magnum: { name: "Magnum", slot: "weapon", kind: "gun", atk: 27, rate: 1.4, range: 3.8, mag: 6, reload: 3.2, cost: 14, ranged: true },
   // ---- 27 Dec: gear with a rule of its own (03b-new-gear.js); plus: what that rule is worth to the automatic pickers (itemScore)
+  shield: { name: "Riot Shield", slot: "weapon", kind: "blunt", atk: 9, rate: 1.1, cost: 8, fx: "shield", plus: 10 },
+  scythe: { name: "Scythe", slot: "weapon", kind: "blade", atk: 18, rate: 1.35, cost: 9, fx: "sweep", plus: 9 },
+  exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 0.9, cost: 6, fx: "spray", plus: 8 },
+  thorns: { name: "Spiked Jacket", slot: "armor", def: 4, cost: 7, fx: "thorns", plus: 4 },
   nailgun: { name: "Nail Gun", slot: "weapon", kind: "nail", atk: 3, rate: 1.1, range: 2.8, mag: 12, reload: 2.0, cost: 10, ranged: true, fx: "pin", plus: 6 },
   harpoon: { name: "Harpoon Gun", slot: "weapon", kind: "bow", atk: 22, rate: 2.4, range: 4.2, mag: 1, reload: 3.0, cost: 13, ranged: true, fx: "pierce", plus: 6 },
   airhorn: { name: "Air Horn", slot: "acc", cost: 5, fx: "horn", plus: 6 },
