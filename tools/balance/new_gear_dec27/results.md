@@ -93,3 +93,71 @@ The audit's fixes after these runs (a stronghold boss's big moves are halved by 
 Read: with 20 nights a cell, only big differences count. Nobody died in any night, the boss result stays within 2 or 3 nights of the Spear's everywhere, and the shield is the only one that clearly moves something (fewer knock-downs). No item turns a night the player ignores into a win.
 
 Not covered: the fights use no walls or posts, and the nights change three fighters, not a whole town.
+
+# Second set: Nail Gun, Harpoon Gun, Air Horn (27 Dec 2026)
+
+`arena.js` (set fights), `strongholds.js` (a squad leading itself through a stronghold and a camp).
+
+What was changed because of the fights:
+
+| Item | First number | Now | Why |
+|---|---|---|---|
+| Harpoon Gun | ATK 26, 2.4 s reload | ATK 22, 3 s reload | Three of them cleared 18 at level 15 as fast as three SMGs (62 s against 59), without ammo; the Crossbow does not clear them in 90 s |
+| Nail Gun | | no change | Alone it kills least of the guns, next to other guns the team loses as little health |
+| Air Horn | | no change | About level with Dog Tags, its neighbour in cost |
+
+Strongholds and camps, a squad of four at level 9, 4 runs each, kills in 7,000 ticks: clinic Crossbow 36, Harpoon 37, Nail Gun 40, Revolver 42; Toll camp 17, 16, 20, 15. With a reload there as in town the Harpoon squad died in the camp (10 kills), so it keeps the rule all bows have there: no reload.
+
+## Boss nights
+Weak: the 12 hardest saved towns with every other fighter past the first three gone, 24 nights a row. Normal: 40 nights a row. xbow, harp, nail: the first three fighters carry it; nail1: one Nail Gun and two Crossbows; tags and horn: Spears with Dog Tags or the Air Horn.
+
+```
+town gear   arm         n  boss  kills  downs  died health
+weak xbow   none:on    24   21%   32.2   2.21  0.00  0.73
+weak xbow   ready:off  24   54%   51.3   1.79  0.00  0.84
+weak harp   none:on    24   21%   49.1   1.62  0.00  0.77
+weak harp   ready:off  24   46%   54.2   1.50  0.00  0.83
+weak nail   none:on    24   21%   38.8   1.38  0.00  0.77
+weak nail   ready:off  24   46%   46.6   2.08  0.00  0.80
+weak nail1  none:on    23   26%   33.7   1.78  0.00  0.77
+weak nail1  ready:off  23   57%   45.8   1.43  0.00  0.86
+weak tags   none:on    24   54%   45.9   1.96  0.00  0.73
+weak tags   ready:off  24   54%   49.7   2.46  0.00  0.74
+weak horn   none:on    24   46%   44.5   2.54  0.00  0.69
+weak horn   ready:off  24   50%   43.3   1.96  0.00  0.79
+norm xbow   none:off   40   18%   18.8   1.50  0.00  0.78
+norm xbow   ready:on   40   88%   44.5   0.33  0.00  0.95
+norm harp   none:off   40    8%   24.6   1.60  0.00  0.80
+norm harp   ready:on   40   85%   47.6   0.23  0.00  0.94
+norm nail   none:off   40    5%   16.3   1.18  0.00  0.78
+norm nail   ready:on   40   85%   50.0   0.15  0.00  0.95
+norm nail1  none:off   40    8%   19.9   1.27  0.00  0.78
+norm nail1  ready:on   40   90%   46.3   0.33  0.00  0.95
+norm tags   none:off   40   15%   15.6   1.82  0.00  0.73
+norm tags   ready:on   40  100%   48.8   0.40  0.00  0.92
+norm horn   none:off   40    8%   17.8   1.88  0.00  0.72
+norm horn   ready:on   40  100%   49.2   0.07  0.00  0.94
+```
+
+Read: beside the Crossbow the two guns win the same nights within what 24 or 40 nights can tell. Nobody died. No item turns a night the player ignores into a win.
+
+## The first four in the same weak towns
+24 nights a row.
+
+```
+gear    arm        boss  kills  downs health
+spear   none:on     50%   40.6   2.12   0.69
+spear   ready:off   38%   45.5   2.75   0.71
+scythe  none:on     50%   50.9   2.12   0.71
+scythe  ready:off   54%   43.2   2.50   0.74
+shield  none:on     50%   43.0   1.33   0.75
+shield  ready:off   33%   41.4   1.75   0.77
+ext     none:on     50%   36.0   2.38   0.69
+ext     ready:off   33%   47.6   2.33   0.73
+biker   none:on     50%   43.1   1.71   0.71
+biker   ready:off   33%   48.7   2.21   0.74
+thorns  none:on     54%   49.0   1.79   0.73
+thorns  ready:off   50%   44.7   2.58   0.73
+```
+
+The boss gets away in about half of these nights whatever they carry; the shield again means fewer knock-downs. No numbers changed.

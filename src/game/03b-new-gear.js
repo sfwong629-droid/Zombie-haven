@@ -22,7 +22,7 @@ function gearExtra(z, s, dmg, H) {   /* second-hand damage: the ones a sweep als
   dmg = Math.max(1, dmg); if (z.boss || z.type === 'boss') dmg = Math.min(dmg, z.hp - 1); if (dmg <= 0) return; z.hp -= dmg; z.hitT = 9; if (z.mode === 'sleep') z.mode = 'idle';
   if (H) shFx(z.w, '-' + dmg, '#ffffff'); else zNum(z, null, dmg, '', '#ffffff', 45); if (z.hp > 0) return;
   if (H) { H.kills++; if (H.order === z) H.order = null; for (const q of H.units) if (q.order === z) q.order = null; if (!H.practice) { S.kills++; if (z.human && H.camp) S.raiderKills = (S.raiderKills || 0) + 1; gainXp(s, 2); } return; }
-  S.kills++; if (S.nightLog) { const b = S.nightLog.by || (S.nightLog.by = {}); b[s.id] = (b[s.id] || 0) + 1; } SFX('kill'); gainXp(s, 2); raiderDown(z);   /* the same find and stars as any other kill */
+  if (GT && GT.real && s.gtRide != null) GT.shot++; S.kills++; if (S.nightLog) { const b = S.nightLog.by || (S.nightLog.by = {}); b[s.id] = (b[s.id] || 0) + 1; } SFX('kill'); gainXp(s, 2); raiderDown(z);   /* the same find and stars as any other kill */
   const pd = PART_DROP[z.type] || PART_DROP.walker, zd = zombieTypes[z.type] || zombieTypes.walker, zx = {}; for (const [ch, k, n] of ZDROP[z.type] || []) if (rnd() < ch) zx[k] = (zx[k] || 0) + n; const parts = rnd() < pd[0] ? pd[1] : 0, more = Object.keys(zx).length; if (parts || more) dropBag(z.w, parts, s, more ? zx : null);
   if (z.human) { renownGain(zd.ren, zd.name + ' defeated'); say(s.name + ' defeated a ' + zd.name + '!'); } else { S.ren += zd.ren; lqEvery(zd.ren); floats.push({ w: { x: z.w.x, y: z.w.y - .3 }, t: '+' + zd.ren + '★', col: '#ffd56b', a: 50 }); }
 }
@@ -35,7 +35,7 @@ function gearHit(s, z, dmg, H) {   /* right after a blow lands: the scythe's swe
 }
 function gearDaze(o, n) { if (o.mode === 'rflee' || o.leap) return;   /* a raider on the run keeps running, a Leaper in the air lands first */ o.hbT = 0;   /* friend calls: its blow at a home is lost */ o.mode = 'zrecover'; o.stateTicks = o.recDur = n; }
 function gearPin(s, z, H) {   /* the Nail Gun: its feet stay where they are (gearShove holds them); it can still bite whoever stands next to it */
-  const now = H ? H.t : tick; if (z.hp <= 0) return; if (!gearBig(z) && !z.bld && !z.leap && !z.gtF && !(now - (z.pinAt ?? -1e9) < NEWFX.pinAgain)) { z.pinAt = now; z.pinW = { ...z.w }; delete z.shv; if (H) shFx(z.w, '📌', '#ffd56b'); else emote(z, '📌', 70, true); }
+  const now = H ? H.t : tick; if (z.hp <= 0) return; if (!gearBig(z) && !z.bld && !z.leap && !z.gtF && !(now - (z.pinAt ?? -1e9) < NEWFX.pinAgain)) { z.pinAt = now; z.pinW = { ...z.w }; delete z.shv; if (H) shFx(z.w, '📌', '#ffd56b'); else floats.push({ w: { x: z.w.x, y: z.w.y - .3 }, t: '📌', col: '#ffd56b', a: 60 }); }
   if (H || (s.cmd && s.cmd.order) || s.focusUntil > tick) return; const up = opUp(s), r = rangeOf(s) - (up ? .1 : 0);   /* on an Outpost they shoot over the wall */
   s.target = pinTurn(s, z, gearFoes(null), (o) => dist(o.w, s.w) < r && o.mode !== 'rsneak' && (up || (['zchase', 'zmarch', 'zbreak'].includes(o.mode) && !wallCut(s.w, o.w))));
 }
