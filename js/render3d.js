@@ -4047,30 +4047,33 @@ function syncBodies(dt) {
 }
 /* the heaps against the wall (src/game/10r-body-heap.js). Owner, 27 Dec: "It should look a little better". The bodies are laid one by one on a small map of
    how high the heap already is (heapLay): each goes where the slope is still lowest, leans on what is under it and raises the map, so nothing floats.
-   Owner, 27 Dec: "it looks more bodies than it should be": one kill is one body, none are added to fill it out. They lie close together, so few of them
-   still make a heap; it does not reach the top of the wall, the climbers pull themselves up the rest. A new body only adds to a heap; when one is taken away, only the last one laid moves. */
-const HEAP_D = 1.05, HEAP_W = .8, HEAP_C = .1, HEAP_NX = 22, HEAP_NU = 48;   /* how far it reaches out from the wall and along it, the map's cell (units), and its size */
+   Owner, 27 Dec: "it looks more bodies than it should be": one kill is one body, none are added to fill it out. Then: "The body pile doesn't stack up high enough":
+   they lie right at the wall and across each other (HEAP_D, HEAP_W: how much a place further out or to the side costs), so the few there are stand high; the climbers pull themselves up the rest. A new body only adds to a heap; when one is taken away, only the last one laid moves. */
+const HEAP_D = .6, HEAP_W = .4, HEAP_C = .1, HEAP_NX = 22, HEAP_NU = 48;   /* how close to the wall and to its middle they lie, the map's cell (units), and its size */
 const heapG = new Map(), heaped = new Set();   /* heaped: the bodies moved off the ground, until they are down again */
 const heapRnd = (s) => { let a = s | 0; return () => { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; };
-const heapShape = (d, u) => Math.max(0, 1 - d / HEAP_D) * Math.max(0, 1 - u * u / (HEAP_W * HEAP_W));
+const heapShape = (d, u) => Math.max(0, 1 - d / 1.05) * Math.max(0, 1 - u * u / .64);   /* about the slope they end up with */
 function lieBox(a) {   /* how a lying shape lies: its middle, the way its body points, half its length and width, its thickness */
   const k = a.parts[0].g; if (k.userData.lie) return k.userData.lie; let n = 0, x = 0, z = 0, y0 = 1e9; const each = (fn) => { for (const q of a.parts) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i += 2) fn(P.getX(i), P.getY(i), P.getZ(i)); } };
   each((px, py, pz) => { n++; x += px; z += pz; y0 = Math.min(y0, py); }); x /= n; z /= n; let xx = 0, zz = 0, xz = 0; each((px, py, pz) => { xx += (px - x) ** 2; zz += (pz - z) ** 2; xz += (px - x) * (pz - z); });
   const an = .5 * Math.atan2(2 * xz, xx - zz), c = Math.cos(an), s = Math.sin(an), L = [], W = [], H = []; each((px, py, pz) => { L.push(Math.abs((px - x) * c + (pz - z) * s)); W.push(Math.abs((pz - z) * c - (px - x) * s)); H.push(py - y0); });
-  const at = (A, f) => A.sort((p, q) => p - q)[(A.length * f) | 0]; return (k.userData.lie = { x, z, y0, an, l: at(L, .95) * a.sc, w: at(W, .8) * a.sc, h: at(H, .8) * a.sc });
+  const at = (A, f) => A.sort((p, q) => p - q)[(A.length * f) | 0];
+  return (k.userData.lie = { x, z, y0, an, l: at(L, .95) * a.sc, w: at(W, .8) * a.sc, h: at(H, .8) * a.sc });
 }
 /* the places of a heap's bodies: [{ d, u, y, yaw (the way the body points, in the heap's own d and u), n: the slope there }], worked out again only when the heap changes */
 function heapLay(h, lim, n) {
   const M = new Float32Array(HEAP_NX * HEAP_NU), get = (d, u) => { const i = (d / HEAP_C) | 0, j = ((u + HEAP_NU * HEAP_C / 2) / HEAP_C) | 0; return i < 0 || i >= HEAP_NX || j < 0 || j >= HEAP_NU ? 0 : M[i * HEAP_NU + j]; }, R = heapRnd(h.e.x * 7919 + h.e.y * 104729 + (h.e.s === 'v' ? 1 : 2) + h.o * 31 + n * 7717);   /* n: how many lie there already */
-  const stamp = (q) => { for (let i = 0; i < HEAP_NX; i++) for (let j = 0; j < HEAP_NU; j++) { const x = (i + .5) * HEAP_C - q.d, y = (j + .5 - HEAP_NU / 2) * HEAP_C - q.u, p = (x * q.c + y * q.s) / q.l, r = (y * q.c - x * q.s) / q.w; if (Math.abs(p) > 1.1 || Math.abs(r) > .95) continue; const v = q.y + p * q.pp + r * q.qq + q.h * .7 * (1 - .4 * r * r) * (1 - .25 * p * p); if (v > M[i * HEAP_NU + j]) M[i * HEAP_NU + j] = v; } };
-  const add = (b, at) => { let best = null; const l = b.l * .82, w = b.w * .7;
-    for (let k = 0; k < 48; k++) { const by = at && k % 2, d0 = by ? Math.max(.16, at[0] + (R() - .5) * .8) : .16 + R() * R() * .8, u = by ? at[1] + (R() - .5) * .9 : (R() + R() - 1) * .8, near = d0 < .6, yaw = near || R() < .45 ? Math.PI / 2 + (R() - .5) * .9 : (R() - .5) * 1.3, turn = R() < .5 ? Math.PI : 0, r2 = R(), c = Math.cos(yaw), s = Math.sin(yaw), S = [], d = Math.max(d0, Math.abs(c) * b.l * 1.12 + Math.abs(s) * b.w * 1.35 + .12); let out2 = 0;   /* no hand through the wall */
+  const stamp = (q) => { for (let i = 0; i < HEAP_NX; i++) for (let j = 0; j < HEAP_NU; j++) { const x = (i + .5) * HEAP_C - q.d, y = (j + .5 - HEAP_NU / 2) * HEAP_C - q.u, p = (x * q.c + y * q.s) / q.l, r = (y * q.c - x * q.s) / q.w; if (Math.abs(p) > 1.1 || Math.abs(r) > .95) continue; const v = q.y + p * q.pp + r * q.qq + q.h * .95 * (1 - .4 * r * r) * (1 - .25 * p * p); if (v > M[i * HEAP_NU + j]) M[i * HEAP_NU + j] = v; } };
+  let N = n;
+  const add = (b, at) => { const I = N++; let best = null; const l = b.l * .82, w = b.w * .7, wide = 1 + Math.max(0, I - 12) * .1;
+    for (let k = 0; k < 72; k++) { const across = R() < .3, yaw = across ? (R() - .5) * 1.3 : Math.PI / 2 + (R() - .5) * 1.1, turn = R() < .5 ? Math.PI : 0, r2 = R(), c = Math.cos(yaw), s = Math.sin(yaw), S = [], d = Math.max(.12 + R() * R() * 1.1, Math.abs(c) * b.l * 1.05 + Math.abs(s) * b.w * .8 + .06), u = (R() + R() - 1) * HEAP_W * 2 * wide; let out2 = 0;   /* no hand through the wall */
       for (const p of [-1, -.5, 0, .5, 1]) for (const q of [-1, 0, 1]) { const x = d + p * l * c - q * w * s, y = u + p * l * s + q * w * c; out2 = Math.max(out2, lim[0] - y, y - lim[1]); S.push([p, q, get(x, y)]); }
-      let m = 0, gp = 0, gq = 0; for (const [p, q, v] of S) { m += v; gp += p * v; gq += q * v; } m /= 15; gp /= 7.5; gq /= 10; const pp = Math.max(-.5 * l, Math.min(.5 * l, gp)), qq = Math.max(-.5 * w, Math.min(.5 * w, gq));
-      const O = S.map(([p, q, v]) => v - p * pp - q * qq).sort((x, y) => x - y), y = Math.max(0, O[9], Math.abs(pp) * 1.15 + Math.abs(qq) * .9 - .04), gap = y - O[2], sh = heapShape(d, u) ** 1.25, score = (y + .12) / (sh + .05) + gap * 14 + Math.abs(pp) / l * .5 + out2 * 9 + (sh < .08 ? 2 : 0) + Math.max(0, y + b.h * .6 - h.top) * 14 + (at ? Math.min(2, Math.hypot(d - at[0], u - at[1])) * 1.3 : 0);   /* at: where it fell. It settles close by, it does not fly to the other end of the heap */
+      let m = 0, gp = 0, gq = 0; for (const [p, q, v] of S) { m += v; gp += p * v; gq += q * v; } m /= 15; gp /= 7.5; gq /= 10; const pp = Math.max(-.5 * l, Math.min(.5 * l, gp)), qq = Math.max(-.7 * w, Math.min(.7 * w, gq));
+      const O = S.map(([p, q, v]) => v - p * pp - q * qq).sort((x, y) => x - y), y = Math.max(0, O[10]), gap = y - O[3];
+      const score = y + wide * (d / HEAP_D) ** 1.5 + (Math.abs(u) / (HEAP_W * wide)) ** 2 * .35 + gap * 1.6 + out2 * 9 + Math.max(0, y + b.h * .6 - h.top) * 9 + (at ? Math.min(2, Math.hypot(d - at[0], u - at[1])) * .06 : 0);   /* low, close to the wall and close together, on something: the first ones make a floor, the next lie on them. at: where it fell */
       if (!best || score < best.score) best = { score, d, u, y, yaw, pp, qq, l, w, c, s, turn, r2 }; }
     best.h = b.h; stamp(best); return best; };
-  const high = () => { let s = 0; for (let i = 0; i < 9; i++) s += get(.25 + (i % 3) * .15, ((i / 3 | 0) - 1) * .4); return s / 9; }; return { add, stamp, high };   /* high: how high it stands at the wall now */
+  const high = () => { let s = 0; for (let i = 0; i < 9; i++) s += get(.15 + (i % 3) * .15, ((i / 3 | 0) - 1) * .2); return s / 9; }; return { add, stamp, high };   /* high: how high it stands at the wall now */
 }
 const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hn = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0), _hc = new THREE.Vector3();
 function heapMid(a) { const L = lieBox(a); return _hc.set(L.x, L.y0, L.z).multiplyScalar(a.sc).applyQuaternion(_hq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ'))); }   /* from a body's own zero point to the middle of its underside */

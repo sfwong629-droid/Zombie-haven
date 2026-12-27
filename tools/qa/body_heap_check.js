@@ -19,6 +19,7 @@ const Q = require('./lib'), fs = require('fs'); const LV = process.argv[2] || '1
     const kill = (n) => { for (let i = 0; i < n; i++) { const z = mk('walker', at(.4, ((i % 5) - 2) * .15)); z.hp = 0; ZH.simTick(); } };
     kill(4); R.plainNight = S.dead.filter((b) => b.h).length; const l0 = S.lvl; S.heapN = ZH.heapNight(); S.lvl = 5; kill(3); R.lowLevel = S.dead.filter((b) => b.h).length; S.lvl = l0;
     S.dead = []; ZH.bump(); const N = __H.need; kill(N - 1); R.heaps = ZH.heapList().map((h) => h.n);
+    { const P = S.posts, L = ZH.heapList()[0]; S.posts = [{ x: 0, y: 0, op: { s: f.e.s, x: f.e.x, y: f.e.y, side: -1 } }]; R.onOutpost = !!ZH.heapLand(L); S.posts = P; R.noOutpost = !!ZH.heapLand(L); }
     const run = (n) => { for (let i = 0; i < n; i++) ZH.simTick(); }, c0 = S.climbs || 0;
     for (const z of [0, 1, 2]) mk('walker', at(.5, (z - 1) * .4)); run(500); R.warned = S.heapTold != null; R.below = (S.climbs || 0) - c0;
     S.z.length = 0; kill(1); for (const z of [0, 1, 2]) { const q = mk('walker', at(.5, (z - 1) * .4)); q.hp = q.max = 1e6; } const br = mk('brute', at(.6, 0)); br.hp = br.max = 1e6; const hp0 = f.e.hp; let most = 0; const inside = new Set(); let lifted = 0;
@@ -34,7 +35,7 @@ const Q = require('./lib'), fs = require('fs'); const LV = process.argv[2] || '1
     const h0 = ZH.heapList().find((h) => h.e === f.e).n; for (let i = 0; i < 260; i++) S.dead.push({ i: ++S.bodyN, x: 2, y: 2, t: 'walker', d: S.day }); ZH.bump(); kill(1); for (let i = 0; i < 20; i++) kill(1); R.capKeeps = ZH.heapList().find((h) => h.e === f.e).n >= h0;
     return R; });
   Object.assign(res, out); ok('no heap on an ordinary night', out.plainNight === 0); ok('no heap below level 6', out.lowLevel === 0); ok('one heap', out.heaps.length === 1 && out.heaps[0] === out.need - 1); ok('warned', out.warned); ok('nobody climbs below', out.below === 0); ok('they climb', out.climbed >= 2 && out.inside >= 2); ok('one at a time', out.most === 1); ok('brute stays out', out.bruteOut); ok('wall unharmed', out.wallUp); ok('saved', out.saved >= out.need); ok('cleaning stops it', out.afterClean === 0); ok('trench burns it', out.trenchFire && out.burnt === 0 && out.uses === 5);
-  ok('a far breach does not stop a heap', out.withBreach === 5); ok('nobody inside climbs', out.fromInside === 0); ok('a climb cut short leaves nobody in the air', out.cutUp && out.cutClean); ok('the limit takes other bodies first', out.capKeeps);
+  ok('a far breach does not stop a heap', out.withBreach === 5); ok('nobody inside climbs', out.fromInside === 0); ok('no climbing where an Outpost stands', !out.onOutpost && out.noOutpost); ok('a climb cut short leaves nobody in the air', out.cutUp && out.cutClean); ok('the limit takes other bodies first', out.capKeeps);
   /* the second audit of 26 Dec: a climber killed on the way up joins the heap, one killed over the top lies on the ground inside; an open gate knocks its heap over; one that is inside at dawn does not vanish */
   await p.evaluate(() => { ZHG.waits = () => false; Object.defineProperty(ZHG, 'paused', { value: () => false, writable: true }); });
   const kills = await p.evaluate(async () => { const S = ZH.S, { f, at, mk } = __H, raf = () => new Promise((r) => requestAnimationFrame(r)), ids = [], R = {}; S.z.length = 0; S.dead = S.dead.filter((b) => b.h).slice(0, __H.need); ZH.bump();

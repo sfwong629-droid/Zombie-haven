@@ -10,7 +10,7 @@
    - ordinary zombies near it gather under it, so that piece of wall takes the beating. When it breaks, the platform comes down with it: the
      shooter falls (OP_FALL) and fights on the ground. The platform is back when the wall is repaired.
    opUp(s) and opFoot(p) are also read by the zombies' chase rules: keep them plain functions. */
-const OP_DEF = { name: 'Outpost', wood: 8, mat: 4 }, OP_WALLS = new Set(['metal', 'efence']), OP_REACH = 1.5, OP_DMG = 1.25, OP_FALL = 10, OP_LURE = 4.5, OP_CLIMB = 40, OP_H = .95;   /* OP_H: the deck's height in survivor heights */
+const OP_DEF = { name: 'Outpost', wood: 8, mat: 4 }, OP_WALLS = new Set(['metal', 'efence']), OP_REACH = 1.5, OP_DMG = 1.25, OP_FALL = 10, OP_LURE = 4.5, OP_CLIMB = 40, OP_H = .95 * .72;   /* OP_H: the deck's height in survivor heights, by how high the walls are drawn (WALL_K) */
 const opMax = () => 1 + Math.floor((S.rank || 1) / 2);
 const opList = () => (S.posts || []).filter((p) => p.op), gpList = () => (S.posts || []).filter((p) => !p.op);
 const opEdge = (p) => Wd.edgeAt(world, p.op.s, p.op.x, p.op.y);
