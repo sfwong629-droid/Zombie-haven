@@ -8,6 +8,7 @@
    Check: tools/qa/new_gear_check.js; numbers: tools/balance/new_gear_dec27/results.md */
 const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 3, share: .7, cone: .7, blow: 1.9, push: .7, daze: 75, slide: 12, again: 300, hold: 4, prick: 3 };
 const wFx = (s) => { const w = weaponOf(s); return w && w.fx; };
+const wPower = (w) => (w ? (w.atk || 0) + (w.plus || 0) : 0);   /* trips and squad numbers: the attack, and what its own rule is worth */
 const gearBig = (z) => !!z.boss || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
 const gearHurt = (t, taunting) => (t && t.job !== undefined && !taunting && wFx(t) === 'shield' ? NEWFX.guard : 1);   /* a taunting Guard already takes half: the two don't add up */
 const gearFoes = (H) => (H ? H.zs.filter((o) => o.hp > 0 && !o.frozen && !o.passive && !o.worker && !(o.tame && !o.angry)) : S.z.filter((o) => o.hp > 0 && !o.zoo && !o.ab && !o.hold && !zGone(o) && o.mode !== 'appear' && o.mode !== 'zunder'));

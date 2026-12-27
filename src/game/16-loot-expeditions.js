@@ -124,7 +124,7 @@ function showInventory(tab) {
 /* gain from giving an item: the attack of a weapon, the armour of clothing or a hat; extras show what they replace */
 function invGain(s, it) {
   const cur = itemOf(s, it.slot);
-  if (it.slot === 'weapon') { const w = weaponOf(s), a = w.atk || 0; return { d: (it.atk || 0) - a, txt: `now: ${esc(w.name)} · ATK ${a} → ${it.atk || 0}` }; }
+  if (it.slot === 'weapon') { const w = weaponOf(s), a = w.atk || 0; return { d: wPower(it) - wPower(w), txt: it.plus || w.plus ? `now: ${esc(w.name)}` : `now: ${esc(w.name)} · ATK ${a} → ${it.atk || 0}` }; }   /* gear with its own rule is more than its attack */
   if (it.slot === 'armor' || it.slot === 'head') { const a = (cur && cur.def) || 0; return { d: (it.def || 0) - a, txt: `now: ${cur ? esc(cur.name) : 'nothing'} · armour ${a} → ${it.def || 0}` }; }
   return { d: cur ? 0 : 1, txt: `now: ${cur ? esc(cur.name) : 'nothing'}` };
 }
@@ -195,7 +195,7 @@ function expAutoSquad(size = 3) {   // a balanced squad of healthy, fed, idle pe
   return out;
 }
 const expPlain = (s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; return o; };
-function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * weaponOf(s).atk / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .03 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
+function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * wPower(weaponOf(s)) / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .03 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
 const expTraitLoot = (ms) => (1 + .15 * ms.filter((m) => hasT(m, 'scrounger')).length) * (ms.length <= 2 ? 1 + .25 * ms.filter((m) => hasT(m, 'loner')).length : 1);   /* V2.43 */
 const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Truck */
 /* 3D.169 play-test (Explorer: "show trip cost and real odds before sending"). The same numbers the trip rolls, for the whole trip */
@@ -399,7 +399,7 @@ function encOdds(t, o) {   /* → { chance, who } */
   const ms = encLive(t), trB = (m) => Object.entries(o.tr || {}).reduce((a, [k, v]) => a + (hasT(m, k) ? v : 0), 0);
   if (!ms.length || o.safe) return { chance: 1, who: null };
   if (o.chk === 'fight') {
-    const pow = ms.reduce((a, m) => a + weaponOf(m).atk / 6 + .5 * (m.l || 1) + (isFighter(m) ? 1.5 : 0) + ((itemOf(m, 'armor') || {}).def || 0) * .1, 0), dg = EXP_DANGER[t.risk] * (o.hard || 1);
+    const pow = ms.reduce((a, m) => a + wPower(weaponOf(m)) / 6 + .5 * (m.l || 1) + (isFighter(m) ? 1.5 : 0) + ((itemOf(m, 'armor') || {}).def || 0) * .1, 0), dg = EXP_DANGER[t.risk] * (o.hard || 1);
     const bonus = Math.max(0, ...ms.map(trB)); return { chance: Math.max(.1, Math.min(.95, pow / (pow + dg) + bonus)), who: 'the squad' };
   }
   let best = null, bv = -1e9; for (const m of ms) { const v = (stat(m, o.chk) - 4) * .06 + ((o.job || {})[m.job] || 0) + trB(m); if (v > bv) { bv = v; best = m; } }
@@ -432,7 +432,7 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
   if (i == null) { const d = encDefault(t); i = d.i; lead = d.lead; if (curEv && curEv.encRef === en) { const m = $('eventModal'); if (m && m.innerHTML) { m.innerHTML = ''; m.className = m.className.replace(/\blive\b/, ''); modalOpen = false; curEv = null; say('No order came in time: the squad decided for itself.'); setTimeout(nextEventPopup, 0); } } }
   const o = E.opts[i], od = en.opts[i]; t.enc = null; if (!o) return null;
   const actor = (od.whoId && t.members.find((m) => m.id === od.whoId)) || encLive(t)[0], got = [], r = (a) => Math.max(1, Math.round((a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1))) * Math.sqrt(rk.mult)));
-  const ok = o.safe || roll < od.chance, hurtOne = (m) => { if (!m) return; const loss = m.max * (.3 + Math.random() * .2) * (1 - dmgReduce(m)); m.hp = Math.max(0, Math.round(m.hp - loss)); if (m.hp <= 0) { m.collapsed = true; t.log.push(`${m.name} collapsed and is being carried.`); } else if (!t.hurt.includes(m.name)) t.hurt.push(m.name); return m.name; };
+  const ok = o.safe || roll < od.chance, hurtOne = (m) => { if (!m) return; const loss = m.max * (.3 + Math.random() * .2) * gearHurt(m) * (1 - dmgReduce(m)); m.hp = Math.max(0, Math.round(m.hp - loss)); if (m.hp <= 0) { m.collapsed = true; t.log.push(`${m.name} collapsed and is being carried.`); } else if (!t.hurt.includes(m.name)) t.hurt.push(m.name); return m.name; };
   let who = actor ? actor.name : 'The squad';
   if (o.toll) { for (const k in t.loot) t.loot[k] = Math.floor(t.loot[k] * (1 - o.toll)); }
   if (ok && o.win) {
