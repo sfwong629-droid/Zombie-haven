@@ -13783,7 +13783,7 @@ const TR_BOSS = { type: 'alpha', name: 'The Conductor', hp: 900, atk: 16, big: 1
 function shPlanTrain(lv) { const P = shNewPlan(trX(TR_N) - 1, TR_W + TR_Y * 2, { theme: 'train', noEdgeProps: true }), D = (k, x, y, o) => shDeco(P, k, x, y, o), B = TR_Y + TR_W - 1;   /* B: the row along the near side; TR_Y: the row along the far side */
   TR_CARS.forEach((c, i) => { const id = 'c' + i, x = trX(i); shRoom(P, id, x, TR_Y, TR_L, TR_W, c.name, '#7d7263'); P.route.push(id); P.spawn[id] = c.spawn; if (i) shLink(P, 'c' + (i - 1), id, false, TR_Y + 1, 2);
     if (i) shThing(P, 'trLever', x, TR_Y, { car: i, use: 4, fast: ['Mechanic', 'Engineer'], label: 'Let the cars behind go', icon: '🔗', sub: 'They roll away, with everything on them', fx: 'trLet' }); });
-  const goods = (i, x, y) => shThing(P, 'trGoods', trX(i) + x, y, { car: i, use: 5, fast: ['Scavenger'], label: TR_CARS[i].goods, icon: TR_CARS[i].icon, sub: 'Half now, half if the car gets home', loot: trHalf(TR_CARS[i].loot) });
+  const goods = (i, x, y) => shThing(P, 'trGoods', trX(i) + x, y, { car: i, use: 5, fast: ['Scavenger'], label: TR_CARS[i].goods, icon: TR_CARS[i].icon, sub: 'Half now, half if the car gets home. Draws more dead', loot: trHalf(TR_CARS[i].loot) });
   /* the last coach: seats both sides */
   for (const x of [2, 4, 6]) { D('trSeat', x, TR_Y); if (x !== 4) D('trSeat', x, B); } goods(0, 7, B);
   /* the sleeper: berths along the far side, some still taken */
@@ -13812,9 +13812,9 @@ const trBehind = (H, i) => H.units.filter((u) => u.hp > 0 && u.w.x < SH_AX + trX
 const trRoll = (t) => { const s = Math.max(0, t) / 60; return s < 5 ? .55 * s * s : 13.75 + 5.5 * (s - 5); };   /* how far a car has rolled, in tiles, t ticks after it was let go */
 function trCut(H) { const t = H.train, g = shGrid(); if ((g.trCut || 0) === t.cut) return; for (const row of g) for (let x = 0; x < trX(t.cut); x++) row[x] = null; g.trCut = t.cut; }   /* no floor where the cars were */
 function trAway(H, s, near) {   /* hurt and playing safe: where to step back to, up to six tiles off and never past one of the dead; null: nowhere, so they fight */
-  const x = s.w.x - SH_AX, l = near.some((z) => z.w.x <= s.w.x), r = near.some((z) => z.w.x > s.w.x); if (l && r) return null; let last = H.train.cut; while (last < TR_N - 1 && H.rev['c' + (last + 1)] && H.doors[last].open) last++;
+  const x = s.w.x - SH_AX, l = near.some((z) => z.w.x <= s.w.x), r = near.some((z) => z.w.x > s.w.x); if (l && r || H.t < (s.cornered || 0)) return null; let last = H.train.cut; while (last < TR_N - 1 && H.rev['c' + (last + 1)] && H.doors[last].open) last++;
   const on = H.zs.filter((z) => z.hp > 0 && !z.hid && !z.adrift).map((z) => z.w.x - SH_AX), g = r ? Math.max(trX(H.train.cut) + 1, x - 6, ...on.filter((q) => q <= x).map((q) => q + 2)) : Math.min(trX(last) + TR_L - 1.5, x + 6, ...on.filter((q) => q > x).map((q) => q - 2));
-  return (r ? x - g : g - x) > 1.2 ? shWorld(r ? Math.ceil(g) : Math.floor(g), TR_Y + 1) : null; }
+  if ((r ? x - g : g - x) > 1.2) return shWorld(r ? Math.ceil(g) : Math.floor(g), TR_Y + 1); s.cornered = H.t + 180; return null; }   /* cornered: they stand and fight for three seconds before they look for a way again */
 function trShut(H, at) { const c = Math.floor((at.x - SH_AX + 1) / TR_STEP); for (let i = H.train.cut + 1; i <= c && i < TR_N; i++) if (!H.rev['c' + i] && !H.doors[i - 1].open) return i - 1; return -1; }   /* a tap on a car still shut: the door that is in the way (-1: none) */
 function trLetGo(H, i) { const t = H.train, edge = SH_AX + trX(i), from = t.cut; if (i <= from) return;
   for (const u of H.units) if (u.hp <= 0 && u.w.x < edge) { u.w = shWorld(trX(i) + .8 + H.units.indexOf(u) * .15, TR_Y + 1.5); shFx(u.w, `${u.name} is pulled clear`, '#ffe9b8'); }
@@ -13823,10 +13823,11 @@ function trLetGo(H, i) { const t = H.train, edge = SH_AX + trX(i), from = t.cut;
   for (const u of H.units) { if (u.order && u.order.adrift) u.order = null; if (u.target && u.target.adrift) u.target = null; if (u.pick != null && u.pick < i) shUnpick(u); if (u.use != null && (H.things[u.use].x < trX(i))) u.use = null; } if (H.order && H.order.adrift) H.order = null;
   for (const q of H.things) if (q.x < trX(i)) { q.done = true; q.adrift = true; }
   H.doors.forEach((d, k) => { if (k < i) { d.open = d.broken = true; d.locked = false; } });
-  t.left += n; t.cut = i; t.cuts.push({ from, to: i, at: H.t }); t.n = Math.floor(t.n * .4); t.next = H.t + (t.go ? 1e9 : (H.hold ? 24 : 48) * 60); trCut(H); H.zones = H.zones || [];
+  t.left += n; t.cut = i; t.cuts.push({ from, to: i, at: H.t }); { const D = SH_DEFS[H.dest]; t.n = Math.floor(t.n * D.calm); t.next = H.t + (t.go ? 1e9 : (H.hold ? 24 : D.quiet) * 60); } trCut(H); H.zones = H.zones || [];
   SFX('breach'); if (n) shFx(shWorld(trX(i) - .5, TR_Y + 1.5), `👋 ${n} of them roll away`, '#7be08a'); shPanel(); }
+const trDraw = (H) => H.things.filter((q) => q.k === 'trGoods' && q.done && !q.adrift).length;   /* looted cars still coupled: each draws more of the dead (D.draw), until it is let go */
 function trBoard(H) {   /* a few of the dead climb in at the tail */
-  const t = H.train, D = SH_DEFS[H.dest], TK = (D.tough || 1) * H.plan.tough * shLvGrow(H.plan.lv, D), hot = !!H.hold || !!t.go, up = H.zs.filter((z) => z.hp > 0 && z.boarder && !z.adrift).length, n = Math.min(18 - up, 2 + Math.floor(t.n * .9) + (hot ? 1 : 0)), room = 'c' + t.cut; t.n++;
+  const t = H.train, D = SH_DEFS[H.dest], TK = (D.tough || 1) * H.plan.tough * shLvGrow(H.plan.lv, D), hot = !!H.hold || !!t.go, up = H.zs.filter((z) => z.hp > 0 && z.boarder && !z.adrift).length, n = Math.min(18 - up, 2 + Math.floor(t.n * .9 + trDraw(H) * D.draw) + (hot ? 1 : 0)), room = 'c' + t.cut; t.n++;
   if (!t.boss && H.woke.c3) { t.boss = 'on'; shBossArrive(H, { ...H.plan.boss, room }, { x: trX(t.cut) + .2, y: TR_Y + 1.5 }); const z = H.zs[H.zs.length - 1]; z.boarder = true; z.upAt = H.t; z.stuckT = H.t + 60; say('Someone in a cap climbs into the last car. He is in no hurry.', true); }
   for (let i = 0; i < n; i++) { const r = rnd(), ty = t.n > 3 && r < (hot ? .4 : .22) ? 'runner' : t.n > 6 && r > .92 ? 'riot' : r > .84 ? 'crawler' : 'walker', zd = zombieTypes[ty], hp = Math.max(1, Math.round(zd.hp * TK * H.plan.weak[0]));
     H.zs.push({ type: ty, ...(ty === 'walker' && rnd() < .3 ? { mk: 'lineman' } : {}), room, w: shWorld(trX(t.cut) + .1 + (i % 2) * .5, TR_Y + (i + rnd() * .6) % (TR_W - .4)), hp, max: hp, atk: zd.atk * TK * H.plan.weak[1], spd: (zd.chase || .012) * 1.25, mode: 'idle', stateTicks: 0, target: null, moving: false, phase: rnd() * 100, boarder: true, upAt: H.t, stuckT: H.t + 40 + i * 9 }); }
@@ -13853,7 +13854,7 @@ function trHome(H, won, loot, lines) { const t = H.train; if (!won) return; for 
   lines.push(`🚃 Cars kept: ${trKept(H)} of ${TR_N - 1}`, `👋 Left in the tunnel: ${t.left}`); if (t.boss === 'dead') lines.push('🎫 The Conductor is dead'); else if (t.boss === 'left') lines.push('🎫 The Conductor went with a car'); }
 if (TRAIN) {
   Object.assign(SH_SOLID, { trSeat: [1.1, 2.1], trTrunk: [1.9, 1.3], trTable: [2.0, 1.7], trBar: [1.1, 4.4], trMail: [2.1, 4.6], trSacks: [1.6, 1.5], trStretcher: [2.1, 1.1], trCabinet: [1.6, .8], trBags: [1.0, 4.4], trRack: [1.7, .8], trEngine: [8.6, 4.0] });
-  SH_DEFS.sh_train = { tough: 1.2, grow: .03, recGrow: .02, rec: 520, areas: [{ name: 'The Last Coach', spawn: [] }, { name: 'The Cars', spawn: [] }, { name: 'The Engine', spawn: [] }], floor: ['#7d7263', '#7d7263', '#6c6a66'], wall: '#6f7f78', props: 'train', side: '', wings: [] };
+  SH_DEFS.sh_train = { tough: 1.25, draw: 2, calm: 0, quiet: 75, grow: .03, recGrow: .02, rec: 520, areas: [{ name: 'The Last Coach', spawn: [] }, { name: 'The Cars', spawn: [] }, { name: 'The Engine', spawn: [] }], floor: ['#7d7263', '#7d7263', '#6c6a66'], wall: '#6f7f78', props: 'train', side: '', wings: [] };
   EXP_DEFS.sh_train = { name: 'The Last Train', icon: '🚂', desc: 'The last evacuation train stopped in the tunnel. Nobody got off.', risks: ['high'], lock: () => ((S.lvl || 1) >= 13 ? '' : 'Needs Haven level 13'), loot: { mat: [3, 5], ammo: [6, 10], fuel: [1, 2] }, gear: 3.5, stronghold: true, lines: ['The squad climbs into the last car.'] };
   SH_PLANS.sh_train = shPlanTrain;
 }
@@ -13865,7 +13866,7 @@ function trStrip() { const H = S.sh, t = H && H.train; let el = $('trStrip'); if
   if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } const top = $('shTop'), r = top && top.getBoundingClientRect(); el.style.display = ''; el.style.top = Math.round((r && r.height ? r.bottom : 70) + 8) + 'px'; }
 /* ---- the test's own page: a ready-made squad, nothing of anybody's town. A fight left open is there again (the same pack as the game's own, 19d) ---- */
 const TR_KEY = 'trainFight', TR_LV = {   /* the squad a Haven of level 13 sends: five people, the best one at 12 (as in tools/balance/sh_visits_probe.js). Easy: two levels more each; Hard: two less, and the dead are stronger (the last number) */
-  easy: [[14, 12, 11, 10, 10], 'Easy'], normal: [[12, 10, 9, 8, 8], 'Normal'], hard: [[10, 8, 7, 6, 6], 'Hard', 13, 1.07] }; let trPick = 'normal';
+  easy: [[14, 12, 11, 10, 10], 'Easy'], normal: [[12, 10, 9, 8, 8], 'Normal'], hard: [[10, 8, 7, 6, 6], 'Hard', 13, 1.03] }; let trPick = 'normal';
 let trHad = false;   /* a fight was open on this page: only then does its end throw the kept one away (it was thrown away while the page still loaded) */
 function trKeep() { try { const H = S.sh; if (H && H.train && H.phase === 'fight') { const s = shSnap(H); if (s) localStorage.setItem(TR_KEY, JSON.stringify({ s, t: H.t, meds: S.meds, ex: S.ex, ammo: S.ammo, lv: trPick, home: H.units.map((u) => u.id) })); trHad = true; } else if (trHad) { trHad = false; localStorage.removeItem(TR_KEY); } } catch (e) { /* storage blocked: the fight is only kept while the page is open */ } }
 function trKeptFight() { try { return JSON.parse(localStorage.getItem(TR_KEY) || 'null'); } catch (e) { return null; } }

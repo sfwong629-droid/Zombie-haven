@@ -432,6 +432,17 @@ Owner, 27 Dec, on the list for the night: "Ok run them" (item 10: "New stronghol
 - **The end**: start the engine, keep someone in the ring for 40 seconds, then clear the train as it rolls out of the tunnel into the morning.
 - **Files**: rules `src/game/19e-train.js`, drawing `js/train3d.js` (fetched only on the test page), page `python3 tools/publish/train_page.py OUT TAG`. Everything is behind `?train=1` / `ZH_TRAIN`; without it `SH_DEFS` has no such place.
 - **Checks**: `tools/qa/train_check.js` (played with taps, closed and opened again, won, lost, left).
-- **Balance** (owner, 27 Dec: "Make sure to run balancing test on all the new content"; `tools/balance/train_bot.js`, 10 runs each, `tough` 1.2): the squad is five people, the best at 12, as a town of level 13 has. Normal: careful play wins 9 to 10 of 10, letting go of cars at every chance 5, running straight for the engine 1. Easy 10, 10, 5. Hard is two levels less each and the dead 7% stronger (`TR_LV`, last number; kept with the fight as `H.train.k`): players who grab everything and let go late win 52 of 96, one who lets go as soon as four follow 6 of 48, the other two 0 (Normal, 24 runs each: 24, 24, 24). The curve is steep: at 5% stronger they won 43 of 48, at 10% about half as many as at 7%. The same at levels 16 and 20: careful 9 to 10. A squad far too weak (power 369 of 520): 0 to 5. A bot is quicker than a thumb.
-- **Rewards** (the same runs): about 40 things for pulling levers all the way, about 85 for grabbing everything and keeping two or three cars, plus the gear every stronghold gives. The most there is (nothing let go) is about 110. For compare: the Prison (level 9) about 100, the winter place 105, Lab 7 (level 17) 90. The first audit found that kept cars paid nothing; fixed before these runs.
+- **Balance** (owner, 27 Dec: "Make sure to run balancing test on all the new content"; `tools/balance/train_bot.js`, 12 runs each, 360 in all; raw runs in the project files, `balance/last-train-dec27/`). `SH_DEFS.sh_train`: `tough` 1.25; `draw` 2 (each looted car still coupled adds two of the dead to every lot that climbs in); `quiet` 75 and `calm` 0 (a lever buys 75 seconds, and the lots start small again). Before `draw`, the balance chat's second check found that taking everything cost nothing and won more often.
+
+| Squad | goes well (lets go when 4 follow) | grabs all, keeps cars | grabs all, lets go late | lets go at every chance | never uses a lever |
+|---|---|---|---|---|---|
+| Easy | 11 | 11 | 11 | 10 | 5 |
+| Normal (level 13, best person 12) | 11 | 12 | 8 | 6 | 1 |
+| Hard (two levels less each, the dead 3% stronger) | 10 | 3 | 3 | 0 | 0 |
+| Level 16 | 12 | 11 | 9 | 4 | 0 |
+| Level 20 | 11 | 11 | 6 | 4 | 0 |
+| Far too weak (power 369 of 520) | 6 | 3 | 1 | 0 | 0 |
+
+  A bot is quicker than a thumb and never taps the wrong thing: expect less.
+- **Rewards** (the same runs, a win): about 45 things for letting go at every chance, 70 for going well, 80 for keeping a car or so, 115 for bringing the whole train home, plus the gear every stronghold gives. For compare: the Prison (level 9) about 100, the winter place 105, Lab 7 (level 17) 90.
 - **To bring it into the game, if the owner says yes**: a place on the map and a level for it, a story reason, its own name in the place memory (`sh_` names are left out of it), and its Banner and trophy (both off on the test page).
