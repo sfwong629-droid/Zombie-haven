@@ -22,14 +22,15 @@ function qdCome(H, k) { H.qdGone[k] = false; H.qdZ[k] = null; H.qdRoom[k] = {}; 
 function qdStay(H) {   /* the button: the picked squad, or all the others. Come once any of them is away */
   const l = slLead(H), K = H.qdPick != null ? [H.qdPick] : qdOthers(H), come = qdOut(H); for (const k of K) come ? qdCome(H, k) : qdHold(H, k); qdPick(H, null); if (l) shFx(l.w, come ? 'Come' : 'Stay', '#ffe9b8'); }
 function qdPick(H, k) { if (H.qdPick != null && k == null) H.free = false; H.qdPick = k; H.qdAuto = false; }   /* the view comes back to you */
-function qdAgain(H, k, free) { if (SLT.way === 'stick' && !(SLT.fin && SLT.fin.on)) { H.qdPick = k; H.qdAuto = true; H.free = free; } }   /* they stopped at a shut door: still picked, the view where it was, so one more tap sends them in. Steering ends it */
+const qdStays = () => SLT.way === 'stick' && !(SLT.fin && SLT.fin.on);
+function qdAgain(H, k, free) { if (qdStays()) { H.qdPick = k; H.qdAuto = true; H.free = free; } }   /* they stopped at a shut door: still picked, the view where it was, so one more tap sends them in. Steering ends it */
 const qdShut = (H, r) => !!r && !H.woke[r];   /* nobody has been in there yet */
 function qdSpots(H, at, n) {   /* room for n people around a spot, all in its room */
   const r = shRoomAt(at), L = []; for (const [x, y] of [[0, 0], [.7, 0], [0, .7], [-.7, 0], [0, -.7], [.7, .7], [-.7, -.7], [.7, -.7], [-.7, .7], [1.3, 0], [0, 1.3], [-1.3, 0], [0, -1.3]]) { if (L.length >= n) break; const p = shSolidOut({ x: at.x + x, y: at.y + y }); if (shRoomAt(p) === r && slFree(H, p.x, p.y, .12) && (!x && !y || shSee(at, p)) && !L.some((q) => dist(p, q) < .5)) L.push(p); } if (!L.length) L.push(shSolidOut(at)); while (L.length < n) L.push({ ...L[0] }); return L; }
 function qdGo(H, k, at, skip) {   /* to a spot, and hold it. Never into a room nobody has opened: they stop at its door, and a second order lets them in. false: no way */
   const M = qdUp(H, k), s = M.slice().sort((a, b) => dist(a.w, at) - dist(b.w, at))[0]; if (!s) return false; const way = shPath(s.w, at, 'u'); if (!way) return false; let to = at, room = null, last = { ...s.w };
   for (const p of way) { const r = shRoomAt(p); if (qdShut(H, r) && !H.qdRoom[k][r]) { room = r; to = last; break; } if (r) last = { ...p }; } if (room) H.qdRoom[k][room] = 1; H.qdGone[k] = true; H.qdZ[k] = null;
-  const P = qdSpots(H, to, M.length); M.filter((q) => q !== skip).sort((a, b) => dist(a.w, to) - dist(b.w, to)).forEach((q, i) => { qdFree(q); q.use = q.pick = null; q.shPost = P[i]; q.qdOff = H.t + QD.off; q.qdAt = null; }); shFx(to, room ? 'Tap again: go in' : '🚩', QD.col[k]); return room ? 'door' : true; }
+  const P = qdSpots(H, to, M.length); M.filter((q) => q !== skip).sort((a, b) => dist(a.w, to) - dist(b.w, to)).forEach((q, i) => { qdFree(q); q.use = q.pick = null; q.shPost = P[i]; q.qdOff = H.t + QD.off; q.qdAt = null; }); shFx(to, room ? (H.qdPick == null && qdStays() ? 'Tap again: go in' : 'At the door') : '🚩', QD.col[k]); return room ? 'door' : true; }
 function qdSend(H, c, at, off) {   /* the tap after picking a squad */
   const k = H.qdPick, free = H.free, hit = (t, R) => c.find((q) => q.k === t && q.d < R), z = hit('z', 34), M = qdUp(H, k); qdPick(H, null); if (!M.length) return; SFX('click');
   if (z) { H.qdGone[k] = true; for (const q of M) { qdFree(q); q.use = q.pick = null; q.order = z.o; } H.qdZ[k] = z.o; shFx(z.o.w, '🎯', QD.col[k]); return; }
