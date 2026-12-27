@@ -374,7 +374,7 @@ function showBuildingInfo(b, tab) {
       : `<div>👷 <span style="color:var(--bad)">No ${(STAFF_JOBS[d.fam] || []).join(' or ')} assigned</span><div class="sm">${sn}</div></div>`) : '';
     const assignBtn = d.slot ? `<button class="act go" id="bAssign" style="margin-top:6px">👷 ${b.staff ? 'Change worker' : 'Assign a worker'}</button> <button class="act" id="bWp" style="margin-top:6px">All workplaces</button>` : '';
     const fmt = (l, sign) => l.map(([ic, v, what]) => `<div>${ic} <b style="color:${sign > 0 ? 'var(--good)' : '#ffb36b'}">${sign > 0 ? '+' : '−'}${f1(v)}</b> <span class="sm">${what ? what + ' ' : ''}/ day</span></div>`).join('');
-    const nt = nextTier(b), pd = (l, sign) => l.map(([ic, v]) => `${ic} ${sign > 0 ? '+' : '−'}${f1(v)}`).join('  ');   /* 3D.134 the same Makes / Uses table as the Build menu: icons, no words */
+    const nt = nextTier(b), pd = (l, sign) => l.reduce((a, [ic, v]) => { const o = a.find((q) => q[0] === ic); if (o) o[1] += v; else a.push([ic, v]); return a; }, []).map(([ic, v]) => `${ic} ${sign > 0 ? '+' : '−'}${f1(v)}`).join('  ');   /* 3D.134 the same Makes / Uses table as the Build menu: icons, no words */
     /* 3D.345 (owner, 24 Nov, W249: "Looks good. Next."): a placed building's page in the phone look: the picture with what it is doing, the tabs as a segmented control,
        then grouped lists (Condition with Health as a bar and a count, Each day, Worker, Manage); the special cards (residents, camp beds, upgrade, generator, radio) keep their insides. Same ids. */
     if (ph) { const chv = `<span class="phChv">${phG('ch', 14)}</span>`, sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`, hp = b.burnt ? 0 : bHp(b), fr = b.max ? hp / b.max : 0;
