@@ -456,7 +456,7 @@ function swWire(root) {
 }
 function swAct(id, k) {
   const s = S.sv.find((x) => x.id === id); if (!s) return;
-  if (k === 'find') { closeP(); centerOn(s.w.x, s.w.y); selected = { kind: 'unit', ref: s }; return; }
+  if (k === 'find') { closeP(); shToTown(); centerOn(s.w.x, s.w.y); selected = { kind: 'unit', ref: s }; return; }
   if (k === 'job') { uTab = 'skills'; unitPanel(s); panelBack = showSurvivors; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'People'; return; }
   if (k === 'rescue') orderRescue(s); else if (k === 'bandage') useBandage(s);
   ui(); showPeoplePhone();

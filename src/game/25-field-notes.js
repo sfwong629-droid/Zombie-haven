@@ -294,6 +294,7 @@ function bStatus(b) {
   const d = DEFS[b.type];
   if (b.fire) return { c: '#ff9a3a', t: `On fire (${Math.round(b.fire)}%): no output until it is out` };
   if (b.burnt) return { c: 'var(--bad)', t: 'Burnt down: no output until repaired' };
+  { const at = Wd.approachTile(b), o = Wd.buildingAt(world, at.x, at.y); if (o && o !== b) return { c: 'var(--bad)', t: 'Entrance blocked' }; }   /* 27 Dec (playtest): a green Open or Working over a red Entrance blocked */
   if (d.fam === 'ammo2' && !powered(b)) return { c: 'var(--bad)', t: 'Off: no power' };
   if (isAmmo(b) && ammoWaits()) return { c: '#c98a1e', t: `Waiting for scrap: it leaves ${ammoFloor()} for upkeep` };
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
@@ -308,7 +309,6 @@ function bStatus(b) {
   if (d.slot) return { c: 'var(--muted)', t: `Base output right now: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` };
   if (b.type === 'generator' && S.power !== undefined) { const h = (S.fuel || 0) / (gens().length * 3) * 24; if (!S.power) return { c: 'var(--bad)', t: 'Off: no fuel' }; if (h < 24) return { c: '#ffb36b', t: `Fuel for about ${Math.max(1, Math.round(h))} h` }; }   /* 27 Dec (playtest): "Running well" with the last fuel in it */
   if (isDaily(b)) return { c: 'var(--good)', t: 'Full output: ' + checkNote(b) };
-  { const at = Wd.approachTile(b), o = Wd.buildingAt(world, at.x, at.y); if (o && o !== b) return { c: 'var(--bad)', t: 'Entrance blocked' }; }   /* 27 Dec (playtest): a green Open over a red Entrance blocked */
   return { c: 'var(--good)', t: 'Open' };
 }
 function nextTier(b) { const d = DEFS[b.type]; if (!d.fam) return null; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
