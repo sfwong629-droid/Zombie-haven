@@ -89,6 +89,7 @@ function trkGuns() {
   if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null; gtSeat(); const t = GT.t;
   for (const s of GT.crew.slice(1)) { const w = weaponOf(s); s.stateTicks = 0; s.target = null; if (s.gtCd > 0) s.gtCd--; else if (s.reloadT > 0 && --s.reloadT <= 0) reloadGun(s); if (s.gtSay) s.gtSay--;
     let z = null; if (w.ranged) { const R = rangeOf(s), ok = (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= R; if (GT.mark && ok(GT.mark)) z = GT.mark; else if (s.gtZ && S.z.includes(s.gtZ) && ok(s.gtZ)) z = s.gtZ; else { let bd = 1e9; for (const q of S.z) { if (Math.abs(q.w.x - s.w.x) > R || Math.abs(q.w.y - s.w.y) > R || !ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } } }
+    if (z && z !== GT.mark) z = pinTurn(s, z, S.z, (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= rangeOf(s));
     s.gtZ = z; const to = z ? Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x) : t.yaw + (s.gtRide === 3 ? 2.6 : s.gtRide === 1 ? -.5 : .5), v = z ? .16 : .06; s.gtAim += Math.max(-v, Math.min(v, gtTurn(s.gtAim, to)));
     if (!z || s.gtCd > 0 || s.reloadT > 0 || Math.abs(gtTurn(s.gtAim, to)) > .2) continue;
     const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: .7 }[GT.k] || .54;

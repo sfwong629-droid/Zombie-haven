@@ -292,7 +292,7 @@ function shUnitAI(s, zs, live) {
   if (s.mode === 'attack') { s.moving = false; if (--s.stateTicks > 0) return; const z = s.target;
     if (z && z.hp > 0 && !z.frozen && dist(s.w, z.w) <= (s.shPost ? shReachTo(s, z, reach) : reach) + .3) { const cr = !!s.critNext || !!s.aimNext, dm = shUnitDmg(s, z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
       z.hp -= dm; z.hitT = 9; if (z.mode === 'sleep') z.mode = 'idle'; gearHit(s, z, dm, H); if (w.ranged && usesAmmo(w)) H.noise = { w: { ...s.w }, t: H.t }; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: shotTo(s, z, w), t: 6, bow: w.kind !== 'gun', nail: w.kind === 'nail' });
-      if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
+      if (w.ranged && (usesAmmo(w) || w.fx)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
       if (z.hp <= 0) { H.kills++; if (!H.practice) { S.kills++; gainXp(s, z.boss ? 12 : 2); } if (H.order === z) H.order = null; for (const q of H.units) if (q.order === z) q.order = null; } }
     s.mode = 'recover'; s.stateTicks = s.recDur = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); return; }
   if (s.mode === 'recover') { s.moving = false; if (--s.stateTicks > 0) return; s.mode = 'free'; }
@@ -314,7 +314,7 @@ function shUnitAI(s, zs, live) {
   if (H.order && H.order.hp <= 0) H.order = null;   /* whoever or whatever killed it */ let t = s.order || H.order || null; if (!t && H.focus) t = awake.find((z) => z.boss) || null;
   if (!t) { let bd = st === 'hold' ? reach + .2 : H.auto ? 1e9 : Math.max(reach + .2, 2.2); for (const z of awake) { const d0 = dist(s.w, z.w); if (z.post && d0 > reach + .5) continue; if (d0 < bd) { bd = d0; t = z; } } }   /* 3D.283 a rifleman up a tower is only a target once in range */
   if (!t && !H.auto && st !== 'hold' && s.use == null) { let bd = 1e9; for (const q of live) { if (q === s || dist(q.w, s.w) > 6) continue; for (const z of awake) { if (z.target !== q || z.post || z.mode === 'sleep' || dist(z.w, q.w) > 1.6) continue; const d0 = dist(z.w, s.w); if (d0 < bd) { bd = d0; t = z; } } } if (t && !s.helpT) { s.helpT = 1; shFx(s.w, '❗ Helps out', '#ffe9b8'); } }   /* overnight 20 Dec (playtest: "the squad stood by while Nadia was eaten 4 tiles away"), in the game since the review of 25 Dec: someone with no orders goes to help a teammate who is being attacked within 6 tiles */
-  if (!t) s.helpT = 0;
+  if (!t) s.helpT = 0; if (t && !s.order && t !== H.order) t = pinTurn(s, t, awake, (o) => o.mode !== 'sleep' && dist(o.w, s.w) <= reach);
   s.target = t;
   if (t) { const d0 = dist(s.w, t.w); if (d0 > reach) { if (st === 'hold' && !s.order && !H.order) { s.mode = 'free'; s.moving = false; return; } s.mode = 'chase'; shGo(s, t.w, .02, 'u'); } else { s.mode = 'attack'; s.stateTicks = 14; s.moving = false; s.faceW = { ...t.w }; } return; }
   /* nothing to fight and no orders: move on to the next room on the route (Hold stays put) */
@@ -596,6 +596,7 @@ const shInCone = (s, p) => { if (s.shAim == null) return false; let a = Math.ata
 const shReachTo = (s, z, reach) => (weaponOf(s).ranged && shInCone(s, z.w) ? reach * 1.25 : reach);
 function shHoldAI(s, zs, reach) { const H = S.sh; let t = null, bd = 1e9;
   for (const z of zs) { if (z.hid || z.frozen || (z.mode === 'sleep' && dist(z.w, s.w) >= 3)) continue; const d0 = dist(s.w, z.w); if (H.camp && !campFair(H, z, d0)) continue; if (d0 <= shReachTo(s, z, reach) + .2 && d0 < bd) { bd = d0; t = z; } }
+  t = pinTurn(s, t, zs, (o) => !o.hid && !o.frozen && o.mode !== 'sleep' && (!H.camp || campFair(H, o, dist(s.w, o.w))) && dist(s.w, o.w) <= shReachTo(s, o, reach) + .2);
   s.target = t; if (t) { s.mode = 'attack'; s.stateTicks = 14; s.moving = false; s.faceW = { ...t.w }; return; }
   if (dist(s.w, s.shPost) > .3) { s.mode = 'walk'; if (shGo(s, s.shPost, .024, 'u')) s.w = { ...s.shPost }; return; }   /* pushed off it: straight back */
   s.mode = 'free'; s.moving = false; if (s.shAim != null) s.faceW = { x: s.w.x + Math.cos(s.shAim) * 3, y: s.w.y + Math.sin(s.shAim) * 3 }; }

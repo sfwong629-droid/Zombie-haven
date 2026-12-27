@@ -200,7 +200,7 @@ function humanAnim(o, st) {
   if (o.mode === 'down' || o.mode === 'zdown') { st.downT = (st.downT || 0) + 1; return ['collapse', Math.min(3, Math.floor(st.downT / 9))]; } st.downT = 0;
   const atk = o.mode === 'attack' || o.mode === 'recover' || o.mode === 'zattack';
   if (atk) {   /* V2.33: one swing per hit — ready stance, wind-up, the strike exactly when the damage lands, follow-through, back to ready */
-    const a = kind === 'gun' || kind === 'bow' || kind === 'spray' ? 'shoot' : kind ? 'blunt' : 'punch';
+    const a = kind === 'gun' || kind === 'bow' || kind === 'nail' || kind === 'spray' ? 'shoot' : kind ? 'blunt' : 'punch';
     if (o.mode === 'attack' || o.mode === 'zattack') { const t = o.stateTicks || 0; return t > 12 ? ['idle', 0] : t > 3 ? [a, 0] : [a, 1]; }
     const el = (o.recDur || 40) - (o.stateTicks || 0); return el < 10 ? [a, 2] : ['idle', 0];
   }
@@ -1267,7 +1267,7 @@ const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 
   pin: 180, pinAgain: 480, line: .36, beyond: 1.9, through: 2, thruShare: .8, horn: 3, hornNear: 1.2, hornReach: 1.9, hornDaze: 110, hornRest: 3600 };
 const wFx = (s) => { const w = weaponOf(s); return w && w.fx; };
 const wPower = (w) => (w ? (w.atk || 0) + (w.plus || 0) : 0);   /* trips and squad numbers: the attack, and what its own rule is worth */
-const gearBig = (z) => !!z.boss || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
+const gearBig = (z) => !!z.boss || !!z.leader || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
 const gearHurt = (t, taunting) => (t && t.job !== undefined && !taunting && wFx(t) === 'shield' ? NEWFX.guard : 1);   /* a taunting Guard already takes half: the two don't add up */
 const gearFoes = (H) => (H ? H.zs.filter((o) => o.hp > 0 && !o.frozen && !o.passive && !o.worker && !(o.tame && !o.angry)) : S.z.filter((o) => o.hp > 0 && !o.zoo && !o.ab && !o.hold && !zGone(o) && o.mode !== 'appear' && o.mode !== 'zunder'));
 const gearSees = (a, b, H) => { if (!H) return !wallCut(a, b); if (H.plan && H.plan.solids) return shSee(a, b); const n = Math.ceil(dist(a, b) / .2); for (let i = 1; i < n; i++) { const c = shCell({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n }); if (shOpen(c.x, c.y, 'z') !== true) return false; } return true; };   /* a camp has no rooms to look through: only its fence and buildings are in the way */
@@ -1283,13 +1283,17 @@ function gearHit(s, z, dmg, H) {   /* right after a blow lands: the scythe's swe
   const fx = wFx(s); if (fx === 'pin') return gearPin(s, z, H); if (fx === 'pierce') return gearPierce(s, z, dmg, H); if (fx !== 'sweep' && fx !== 'spray') return;
   if (fx === 'sweep') { const L = gearFoes(H).filter((o) => o !== z && dist(o.w, z.w) < NEWFX.arc && dist(o.w, s.w) < NEWFX.reach && gearSees(s.w, o.w, H)).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, NEWFX.more); for (const o of L) gearExtra(o, s, Math.round(dmg * NEWFX.share * (o.type === 'riot' ? .5 : 1)), H); s.sweepN = (s.sweepN || 0) + 1; return; }
   const a = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); (s.sprayN = (s.sprayN || 0) + 1); s.sprayTo = { ...z.w }; const now = H ? H.t : tick;
-  for (const o of gearFoes(H)) { if (gearBig(o) || dist(o.w, s.w) > NEWFX.blow || now - (o.blownT ?? -1e9) < NEWFX.again) continue; const b = Math.atan2(o.w.y - s.w.y, o.w.x - s.w.x), off = Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (off > NEWFX.cone || !gearSees(s.w, o.w, H)) continue;
+  for (const o of gearFoes(H)) { if (gearBig(o) || dist(o.w, s.w) > NEWFX.blow || o.leap || now - (o.blownT ?? -1e9) < NEWFX.again) continue; const b = Math.atan2(o.w.y - s.w.y, o.w.x - s.w.x), off = Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (off > NEWFX.cone || !gearSees(s.w, o.w, H)) continue;
     o.blownT = now; o.shv = { x: Math.cos(b) * NEWFX.push / NEWFX.slide, y: Math.sin(b) * NEWFX.push / NEWFX.slide, n: NEWFX.slide }; o.path = null; gearDaze(o, NEWFX.daze); }
 }
-function gearDaze(o, n) { if (o.mode === 'rflee') return;   /* a raider on the run keeps running */ o.hbT = 0;   /* friend calls: its blow at a home is lost */ o.mode = 'zrecover'; o.stateTicks = o.recDur = n; }
+function gearDaze(o, n) { if (o.mode === 'rflee' || o.leap) return;   /* a raider on the run keeps running, a Leaper in the air lands first */ o.hbT = 0;   /* friend calls: its blow at a home is lost */ o.mode = 'zrecover'; o.stateTicks = o.recDur = n; }
 function gearPin(s, z, H) {   /* the Nail Gun: its feet stay where they are (gearShove holds them); it can still bite whoever stands next to it */
-  const now = H ? H.t : tick; if (z.hp <= 0) return; if (!gearBig(z) && !z.bld && !(now - (z.pinAt ?? -1e9) < NEWFX.pinAgain)) { z.pinAt = now; z.pinW = { ...z.w }; delete z.shv; if (H) shFx(z.w, '📌', '#ffd56b'); else emote(z, '📌', 70, true); }
-  if (H || s.cmd || !z.pinW) return; const free = gearFoes(null).filter((o) => o !== z && !o.pinW && !gearBig(o) && o.mode === 'zchase' && dist(o.w, s.w) < rangeOf(s) && !wallCut(s.w, o.w)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0]; if (free) s.target = free;
+  const now = H ? H.t : tick; if (z.hp <= 0) return; if (!gearBig(z) && !z.bld && !z.leap && !(now - (z.pinAt ?? -1e9) < NEWFX.pinAgain)) { z.pinAt = now; z.pinW = { ...z.w }; delete z.shv; if (H) shFx(z.w, '📌', '#ffd56b'); else emote(z, '📌', 70, true); }
+  if (H || (s.cmd && s.cmd.order) || s.focusUntil > tick) return; const up = opUp(s), r = rangeOf(s) - (up ? .1 : 0);   /* on an Outpost they shoot over the wall */
+  s.target = pinTurn(s, z, gearFoes(null), (o) => dist(o.w, s.w) < r && o.mode !== 'rsneak' && (up || (o.mode === 'zchase' && !wallCut(s.w, o.w))));
+}
+function pinTurn(s, z, L, ok) {   /* who the Nail Gun shoots next: while its target is held, the nearest one in reach that still walks */
+  if (!z || !z.pinW || wFx(s) !== 'pin') return z; let t = z, bd = 1e9; for (const o of L) { if (o.hp <= 0 || o.pinW || gearBig(o)) continue; const d = dist(o.w, s.w); if (d < bd && ok(o)) { bd = d; t = o; } } return t;
 }
 function pierceLine(s, z, L, H) {   /* the Harpoon Gun: whoever stands in the line of the shot, before the target or behind it, the nearest to the target first */
   const D = dist(s.w, z.w) || 1, ux = (z.w.x - s.w.x) / D, uy = (z.w.y - s.w.y) / D, on = [];
@@ -4878,6 +4882,7 @@ function ldAi(s) {   /* from cmdAi: a picked fighter while the finger is down. t
 function ldShoot(s) {
   const c = s.cmd, w = weaponOf(s); if (c.fire > 0) c.fire--; if (s.reloadT > 0) { if (--s.reloadT <= 0) reloadGun(s); return; } if (c.fire > 0 || tick % 4 !== s.i % 4) return;
   const R = rangeOf(s) + (w.ranged ? 0 : .15), can = (z) => z.hp > 0 && !z.zoo && z.mode !== 'appear' && !zGone(z) && dist(z.w, s.w) <= R && !wallCut(s.w, z.w); let z = c.order && can(c.order) ? c.order : null, bd = 1e9; if (!z) for (const q of S.z) if (dist(q.w, s.w) < bd && can(q)) { bd = dist(q.w, s.w); z = q; }
+  if (z && z !== c.order) z = pinTurn(s, z, S.z, can);
   if (!z) return; const keep = [s.mode, s.purpose, s.path, s.pathGoal, s.moving]; s.target = z; strike(s, false, true); [s.mode, s.purpose, s.path, s.pathGoal, s.moving] = keep; s.target = null; s.comboQ = 0; s.stateTicks = 9999; c.fire = Math.round((w.ranged ? 44 : 40) * (w.rate || 1)); }
 /* ---- every tick and every drawn frame ---- */
 function ldTick() { if (LD) { if (!ldOn()) ldStop(); else { if (!LD.on && performance.now() - LD.t > LDC.wait) ldGo(); LD.g = LD.on ? ldGoal() : null; } } if (LT) ltTick(); }
@@ -5282,11 +5287,11 @@ function opHot(s, p) {   /* zombies at the wall now, or in the last few seconds 
 const OP_MODES = new Set(['free', 'walk', 'wait', 'chase', 'attack', 'recover', 'postCombat', 'loot']), OP_CALL = new Set(['goFacility', 'useFacility', 'goWork', 'work', 'chat', 'campfire', 'gather', 'clean']);   /* OP_CALL: left only when zombies are at the wall */
 function opPick(s) {   /* the zombie to shoot: near, on someone, or hitting this wall first; the one already picked while it is in reach */
   const r = rangeOf(s) - .1, p = opUp(s), t = s.target;
-  if (t && t.hp > 0 && !zGone(t) && !['appear', 'zunder'].includes(t.mode) && dist(t.w, s.w) <= r) return t;
+  if (t && t.hp > 0 && !zGone(t) && !['appear', 'zunder'].includes(t.mode) && dist(t.w, s.w) <= r && !(t.pinW && wFx(s) === 'pin')) return t;
   let best = null, bs = 1e9; for (const z of S.z) { if (z.hp <= 0 || z.zoo || z.hold || zGone(z) || ['appear', 'zunder'].includes(z.mode) || (z.human && z.mode === 'rsneak' && !(S.alert > 0))) continue;
     const d = dist(z.w, s.w); if (d > r) continue;
     const sc = d - (z.target && z.target !== s && ['zattack', 'zrecover'].includes(z.mode) ? 3 : 0) - (z.mode === 'zbreak' && z.wallT === opEdge(p) ? 1.5 : 0) + z.hp / 80; if (sc < bs) { bs = sc; best = z; } }
-  return best;
+  return best && best.pinW ? pinTurn(s, best, gearFoes(null), (o) => dist(o.w, s.w) <= r && o.mode !== 'rsneak') : best;
 }
 function opOff(s) { s.opOn = null; if (s.purpose === 'post' || s.purpose === 'post-hold') s.purpose = null; }
 function opAi(s) {   /* the holder's turn. true: nothing else to do this tick; false: the usual behaviour (when up with a target: the usual shooting) */
@@ -12015,6 +12020,7 @@ function trkGuns() {
   if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null; gtSeat(); const t = GT.t;
   for (const s of GT.crew.slice(1)) { const w = weaponOf(s); s.stateTicks = 0; s.target = null; if (s.gtCd > 0) s.gtCd--; else if (s.reloadT > 0 && --s.reloadT <= 0) reloadGun(s); if (s.gtSay) s.gtSay--;
     let z = null; if (w.ranged) { const R = rangeOf(s), ok = (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= R; if (GT.mark && ok(GT.mark)) z = GT.mark; else if (s.gtZ && S.z.includes(s.gtZ) && ok(s.gtZ)) z = s.gtZ; else { let bd = 1e9; for (const q of S.z) { if (Math.abs(q.w.x - s.w.x) > R || Math.abs(q.w.y - s.w.y) > R || !ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } } }
+    if (z && z !== GT.mark) z = pinTurn(s, z, S.z, (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= rangeOf(s));
     s.gtZ = z; const to = z ? Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x) : t.yaw + (s.gtRide === 3 ? 2.6 : s.gtRide === 1 ? -.5 : .5), v = z ? .16 : .06; s.gtAim += Math.max(-v, Math.min(v, gtTurn(s.gtAim, to)));
     if (!z || s.gtCd > 0 || s.reloadT > 0 || Math.abs(gtTurn(s.gtAim, to)) > .2) continue;
     const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: .7 }[GT.k] || .54;
@@ -12363,7 +12369,7 @@ function shUnitAI(s, zs, live) {
   if (s.mode === 'attack') { s.moving = false; if (--s.stateTicks > 0) return; const z = s.target;
     if (z && z.hp > 0 && !z.frozen && dist(s.w, z.w) <= (s.shPost ? shReachTo(s, z, reach) : reach) + .3) { const cr = !!s.critNext || !!s.aimNext, dm = shUnitDmg(s, z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
       z.hp -= dm; z.hitT = 9; if (z.mode === 'sleep') z.mode = 'idle'; gearHit(s, z, dm, H); if (w.ranged && usesAmmo(w)) H.noise = { w: { ...s.w }, t: H.t }; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: shotTo(s, z, w), t: 6, bow: w.kind !== 'gun', nail: w.kind === 'nail' });
-      if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
+      if (w.ranged && (usesAmmo(w) || w.fx)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
       if (z.hp <= 0) { H.kills++; if (!H.practice) { S.kills++; gainXp(s, z.boss ? 12 : 2); } if (H.order === z) H.order = null; for (const q of H.units) if (q.order === z) q.order = null; } }
     s.mode = 'recover'; s.stateTicks = s.recDur = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); return; }
   if (s.mode === 'recover') { s.moving = false; if (--s.stateTicks > 0) return; s.mode = 'free'; }
@@ -12385,7 +12391,7 @@ function shUnitAI(s, zs, live) {
   if (H.order && H.order.hp <= 0) H.order = null;   /* whoever or whatever killed it */ let t = s.order || H.order || null; if (!t && H.focus) t = awake.find((z) => z.boss) || null;
   if (!t) { let bd = st === 'hold' ? reach + .2 : H.auto ? 1e9 : Math.max(reach + .2, 2.2); for (const z of awake) { const d0 = dist(s.w, z.w); if (z.post && d0 > reach + .5) continue; if (d0 < bd) { bd = d0; t = z; } } }   /* 3D.283 a rifleman up a tower is only a target once in range */
   if (!t && !H.auto && st !== 'hold' && s.use == null) { let bd = 1e9; for (const q of live) { if (q === s || dist(q.w, s.w) > 6) continue; for (const z of awake) { if (z.target !== q || z.post || z.mode === 'sleep' || dist(z.w, q.w) > 1.6) continue; const d0 = dist(z.w, s.w); if (d0 < bd) { bd = d0; t = z; } } } if (t && !s.helpT) { s.helpT = 1; shFx(s.w, '❗ Helps out', '#ffe9b8'); } }   /* overnight 20 Dec (playtest: "the squad stood by while Nadia was eaten 4 tiles away"), in the game since the review of 25 Dec: someone with no orders goes to help a teammate who is being attacked within 6 tiles */
-  if (!t) s.helpT = 0;
+  if (!t) s.helpT = 0; if (t && !s.order && t !== H.order) t = pinTurn(s, t, awake, (o) => o.mode !== 'sleep' && dist(o.w, s.w) <= reach);
   s.target = t;
   if (t) { const d0 = dist(s.w, t.w); if (d0 > reach) { if (st === 'hold' && !s.order && !H.order) { s.mode = 'free'; s.moving = false; return; } s.mode = 'chase'; shGo(s, t.w, .02, 'u'); } else { s.mode = 'attack'; s.stateTicks = 14; s.moving = false; s.faceW = { ...t.w }; } return; }
   /* nothing to fight and no orders: move on to the next room on the route (Hold stays put) */
@@ -12667,6 +12673,7 @@ const shInCone = (s, p) => { if (s.shAim == null) return false; let a = Math.ata
 const shReachTo = (s, z, reach) => (weaponOf(s).ranged && shInCone(s, z.w) ? reach * 1.25 : reach);
 function shHoldAI(s, zs, reach) { const H = S.sh; let t = null, bd = 1e9;
   for (const z of zs) { if (z.hid || z.frozen || (z.mode === 'sleep' && dist(z.w, s.w) >= 3)) continue; const d0 = dist(s.w, z.w); if (H.camp && !campFair(H, z, d0)) continue; if (d0 <= shReachTo(s, z, reach) + .2 && d0 < bd) { bd = d0; t = z; } }
+  t = pinTurn(s, t, zs, (o) => !o.hid && !o.frozen && o.mode !== 'sleep' && (!H.camp || campFair(H, o, dist(s.w, o.w))) && dist(s.w, o.w) <= shReachTo(s, o, reach) + .2);
   s.target = t; if (t) { s.mode = 'attack'; s.stateTicks = 14; s.moving = false; s.faceW = { ...t.w }; return; }
   if (dist(s.w, s.shPost) > .3) { s.mode = 'walk'; if (shGo(s, s.shPost, .024, 'u')) s.w = { ...s.shPost }; return; }   /* pushed off it: straight back */
   s.mode = 'free'; s.moving = false; if (s.shAim != null) s.faceW = { x: s.w.x + Math.cos(s.shAim) * 3, y: s.w.y + Math.sin(s.shAim) * 3 }; }
@@ -14120,7 +14127,7 @@ function campUnitAI(s, zs, live) {
     if (z && z.hp > 0 && campDist(s, z) <= (s.shPost && !z.bld ? shReachTo(s, z, reach) : reach) + .3) { const cr = !!s.critNext || !!s.aimNext; let dm = shUnitDmg(s, z.bld ? { type: 'bld' } : z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
       if (z.bld) dm = Math.max(1, Math.round(dm * .35 * (['Mechanic', 'Engineer'].includes(s.job) ? 2 : 1)));
       z.hp -= dm; z.hitT = 9; if (!z.bld) gearHit(s, z, dm, H); SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : z.bld ? '#ffe9b8' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: shotTo(s, z, w), t: 6, bow: w.kind !== 'gun', nail: w.kind === 'nail' });
-      if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
+      if (w.ranged && (usesAmmo(w) || w.fx)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
       if (!H.alarm && (z.fence ? H.zs.some((q) => q.hp > 0 && !q.worker && !q.asleep && dist(q.w, z.w) < 7 * (H.night ? .6 : 1)) : z.bld ? H.zs.some((q) => q.hp > 0 && !q.asleep && dist(q.w, z.w) < ((CAMP_PLAN[H.raid] || {}).hear || 99) * (H.night ? .6 : 1) * (q.worker ? .5 : 1)) : (!z.worker || rnd() < .5))) campAlarm(z.w, z.fence ? 'A guard heard the fence going down' : z.bld ? `They heard the ${z.name} being smashed` : 'A guard shouts');
       if (z.hp <= 0) { if (z.bld) campFall(z); else { H.kills++; if (!H.practice) { S.kills++; if (z.human) S.raiderKills = (S.raiderKills || 0) + 1; gainXp(s, z.boss ? 12 : 2); } } for (const q of H.units) if (q.order === z) q.order = null; } }
     s.mode = 'recover'; s.stateTicks = s.recDur = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); return; }
@@ -14137,7 +14144,7 @@ function campUnitAI(s, zs, live) {
   if (!t) { let bd = st === 'hold' ? reach + .2 : w.ranged ? Math.max(reach, 3) : 3.2; for (const z of zs) { const d0 = dist(s.w, z.w); if (!campFair(H, z, d0)) continue;   /* 3D.130 while the camp has not seen them the squad holds its fire (the riflemen used to open up on the gate guards at once, so no raid was ever quiet); it still defends itself at arm's length and attacks whoever you point at */ if (d0 < bd) { bd = d0; t = z; } } }
   if (!t && s.order && s.order.bld) t = s.order;
   if (!t && H.alarm && st !== 'hold') { let bd = 1e9; for (const q of live) { if (q === s || dist(q.w, s.w) > 6) continue; for (const z of zs) { if (z.target !== q || z.post || !campFair(H, z, 0) || !['zattack', 'zrecover'].includes(z.mode)) continue; const d0 = dist(z.w, s.w); if (d0 < bd) { bd = d0; t = z; } } } if (t && !s.helpT) { s.helpT = 1; shFx(s.w, '❗ Helps out', '#ffe9b8'); } }   /* 25 Dec (review: "a teammate 4 tiles away was being hit and nobody moved"): somebody with nothing to do goes to help, as in a stronghold */
-  if (!t) s.helpT = 0;
+  if (!t) s.helpT = 0; if (t && !s.order) t = pinTurn(s, t, zs, (o) => dist(o.w, s.w) <= reach && campFair(H, o, dist(o.w, s.w)));
   s.target = t;
   if (t) { const d0 = campDist(s, t); if (d0 > reach) { if (st === 'hold' && !s.order) { s.mode = 'free'; s.moving = false; return; } s.mode = 'chase'; if (t.bld) { if (!s.spotFor || s.spotFor !== t) { s.spotFor = t; s.spotAt = campSpot(t, s); } if (!w.ranged || d0 > reach) shGo(s, s.spotAt, .022, 'u'); } else shGo(s, t.w, .02, 'u'); } else { s.mode = 'attack'; s.stateTicks = 14; s.moving = false; s.faceW = { ...t.w }; } return; }
   s.mode = 'free'; s.moving = false; }
@@ -15855,8 +15862,8 @@ function nextSkillText(s, job) {   // e.g. "next: Tough at Lv.5"
   const c = (s.cls && s.cls[job]) || { l: 1 }; const nx = Object.values(SKILLS).filter((k) => k.from === job && k.at > c.l).sort((a, b) => a.at - b.at)[0];
   return nx ? `Next skill: ${nx.name} at Lv.${nx.at}` : 'All skills learned';
 }
-const itemText = (it) => !it ? '—' : [it.atk ? `ATK ${it.atk}${it.ranged ? ' (range)' : ''}` : '', it.slot === 'weapon' && it.rate ? (it.rate < .85 ? 'Fast' : it.rate > 1.2 ? 'Slow' : '') : '', it.mag ? `${it.mag} ${it.mag > 1 ? 'rounds' : 'bolt'} · ${it.reload}s reload` : '', it.def ? `DEF ${it.def}` : '', ...Object.entries(it.st || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k.toUpperCase()}`), FX_TEXT[it.fx] || ''].filter(Boolean).join(' · ');
-const FX_TEXT = { shield: 'Takes half damage · Draws zombies', sweep: 'Hits up to 4 at once', spray: 'Blasts crowds back · Puts out fires faster', thorns: 'Hurts what bites it', pin: 'Pins zombies for 3 s · No ammo needed', pierce: 'Hits up to 3 in a line · No ammo needed', horn: 'Stuns 3 or more around you, once a minute', cook: 'Cooking at a kitchen: meals fill 25% more', medic: 'Treating patients: care 20% faster', fix: 'Repairs walls 50% more per visit', farm: 'Working a garden or field: 25% more food', hivis: 'Builds 25% faster', blunt: 'Brute punches do 30% less', rubble: 'Thrown rubble does half damage', wall: 'At a post: shoves every attacker back', pop: 'The first hit in 30 s does nothing (pop!)', hide: 'Standing still: zombies walk past', rest: 'Sleeps rough at full rest', bite: 'Bites do 20% less', bounce: 'Shoves attackers back', float: 'Downed: bleeds out 50% slower', charge: 'Melee: 1 in 4 hits knocks a zombie off balance', aloha: 'Friendships grow 25% faster', clang: 'Stuns the zombie that hits it (0.5 s)', carry1: 'Carries +1', carry2: 'Carries +2', build: 'Builds 30% faster', fire: 'Puts out fires faster', gas: 'Spit & gas hurt 60% less', night: '+2 PER at night', rain: 'Happy in rain', regen: 'Slowly heals', radio: 'Calls help from twice as far' };   /* 3D.28 */
+const itemText = (it) => !it ? '—' : [it.atk ? `ATK ${it.atk}${it.ranged ? ' (range)' : ''}` : '', it.slot === 'weapon' && it.rate ? (it.rate < .85 ? 'Fast' : it.rate > 1.2 ? 'Slow' : '') : '', it.mag ? (it.fx ? '' : `${it.mag} ${it.mag > 1 ? 'rounds' : 'bolt'} · `) + `${it.reload}s reload` : '', it.def ? `DEF ${it.def}` : '', ...Object.entries(it.st || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k.toUpperCase()}`), FX_TEXT[it.fx] || ''].filter(Boolean).join(' · ');
+const FX_TEXT = { shield: 'Takes half damage · Draws zombies', sweep: 'Hits up to 4 at once', spray: 'Blasts crowds back · Puts out fires faster', thorns: 'Hurts what bites it', pin: 'Pins zombies for 3 s · No ammo', pierce: 'Hits 3 in a line · No ammo', horn: 'Stuns a crowd around you, once a minute', cook: 'Cooking at a kitchen: meals fill 25% more', medic: 'Treating patients: care 20% faster', fix: 'Repairs walls 50% more per visit', farm: 'Working a garden or field: 25% more food', hivis: 'Builds 25% faster', blunt: 'Brute punches do 30% less', rubble: 'Thrown rubble does half damage', wall: 'At a post: shoves every attacker back', pop: 'The first hit in 30 s does nothing (pop!)', hide: 'Standing still: zombies walk past', rest: 'Sleeps rough at full rest', bite: 'Bites do 20% less', bounce: 'Shoves attackers back', float: 'Downed: bleeds out 50% slower', charge: 'Melee: 1 in 4 hits knocks a zombie off balance', aloha: 'Friendships grow 25% faster', clang: 'Stuns the zombie that hits it (0.5 s)', carry1: 'Carries +1', carry2: 'Carries +2', build: 'Builds 30% faster', fire: 'Puts out fires faster', gas: 'Spit & gas hurt 60% less', night: '+2 PER at night', rain: 'Happy in rain', regen: 'Slowly heals', radio: 'Calls help from twice as far' };   /* 3D.28 */
 
 function statsHtml(u) {
   const rows = ['str', 'agi', 'int', 'end', 'per', 'cha'].map((k) => { const base = (u.st && u.st[k]) || 5, tot = stat(u, k), main = (JOB_STATS[u.job] || []).includes(k);
@@ -15898,7 +15905,7 @@ function phUnitBody(u, picking, gearPick, busy) {
     /* 3D.629 (owner, 22 Dec: "the weapon should be above"; "Gear is ok but icon too big"): the weapon first and widest, then what they wear in three tiles */
     const w = itemOf(u, 'weapon'), I = (n) => (window.ZHIcons ? ZHIcons.svg(n, 18) : '');
     const wear = (sl) => { const it = itemOf(u, sl); return `<div class="gT${it ? '' : ' none'}" data-slot="${sl}" role="button"><span class="gI">${itemIcon(it ? u.eq[sl] : null, sl)}</span><b>${it ? esc(it.name) : SLOT_NAME[sl]}</b></div>`; };
-    return `<div class="phCard gW" data-slot="weapon" role="button"><span class="gI">${itemIcon(w ? u.eq.weapon : null, 'weapon')}</span><span class="tx"><b>${w ? esc(w.name) : 'No weapon'}</b>${w ? `<small><span>${I('fight')}${w.atk || 0}</span>${w.ranged ? `<span>${I('ammo')}${Math.floor(S.ammo || 0)}</span>` : ''}</small>` : ''}</span><span class="gS">${w ? 'Swap' : 'Choose'}</span></div>`
+    return `<div class="phCard gW" data-slot="weapon" role="button"><span class="gI">${itemIcon(w ? u.eq.weapon : null, 'weapon')}</span><span class="tx"><b>${w ? esc(w.name) : 'No weapon'}</b>${w ? `<small><span>${I('fight')}${w.atk || 0}</span>${usesAmmo(w) ? `<span>${I('ammo')}${Math.floor(S.ammo || 0)}</span>` : ''}</small>` : ''}</span><span class="gS">${w ? 'Swap' : 'Choose'}</span></div>`
       + `<div class="gG">${['armor', 'head', 'acc'].map(wear).join('')}</div>`
       + (u.pet ? sec('Pet') + grp(tall('', esc(u.pet.name), '', '', '<button class="act phMini" data-petoff="1">Leave in town</button>'))
         : (S.pets || []).length ? sec('Pet') + grp((S.pets || []).map((p, i) => tall('', 'Adopt ' + esc(p.name), PETS[p.kind].name + ' · ' + PETS[p.kind].desc, `data-pet="${i}" role="button"`, ch)).join('')) : '');

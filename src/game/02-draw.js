@@ -58,7 +58,7 @@ function humanAnim(o, st) {
   if (o.mode === 'down' || o.mode === 'zdown') { st.downT = (st.downT || 0) + 1; return ['collapse', Math.min(3, Math.floor(st.downT / 9))]; } st.downT = 0;
   const atk = o.mode === 'attack' || o.mode === 'recover' || o.mode === 'zattack';
   if (atk) {   /* V2.33: one swing per hit — ready stance, wind-up, the strike exactly when the damage lands, follow-through, back to ready */
-    const a = kind === 'gun' || kind === 'bow' || kind === 'spray' ? 'shoot' : kind ? 'blunt' : 'punch';
+    const a = kind === 'gun' || kind === 'bow' || kind === 'nail' || kind === 'spray' ? 'shoot' : kind ? 'blunt' : 'punch';
     if (o.mode === 'attack' || o.mode === 'zattack') { const t = o.stateTicks || 0; return t > 12 ? ['idle', 0] : t > 3 ? [a, 0] : [a, 1]; }
     const el = (o.recDur || 40) - (o.stateTicks || 0); return el < 10 ? [a, 2] : ['idle', 0];
   }

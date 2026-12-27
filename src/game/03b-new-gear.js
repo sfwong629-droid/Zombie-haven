@@ -13,7 +13,7 @@ const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 
   pin: 180, pinAgain: 480, line: .36, beyond: 1.9, through: 2, thruShare: .8, horn: 3, hornNear: 1.2, hornReach: 1.9, hornDaze: 110, hornRest: 3600 };
 const wFx = (s) => { const w = weaponOf(s); return w && w.fx; };
 const wPower = (w) => (w ? (w.atk || 0) + (w.plus || 0) : 0);   /* trips and squad numbers: the attack, and what its own rule is worth */
-const gearBig = (z) => !!z.boss || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
+const gearBig = (z) => !!z.boss || !!z.leader || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
 const gearHurt = (t, taunting) => (t && t.job !== undefined && !taunting && wFx(t) === 'shield' ? NEWFX.guard : 1);   /* a taunting Guard already takes half: the two don't add up */
 const gearFoes = (H) => (H ? H.zs.filter((o) => o.hp > 0 && !o.frozen && !o.passive && !o.worker && !(o.tame && !o.angry)) : S.z.filter((o) => o.hp > 0 && !o.zoo && !o.ab && !o.hold && !zGone(o) && o.mode !== 'appear' && o.mode !== 'zunder'));
 const gearSees = (a, b, H) => { if (!H) return !wallCut(a, b); if (H.plan && H.plan.solids) return shSee(a, b); const n = Math.ceil(dist(a, b) / .2); for (let i = 1; i < n; i++) { const c = shCell({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n }); if (shOpen(c.x, c.y, 'z') !== true) return false; } return true; };   /* a camp has no rooms to look through: only its fence and buildings are in the way */
@@ -29,13 +29,17 @@ function gearHit(s, z, dmg, H) {   /* right after a blow lands: the scythe's swe
   const fx = wFx(s); if (fx === 'pin') return gearPin(s, z, H); if (fx === 'pierce') return gearPierce(s, z, dmg, H); if (fx !== 'sweep' && fx !== 'spray') return;
   if (fx === 'sweep') { const L = gearFoes(H).filter((o) => o !== z && dist(o.w, z.w) < NEWFX.arc && dist(o.w, s.w) < NEWFX.reach && gearSees(s.w, o.w, H)).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, NEWFX.more); for (const o of L) gearExtra(o, s, Math.round(dmg * NEWFX.share * (o.type === 'riot' ? .5 : 1)), H); s.sweepN = (s.sweepN || 0) + 1; return; }
   const a = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); (s.sprayN = (s.sprayN || 0) + 1); s.sprayTo = { ...z.w }; const now = H ? H.t : tick;
-  for (const o of gearFoes(H)) { if (gearBig(o) || dist(o.w, s.w) > NEWFX.blow || now - (o.blownT ?? -1e9) < NEWFX.again) continue; const b = Math.atan2(o.w.y - s.w.y, o.w.x - s.w.x), off = Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (off > NEWFX.cone || !gearSees(s.w, o.w, H)) continue;
+  for (const o of gearFoes(H)) { if (gearBig(o) || dist(o.w, s.w) > NEWFX.blow || o.leap || now - (o.blownT ?? -1e9) < NEWFX.again) continue; const b = Math.atan2(o.w.y - s.w.y, o.w.x - s.w.x), off = Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (off > NEWFX.cone || !gearSees(s.w, o.w, H)) continue;
     o.blownT = now; o.shv = { x: Math.cos(b) * NEWFX.push / NEWFX.slide, y: Math.sin(b) * NEWFX.push / NEWFX.slide, n: NEWFX.slide }; o.path = null; gearDaze(o, NEWFX.daze); }
 }
-function gearDaze(o, n) { if (o.mode === 'rflee') return;   /* a raider on the run keeps running */ o.hbT = 0;   /* friend calls: its blow at a home is lost */ o.mode = 'zrecover'; o.stateTicks = o.recDur = n; }
+function gearDaze(o, n) { if (o.mode === 'rflee' || o.leap) return;   /* a raider on the run keeps running, a Leaper in the air lands first */ o.hbT = 0;   /* friend calls: its blow at a home is lost */ o.mode = 'zrecover'; o.stateTicks = o.recDur = n; }
 function gearPin(s, z, H) {   /* the Nail Gun: its feet stay where they are (gearShove holds them); it can still bite whoever stands next to it */
-  const now = H ? H.t : tick; if (z.hp <= 0) return; if (!gearBig(z) && !z.bld && !(now - (z.pinAt ?? -1e9) < NEWFX.pinAgain)) { z.pinAt = now; z.pinW = { ...z.w }; delete z.shv; if (H) shFx(z.w, '📌', '#ffd56b'); else emote(z, '📌', 70, true); }
-  if (H || s.cmd || !z.pinW) return; const free = gearFoes(null).filter((o) => o !== z && !o.pinW && !gearBig(o) && o.mode === 'zchase' && dist(o.w, s.w) < rangeOf(s) && !wallCut(s.w, o.w)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0]; if (free) s.target = free;
+  const now = H ? H.t : tick; if (z.hp <= 0) return; if (!gearBig(z) && !z.bld && !z.leap && !(now - (z.pinAt ?? -1e9) < NEWFX.pinAgain)) { z.pinAt = now; z.pinW = { ...z.w }; delete z.shv; if (H) shFx(z.w, '📌', '#ffd56b'); else emote(z, '📌', 70, true); }
+  if (H || (s.cmd && s.cmd.order) || s.focusUntil > tick) return; const up = opUp(s), r = rangeOf(s) - (up ? .1 : 0);   /* on an Outpost they shoot over the wall */
+  s.target = pinTurn(s, z, gearFoes(null), (o) => dist(o.w, s.w) < r && o.mode !== 'rsneak' && (up || (o.mode === 'zchase' && !wallCut(s.w, o.w))));
+}
+function pinTurn(s, z, L, ok) {   /* who the Nail Gun shoots next: while its target is held, the nearest one in reach that still walks */
+  if (!z || !z.pinW || wFx(s) !== 'pin') return z; let t = z, bd = 1e9; for (const o of L) { if (o.hp <= 0 || o.pinW || gearBig(o)) continue; const d = dist(o.w, s.w); if (d < bd && ok(o)) { bd = d; t = o; } } return t;
 }
 function pierceLine(s, z, L, H) {   /* the Harpoon Gun: whoever stands in the line of the shot, before the target or behind it, the nearest to the target first */
   const D = dist(s.w, z.w) || 1, ux = (z.w.x - s.w.x) / D, uy = (z.w.y - s.w.y) / D, on = [];
