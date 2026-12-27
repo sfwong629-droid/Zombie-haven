@@ -2,7 +2,8 @@
 /* Owner, 25 Dec: "Does it make sense logic wise? I don't want the player to feel like it's very mechanical". What decides a boss night is something the player can see
    happen, never a bar or a number:
    1. He sends them in. At 21:00 the boss walks in with his horde and stops on the road, in sight of the fence (z.hold). Each roar sends more of the horde.
-   2. He comes himself (bnCome). When four in ten of the ones he has sent in are down he has had enough and walks up to the fence, and nobody else comes from the road. If the
+   2. He comes himself (bnCome). When four in ten of the ones he has sent in are down he has had enough and walks up to the fence. Up to level 13 nobody else comes from the road
+      then; from level 14 (BN.flood) the rest of the horde walks in behind him, or a prepared town never saw most of it (balance check, 27 Dec: 33 of 240). If the
       town only holds on, he comes at 02:00 anyway. Somebody who goes out and hits him on the road makes him come at once, with the rest of the horde behind him. Traps
       that catch him on the way in make him limp (z.lmp): slower, and easier to hurt. The fighters go for him by themselves once he is at the fence.
    3. He dies and the horde breaks (bossWatch), or he leaves at dawn (owner, 23 Nov). From 02:00 (04:00 when he limps), once he is in or at the fence, he goes for the stores (z.raid): left
@@ -11,7 +12,8 @@
    Zombies already here stay until they are put down (owner, 19 Nov). Only the level's own boss night works like this: a crisis, a faction's boss and the last stand do not.
    S.vanguard = { mob, left, until, tr: traps set at 21:00, grp: how many this roar still sends, roarT, bn: he is on the road }, saved with the town.
    Check: tests/run_tests.py bossnight, tools/qa/boss_last_check.js */
-const BN = { fell: 1 / 3, sick: .4, sore: .85, late: 5, out: 8, side: 1.9, pace: 2, send: .25, gap: 420, roar: 110, limp: 3.5, nerve: 5, near: 2.6, meet: 3, raid: 2, done: 5, reach: 5, stand: .7, flee: 3, off: 5000, stride: 1.5, rush: .026, hobble: .012, take: .1, bash: 170 };
+const BN = { fell: 1 / 3, sick: .4, sore: .85, late: 5, out: 8, side: 1.9, pace: 2, send: .25, gap: 420, roar: 110, limp: 3.5, nerve: 5, near: 2.6, meet: 3, raid: 2, done: 5, reach: 5, stand: .7, flee: 3, off: 5000, stride: 1.5, rush: .026, hobble: .012, take: .1, bash: 170, flood: 14,
+  hp: { 5: .7, 6: .7, 7: .6, 8: .65, 9: .6, 10: .62, 11: .55, 12: .6, 13: .75, 14: .9 } };   /* hp: his health on a boss night by the town's level. A town that got ready but was not led killed him on 1 night in 9 at levels 9 to 11, and he still grows with every few levels (27 Dec, docs/project/08-BALANCE.md) */
 const bnBoss = () => S.z.find((z) => z.type === 'boss' && z.lead && z.hp > 0 && !zGone(z)) || null;
 const zGone = (z) => z.mode === 'zleave' && !(z.lead && z.loot);   /* walking off, and let go; not the boss with the town's food on his back: they go after him */
 const bnUp = (s) => s.focusUntil > tick && !!s.target && !!s.target.come && !!(s.target.raid || s.target.loot || s.target.lmp) && s.hp >= s.max * BN.stand;   /* he limps, or he is at the stores or making off with them: whoever is fit stays on him however many are close (hbCrowd) */
@@ -44,8 +46,8 @@ function bnTick() {   /* every tick, from monsterGeneration */
   if (z.held && tick >= (v.roarT || 0) && (!v.said || (v.left > 0 && v.grp <= 0 && room))) { bnRoar(z); v.grp = Math.ceil(v.mob * BN.send); v.roarT = tick + BN.gap; if (!v.said) { v.said = 1; bnSay(z, `${bnHe(z)}'s sending them in!`); } }
   if (v.left > 0 && v.grp > 0 && room && tick % mobGap() === 0) { mobZombie(S.mobAt || spawnPoint()); v.left--; v.grp--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
 }
-function bnCome(z, hurt) {   /* he comes himself; hurt: somebody went out and hit him, so the rest of the horde comes along */
-  const v = S.vanguard, C = S.col; S.vanguard = null; S.mobLeft = hurt ? v.left + (C ? C.q : 0) : 0; if (C) C.q = 0;
+function bnCome(z, hurt) {   /* he comes himself; hurt: somebody went out and hit him, so the rest of the horde comes along, as it always does from level BN.flood */
+  const v = S.vanguard, C = S.col; S.vanguard = null; S.mobLeft = hurt || (S.lvl || 1) >= BN.flood ? v.left + (C ? C.q : 0) : 0; if (C) C.q = 0;
   z.hold = null; z.held = 0; z.come = 1; z.trs = v.tr; z.mode = 'zmarch'; z.siege = true; z.goalT = 0; z.path = null; bnRoar(z); bossShow(z, `${bnHe(z)}'s coming ${bnHim(z)}!`); bnSay(z, `${bnHe(z)}'s coming ${bnHim(z)}!`);
 }
 function bnLimp(z) {   /* a trap he walks past gets his leg */

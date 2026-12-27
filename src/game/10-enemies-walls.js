@@ -366,7 +366,7 @@ function bossBody(force, lead) {   /* the boss himself, at S.mobAt for a boss ni
   const L = avgLevel(), early = ERA1_EARLY(2) ? .6 : 1, bhp = Math.round((300 + 50 * L + 80 * tr) * (1 + .04 * hDay()) * DF().z * early);   /* V3D.13: gentler in the first two weeks */   /* V2.24: scales with the survivors' levels, not the Haven rank */
   /* 3D.616: the boss is gentler only up to level 2 now (was level 5), so level 3's boss night is a real fight */
   const z = { type: 'boss', bk, boss: true, pw: (1.25 + .03 * hDay()) * (ERA1_EARLY(2) ? .75 : 1), w: tc(a[0], a[1]), hp: bhp, max: bhp, cool: 40, phase: 0, dest: null, mode: 'appear', stateTicks: 60, target: null, path: null, siege: true, blocked: 0, goal: null, goalT: 0, wallT: null }; S.z.push(z);
-  z.hp = z.max = Math.round(z.hp * K.hp); if (lead) z.lead = 1; if (N) nemDress(z);   /* lead: the boss night's own leader; one that got away comes back (10m-comes-back.js) */
+  z.hp = z.max = Math.round(z.hp * K.hp); if (lead) z.lead = 1; if (N) nemDress(z); if (lead && BN.hp[S.lvl]) z.hp = z.max = Math.round(z.max * BN.hp[S.lvl]);   /* lead: the boss night's own leader; one that got away comes back (10m-comes-back.js) */
   return { z, a };
 }
 function bossShow(z, lines) {   /* the card and the alert when a boss is here; lines: a boss night's leader, who has been on the road until now */
