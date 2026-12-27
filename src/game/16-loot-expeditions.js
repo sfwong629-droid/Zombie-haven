@@ -52,7 +52,7 @@ function lootReveal(o) { if ((document.getElementById('eventModal') || {}).inner
    Story tabs come in later builds (one tab per build). Pictures come from each item's own 3D model (ZH3D.snapItem). */
 let invTab = 'gear', invFilt = 'all';
 const ITEM_ART = Object.fromEntries(['crowbar', 'riot', 'pipe', 'knife', 'bat', 'golf', 'hatchet', 'cleaver', 'machete', 'pistol', 'jacket', 'hoodie', 'leather', 'hockey', 'bandana', 'beanie', 'cap', 'hardhat', 'gloves', 'belt', 'shoes', 'charm',
-  'nailbat', 'spear', 'axe', 'sledge', 'katana', 'shovel', 'roadsign', 'spiked', 'revolver', 'magnum', 'shotgun', 'smg', 'rifle', 'assault', 'bow', 'crossbow', 'biker', 'kevlar', 'military', 'plate', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'skisuit', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactical', 'swatarmor', 'knight', 'samurai', 'strawhat', 'bikehelm', 'football', 'army', 'riothelm', 'headlamp', 'gasmask', 'tactcap', 'swathelm', 'goggles', 'glasses', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie'].map((k) => [k, k + '.webp']));   /* 25 Dec (owner: "Make it looks a little more 3d"): all of them but the shotgun, whose look they follow, are solids drawn after the 3D models by tools/art/item_iso.py */   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
+  'nailbat', 'spear', 'axe', 'sledge', 'katana', 'shovel', 'roadsign', 'spiked', 'revolver', 'magnum', 'shotgun', 'smg', 'rifle', 'assault', 'bow', 'crossbow', 'biker', 'kevlar', 'military', 'plate', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'skisuit', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactical', 'swatarmor', 'knight', 'samurai', 'strawhat', 'bikehelm', 'football', 'army', 'riothelm', 'headlamp', 'gasmask', 'tactcap', 'swathelm', 'goggles', 'glasses', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie', 'shield', 'scythe', 'exting', 'thorns', 'nailgun', 'harpoon', 'airhorn'].map((k) => [k, k + '.webp']));   /* 25 Dec (owner: "Make it looks a little more 3d"): all of them but the shotgun, whose look they follow, are solids drawn after the 3D models by tools/art/item_iso.py */   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
 const INV_FILT = [['all', 'All'], ['weapon', 'Weapons'], ['armor', 'Clothing'], ['head', 'Hats'], ['acc', 'Extras']];
 const supPic = (k) => `<img class="supI" src="assets/items/art/sup_${k}.webp" alt="" draggable="false">`;   /* 25 Dec: the supplies' own pictures (tools/art/item_iso.py), in the Inventory only; prices and bubbles keep the small signs */
 const invPic = (id, W, yaw) => { try { return window.ZH3D && ZH3D.snapItem ? ZH3D.snapItem(id, { W, H: W, yaw }) : null; } catch (e) { return null; } };
@@ -95,7 +95,7 @@ function invItemPhone(id) {
   $('ib').innerHTML = `<div class="phInv phItem"><div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
     + `<div class="phStat"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]}${S.inv[id] > 1 ? ` · ×${S.inv[id]}` : ''}</div>`
     + (stats.length ? grp(stats.map((s) => `<div class="phR"><span class="k">${s}</span></div>`).join('')) : '') + (IQUIP[id] ? `<div class="phFootN">${IQUIP[id]}</div>` : '')
-    + sec('Give to') + (who.length ? grp(who.map((w, i) => `<div class="phR tall">${pplFace(w.q)}<span class="tx"><b>${esc(w.q.name)}</b></span><span class="v">${short(w.g)}${w.g.d > 0 ? ` <b class="up">+${w.g.d}</b>` : ''}</span><button class="act phMini${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('')) : '<div class="phFootN">Nobody can take it now.</div>') + '</div>';
+    + sec('Give to') + (who.length ? grp(who.map((w, i) => `<div class="phR tall">${pplFace(w.q)}<span class="tx"><b>${esc(w.q.name)}</b></span><span class="v">${short(w.g)}${w.g.d > 0 && !w.g.own ? ` <b class="up">+${w.g.d}</b>` : ''}</span><button class="act phMini${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('')) : '<div class="phFootN">Nobody can take it now.</div>') + '</div>';
   $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && pickGear(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
   showPanel(it.name, () => showInventory());
 }
@@ -124,7 +124,7 @@ function showInventory(tab) {
 /* gain from giving an item: the attack of a weapon, the armour of clothing or a hat; extras show what they replace */
 function invGain(s, it) {
   const cur = itemOf(s, it.slot);
-  if (it.slot === 'weapon') { const w = weaponOf(s), a = w.atk || 0; return { d: (it.atk || 0) - a, txt: `now: ${esc(w.name)} · ATK ${a} → ${it.atk || 0}` }; }
+  if (it.slot === 'weapon') { const w = weaponOf(s), a = w.atk || 0; return { d: wPower(it) - wPower(w), own: !!(it.plus || w.plus), txt: it.plus || w.plus ? `now: ${esc(w.name)}` : `now: ${esc(w.name)} · ATK ${a} → ${it.atk || 0}` }; }   /* gear with its own rule is more than its attack */
   if (it.slot === 'armor' || it.slot === 'head') { const a = (cur && cur.def) || 0; return { d: (it.def || 0) - a, txt: `now: ${cur ? esc(cur.name) : 'nothing'} · armor ${a} → ${it.def || 0}` }; }
   return { d: cur ? 0 : 1, txt: `now: ${cur ? esc(cur.name) : 'nothing'}` };
 }
@@ -137,7 +137,7 @@ function showInvItem(id) {
   $('ib').innerHTML = `<div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
     + `<div class="reName">${esc(it.name)}${S.inv[id] > 1 ? ` <span class="sm">×${S.inv[id]}</span>` : ''}</div><div class="reMeta"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]} · ${itemText(it)}</div>`
     + `<div class="reQuip">${iQuip(id).replace(/^<br>/, '')}</div>`
-    + `<div class="invSec">GIVE TO · BEST FIRST</div>` + (who.length ? who.map((w, i) => `<div class="card giveR"><div class="sp"><b>${esc(w.q.name)}</b> <span class="sm">${esc(w.q.job)}</span><div class="sm">${w.g.txt} ${up(w.g.d)}</div></div><button class="act${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('') : '<p class="sm">Nobody in town can take it right now.</p>');
+    + `<div class="invSec">GIVE TO · BEST FIRST</div>` + (who.length ? who.map((w, i) => `<div class="card giveR"><div class="sp"><b>${esc(w.q.name)}</b> <span class="sm">${esc(w.q.job)}</span><div class="sm">${w.g.txt} ${w.g.own ? '' : up(w.g.d)}</div></div><button class="act${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('') : '<p class="sm">Nobody in town can take it right now.</p>');
   $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && pickGear(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
   showPanel(it.name, () => showInventory());
 }
@@ -195,7 +195,7 @@ function expAutoSquad(size = 3) {   // a balanced squad of healthy, fed, idle pe
   return out;
 }
 const expPlain = (s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; return o; };
-function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * weaponOf(s).atk / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .03 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
+function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * wPower(weaponOf(s)) / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .03 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
 const expTraitLoot = (ms) => (1 + .15 * ms.filter((m) => hasT(m, 'scrounger')).length) * (ms.length <= 2 ? 1 + .25 * ms.filter((m) => hasT(m, 'loner')).length : 1);   /* V2.43 */
 const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Truck */
 /* 3D.169 play-test (Explorer: "show trip cost and real odds before sending"). The same numbers the trip rolls, for the whole trip */
@@ -399,7 +399,7 @@ function encOdds(t, o) {   /* → { chance, who } */
   const ms = encLive(t), trB = (m) => Object.entries(o.tr || {}).reduce((a, [k, v]) => a + (hasT(m, k) ? v : 0), 0);
   if (!ms.length || o.safe) return { chance: 1, who: null };
   if (o.chk === 'fight') {
-    const pow = ms.reduce((a, m) => a + weaponOf(m).atk / 6 + .5 * (m.l || 1) + (isFighter(m) ? 1.5 : 0) + ((itemOf(m, 'armor') || {}).def || 0) * .1, 0), dg = EXP_DANGER[t.risk] * (o.hard || 1);
+    const pow = ms.reduce((a, m) => a + wPower(weaponOf(m)) / 6 + .5 * (m.l || 1) + (isFighter(m) ? 1.5 : 0) + ((itemOf(m, 'armor') || {}).def || 0) * .1, 0), dg = EXP_DANGER[t.risk] * (o.hard || 1);
     const bonus = Math.max(0, ...ms.map(trB)); return { chance: Math.max(.1, Math.min(.95, pow / (pow + dg) + bonus)), who: 'the squad' };
   }
   let best = null, bv = -1e9; for (const m of ms) { const v = (stat(m, o.chk) - 4) * .06 + ((o.job || {})[m.job] || 0) + trB(m); if (v > bv) { bv = v; best = m; } }
@@ -432,7 +432,7 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
   if (i == null) { const d = encDefault(t); i = d.i; lead = d.lead; if (curEv && curEv.encRef === en) { const m = $('eventModal'); if (m && m.innerHTML) { m.innerHTML = ''; m.className = m.className.replace(/\blive\b/, ''); modalOpen = false; curEv = null; say('No order came in time: the squad decided for itself.'); setTimeout(nextEventPopup, 0); } } }
   const o = E.opts[i], od = en.opts[i]; t.enc = null; if (!o) return null;
   const actor = (od.whoId && t.members.find((m) => m.id === od.whoId)) || encLive(t)[0], got = [], r = (a) => Math.max(1, Math.round((a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1))) * Math.sqrt(rk.mult)));
-  const ok = o.safe || roll < od.chance, hurtOne = (m) => { if (!m) return; const loss = m.max * (.3 + Math.random() * .2) * (1 - dmgReduce(m)); m.hp = Math.max(0, Math.round(m.hp - loss)); if (m.hp <= 0) { m.collapsed = true; t.log.push(`${m.name} collapsed and is being carried.`); } else if (!t.hurt.includes(m.name)) t.hurt.push(m.name); return m.name; };
+  const ok = o.safe || roll < od.chance, hurtOne = (m) => { if (!m) return; const loss = m.max * (.3 + Math.random() * .2) * gearHurt(m) * (1 - dmgReduce(m)); m.hp = Math.max(0, Math.round(m.hp - loss)); if (m.hp <= 0) { m.collapsed = true; t.log.push(`${m.name} collapsed and is being carried.`); } else if (!t.hurt.includes(m.name)) t.hurt.push(m.name); return m.name; };
   let who = actor ? actor.name : 'The squad';
   if (o.toll) { for (const k in t.loot) t.loot[k] = Math.floor(t.loot[k] * (1 - o.toll)); }
   if (ok && o.win) {
