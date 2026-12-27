@@ -6,10 +6,10 @@
      on the next piece of the same line takes it instead. The heap is only the count of those bodies: carting them off or burning them lowers it.
    - with HEAP.need[type] bodies, ordinary zombies near it scramble over one at a time, one every HEAP.gap ticks (mode 'zleap' with z.leap.heap, so every
      rule for a Leaper in the air holds). The big kinds (HEAP_HEAVY) never do. Climbing needs a free tile inside. The wall itself is not touched.
-   - one warning a night, HEAP.warn bodies before it is high enough, and nobody climbs for HEAP.hold ticks after it (S.heapWait, saved); one when the first gets over.
-   - a set Fire Trench on or next to the heap's tile burns it for one of its uses. On such a night the last use is kept for that (trapStep).
+   - one warning a night, at HEAP.tell bodies, and nobody climbs for HEAP.hold ticks after it (S.heapWait, saved); one when the first gets over.
+   - a set Fire Trench on or next to the heap's tile burns it for one of its uses, from HEAP.warn bodies before it is high enough. On such a night the last use is kept for that (trapStep).
    Drawn by js/render3d.js (syncHeaps). window.ZH_HEAP = 0 switches it off (for studies). Check: tools/qa/body_heap_check.js. */
-const HEAP = { lvl: 7, need: { wood: 6, gate: 6, palisade: 8, metal: 10, efence: 10 }, warn: 2, gap: 240, near: 1.6, burn: 260, up: 96, over: 26, rise: 60, land: .75, hold: 1200 };   /* lvl: when the Fire Trench opens (rank 3). hold: ticks from the warning to the first climb, time to set one */
+const HEAP = { lvl: 7, need: { wood: 6, gate: 6, palisade: 8, metal: 10, efence: 10 }, warn: 2, gap: 240, near: 1.6, burn: 260, up: 96, over: 26, rise: 60, land: .75, hold: 1200, tell: 3, pull: 5 };   /* lvl: when the Fire Trench opens (rank 3). hold: ticks from the warning to the first climb, time to set one. tell: bodies for the warning. pull: tiles farther along the wall the followers go for a heap that is high enough */
 const WALL_K = window.ZH_TALL ? {} : { wood: .75, gate: .68, palisade: .62, metal: .72, efence: .72 };   /* how high each wall is drawn against its first height (js/render3d.js wallK). Owner, 27 Dec: "we can make the fence and wall shorter" */
 const HEAP_TOP = { wood: 1.15, gate: 1.6, palisade: 1.95, metal: 1.65, efence: 1.5 }; for (const k in WALL_K) HEAP_TOP[k] *= WALL_K[k];   /* how high it has to get, in the drawing's units */
 const HEAP_HEAVY = new Set(['boss', 'alpha', 'brute', 'riot', 'bloated', 'digger', 'dog', 'leaper', 'raider', 'thrower', 'sporehead', 'rotbomb']);
@@ -48,6 +48,7 @@ function heapList() {   /* every heap: { key, e, o, m, n }, looked up again when
   for (const h of by.values()) if (h.e) { h.need = HEAP.need[h.e.type]; h.top = HEAP_TOP[h.e.type]; h.h = h.n < 3 ? 0 : Math.min(h.top * .9, .09 * h.n); }
   HEAPS.L = [...by.values()].filter((h) => h.e); return HEAPS.L;   /* a wall that is down has no heap: its bodies lie on the ground */
 }
+const heapPull = (e) => { if (!(S.dead || []).length || S.heapWait > 0 || !heapOn()) return 0; const h = heapList().find((q) => q.e === e); return h && h.n >= h.need ? HEAP.pull : 0; };   /* the crowd comes along the wall to a heap that is high enough (chFoot, 10i-chase.js) */
 const heapFell = (z) => { if (z.leap && z.leap.heap && z.leap.p) z.w = { ...z.leap.b }; };
 const heapInside = (z) => { const x = Math.floor(z.w.x), y = Math.floor(z.w.y); return !!z.over && Wd.inMap(x, y) && !heapOutMap()[x * ROWS + y]; };   /* it climbed in and is still inside the wall */
 function heapY(x, y, part) {   /* how high somebody stands at x, y because of a heap */
@@ -83,12 +84,12 @@ function heapTick() {   /* four times a second */
     if (q.fire) { if (tick >= q.fire) { q.fire = 0; q.next = tick + HEAP.gap; const gone = new Set(h.L.map((b) => b.i)); S.dead = S.dead.filter((b) => !gone.has(b.i)); bodyVer++; } continue; }
     if (h.L.some((b) => b.f)) { q.fire = tick + HEAP.burn; continue; }   /* loaded while it was burning */
     if (!on) continue;
-    if (h.n >= need - HEAP.warn) { const t = heapTrench(h);
+    if (h.n >= Math.min(HEAP.tell, need - HEAP.warn)) { const t = h.n >= need - HEAP.warn && heapTrench(h);
       if (t) { t.ch--; if (t.ch <= 0) Wd.bump(world); q.fire = tick + HEAP.burn; for (const b of h.L) b.f = 1; SFX('crackle'); note('routine', 'The Fire Trench is burning the bodies at the wall.', { at: { ...h.m }, float: '🔥', col: '#ffa040' }); continue; }
       const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapTold !== d && heapLand(h)) { S.heapTold = d; S.heapWait = HEAPS.demo ? 90 : HEAP.hold; const key = h.key; note('critical', 'Bodies piling up. Burn them!', { key: 'heap', icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there. A Fire Trench at that spot burns them.', live: () => heapList().some((o) => o.key === key) && heapOn() }); } }
     if (h.n < need) { q.next = Math.max(q.next, tick + 60); continue; } if (S.heapWait > 0 || tick < q.next && q.next - tick <= HEAP.gap) continue;
     let best = null, bd = HEAP.near;
-    for (const z of S.z) { if (z.hp <= 0 || z.human || z.zoo || HEAP_HEAVY.has(z.type) || z.boss || z.gt || z.hold || z.held || z.raid || z.stunT > tick || !['zbreak', 'zmarch', 'idle'].includes(z.mode)) continue; const dd = Math.hypot(z.w.x - h.m.x, z.w.y - h.m.y); if (dd < bd && heapSide(h.e, z.w) === h.o && !wallCut(z.w, V ? { x: h.e.x + h.o * .1, y: h.m.y } : { x: h.m.x, y: h.e.y + h.o * .1 })) { bd = dd; best = z; } }
+    for (const z of S.z) { if (z.hp <= 0 || z.human || z.zoo || HEAP_HEAVY.has(z.type) || z.boss || z.gt || z.hold || z.held || z.raid || z.stunT > tick || !(['zbreak', 'zmarch', 'idle'].includes(z.mode) || z.mode === 'zchase' && z.target && z.target.w && (dist(z.w, z.target.w) > 3 || chApart(z, z.target)))) continue;   /* not when somebody is right there to bite */ const dd = Math.hypot(z.w.x - h.m.x, z.w.y - h.m.y); if (dd < bd && heapSide(h.e, z.w) === h.o && !wallCut(z.w, V ? { x: h.e.x + h.o * .1, y: h.m.y } : { x: h.m.x, y: h.e.y + h.o * .1 })) { bd = dd; best = z; } }
     if (best && heapClimb(best, h)) { q.next = tick + HEAP.gap; const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapOver !== d) { S.heapOver = d; note('important', '🧟 They are climbing over'); } } }
 }
 /* for the drawing */
