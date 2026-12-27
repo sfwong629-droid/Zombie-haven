@@ -22,7 +22,7 @@ const CMD_STANCE = { attack: { icon: '⚔', name: 'Attack', why: '' }, hold: { i
 const CMD_COL = ['#7cc8ff', '#f7b267'], CMD_END = 9;   /* command ends after 9 looks (3 seconds) with nothing left to fight */
 let CMD = null, cmdN = 0, cmdPeak = 0;
 const cmdState = () => CMD;
-const cmdAble = (q) => q.hp > 0 && isFighter(q) && !q.dummy && S.sv.includes(q) && !['down', 'hospital', 'away', 'errand'].includes(q.mode);
+const cmdAble = (q) => q.hp > 0 && !hxKept(q) && isFighter(q) && !q.dummy && S.sv.includes(q) && !['down', 'hospital', 'away', 'errand'].includes(q.mode);
 const cmdFighters = () => S.sv.filter(cmdAble);
 const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'rsneak', 'rflee'].includes(z.mode) && (z.hold ? S.sv.some((q) => q.cmd && q.cmd.order === z) : nearTown(z.w) || (z.lead && z.loot) || ['zbreak', 'zbash'].includes(z.mode)));
 const cmdCan = () => !S.sh && !S.cut && !titleOn && !ZOO && cmdFoes().length > 0 && cmdFighters().length > 0;
