@@ -229,7 +229,7 @@ function cleanPill() {
   if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
 }
 function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * TWs()); }
-function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
+function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
   showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
