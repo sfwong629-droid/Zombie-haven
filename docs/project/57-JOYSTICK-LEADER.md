@@ -85,3 +85,14 @@ Slow taps lost in Hold; a resting thumb or an early finger stopped the stick; Bo
 
 ## Before it could go live
 Stairs and other floors, the big maps, camps, the cold and fire places. Kill it if Sik Fai doesn't pick it unprompted, or if taps feel as good: then only Come / Wait is worth keeping.
+
+## 27 Dec: "Switch", and the town map test
+
+Sik Fai: "It's not bad. My issue is the word lead when I click on the squad is kind of misleading." The picked squad's button reads **Switch** now.
+
+The town map test is on the same page as the clinic (start card: Clinic / Town map; `window.ZH_STICK = 'town'` opens the town first). Code: `src/game/10r-town-stick.js`, test page only. Three attacks from two sides on the level 12 town, the last with a boss.
+- The rules are the idea's (above). Different from the clinic: a squad without a job **defends by itself** (shield sign), so the second word of the Come button is **Defend**, not Stay. A squad that killed the zombie it was sent at defends again. Badly hurt: you become the nearest healthy fighter, and the hurt one goes to be treated.
+- While you lead, no fighter goes to bed and nobody else throws bombs.
+- Checks: `tools/qa/town_stick_check.js [2|3] [outDir] [WxH]` (real touches), `tools/balance/town_stick.js none|stand|easy|squads [runs] [squads]`.
+- Two build audits. First: end count, taking over a hurt or carrying person, the view while a squad is picked. Second: the town menu could open behind the start card and freeze the clinic; the refusal word was out of sight. All fixed; the last fixes passed the checks but no auditor saw them again.
+- Not done, for a live version: boss nights that wait on the road, raiders who sneak or flee (Take command must stay on), the gun truck's pill, "everyone on the boss" for free squads.
