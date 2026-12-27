@@ -17,13 +17,20 @@ function beginMission(id = null) {
   S.mission = { id: d.id, name: d.name, desc: d.desc(goal), goal, rewardParts: Math.round(d.parts * rs), rewardRen: Math.round(d.ren * rs), progress: 0, start: d.count ? d.count() : 0 };
   S.lastMission = d.id; if (!QS.has('shlab')) say('Mission: ' + d.name + ' — ' + S.mission.desc, true); ui();   /* overnight 20 Dec: no town mission toast over the Stronghold test */
 }
+const missionNext = () => { if (!S.mission && !guideActive()) beginMission(); };
 function missionProgress() {
-  stageCheck(); if (S.stage < 2) return;
-  if (guideActive()) { guideProgress(); return; }
+  stageCheck(); const m0 = S.mission, d0 = m0 && MISSION_DEFS.find((q) => q.id === m0.id);
+  if (S.stage < 2) { if (d0 && m0.start !== undefined) m0.progress = Math.max(0, Math.min(m0.goal, d0.state ? d0.state() : d0.count() - m0.start)); return; }   /* it counts from the start; it pays once the first walkers are down */
+  const inGuide = guideActive(); if (inGuide) guideProgress();
+  if (inGuide && !S.mission) return;   /* the day 1 mission counts and pays during the guide (27 Dec, playtest: it stood at 0/6); the next one comes when the guide is done */
   if (!S.mission || !MISSION_DEFS.some((d) => d.id === S.mission.id)) { beginMission(); return; }
   const m = S.mission, d = MISSION_DEFS.find((q) => q.id === m.id); if (m.start === undefined) m.start = d.count ? d.count() : 0;   /* old saves */
   m.progress = Math.max(0, Math.min(m.goal, d.state ? d.state() : d.count() - m.start));
-  if (m.progress >= m.goal) { S.mat += m.rewardParts; S.wood = Math.min(matCap(), (S.wood || 0) + m.rewardParts); flow('mat', 'Mission rewards', m.rewardParts); flow('wood', 'Mission rewards', m.rewardParts); screenToast('+' + m.rewardParts + ' SCRAP · mission reward'); renownGain(m.rewardRen, m.name); screenToast('MISSION COMPLETE · ' + m.name); questFlash(); SFX('reward'); S.mission = null; setTimeout(() => { if (!S.mission) beginMission(); }, 1200); }
+  if (m.progress >= m.goal) { S.mat += m.rewardParts; S.wood = Math.min(matCap(), (S.wood || 0) + m.rewardParts); flow('mat', 'Mission rewards', m.rewardParts); flow('wood', 'Mission rewards', m.rewardParts); screenToast('+' + m.rewardParts + ' SCRAP · mission reward'); renownGain(m.rewardRen, m.name); screenToast('MISSION COMPLETE · ' + m.name); questFlash(); SFX('reward'); S.mission = null; setTimeout(missionNext, 1200); }
+}
+function medicTreats(k) {   /* 27 Dec (playtest: "everyone is treated", and the fever stayed): the visit gives health only, and the card says who still has a fever */
+  for (const q of S.sv) q.hp = Math.min(q.max, q.hp + q.max * k); const F = S.sv.filter((q) => q.fever).map((q) => esc(q.name.split(' ')[0]));
+  return F.length ? `Everyone is patched up. ${F.join(', ')} still ${F.length > 1 ? 'have' : 'has'} bite fever.` : 'Everyone is treated before the medic moves on.';
 }
 /* 3D.104 factions */
 const FACTIONS = { toll: { name: 'The Toll Kings', icon: '👑', desc: 'A warlord gang that taxes the highway. Mostly melee.' }, green: { name: 'Greenwater Commune', icon: '🌿', desc: 'Farmers by the river. Friendly; they trade and ask for help.' },
@@ -363,8 +370,8 @@ const STORY = {
     { label: canPay({ food: 2 }) ? 'Adopt (2 food)' : `Adopt · short ${missText({ food: 2 })}`, disabled: !canPay({ food: 2 }), fn: () => { if (!pay({ food: 2 })) return; const p = newPet('dog'); (S.pets = S.pets || []).push(p); result('🐕 ' + p.name.toUpperCase(), `${p.name} has a home. Give the dog to a survivor from their Gear tab.`); } },
     { label: 'Shoo it away', fn: () => {} }] }) },
   medic: { cond: () => S.day >= 4, w: .8, run: () => showEventPopup({ title: '🩺 A WANDERING MEDIC', text: 'A travelling medic asks for shelter for the night.', buttons: [
-    { label: newRoom() <= 0 ? `Ask them to stay · no room (${popText('/')})` : 'Ask them to stay', disabled: newRoom() <= 0, fn: () => { const v = newcomer('Medic', 2); result('🩺 ' + (v ? v.name.toUpperCase() + ' STAYS' : 'NO ROOM'), v ? `${v.name} (Medic Lv.2) joins the Haven.` : 'There\'s no room — they treat everyone before leaving.'); if (!v) for (const q of S.sv) q.hp = Math.min(q.max, q.hp + q.max * .3); } },
-    { label: 'Ask for treatment', fn: () => { for (const q of S.sv) q.hp = Math.min(q.max, q.hp + q.max * .4); result('🩺 PATCHED UP', 'Everyone is treated before the medic moves on.'); } }] }) },
+    { label: newRoom() <= 0 ? `Ask them to stay · no room (${popText('/')})` : 'Ask them to stay', disabled: newRoom() <= 0, fn: () => { const v = newcomer('Medic', 2); result('🩺 ' + (v ? v.name.toUpperCase() + ' STAYS' : 'NO ROOM'), v ? `${v.name} (Medic Lv.2) joins the Haven.` : 'No room. ' + medicTreats(.3)); } },
+    { label: 'Ask for treatment', fn: () => result('🩺 PATCHED UP', medicTreats(.4)) }] }) },
   storm: { cond: () => S.day >= 3 && !seasonOf().snow, w: .5, run: () => { S.water = keepCap(supplyCap(), S.water, 8, 'water'); let t = 'Heavy rain fills every barrel.'; if (rnd() < .35) { const c = world.buildings.filter((b) => !OPEN_AIR.has(b.type) && !b.burnt); if (c.length && startFire(c[Math.floor(rnd() * c.length)], 25, 'Lightning')) t += ' Lightning struck a building!'; } ui(); result('⛈ STORM', t, '+8 water'); } },
   feast: { cond: () => S.sv.length >= 5 && S.food >= 12 && S.water >= 12 && S.sv.reduce((a, q) => a + (q.sat || 0), 0) / S.sv.length < 50,   /* 24 Dec: "Spirits are low", hours after a feast */ w: .9, run: () => showEventPopup({ title: '🎉 A FEAST?', text: 'Spirits are low. Someone suggests a feast to bring everyone together.', buttons: [
     { label: canPay({ food: 6, water: 6 }) ? 'Hold a feast (6 food, 6 water)' : `Hold a feast · short ${missText({ food: 6, water: 6 })}`, disabled: !canPay({ food: 6, water: 6 }), fn: () => { if (!pay({ food: 6, water: 6 })) return; for (const a of S.sv) { a.sat = Math.min(100, (a.sat || 0) + 15); moodAdd(a, 15, 'the feast'); for (const b of S.sv) if (a.id < b.id) addBond(a, b, 6); } SFX('reward'); result('🎉 WHAT A NIGHT', 'Everyone feels closer.', '+15 ♥ for everyone · bonds grow'); } },

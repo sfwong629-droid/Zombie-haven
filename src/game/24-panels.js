@@ -196,7 +196,7 @@ function unitNow(u) {
   else if (m === 'walk' && u.dest) dest = u.purpose === 'patrol' ? 'the north road' : u.purpose && u.purpose.startsWith('scav') ? 'outside the walls' : 'the road';
   return { prio, dest, destB };
 }
-function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? 'In care' : u.mode === 'away' ? (u.rideIn || u.hxc ? u.why : 'On expedition') : u.why || u.mode; }
+function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? (u.fever ? 'Bite fever' : 'In care') : u.mode === 'away' ? (u.rideIn || u.hxc ? u.why : 'On expedition') : u.why || u.mode; }
 const bar = (f, col) => `<div style="height:7px;background:#1d242b;border-radius:4px;margin:3px 0;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(100 * Math.max(0, Math.min(1, f)))}%;background:${col};border-radius:4px"></i></div>`;
 function careLine(u) {   /* V2.36: rescue and treatment progress, from the real timers */
   if (u.fever) return `<div class="fvWrap">${feverLine(u)}</div>`;   /* story job 3 */
@@ -208,8 +208,8 @@ function careLine(u) {   /* V2.36: rescue and treatment progress, from the real 
 }
 function patientsHtml(b) {   // medical building: who is in care here and how far along
   const P = S.sv.filter((q) => (q.mode === 'hospital' && (q.careAt === b || (!q.careAt && medSite() === b))) || (q.facility === b && q.mode === 'useFacility')); if (!P.length) return '';
-  return `<div class="card"><b>Patients (${P.length})</b>${P.map((q) => { const tot = q.mode === 'hospital' ? (q.careTotal || careTicks()) : 0, f = tot ? 1 - (q.stateTicks || 0) / tot : null;
-    return `<div data-u="${S.sv.indexOf(q)}" style="cursor:pointer"><div class="row"><span class="sp">${esc(q.name)} <span class="sm">${q.mode === 'hospital' ? 'recovering after a collapse' : 'patching up'}</span></span><span class="sm">${f != null ? Math.round(f * 100) + '%' : ''} ›</span></div>${f != null ? bar(f, '#7fd35a') : ''}</div>`; }).join('')}</div>`;
+  return `<div class="card"><b>Patients (${P.length})</b>${P.map((q) => { const tot = q.mode === 'hospital' && !q.fever ? (q.careTotal || careTicks()) : 0, f = tot ? 1 - (q.stateTicks || 0) / tot : null;
+    return `<div data-u="${S.sv.indexOf(q)}" style="cursor:pointer"><div class="row"><span class="sp">${esc(q.name)} <span class="sm">${q.fever ? 'bite fever' : q.mode === 'hospital' ? 'recovering after a collapse' : 'patching up'}</span></span><span class="sm">${f != null ? Math.round(f * 100) + '%' : ''} ›</span></div>${f != null ? bar(f, '#7fd35a') : ''}</div>`; }).join('')}</div>`;
 }
 function nowCard(u) {   /* V2.36: the "Now" card: priority, destination, reason, workplace + shift, needs, gear */
   const n = unitNow(u), [pl, pc] = PRIO[n.prio], need = (k, v) => `<span class="need" style="flex:1">${SI(k)}<b style="color:${v >= 75 ? 'var(--bad)' : v >= 50 ? '#ffb36b' : 'var(--good)'}">${Math.round(v)}</b><span class="nbar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${v >= 75 ? 'var(--bad)' : v >= 50 ? '#ffb36b' : 'var(--good)'}"></i></span></span>`, why = u.why || activityText(u);
@@ -400,7 +400,7 @@ function pfWire(root, again) { root.querySelectorAll('[data-pff]').forEach((b) =
    with counts, and the people grouped by what they are doing; each row a round picture (or the first letter, Settings -> Survivor pictures),
    the name, job and what they are doing, a small health bar and a chevron. The Glass look keeps the old list below. */
 const PPL_GROUPS = [['help', 'Needs help'], ['fight', 'In a fight'], ['duty', 'On duty'], ['trip', 'Out on a trip'], ['rest', 'Resting']];
-function pplGroup(s) { if (s.mode === 'down' || s.mode === 'hospital' || s.hp < s.max * .5 || (s.thirst || 0) >= 100 || (s.hunger || 0) >= 100) return 'help';   /* 3D.618: "Dying of thirst" was listed under Resting */ if (s.mode === 'away') return s.hxc ? 'help' : 'trip'; const pr = unitNow(s).prio; return pr === 'emergency' || pr === 'care' ? 'help' : pr === 'fight' ? 'fight' : pr === 'sleep' || pr === 'free' ? 'rest' : pr === 'away' ? 'trip' : 'duty'; }
+function pplGroup(s) { if (s.mode === 'down' || s.mode === 'hospital' || s.fever || s.hp < s.max * .5 || (s.thirst || 0) >= 100 || (s.hunger || 0) >= 100) return 'help';   /* 3D.618: "Dying of thirst" was listed under Resting */ if (s.mode === 'away') return s.hxc ? 'help' : 'trip'; const pr = unitNow(s).prio; return pr === 'emergency' || pr === 'care' ? 'help' : pr === 'fight' ? 'fight' : pr === 'sleep' || pr === 'free' ? 'rest' : pr === 'away' ? 'trip' : 'duty'; }
 const PPL_COL = ['#f0a24a', '#ff8fb8', '#b79bff', '#7fd6a8', '#4cc3ff', '#ff7a59', '#e6d36a'];
 function pplFace(s, cls) {   /* the person's picture, or their first letter when Survivor pictures is off (owner, 23 Nov: "just have the 'M' for marcus") */
   const c = PPL_COL[(s.id || 0) % PPL_COL.length], u3 = OPTS.pics !== false && window.ZH3D && ZH3D.portrait && ZH3D.portrait(s);
@@ -410,7 +410,7 @@ function pplFace(s, cls) {   /* the person's picture, or their first letter when
    down has Rescue and Bandage on the row itself (they were behind a swipe that nobody found: fresh-player check, 20 Dec, no. 8). */
 const PPL_FIND = 12, JOB_BADGE = { Civilian: 'person', Guard: 'shield', 'Police Officer': 'target', Medic: 'medic', Scavenger: 'stash', Engineer: 'wrench', Mechanic: 'parts', Cook: 'meal', Farmer: 'sprout' };
 function pplWord(s) {
-  if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
+  if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.fever) return 'Bite fever';   /* 27 Dec (playtest): a dying patient only read "In care" */ if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
   const g = pplGroup(s); return g === 'help' ? 'Hurt' : g === 'fight' ? 'Fighting' : g === 'trip' ? 'Away' : g === 'duty' ? 'Working' : unitNow(s).prio === 'sleep' ? 'Sleeping' : 'Resting';
 }
 function showPeoplePhone() {

@@ -1192,3 +1192,5 @@ html.phone #infoPanel .sqQ .icon { flex: none; width: 42px; height: 42px; margin
 html.phone #shTop .fcSay, #shTop .fcSay { display: block; color: #ffe9b8; margin-top: 2px; }
 html.shView #expBar { display: none !important; }   /* a trip is out while you lead a squad: its bar peeked out behind the squad's */
 html.phone .hxP .phR .tx { align-items: flex-start; } html.phone .hxP .phR .th { width: 48px; height: 44px; } html.phone .hxP .phR .th img { width: 46px; height: 40px; max-width: 46px; max-height: 40px; object-fit: contain; }   /* Hide them where? (20d-helix-night.js) */
+/* 27 Dec: a line over Explore's pale map is on dark glass (white on clear glass could not be read) */
+html.glass.phone body:has(.vmMap) #say { background: rgba(34, 42, 54, .9); }
