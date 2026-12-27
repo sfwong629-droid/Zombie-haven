@@ -1,4 +1,4 @@
-// node guns3d.mjs IN.glb OUT.glb      the guns people hold, made to match their menu pictures (assets/items/art/<gun>.webp), put into gear_weapons.glb
+// node guns3d.mjs IN.glb OUT.glb      the guns and the melee weapons people hold, made to match their menu pictures (assets/items/art/<id>.webp), put into gear_weapons.glb
 // Needs @gltf-transform/core + extensions, meshoptimizer, earcut and sharp (npm i them in a folder outside the repo and run a copy of this file there).
 // Every other weapon in the file is left as it is. A gun of the same name (gw_pistol, gw_revolver ...) is replaced. The game puts each one in the hand (render3d.js fitGear).
 // Each gun is drawn from the side in its own plane, x along the barrel, y up, z out of its right side, and is one mesh: one shared picture for the worn metal,
@@ -29,7 +29,7 @@ const sub = (a, b) => a.map((v, i) => v - b[i]), len = (a) => Math.hypot(...a), 
 class Gun {
   constructor() { this.p = []; this.n = []; this.t = []; this.c = []; this.i = []; }
   part() { this.u0 = [rnd() * 200 + 6, 0]; }
-  v(p, n, m, edge, uv) { const k = this.p.length / 3, y = 3 + Math.max(0, Math.min(1, uv[1])) * (SH - 6); this.p.push(...p); this.n.push(...nrm(n)); this.t.push(Math.max(4, Math.min(W - 4, this.u0[0] + uv[0] * PER)) / W, (m.s * SH + y) / H); this.c.push(...(edge ? m.e : m.c)); return k; }
+  v(p, n, m, edge, uv) { const k = this.p.length / 3, y = 3 + Math.max(0, Math.min(1, uv[1])) * (SH - 6); this.p.push(...p); this.n.push(...nrm(n)); this.t.push(Math.max(4, Math.min(W - 4, this.u0[0] + uv[0] * PER * (this.uk || 1))) / W, (m.s * SH + y) / H); this.c.push(...(edge ? m.e : m.c)); return k; }
   tri(...a) { this.i.push(...a); } quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   /* a flat shape with bevelled edges: pts counter-clockwise in x, y; th its thickness, b the bevel, z its middle. Where two sides meet at a corner, the small
      folded faces (no size here) open up in the outline, which pushes every corner out along its normal: without them the outline would split there. */
@@ -56,8 +56,68 @@ class Gun {
   guard(cx, cy, rx, ry, m, th = .02, a0 = -Math.PI * .98, a1 = Math.PI * .02, w = .009) { const o = [], n = [], K = 7; for (let i = 0; i <= K; i++) { const a = a0 + (a1 - a0) * i / K; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); n.unshift([cx + (rx - w) * Math.cos(a), cy + (ry - w) * Math.sin(a)]); } this.plate([...o, ...n], th, m, { b: .0025 }); return this.plate([[-.004, .004], [.003, .004], [.008, -.02], [.003, -.021]], .008, BRIGHT, { b: .0015, at: [cx - .002, cy] }); }
 }
 
+// ---- parts only the melee weapons use (27 Dec 2026)
+const TAPE = mat('plain', '#d8cdb0', '#f4ecd6'), LEATHER = mat('plain', '#4a2a1c', '#74452e'), YELLOW = mat('wood', '#e2a62c', '#f6cd5c'), PAINT = mat('metal', '#b8321f', '#e06a48'), SIGN = mat('metal', '#c02e24', '#e2583f'), IRON = mat('metal', '#4b515e', '#969ca6'), EDGE = mat('metal', '#dfe3e6', '#ffffff'), WHITE = mat('plain', '#f3f0e6', '#ffffff'), BARK = mat('wood', '#b0632e', '#d98f4d');
+class Tool extends Gun {
+  /* a blade: stations [x, back, where the grinding starts, edge] (y); thick at the back, nothing at the edge; point: the last station is the tip */
+  blade(st, th, m, e = EDGE) {
+    this.part(); this.uk = Math.min(1, .5 / (st.at(-1)[0] - st[0][0])); const h = th / 2, x0 = st[0][0], uv = (x, t) => [x - x0, t];
+    for (const s of [1, -1]) { const nf = [0, 0, s], ng = nrm([0, -.42, s]), A = st.map((q) => this.v([q[0], q[1], s * h], nf, m, 0, uv(q[0], .1))), B = st.map((q) => this.v([q[0], q[2], s * h], nf, m, 0, uv(q[0], .6))), C = st.map((q) => this.v([q[0], q[2], s * h], ng, e, 0, uv(q[0], .62))), D = st.map((q) => this.v([q[0], q[3], 0], ng, e, 1, uv(q[0], .95)));
+      for (let i = 0; i < st.length - 1; i++) for (const [a, b] of [[A, B], [C, D]]) s > 0 ? this.quad(b[i], b[i + 1], a[i + 1], a[i]) : this.quad(a[i], a[i + 1], b[i + 1], b[i]); }
+    const T = st.map((q) => [1, -1].map((s) => this.v([q[0], q[1], s * h], [0, 1, 0], m, 1, uv(q[0], s > 0 ? .1 : .3)))); for (let i = 0; i < st.length - 1; i++) this.quad(T[i][0], T[i + 1][0], T[i + 1][1], T[i][1]);
+    for (const [q, n] of [[st[0], [-1, 0, 0]], [st.at(-1), [1, 0, 0]]]) { const k = [[q[1], h], [q[2], h], [q[3], 0], [q[2], -h], [q[1], -h]].map(([y, z]) => this.v([q[0], y, z], n, m, 1, uv(q[0], .5))); for (let i = 1; i < 4; i++) n[0] > 0 ? this.tri(k[0], k[i], k[i + 1]) : this.tri(k[0], k[i + 1], k[i]); }
+    this.uk = 1; return this; }
+  /* a spear head or a shovel: stations [x, half its width, how high the ridge is]; thick in the middle, sharp on both sides; dish: hollow on one side */
+  leaf(st, m, e = EDGE, dish = 0) {
+    this.part(); const x0 = st[0][0], uv = (x, t) => [x - x0, t]; for (const s of [1, -1]) for (const y of [1, -1]) { const n = nrm([.15, y * .5, s]), A = st.map((q) => this.v([q[0], 0, s * q[2] - dish * q[1]], n, m, 0, uv(q[0], .1))), M = st.map((q) => this.v([q[0], y * q[1] * .72, s * q[2] * .5 - dish * q[1] * .3], n, m, 0, uv(q[0], .7))), N = st.map((q) => this.v([q[0], y * q[1] * .72, s * q[2] * .5 - dish * q[1] * .3], n, e, 0, uv(q[0], .7))), B = st.map((q) => this.v([q[0], y * q[1], 0], nrm([.15, y, s * .6]), e, 1, uv(q[0], .95)));
+      for (let i = 0; i < st.length - 1; i++) for (const [a, b] of [[A, M], [N, B]]) s * y < 0 ? this.quad(b[i], b[i + 1], a[i + 1], a[i]) : this.quad(a[i], a[i + 1], b[i + 1], b[i]); }
+    return this; }
+  shaft(x0, x1, r, m, o = {}) { this.uk = 1; const L = x1 - x0; return this.rod([x0, o.y || 0, 0], [x1, o.y1 ?? o.y ?? 0, 0], o.rings || [[0, r * .8, 1], [.02, r], [.98, r], [1, r * .85, 1]], m, { seg: 8, ...o }); }
+  wrap(x0, x1, r, n, m, k = .82) { const R = [[0, r * k, 1]]; for (let i = 0; i < n; i++) R.push([(i + .3) / n, r, 1], [(i + .95) / n, r * k]); R.push([1, r * k]); return this.rod([x0, 0, 0], [x1, 0, 0], R, m, { seg: 7 }); }   /* tape or a ribbed rubber grip */
+  spike(a, dir, l, r, m, head = 0) { const d = nrm(dir), b = a.map((v, i) => v + d[i] * l); return head ? this.rod(a, b, [[0, r], [.8, r], [.82, r * 2.5, 1], [1, r * 2.3, 1]], m, { seg: 5 }) : this.rod(a, b, [[0, r], [.25, r * .85, 1], [1, r * .06, 1]], m, { seg: 5 }); }
+  flat(q, z, m) { this.part(); for (const s of [1, -1]) { const k = q.map(([u, w]) => this.v([u, w * s, s * z], [0, 0, s], m, 0, [0, .5])); this.quad(...k); } return this; }   /* a painted mark on both faces, readable from both; q in (along, right to left seen from the front) */
+}
+const BARREL = (g, m) => g.rod([.15, 0, 0], [.545, 0, 0], [[0, .025, 1], [.12, .029], [.45, .046], [.75, .055], [.93, .053], [.985, .040, 1], [1, .022, 1]], m, { seg: 9 }), GRIP = (g) => g.rod([-.125, 0, 0], [-.095, 0, 0], [[0, .022, 1], [.25, .033], [.75, .033], [1, .024]], TAPE, { seg: 9 }).wrap(-.10, .165, .0265, 6, TAPE, .88);
+
 // ---- the guns
 const G = {
+  pipe(g) {   /* a steel pipe with black tape, and the heavy corner piece it was unscrewed with */
+    g.shaft(-.115, .40, .0225, BRIGHT, { stripe: 1 }).wrap(-.035, .095, .0285, 5, BLACK).rod([.372, 0, 0], [.412, 0, 0], [[0, .030, 1], [.2, .035], [.8, .035], [1, .030]], IRON, { seg: 9 });
+    g.rod([.405, .004, 0], [.462, -.012, 0], [[0, .030], [.35, .033], [.8, .033], [1, .024, 1]], IRON, { seg: 9 }).rod([.446, .012, 0], [.424, -.078, 0], [[0, .022, 1], [.2, .032], [1, .030]], IRON, { seg: 9 }).rod([.428, -.066, 0], [.419, -.106, 0], [[0, .031, 1], [.2, .037], [.8, .037], [1, .032, 1]], IRON, { seg: 9, end: BLACK }); },
+  knife(g) { g.plate([[-.105, .022], [.075, .026], [.082, -.026], [.045, -.022], [.010, -.028], [-.040, -.021], [-.080, -.032], [-.112, -.024]], .032, DARK, { b: .006 }).pin(-.075, -.003, .034, .007).pin(-.015, -.001, .034, .007).pin(.045, .001, .034, .007).box(.090, -.002, .020, .064, .036, BRIGHT, { b: .004 });
+    g.blade([[.098, .030, -.016, -.044], [.24, .032, -.018, -.046], [.29, .030, -.014, -.040], [.335, .015, -.007, -.022], [.372, -.002, -.003, -.004]], .014, STEEL); },
+  bat(g) { GRIP(g); BARREL(g, BARK); for (const x of [.312, .330]) g.rod([x, 0, 0], [x + .007, 0, 0], [[0, .0468 + (x - .312) * .11], [1, .0476 + (x - .312) * .11]], LEATHER, { seg: 9 }); },
+  nailbat(g) { GRIP(g); BARREL(g, BARK); [[.27, .2], [.31, 2.4], [.34, 4.3], [.38, 1.2], [.41, 3.3], [.44, 5.4], [.475, .3], [.50, 2.2], [.50, 4.2]].forEach(([x, q]) => g.spike([x, .026 * Math.cos(q), .026 * Math.sin(q)], [.1, Math.cos(q), Math.sin(q)], .072, .0062, BRIGHT, 1)); },
+  crowbar(g) {   /* chipped red, hexagonal, taped where it is held; a split claw over the top and a flat chisel below */
+    g.shaft(-.085, .405, .0225, PAINT, { seg: 6, stripe: 1 }).wrap(.010, .115, .029, 4, TAPE);
+    g.rod([.395, -.002, 0], [.462, .048, 0], [[0, .022], [.3, .026, 1], [1, .025]], PAINT, { seg: 6 }).rod([.455, .038, 0], [.462, .098, 0], [[0, .025], [1, .023]], PAINT, { seg: 6 });
+    for (const s of [1, -1]) g.rod([.464, .086, s * .008], [.408, .196, s * .020], [[0, .020, 1], [.5, .016], [1, .008, 1]], BRIGHT, { seg: 6 });
+    g.rod([-.078, .002, 0], [-.120, -.026, 0], [[0, .022], [1, .020]], PAINT, { seg: 6 }).plate([[-.108, -.010], [-.126, -.036], [-.150, -.056], [-.162, -.046], [-.138, -.014], [-.118, .002]], .034, BRIGHT, { b: .006 }); },
+  machete(g) { g.plate([[-.110, .026], [.085, .026], [.090, -.026], [.050, -.022], [.010, -.030], [-.045, -.022], [-.085, -.040], [-.122, -.030]], .034, DARK, { b: .006 }).pin(-.080, -.004, .036, .007).pin(-.015, -.001, .036, .007).pin(.050, .001, .036, .007);
+    g.blade([[.088, .026, -.010, -.024], [.18, .028, -.020, -.044], [.33, .040, -.034, -.070], [.45, .060, -.030, -.070], [.525, .076, .000, -.040], [.560, .070, .032, .004]], .013, SMOKE); },
+  spear(g) { g.shaft(-.335, .60, .0175, OAK, { seg: 7 }).wrap(.485, .585, .031, 4, TAPE).leaf([[.575, .014, .012], [.598, .066, .016], [.620, .070, .017], [.715, .036, .013], [.810, .001, .001]], STEEL); },
+  axe(g) {   /* the fire axe: a yellow handle, a red head with a bright edge, a pick behind it */
+    g.shaft(-.125, .500, .0205, YELLOW, { rings: [[0, .024, 1], [.03, .032], [.07, .028], [.10, .0195], [.55, .0195], [.95, .022], [1, .016, 1]] });
+    g.plate([[.366, .032], [.370, -.022], [.338, -.098], [.430, -.114], [.496, -.092], [.466, -.022], [.464, .032]], .046, SIGN, { b: .007 }).plate([[.374, .024], [.458, .024], [.394, .150], [.378, .152]], .034, SIGN, { b: .006 }).pin(.418, .000, .046, .010, BRIGHT);
+    g.blade([[.318, -.084, -.098, -.132], [.362, -.092, -.110, -.150], [.428, -.096, -.114, -.154], [.482, -.088, -.102, -.136], [.520, -.070, -.080, -.104]], .034, BRIGHT); },
+  sledge(g) { g.shaft(-.115, .585, .0195, OAK).wrap(-.125, .045, .0275, 6, BLACK); g.box(.548, 0, .122, .164, .110, IRON, { b: .014 }); for (const s of [1, -1]) g.plate([[-.067, 0], [.067, 0], [.058, s * .034], [-.058, s * .034]], .121, IRON, { b: .013, at: [.548, s * .079] }); g.box(.613, 0, .012, .030, .024, OAK, { b: .003 }); },
+  katana(g) { g.rod([-.165, -.004, 0], [.100, 0, 0], [[0, .017, 1], [.04, .024], [.10, .021], [.95, .021], [1, .019]], DARK, { seg: 8 }); for (let i = 0; i < 5; i++) g.plate([[-.016, 0], [0, -.010], [.016, 0], [0, .010]], .0445, WHITE, { b: .001, at: [-.112 + i * .044, -.001] }); g.rod([-.180, -.004, 0], [-.158, -.004, 0], [[0, .021, 1], [.3, .027], [1, .024]], BRASS, { seg: 8 });
+    g.rod([.098, 0, 0], [.116, 0, 0], [[0, .040, 1], [.25, .046], [.75, .046], [1, .040, 1]], IRON, { seg: 10 }).box(.130, .002, .032, .044, .024, BRASS, { b: .004 });
+    g.blade([[.140, .030, -.004, -.024], [.32, .034, .000, -.022], [.48, .045, .012, -.010], [.62, .063, .032, .012], [.70, .077, .050, .032], [.765, .090, .080, .076]], .015, STEEL); },
+  golf(g) { g.shaft(.06, .585, .0095, BRIGHT, { seg: 6 }).wrap(-.105, .095, .0225, 7, BLACK).rod([.560, 0, 0], [.612, .010, 0], [[0, .013, 1], [1, .017]], SMOKE, { seg: 7 });
+    g.plate([[.590, -.006], [.622, -.010], [.652, .040], [.655, .112], [.628, .134], [.590, .112], [.578, .050]], .030, STEEL, { b: .006 }); for (let i = 0; i < 4; i++) g.box(.594 + i * .0145, .072, .0045, .060, .032, DARK, { b: .001 }); },
+  hatchet(g) { g.rod([-.090, -.010, 0], [.110, .002, 0], [[0, .020, 1], [.06, .025], [.35, .0205], [1, .019]], OAK).rod([.105, .002, 0], [.375, -.002, 0], [[0, .019], [.8, .021], [1, .016, 1]], OAK);
+    g.plate([[.262, .040], [.268, -.024], [.246, -.076], [.336, -.082], [.350, -.070], [.338, -.022], [.340, .040]], .046, SMOKE, { b: .008 }); g.blade([[.232, -.060, -.072, -.098], [.265, -.064, -.078, -.110], [.320, -.066, -.080, -.112], [.362, -.056, -.068, -.092]], .034, BRIGHT); },
+  cleaver(g) { g.plate([[-.105, .020], [.070, .026], [.088, .022], [.088, -.022], [.030, -.020], [-.040, -.026], [-.085, -.036], [-.115, -.024]], .034, WOOD, { b: .007 }).pin(-.070, -.006, .036, .007, BRASS).pin(-.010, .000, .036, .007, BRASS).pin(.050, .002, .036, .007, BRASS).box(.098, 0, .022, .050, .036, SMOKE, { b: .004 });
+    g.blade([[.106, .030, -.030, -.062], [.128, .038, -.056, -.098], [.320, .042, -.054, -.096], [.336, .034, -.050, -.088]], .014, STEEL).pin(.300, .014, .0085, .012, BLACK); },
+  shovel(g) { g.shaft(-.095, .53, .0185, OAK).rod([-.100, -.050, 0], [-.100, .050, 0], [[0, .017, 1], [.12, .022], [.88, .022], [1, .017, 1]], BLACK, { seg: 7 }).rod([-.092, 0, 0], [-.040, 0, 0], [[0, .026], [1, .021]], BLACK, { seg: 7 }).rod([.475, 0, 0], [.585, 0, 0], [[0, .0225, 1], [.7, .025], [1, .017]], IRON, { seg: 8 });
+    g.leaf([[.550, .070, .013], [.575, .088, .014], [.660, .088, .011], [.725, .068, .008], [.780, .034, .005], [.802, .001, .001]], STEEL, EDGE, .16); },
+  roadsign(g) { g.box(.245, 0, .690, .034, .024, STEEL, { b: .005 }); for (let i = 0; i < 9; i++) g.pin(.150 + i * .046, 0, .0195, .0055, BLACK);
+    const oct = (r) => Array.from({ length: 8 }, (_, i) => { const q = (i + .5) * Math.PI / 4; return [r * Math.cos(q), r * Math.sin(q)]; }); g.plate(oct(.134), .024, WHITE, { b: .005, at: [.640, 0] }).plate(oct(.117), .031, SIGN, { b: .002, at: [.640, 0] });
+    /* STOP, up = away from the hand */ const L = { S: [[0, 1, 0, .2], [0, 1, .4, .6], [0, 1, .8, 1], [0, .28, .5, .9], [.72, 1, .1, .5]], T: [[0, 1, .8, 1], [.36, .64, 0, .9]], O: [[0, .28, 0, 1], [.72, 1, 0, 1], [0, 1, 0, .2], [0, 1, .8, 1]], P: [[0, .28, 0, 1], [0, 1, .8, 1], [0, 1, .38, .58], [.72, 1, .45, .95]] };
+    [...'STOP'].forEach((c, i) => L[c].forEach(([a, b, d, e]) => { const w = .037, h = .062, x = .094 - i * .049, q = (u, v) => [.609 + v * h, x - u * w]; g.flat([q(b, d), q(b, e), q(a, e), q(a, d)], .0172, WHITE); })); for (const x of [.545, .735]) g.pin(x, 0, .032, .007, BRIGHT); },
+  spiked(g) { g.wrap(-.115, .115, .027, 6, LEATHER).rod([.105, 0, 0], [.560, 0, 0], [[0, .023], [.2, .031], [.42, .046], [.7, .062], [.9, .058], [1, .034, 1]], BARK, { seg: 9 }).rod([.262, 0, 0], [.318, 0, 0], [[0, .046, 1], [.12, .052], [.88, .058], [1, .053, 1]], STEEL, { seg: 9 }); for (let i = 0; i < 4; i++) { const q = i * 1.57 + .8; g.spike([.290, .050 * Math.cos(q), .050 * Math.sin(q)], [0, Math.cos(q), Math.sin(q)], .012, .008, BRIGHT); }
+    [[.375, .1], [.385, 2.1], [.39, 4.1], [.445, 1.1], [.45, 3.2], [.455, 5.2], [.515, .2], [.515, 2.3], [.52, 4.2]].forEach(([x, q]) => g.spike([x, .050 * Math.cos(q), .050 * Math.sin(q)], [.25, Math.cos(q), Math.sin(q)], .062, .0155, BRIGHT)); g.spike([.548, 0, 0], [1, 0, 0], .06, .017, BRIGHT); },
   pistol(g) {   /* a steel slide over a dark frame, checkered wood grips with two screws */
     g.plate([[-.030, .040], [.036, .040], [.026, -.082], [-.046, -.082]], .034, DARK).plate([[-.050, -.080], [.030, -.080], [.031, -.094], [-.052, -.094]], .042, STEEL);
     g.plate([[-.022, .024], [.026, .024], [.018, -.070], [-.037, -.070]], .041, CHECK, { b: .003 }).pin(.004, .012, .041, .006).pin(-.010, -.058, .041, .006);
@@ -115,14 +175,15 @@ const G = {
 };
 // ---- where they sit: the same places as the guns they replace (handheld ones along the hand from the middle of the fist; long ones at the chest, x forward)
 const HAND = { o: [-.206, .4287, .008], x: [-.2255, -.9742, 0], y: [0, 0, 1], z: [-.9742, .2255, 0] }, CHEST = { o: [-.0699, .7225, .22], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] };
-const SEAT = { pistol: HAND, revolver: HAND, magnum: HAND, shotgun: CHEST, smg: CHEST, rifle: CHEST, assault: CHEST };
+const FIST = { o: [-.206, .428, .000], x: [0, .0793, .99685], y: [0, .99685, -.0793], z: [-1, 0, 0] };   /* melee: along the closed fist, the cutting edge at -y */
+const SEAT = { ...Object.fromEntries('pipe knife bat crowbar nailbat machete spear axe sledge katana golf hatchet cleaver shovel roadsign spiked'.split(' ').map((k) => [k, FIST])), pistol: HAND, revolver: HAND, magnum: HAND, shotgun: CHEST, smg: CHEST, rifle: CHEST, assault: CHEST };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }), doc = await io.read(IN), root = doc.getRoot(), buf = root.listBuffers()[0], scene = root.listScenes()[0];
 for (const n of root.listNodes()) if (n.getName().startsWith('gw_') && SEAT[n.getName().slice(3)]) { const m = n.getMesh(); n.dispose(); m.listPrimitives().forEach((p) => { [p.getIndices(), ...p.listAttributes()].forEach((a) => a.listParents().length <= 2 && a.dispose()); p.dispose(); }); m.dispose(); }
 for (const m of root.listMaterials()) if (m.getName() === 'g_guns') { m.getBaseColorTexture()?.dispose(); m.dispose(); }
 doc.createExtension(EXTTextureWebP).setRequired(true); const tex = doc.createTexture('guns').setImage(PIC).setMimeType('image/webp'), material = doc.createMaterial('g_guns').setBaseColorTexture(tex).setRoughnessFactor(.9).setMetallicFactor(0);
 const acc = (type, arr, nz) => doc.createAccessor().setType(type).setArray(arr).setNormalized(!!nz).setBuffer(buf);
-for (const [k, S] of Object.entries(SEAT)) { sd = 11 + k.length * 7; const g = new Gun(); G[k](g); const P = new Float32Array(g.p.length), N = new Float32Array(g.n.length), put3 = (A, B, i, o) => { for (let j = 0; j < 3; j++) A[i + j] = o[j] + S.x[j] * B[i] + S.y[j] * B[i + 1] + S.z[j] * B[i + 2]; }; for (let i = 0; i < P.length; i += 3) { put3(P, g.p, i, S.o); put3(N, g.n, i, [0, 0, 0]); }
+for (const [k, S] of Object.entries(SEAT)) { sd = 11 + k.length * 7; const g = new Tool(); G[k](g); const P = new Float32Array(g.p.length), N = new Float32Array(g.n.length), put3 = (A, B, i, o) => { for (let j = 0; j < 3; j++) A[i + j] = o[j] + S.x[j] * B[i] + S.y[j] * B[i + 1] + S.z[j] * B[i + 2]; }; for (let i = 0; i < P.length; i += 3) { put3(P, g.p, i, S.o); put3(N, g.n, i, [0, 0, 0]); }
   const prim = doc.createPrimitive().setIndices(acc('SCALAR', new Uint16Array(g.i))).setAttribute('POSITION', acc('VEC3', P.map((v) => Math.round(v * 8192) / 8192))).setAttribute('NORMAL', acc('VEC3', N.map((v) => Math.round(v * 64) / 64))).setAttribute('TEXCOORD_0', acc('VEC2', new Uint16Array(g.t.map((v) => Math.round(v * 65535))), 1)).setAttribute('COLOR_0', acc('VEC4', new Uint8Array(g.c.flatMap((v, i) => (i % 3 === 2 ? [v, 1] : [v])).map((v) => Math.round(Math.min(1, v) * 255))), 1)).setMaterial(material);
   scene.addChild(doc.createNode('gw_' + k).setMesh(doc.createMesh('gw_' + k).addPrimitive(prim))); console.log(k, g.i.length / 3, 'triangles', g.p.length / 3, 'corners'); }
 if (!root.listExtensionsUsed().some((e) => e.extensionName === 'EXT_meshopt_compression')) doc.createExtension(EXTMeshoptCompression).setRequired(true); root.listExtensionsUsed().find((e) => e.extensionName === 'EXT_meshopt_compression').setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
