@@ -135,7 +135,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   scythe: { name: "Scythe", slot: "weapon", kind: "blade", atk: 18, rate: 1.35, cost: 9, fx: "sweep", plus: 9 },
   exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 0.9, cost: 6, fx: "spray", plus: 8 },
   thorns: { name: "Spiked Jacket", slot: "armor", def: 4, cost: 7, fx: "thorns", plus: 4 },
-  nailgun: { name: "Nail Gun", slot: "weapon", kind: "nail", atk: 3, rate: 1.1, range: 2.8, mag: 12, reload: 2.0, cost: 10, ranged: true, fx: "pin", plus: 6 },
+  nailgun: { name: "Nail Gun", slot: "weapon", kind: "nail", atk: 3, rate: 1.1, range: 2.8, mag: 12, reload: 2.0, cost: 10, ranged: true, fx: "pin", plus: 4 },
   harpoon: { name: "Harpoon Gun", slot: "weapon", kind: "bow", atk: 22, rate: 2.4, range: 4.2, mag: 1, reload: 3.0, cost: 13, ranged: true, fx: "pierce", plus: 6 },
   airhorn: { name: "Air Horn", slot: "acc", cost: 5, fx: "horn", plus: 6 },
   hoodie: { name: "Hoodie", slot: "armor", def: 1, cost: 2, st: { end: 1 } },
