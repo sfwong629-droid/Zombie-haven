@@ -253,7 +253,7 @@ function moodWhy(q, n = 2) {   /* the biggest reasons from the last 3 days, plus
 function moodLine(q) { const v = Math.round(q.sat || 0), w = moodWhy(q); return `♥${v} ${moodWord(v)}` + (w.top.length ? ' · ' + w.top.join(', ') : '') + (w.tips.length && v < 35 ? ' · ' + w.tips.join(', ') : ''); }
 function noRescueWhy(q) {
   if (lastStand()) return 'the last few are hiding until the zombies move on · call radio help';
-  const near = S.z.filter((z) => z.hp > 0 && dist(z.w, q.w) < 2.5), crowd = near.length, foe = near.some((z) => z.human) ? (crowd > 1 ? 'raiders' : 'raider') : (crowd > 1 ? 'zombies' : 'zombie');
+  const near = S.z.filter((z) => !z.ab && z.hp > 0 && dist(z.w, q.w) < 2.5), crowd = near.length, foe = near.some((z) => z.human) ? (crowd > 1 ? 'raiders' : 'raider') : (crowd > 1 ? 'zombies' : 'zombie');
   const able = S.sv.filter((r) => r !== q && r.mode !== 'down' && r.mode !== 'hospital' && r.hp > r.max * .3);
   if (!able.length) return 'nobody is fit to go (down, hurt or in care) · call radio help or bandage them';
   if (crowd && !q.ordered) return `${crowd} ${foe} next to them: nobody walks in on their own · tap Send rescue, or clear them`;
@@ -261,7 +261,7 @@ function noRescueWhy(q) {
   const stuck = able.filter((r) => (r.noRescueT || 0) > tick);
   if (stuck.length && stuck.length >= able.length - 1) return `${stuck[0].name} couldn't get to them (path blocked) · put a Gate in the wall (Build → Defend → Gate, tap a wall section) or clear the way`;
   if (able.every((r) => r.rescuing || r.carrying)) return 'everyone fit is already carrying someone';
-  const fighting = able.filter((r) => ['chase', 'attack', 'recover'].includes(r.mode) && S.z.some((z) => z.hp > 0 && dist(z.w, r.w) < Math.max(2.2, rangeOf(r) + 1))).length;
+  const fighting = able.filter((r) => ['chase', 'attack', 'recover'].includes(r.mode) && S.z.some((z) => !z.ab && z.hp > 0 && dist(z.w, r.w) < Math.max(2.2, rangeOf(r) + 1))).length;
   if (fighting && fighting >= able.length - 1) return `the fit ones are fighting · they come when it's clear, or call radio help`;
   const hid = able.filter((r) => r.mode === 'hiding').length;
   if (hid && hid >= able.length - 1) return 'the others are hiding: they come out once the zombies leave';
@@ -283,13 +283,13 @@ function raidAlert(n) {
 /* wall breach: one alert per broken piece until it is repaired; "Repair first" queues it ahead of other damage (still needs scrap and no zombie
  * within reach, the normal repair rules); "Send defender" sends the best free fighter at the closest zombie */
 let repairFirst = null;
-const wallHot = (wl) => S.z.some((z) => z.hp > 0 && dist(z.w, wc(wl)) < 2.6);
+const wallHot = (wl) => S.z.some((z) => !z.ab && z.hp > 0 && dist(z.w, wc(wl)) < 2.6);
 function bestDefender(c) {
   let best = null, bs = -1e9; for (const q of S.sv) { if (q.hp <= q.max * .4 || q.carrying || ['down', 'away', 'errand', 'hospital', 'rescueTo', 'rescueCarry', 'chase', 'attack'].includes(q.mode)) continue;
     const sc = (professions[q.job]?.combat || 0) * 4 + (weaponOf(q).atk || 0) * .3 - dist(q.w, c); if (sc > bs) { bs = sc; best = q; } }
   return best;
 }
-function sendDefender(c) { const q = bestDefender(c); let z = null, d = 6; for (const o of S.z) if (o.hp > 0 && dist(o.w, c) < d) { d = dist(o.w, c); z = o; } if (!q || !z) return false; q.sentZ = z; engage(q, z); q.why = 'Defending the breach'; say(`${q.name} is heading to the breach.`); return true; }
+function sendDefender(c) { const q = bestDefender(c); let z = null, d = 6; for (const o of S.z) if (!o.ab && o.hp > 0 && dist(o.w, c) < d) { d = dist(o.w, c); z = o; } if (!q || !z) return false; q.sentZ = z; engage(q, z); q.why = 'Defending the breach'; say(`${q.name} is heading to the breach.`); return true; }
 function breachAlert(wl) {
   const gate = wl.type === 'gate', nm = gate ? 'Gate' : 'Wall', c = wc(wl), near = () => S.z.filter((z) => z.hp > 0 && !z.human && dist(z.w, c) < 6).length;
   note('critical', `${nm} breached`, { key: 'breach' + wallId(wl), icon: '🧱', at: c, threats: true, log: `${gate ? 'The gate' : 'A wall section'} broke! Zombies can walk through until it is repaired (automatic, costs scrap).`,
@@ -306,7 +306,7 @@ function drawAlertMarks() {   // pulsing ring on the spot, red rings on nearby t
   const t = performance.now() / 1000;
   for (const a of alerts.values()) {
     if (a.dismissed || performance.now() - (a.seen || 0) > 12000) continue;   /* 3D.63 owner: 25 alerts left 25 orange rings on the map that said nothing; a ring now shows for 12 s when the alert is new or when you tap it */ const w = atOf(a); if (!w) continue; const p = project(w.x, w.y), tw = TWs(), pulse = .5 + .5 * Math.sin(t * 2.5);   /* V2.35: slow, soft pulse */
-    if (a.threats) for (const z of S.z) if (z.hp > 0 && dist(z.w, w) < 5) { const q = project(z.w.x, z.w.y); spinArrow(q.x, q.y - CHAR_H * tw - 4, '#ff5a4a', hudU() * .8); }
+    if (a.threats) for (const z of S.z) if (!z.ab && z.hp > 0 && dist(z.w, w) < 5) { const q = project(z.w.x, z.w.y); spinArrow(q.x, q.y - CHAR_H * tw - 4, '#ff5a4a', hudU() * .8); }
     const on = p.x > 20 && p.x < VW - 20 && p.y > 20 && p.y < VH - 20;
     if (on) { spinArrow(p.x, p.y - .55 * tw, '#ff8a46', hudU()); continue; }   /* 3D.122 owner: no rings; an arrow marks the spot */
     const cx = VW / 2, cy = VH / 2, dx = p.x - cx, dy = p.y - cy, k = Math.min((VW / 2 - 30) / Math.abs(dx || 1e-6), (VH / 2 - 70) / Math.abs(dy || 1e-6)), ex = cx + dx * k, ey = cy + dy * k, ang = Math.atan2(dy, dx);
