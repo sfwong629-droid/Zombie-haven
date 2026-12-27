@@ -29,7 +29,7 @@ const Q = require('./lib'), fs = require('fs'); const LV = process.argv[2] || '1
     const sv = JSON.parse(JSON.stringify(ZH.serialize())); const sd = (typeof sv === 'string' ? JSON.parse(sv) : sv).S.dead; R.saved = sd.filter((b) => b.h).length;
     S.z.length = 0; S.dead = S.dead.slice(0, N - 1); ZH.bump(); const c1 = S.climbs; mk('walker', at(.5, 0)); run(400); R.afterClean = S.climbs - c1;
     S.z.length = 0; const T = V ? { x: f.e.x, y: f.e.y } : { x: f.e.x, y: f.e.y }; ZH.trapMap().set(T.x + ',' + T.y, { x: T.x, y: T.y, type: 'trench', ch: 6 }); kill(1); R.trenchFire = ZH.heapList()[0] && (ZH.HEAPS.st.get(ZH.heapList()[0].key) || {}).fire > 0; run(20); R.trenchFire = R.trenchFire || (ZH.HEAPS.st.get((ZH.heapList()[0] || {}).key) || {}).fire > 0; run(300); R.burnt = S.dead.filter((b) => b.h).length; R.uses = (ZH.trapMap().get(T.x + ',' + T.y) || {}).ch;
-    { const q = ZH.trapMap().get(T.x + ',' + T.y); q.ch = 1; S.z.length = 0; mk('walker', at(1.6, 0)); mk('walker', at(1.4, .2)); run(200); R.lastUse = q.ch; S.z.length = 0; }
+    { const q = ZH.trapMap().get(T.x + ',' + T.y); q.ch = 1; S.z.length = 0; kill(1); mk('walker', at(1.6, 0)); mk('walker', at(1.4, .2)); run(200); R.lastUse = q.ch; S.z.length = 0; }
     ZH.trapMap().delete(T.x + ',' + T.y);
     /* what the audit of 26 Dec found: a far breach, a climb cut short, an open gate, the 220 limit */
     S.dead = []; S.z.length = 0; ZH.bump(); const far = ZH.allWalls().filter((e) => e.type !== 'gate' && !e.broken).sort((a, b) => Math.hypot(ZH.wc(b).x - f.m.x, ZH.wc(b).y - f.m.y) - Math.hypot(ZH.wc(a).x - f.m.x, ZH.wc(a).y - f.m.y))[0]; ZH.wallBroken(far); kill(5); R.withBreach = S.dead.filter((b) => b.h).length;
