@@ -10,7 +10,7 @@ if (window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* 
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.740', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.741', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(window.ZH_STICK ? '3d=1' : location.search);
@@ -1324,7 +1324,7 @@ function gearShove(L, H) {   /* those the blast has hit slide back over a few ti
 function gearBitten(t, z, H) { if (z.hp > 0 && z.type !== 'spitter' && z.type !== 'thrower' && !z.ranged && dist(z.w, t.w) < 1.6 && gearFx(t, 'thorns')) gearExtra(z, t, NEWFX.prick, H); }
 function gearTick() {   /* town, every tick */
   gearShove(S.z, null); if (tick % NEWFX.drawEach) return; gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
-  for (const q of S.sv) { if (q.hp <= 0 || !q.w || !['chase', 'attack', 'recover'].includes(q.mode) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
+  for (const q of S.sv) { if (q.hp <= 0 || !q.w || !(['chase', 'attack', 'recover'].includes(q.mode) || (q.mode === 'walk' && CMD && tkLead() && q.cmd && q.purpose === 'cmd')) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
     L = L || gearFoes(null); let on = L.filter((o) => o.target === q).length;
     for (const o of L) if (on >= NEWFX.hold) break; else if (!o.human && !gearBig(o) && o.mode === 'zchase' && o.target && o.target !== q && o.target.hp > 0 && wFx(o.target) !== 'shield' && dist(o.w, q.w) < NEWFX.draw && !wallCut(o.w, q.w)) { o.target = q; o.path = null; on++; } }
 }
@@ -3189,7 +3189,7 @@ function ai(s) {
         if (Math.hypot(s.w.x - bx, s.w.y - by) > CHASE * TUNE.move * .2) return; }
       const r = followPath(s, s.target.w, CHASE); if (r === 'fail') { s.skipZ = { z: s.target, t: tick + 600 }; s.target = null; s.why = "Can't get to it"; enterPost(s); } }   /* 3D.124 owner's video: a zombie behind the fence was picked, dropped and picked again every second ('Fighting' flashing) */ else { s.moving = false; s.mode = 'attack'; s.path = null; s.stateTicks = Math.round((32 + s.i * 8) * (weaponOf(s).rate || 1)); } return; }
     if (s.mode === 'attack' && dist(s.w, s.target.w) > rangeOf(s) + (weaponOf(s).ranged ? .6 : .2)) { s.mode = 'chase'; return; }   /* 3D.64 owner: melee swings landed from about a tile away (reach + .6); now reach + .2 */   /* target slipped out of reach: follow, don't swing at air */
-    if (!opU && (s.mode === 'attack' || s.mode === 'recover') && weaponOf(s).ranged) {   /* V3D.14: shooters step back from a zombie that gets in close (3D.64: between shots too) */
+    if (!opU && !(CMD && s === tkLead()) && (s.mode === 'attack' || s.mode === 'recover') && weaponOf(s).ranged) {   /* whoever you steer stands where you left them: stepping back and being sent back to the spot in turn, they hardly shot */   /* V3D.14: shooters step back from a zombie that gets in close (3D.64: between shots too) */
       const near = S.z.find((z) => z.hp > 0 && !z.human && z.target === s && dist(z.w, s.w) < .75 && !wallCut(s.w, z.w));   /* one behind a wall can't bite: they stay and shoot */
       if (near) { const dx = s.w.x - near.w.x, dy = s.w.y - near.w.y, l = Math.hypot(dx, dy) || 1; moveSlide(s, { x: s.w.x + dx / l, y: s.w.y + dy / l }, CHASE * .9); s.moving = true; if (rnd() < .02) emote(s, '😰', 50); return; }
     }
@@ -4892,7 +4892,7 @@ function ldAi(s) {   /* from cmdAi: a picked fighter while the finger is down. t
   ldShoot(s); return true; }
 /* ---- the shot on the run ---- */
 function ldShoot(s) {
-  const c = s.cmd, w = weaponOf(s); if (c.fire > 0) c.fire--; if (s.reloadT > 0) { if (--s.reloadT <= 0) reloadGun(s); return; } if (c.fire > 0 || tick % 4 !== s.i % 4) return;
+  const c = s.cmd, w = weaponOf(s); if (c.fire > 0) c.fire--; if (s.reloadT > 0) return;   /* ai() counts the reload down, on the run too */ if (c.fire > 0 || tick % 4 !== s.i % 4) return;
   const R = rangeOf(s) + (w.ranged ? 0 : .15), can = (z) => z.hp > 0 && !z.zoo && z.mode !== 'appear' && !zGone(z) && dist(z.w, s.w) <= R && !wallCut(s.w, z.w); let z = c.order && can(c.order) ? c.order : null, bd = 1e9; if (!z) for (const q of S.z) if (dist(q.w, s.w) < bd && can(q)) { bd = dist(q.w, s.w); z = q; }
   if (z && z !== c.order) z = pinTurn(s, z, S.z, can);
   if (!z) return; const keep = [s.mode, s.purpose, s.path, s.pathGoal, s.moving]; s.target = z; strike(s, false, true); [s.mode, s.purpose, s.path, s.pathGoal, s.moving] = keep; s.target = null; s.comboQ = 0; s.stateTicks = 9999; c.fire = Math.round((w.ranged ? 44 : 40) * (w.rate || 1)); }

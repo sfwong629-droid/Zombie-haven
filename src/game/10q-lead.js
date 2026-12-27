@@ -39,7 +39,7 @@ function ldAi(s) {   /* from cmdAi: a picked fighter while the finger is down. t
   ldShoot(s); return true; }
 /* ---- the shot on the run ---- */
 function ldShoot(s) {
-  const c = s.cmd, w = weaponOf(s); if (c.fire > 0) c.fire--; if (s.reloadT > 0) { if (--s.reloadT <= 0) reloadGun(s); return; } if (c.fire > 0 || tick % 4 !== s.i % 4) return;
+  const c = s.cmd, w = weaponOf(s); if (c.fire > 0) c.fire--; if (s.reloadT > 0) return;   /* ai() counts the reload down, on the run too */ if (c.fire > 0 || tick % 4 !== s.i % 4) return;
   const R = rangeOf(s) + (w.ranged ? 0 : .15), can = (z) => z.hp > 0 && !z.zoo && z.mode !== 'appear' && !zGone(z) && dist(z.w, s.w) <= R && !wallCut(s.w, z.w); let z = c.order && can(c.order) ? c.order : null, bd = 1e9; if (!z) for (const q of S.z) if (dist(q.w, s.w) < bd && can(q)) { bd = dist(q.w, s.w); z = q; }
   if (z && z !== c.order) z = pinTurn(s, z, S.z, can);
   if (!z) return; const keep = [s.mode, s.purpose, s.path, s.pathGoal, s.moving]; s.target = z; strike(s, false, true); [s.mode, s.purpose, s.path, s.pathGoal, s.moving] = keep; s.target = null; s.comboQ = 0; s.stateTicks = 9999; c.fire = Math.round((w.ranged ? 44 : 40) * (w.rate || 1)); }

@@ -61,7 +61,7 @@ function gearShove(L, H) {   /* those the blast has hit slide back over a few ti
 function gearBitten(t, z, H) { if (z.hp > 0 && z.type !== 'spitter' && z.type !== 'thrower' && !z.ranged && dist(z.w, t.w) < 1.6 && gearFx(t, 'thorns')) gearExtra(z, t, NEWFX.prick, H); }
 function gearTick() {   /* town, every tick */
   gearShove(S.z, null); if (tick % NEWFX.drawEach) return; gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
-  for (const q of S.sv) { if (q.hp <= 0 || !q.w || !['chase', 'attack', 'recover'].includes(q.mode) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
+  for (const q of S.sv) { if (q.hp <= 0 || !q.w || !(['chase', 'attack', 'recover'].includes(q.mode) || (q.mode === 'walk' && CMD && tkLead() && q.cmd && q.purpose === 'cmd')) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
     L = L || gearFoes(null); let on = L.filter((o) => o.target === q).length;
     for (const o of L) if (on >= NEWFX.hold) break; else if (!o.human && !gearBig(o) && o.mode === 'zchase' && o.target && o.target !== q && o.target.hp > 0 && wFx(o.target) !== 'shield' && dist(o.w, q.w) < NEWFX.draw && !wallCut(o.w, q.w)) { o.target = q; o.path = null; on++; } }
 }
