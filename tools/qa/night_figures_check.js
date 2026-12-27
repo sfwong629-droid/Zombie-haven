@@ -1,5 +1,6 @@
 // tools/qa/night_figures_check.js (27 Dec): people and zombies stand out at night. The same frozen frame of a real test town is drawn with and without
-// the light on figures (ZH3D.nightLift). By day the two must be the same; at night only figures may change, and they must be clearly brighter than before.
+// the light on figures (ZH3D.nightLift). By day the two must be the same; at night only figures may change, clearly but gently
+// (the first try, 1.55x, turned shirts neon), and the light must be weaker close up.
 // (By day a few pixels of smoke move by chance, never more than .03% of the picture.)
 // Run (serve the repo first): node tools/qa/night_figures_check.js [w x h] [zoom]  -> runs/night_figures/{day,night}_{without,with}.png ; exit 1 on a fail or a page error
 const Q = require('./lib'), path = require('path'), fs = require('fs'); const OUT = path.join(__dirname, '../../runs/night_figures'); fs.mkdirSync(OUT, { recursive: true });
@@ -21,5 +22,6 @@ const Q = require('./lib'), path = require('path'), fs = require('fs'); const OU
       return { u, share: k / (A.length / 4), was: a / (k || 1), is: b / (k || 1), darker: darker / (k || 1) }; }, hour);
     r.u.forEach((d, i) => fs.writeFileSync(`${OUT}/${n}_${i ? 'with' : 'without'}.png`, Buffer.from(d.split(',')[1], 'base64')));
     console.log(n, 'changed', (r.share * 100).toFixed(2) + '% of the picture, brightness', r.was.toFixed(0), '->', r.is.toFixed(0), 'darker', (r.darker * 100).toFixed(1) + '%');
-    if (n === 'day' && r.share > .001) bad.push('the day picture changed'); if (n === 'night' && (r.share < .004 || r.share > .1)) bad.push('not only figures changed at night'); if (n === 'night' && r.is < r.was * 1.2) bad.push('figures are hardly brighter'); }
+    if (n === 'day' && r.share > .001) bad.push('the day picture changed'); if (n === 'night' && (r.share < .004 || r.share > .1)) bad.push('not only figures changed at night'); if (n === 'night' && !(+zoom > 1.4) && (r.is < r.was * 1.12 || r.is > r.was * 1.45)) bad.push('figures are hardly brighter, or too bright'); }
+  const k = await p.evaluate(() => { const at = (z) => { ZH.cam.z = z; for (let i = 0; i < 2; i++) ZH3D.frame(); return ZH3D.nightLift(); }; return [at(1.15), at(2.8)]; }); console.log('light at normal zoom and close up', k.map((x) => x.toFixed(2)).join(' ')); if (!(k[0] > .95 && k[1] < .4)) bad.push('the light does not go down close up');
   bad.push(...p.errs); console.log(bad.length ? 'FAIL ' + bad.slice(0, 3).join(' | ') : 'ok'); await b.close(); process.exit(bad.length ? 1 : 0); })().catch((e) => { console.log('ERR', e.message.slice(0, 400)); process.exit(1); });
