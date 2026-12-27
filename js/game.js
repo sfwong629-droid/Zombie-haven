@@ -117,8 +117,8 @@ function uiScale() {
   document.documentElement.style.setProperty('--u', UI_U); document.documentElement.classList.toggle('shortScr', r.height < 560);   /* a phone on its side */
 }
 uiScale();
-window.addEventListener('resize', () => { uiScale(); resize(); layoutTop(); });
-if (typeof ResizeObserver !== 'undefined' && document.getElementById('app')) new ResizeObserver(() => { const u = UI_U; uiScale(); if (u !== UI_U) layoutTop(); }).observe(document.getElementById('app'));   /* the column can change size after the window's resize event (address bar, rotation) */
+window.addEventListener('resize', () => { uiScale(); resize(); barFit(); layoutTop(); });
+if (typeof ResizeObserver !== 'undefined' && document.getElementById('app')) new ResizeObserver(() => { const u = UI_U; uiScale(); if (u !== UI_U) { barFit(); layoutTop(); } }).observe(document.getElementById('app'));   /* the column can change size after the window's resize event (address bar, rotation) */
 
 /* ---------------- ground layer: true pixel art, one art pixel = one character pixel (docs/ART_STANDARD.md) ----------------
    Tile = APX x APY art px (42 x 28, the 2:3 projection). Grass and roads are generated pixel by pixel into one native-size
@@ -915,14 +915,15 @@ function supLow(k) {   /* 3D.279: when a supply counts as low (orange in the lis
   return false;
 }
 function resFit(row, bag) {   /* 27 Dec, second art review: with six supplies in the hundreds the bar ran off both sides of the phone; it now gets tighter until it fits. Measured only when what it shows changes length */
-  if (!row) return; const key = [row.innerText.length, innerWidth, document.fonts ? document.fonts.status : '', document.documentElement.className.length].join(); if (row.dataset.fit === key) return;
+  if (!row) return; const st = row.querySelector('#stone'), key = [row.textContent.length, st && st.parentElement.style.display, UI_U, innerWidth, document.fonts ? document.fonts.status : '', document.documentElement.classList.contains('phone')].join(); if (row.dataset.fit === key) return;
   const w = $('world') || document.body, fits = () => { const W = w.getBoundingClientRect(), a = row.getBoundingClientRect(), b = bag.getBoundingClientRect(); return !a.width || (a.left >= W.left + 4 && Math.max(a.right, b.right + 4) <= W.right - 3); };
-  row.classList.remove('tight', 'tight2'); if (!fits()) { row.classList.add('tight'); if (!fits()) row.classList.add('tight2'); } if (row.offsetWidth) row.dataset.fit = key;
+  const T = ['tight', 'tight2', 'tight3']; row.classList.remove(...T); for (const t of T) { if (fits()) break; row.classList.add(t); } if (row.offsetWidth) row.dataset.fit = key;
 }
+const barFit = () => { const b = $('rare'); if (b && b.parentElement) resFit(b.parentElement.parentElement, b.parentElement); };
 function supplyChip(rr) {   /* 3D.279 (owner, 22 Nov, W210: "do C"): the bag shows one total (cloth + medicine + fuel) and a dot when something is low; ammo moved off the bar into the bag's list */
   const sp = rr.parentElement; if (!sp) return; sp.classList.add('bagChip'); sp.title = 'Supplies';
   const old = document.getElementById('ammoChip'); if (old) old.remove();
-  rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0); resFit(sp.parentElement, sp);
+  rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0);
   let d = sp.querySelector('.supDot'); if (!d) { d = document.createElement('em'); d.className = 'supDot'; sp.appendChild(d); } d.style.display = SUP_ROWS.some(([k]) => supLow(k)) ? '' : 'none';
   const pop = document.getElementById('supPop'); if (pop) { if (menuOpenNow() || modalOpen || document.documentElement.classList.contains('shView')) supClose(); else supFill(pop); }
 }
@@ -9461,7 +9462,7 @@ function foodPop() {
 }
 function ui() {
   if (performance.now() - (ui.adv || 0) > 1500) { ui.adv = performance.now(); try { advisorUpdate(); } catch (e) { /* never block the HUD */ } }
-  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); const s = rc && lqSum(); bar.style.width = (s ? Math.floor(100 * s.tot / s.bar) : 100) + '%'; }   /* the level's own renown bar */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - (S.eat === 'none' ? 0 : tn); if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); if (GLASS) { const g = $('gauge'), l = g.querySelector('.glabel'), t = 'Level ' + (S.lvl || 1), s = lqSum(); if (l.textContent !== t) l.textContent = t; g.classList.toggle('max', !s); g.setAttribute('role', 'button'); g.setAttribute('aria-label', s ? `Haven level ${S.lvl || 1}. ${s.tot} of ${s.bar} renown to level ${(S.lvl || 1) + 1}` : `Haven level ${S.lvl}`); }   /* 26 Dec (Sik Fai): "A: Level, with a bar" */ $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
+  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); const s = rc && lqSum(); bar.style.width = (s ? Math.floor(100 * s.tot / s.bar) : 100) + '%'; }   /* the level's own renown bar */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - (S.eat === 'none' ? 0 : tn); if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } barFit(); $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); if (GLASS) { const g = $('gauge'), l = g.querySelector('.glabel'), t = 'Level ' + (S.lvl || 1), s = lqSum(); if (l.textContent !== t) l.textContent = t; g.classList.toggle('max', !s); g.setAttribute('role', 'button'); g.setAttribute('aria-label', s ? `Haven level ${S.lvl || 1}. ${s.tot} of ${s.bar} renown to level ${(S.lvl || 1) + 1}` : `Haven level ${S.lvl}`); }   /* 26 Dec (Sik Fai): "A: Level, with a bar" */ $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
   { const mb = $('mExp'); if (mb) { leadsTidy(); const n = (S.leads || []).length; mb.classList.toggle('dim', !n && !S.trip); mb.dataset.badge = !S.trip && n ? n : ''; } }
   document.documentElement.classList.toggle('snowy', (S.snowK || 0) > .1);   /* snow behind the clear glass washed the white numbers out: phone.css darkens the glass */
   $('clock').textContent = (`${S.weather ? WX_ICON[S.weather.kind] || "🌧" : seasonOf().icon} DAY ${S.day} · ${String(S.hour).padStart(2, '0')}:00`);

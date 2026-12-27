@@ -117,8 +117,8 @@ function uiScale() {
   document.documentElement.style.setProperty('--u', UI_U); document.documentElement.classList.toggle('shortScr', r.height < 560);   /* a phone on its side */
 }
 uiScale();
-window.addEventListener('resize', () => { uiScale(); resize(); layoutTop(); });
-if (typeof ResizeObserver !== 'undefined' && document.getElementById('app')) new ResizeObserver(() => { const u = UI_U; uiScale(); if (u !== UI_U) layoutTop(); }).observe(document.getElementById('app'));   /* the column can change size after the window's resize event (address bar, rotation) */
+window.addEventListener('resize', () => { uiScale(); resize(); barFit(); layoutTop(); });
+if (typeof ResizeObserver !== 'undefined' && document.getElementById('app')) new ResizeObserver(() => { const u = UI_U; uiScale(); if (u !== UI_U) { barFit(); layoutTop(); } }).observe(document.getElementById('app'));   /* the column can change size after the window's resize event (address bar, rotation) */
 
 /* ---------------- ground layer: true pixel art, one art pixel = one character pixel (docs/ART_STANDARD.md) ----------------
    Tile = APX x APY art px (42 x 28, the 2:3 projection). Grass and roads are generated pixel by pixel into one native-size

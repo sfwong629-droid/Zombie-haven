@@ -348,7 +348,7 @@ html body:has(#cmdPill) #nBot, html.glass.phone body:has(#cmdPill) #nBot { botto
 body:has(#expBar) #cmdPill { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn #expBar { display: none; } html body:has(#expBar) #srPill { display: none !important; }
 html body:has(#expBar):has(#cmdPill) #nBot, html.glass.phone body:has(#expBar):has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 224px) / var(--u, 1)); }
 html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bottom: var(--cmdH, 200px); }
-html.shView body #nBot, html.glass.phone.shView body #nBot { bottom: var(--shH, 200px); }
+html.shView body #nBot { bottom: var(--shH, 200px) !important; }   /* over the rules for a trip, Take command and the trucks */
 
 /* the holding line on a team chip */
 .shT small.shHoldT { display: block; font: 700 10px Fredoka, sans-serif; line-height: 1.05; color: #7a4a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
