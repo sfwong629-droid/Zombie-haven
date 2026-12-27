@@ -50,8 +50,8 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
     }
     { const nid = await p.evaluate((sx) => { for (const nm of ['Tom', 'Zoe', 'Ned', 'Ivy', 'Sam', 'Kate', 'Joe', 'Rose', 'Walt', 'Dana', 'Carl', 'June']) { const q = ZH.mk(nm, 'Farmer', 1, 12, 12, 7); if (ZH3D.isFem(q) !== (sx === 'f')) continue; q.id = 950; ZH.S.sv.push(q); return q.id; } return -1; }, sex); await p.waitForTimeout(2500);
       for (const [oid, gl] of [['firecoat', true], ['hoodie', false]]) { await p.evaluate(({ id, oid }) => { ZH.S.sv.find((v) => v.id === id).eq = { armor: oid }; }, { id: nid, oid }); await p.waitForTimeout(2500);
-        const r = await p.evaluate((id) => { const a = ZH3D.people().get(ZH.S.sv.find((v) => v.id === id)); return a ? { vis: a.skin[0].visible, ho: a.skin.some((n) => n.geometry.userData.headOnly), wh: a.skin.some((n) => n.geometry.userData.withHands), nh: a.skin.some((n) => n.geometry.userData.noHead), has: !!a.outfit } : null; }, nid);
-        ck(nid > 0 && r && r.has && r.vis && r.ho && !r.nh && r.wh === !gl, SX + w + ' newcomer in ' + oid + ': body keeps its head' + (gl ? '' : ' and hands') + ' (' + JSON.stringify(r) + ')'); } }
+        const r = await p.evaluate((id) => { const a = ZH3D.people().get(ZH.S.sv.find((v) => v.id === id)); return a ? { vis: a.skin[0].visible, ho: a.skin.some((n) => n.geometry.userData.headOnly), wh: a.skin.some((n) => n.geometry.userData.withHands), nh: a.skin.some((n) => n.geometry.userData.noHead), has: !!a.outfit, fh: !!a.fhead } : null; }, nid);   // 27 Dec: newcomers have a head of their own now too: under a gloved outfit the body hides, as for a founder
+        ck(nid > 0 && r && r.has && (r.fh ? r.vis === !gl : r.vis && r.ho && !r.nh && r.wh === !gl), SX + w + ' newcomer in ' + oid + ': body keeps its head' + (gl ? '' : ' and hands') + ' (' + JSON.stringify(r) + ')'); } }
     ck(!p.errs.length, SX + w + ': no page errors' + (p.errs.length ? ' ' + p.errs[0] : '')); await p.close();
   }
   await b.close();
