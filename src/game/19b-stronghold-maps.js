@@ -528,7 +528,7 @@ function shPlanWinter(lv) { /* 3D.323 real sizes (a tile is about 3.5 m): barrac
 SH_PLANS.sh_winter = shPlanWinter;
 
 /* the frozen dead (Frozen Depot): they stand in the ice, can't be hurt, and thaw when a blast comes near */
-function shThaw(H, at, r) { for (const z of H.zs) if (z.frozen && dist(z.w, at) < r + .8) { z.frozen = false; z.mode = 'idle'; z.hid = false; const t = H.things.find((q) => q.frozen && !q.out && Math.abs(q.x - shCell(z.w).x) < 1.5 && Math.abs(q.y - shCell(z.w).y) < 1.5); if (t) t.out = true; shFx(z.w, '💢 Thawed out', '#ff6e62'); } }
+function shThaw(H, at, r) { for (const z of H.zs) if (z.frozen && !z.adrift && dist(z.w, at) < r + .8) { z.frozen = false; z.mode = 'idle'; z.hid = false; const t = H.things.find((q) => q.frozen && !q.out && Math.abs(q.x - shCell(z.w).x) < 1.5 && Math.abs(q.y - shCell(z.w).y) < 1.5); if (t) t.out = true; shFx(z.w, '💢 Thawed out', '#ff6e62'); } }
 /* the lure (Harvest Fair): the dead walk to the stage while the old show plays, unless someone is right next to them */
 function shLured(z, live) { const H = S.sh; if (!z.lured || !H.lure) return false; if (live.some((s) => dist(s.w, z.w) < 1.3)) return false; if (dist(z.w, H.lure.w) > 1.6) { z.mode = 'zchase'; shGo(z, H.lure.w, z.spd, 'z'); } else { z.moving = false; z.mode = 'idle'; } return true; }
 
