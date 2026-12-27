@@ -330,11 +330,11 @@ const campFair = (H, z, d0) => !((z.worker && !H.alarm) || z.passive || (z.tame 
 function campUnitAI(s, zs, live) {
   const H = S.sh; if (s.hp <= 0) { s.mode = 'down'; s.moving = false; s.loot = null; return; }
   if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) reloadGun(s); return; }
-  const w = weaponOf(s), reach = (w.ranged ? Math.min(4.5, rangeOf(s)) : .8) + (s.aimNext ? 1.5 : 0);
+  const w = weaponOf(s), reach = (w.ranged ? Math.min(4.5, rangeOf(s)) : Math.max(.8, w.range || 0)) + (s.aimNext ? 1.5 : 0);
   if (s.mode === 'attack') { s.moving = false; if (--s.stateTicks > 0) return; const z = s.target;
     if (z && z.hp > 0 && campDist(s, z) <= (s.shPost && !z.bld ? shReachTo(s, z, reach) : reach) + .3) { const cr = !!s.critNext || !!s.aimNext; let dm = shUnitDmg(s, z.bld ? { type: 'bld' } : z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
       if (z.bld) dm = Math.max(1, Math.round(dm * .35 * (['Mechanic', 'Engineer'].includes(s.job) ? 2 : 1)));
-      z.hp -= dm; z.hitT = 9; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : z.bld ? '#ffe9b8' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow' });
+      z.hp -= dm; z.hitT = 9; if (!z.bld) gearHit(s, z, dm, H); SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : z.bld ? '#ffe9b8' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow' });
       if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
       if (!H.alarm && (z.fence ? H.zs.some((q) => q.hp > 0 && !q.worker && !q.asleep && dist(q.w, z.w) < 7 * (H.night ? .6 : 1)) : z.bld ? H.zs.some((q) => q.hp > 0 && !q.asleep && dist(q.w, z.w) < ((CAMP_PLAN[H.raid] || {}).hear || 99) * (H.night ? .6 : 1) * (q.worker ? .5 : 1)) : (!z.worker || rnd() < .5))) campAlarm(z.w, z.fence ? 'A guard heard the fence going down' : z.bld ? `They heard the ${z.name} being smashed` : 'A guard shouts');
       if (z.hp <= 0) { if (z.bld) campFall(z); else { H.kills++; if (!H.practice) { S.kills++; if (z.human) S.raiderKills = (S.raiderKills || 0) + 1; gainXp(s, z.boss ? 12 : 2); } } for (const q of H.units) if (q.order === z) q.order = null; } }

@@ -19,19 +19,19 @@ const PZ_SPOT = {
 /* what a place can hold (owner, 25 Dec: "Shopping mall with riot gear is kind of weird. Just make sure the reward make sense"): prizes, finds on the
    way and the choice cards all draw from it. Police and army things only at the checkpoint; hunting and sports things at the mall; tools where people worked */
 const PLACE_GEAR = {
-  houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
-  pharmacy: ['medic', 'hazmat', 'gasmask', 'medpouch', 'glasses', 'gloves', 'watch'],
+  houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'scythe', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
+  pharmacy: ['exting', 'medic', 'hazmat', 'gasmask', 'medpouch', 'glasses', 'gloves', 'watch'],
   lumberyard: ['hatchet', 'crowbar', 'spear', 'axe', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'toolbelt'],
-  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'mechanic', 'biker', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
-  military: ['pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
+  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'exting', 'mechanic', 'biker', 'thorns', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
+  military: ['shield', 'pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
   quarrysite: ['crowbar', 'shovel', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'kneepads', 'toolbelt'],
   mall: ['bat', 'golf', 'machete', 'bow', 'crossbow', 'rifle', 'katana', 'hockey', 'football', 'bikehelm', 'biker', 'skisuit', 'leather', 'hikerpack', 'shoes', 'watch', 'goggles', 'kneepads'],
-  warehouse: ['crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
+  warehouse: ['exting', 'crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
 };
 const pzHas = (dest, id) => !PLACE_GEAR[dest] || PLACE_GEAR[dest].includes(id);   /* a place without a list (a stronghold, a season's place) keeps the old finds */
 const PZ_FIND = { low: 5, medium: 8, high: 18 };
 function placeFind(dest, risk) { const L = (PLACE_GEAR[dest] || []).filter((id) => ITEMS[id] && ITEMS[id].cost <= PZ_FIND[risk]); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
-const pzRaider = (risk) => { const L = ['crowbar', 'machete', 'nailbat', 'leather', 'biker', 'spiked', 'revolver', 'shotgun'].filter((id) => ITEMS[id].cost <= PZ_FIND[risk]); return L[Math.floor(Math.random() * L.length)]; };   /* what raiders carry: no police or army gear */
+const pzRaider = (risk) => { const L = ['crowbar', 'machete', 'nailbat', 'leather', 'biker', 'thorns', 'spiked', 'revolver', 'shotgun'].filter((id) => ITEMS[id].cost <= PZ_FIND[risk]); return L[Math.floor(Math.random() * L.length)]; };   /* what raiders carry: no police or army gear */
 const pzSeen = (t) => !!t.prize && (t.prize.spot !== undefined || !!t.prize.again);   /* the squad only knows what it is once they stand in front of it */
 const pzPlace = (dest) => !!PZ_SPOT[dest] && !!EXP_DEFS[dest];
 const pzPeople = () => S.sv.concat(S.trip ? S.trip.members : []).filter((q) => q.hp > 0 && !q.dummy);
