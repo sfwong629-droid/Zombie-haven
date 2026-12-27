@@ -10,6 +10,7 @@ const Q = require('./lib.js'); const [, , mode = 'play', out = '/tmp/hs', size =
         if (i % 6 === 0) { const go = /timid/.test(style) ? awake.length : /mixed/.test(style) ? nz < 3 : R.hits > 1; if (R.sack.length >= take || (go && R.sack.length) || R.t > 9000) window.__out = 1;
           if (window.__out) window.__g = ['porch', 'yard'].map(at).sort((a, c) => D(a, u.w) + 3 * awake.filter((z) => D(z.w, a) < 2.5).length - D(c, u.w) - 3 * awake.filter((z) => D(z.w, c) < 2.5).length)[0];
           else { const L = H.things.filter((t) => t.got < t.loot.length).map((t) => ({ w: ZH.hsAt(t) })).filter((t) => !awake.some((z) => D(z.w, t.w) < 1.3)).sort((a, c) => D(a.w, u.w) - D(c.w, u.w)); window.__g = L.length ? L[0].w : at('porch'); if (nz < 1.15 && R.cup) window.__run = 50; }
+          if (/throw/.test(style) && nz < 1.5 && R.sack.length > 3 && !R.lure) ZH.hsThrow();
           if (doors && nz < 4) H.doors.forEach((d, k) => { const w = ZH.shDoorW(k); if (d.open && D(w, u.w) > .6 && D(w, u.w) < 1.4 && D(w, window.__g) > D(u.w, window.__g)) ZH.hsShut(w); }); }
         if (window.__run > 0 && !window.__out) { window.__run--; const f = ['living', 'kitchen', 'hall', 'bath', 'bed'].map(at).sort((a, c) => Math.min(...awake.map((z) => D(z.w, c))) - Math.min(...awake.map((z) => D(z.w, a)))); ZH.hsAim(f[0], false); }
         else ZH.hsAim(window.__g, /slow/.test(style) ? nz > 3 : H.zs.some((z) => z.mode === 'sleep' && !z.hid && D(z.w, u.w) < 3) && nz > 3); ZH.step(1); } }; }, [+take, style]);
