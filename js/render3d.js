@@ -2768,11 +2768,11 @@ function zombieMaterial(type, v = 0) {
 }
 const WMODEL = { pipe: 'bat', bat: 'bat', crowbar: 'bat', nailbat: 'bat', sledge: 'bat', spear: 'bat', knife: 'axe', machete: 'axe', axe: 'axe', katana: 'axe',
   pistol: 'pistol', revolver: 'pistol', shotgun: 'rifle', rifle: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47',
-  golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat', hatchet: 'axe', cleaver: 'axe', magnum: 'pistol' };   // 3D.28 new gear
+  golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat', hatchet: 'axe', cleaver: 'axe', magnum: 'pistol', shield: 'bat', scythe: 'bat', exting: 'rifle', nailgun: 'ak47', harpoon: 'rifle' };   // 3D.28 new gear
 let WCLASS = { bat: 'melee', axe: 'melee', pistol: 'pistol', rifle: 'gun', ak47: 'gun' };
 /* 3D.207 owner (18 Nov): the big weapons are swung with both hands, copied from real people (a baseball swing, a golf swing, chopping wood), and the spear stabs.
    Before the weapon models have loaded these weapons still borrow the bat, and swing as one-handed weapons. */
-const TWO_H = new Set(['sledge', 'axe', 'shovel', 'roadsign', 'spear']);
+const TWO_H = new Set(['sledge', 'axe', 'shovel', 'roadsign', 'spear', 'scythe']);
 const twoKind = (a, m) => (m === 'spear' && a.acts.spear_stab ? 'spear' : TWO_H.has(m) && a.acts.melee2h_swing_a ? '2h' : null);
 const twoIdle = (a, m) => { const k = twoKind(a, m); return k === 'spear' ? 'spear_hold_idle' : k === '2h' ? 'melee2h_hold_idle' : 'melee_hold_idle'; };
 const twoSwing = (a, m, n) => { const k = twoKind(a, m); return k === 'spear' ? 'spear_stab' : k === '2h' ? ['melee2h_swing_a', 'melee2h_swing_b', 'melee2h_swing_c'][((n % 3) + 3) % 3] : null; };
@@ -2780,16 +2780,33 @@ const STAND_OF = { walk: 'idle', walk_f: 'idle', jog: 'idle', run: 'idle', carry
 /* 3D.94 own models for the weapons that used to borrow the bat, axe, pistol or rifle (tools/art/b3d/gear3d.py builds them in
    the survivor's rest pose). Each is fitted next to the weapon it borrowed: same bone, same grip, so every clip still lines up. */
 const GEAR_REF = { pipe: 'bat', crowbar: 'bat', nailbat: 'bat', sledge: 'bat', spear: 'bat', golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat',
-  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47', axe: 'axe', pistol: 'pistol', rifle: 'rifle' };   // 3D.95: axe last, it replaces the old fire axe in place; so do the pistol and the hunting rifle, once the others have been fitted next to them
+  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47', shield: 'bat', scythe: 'bat', exting: 'ak47', nailgun: 'ak47', harpoon: 'ak47', axe: 'axe', pistol: 'pistol', rifle: 'rifle' };   // 3D.95: axe last, it replaces the old fire axe in place; so do the pistol and the hunting rifle, once the others have been fitted next to them
 /* the shooting clip turns the 'gun' bone right over (so the left hand holds the gun from below), and every long gun was fired upside down: magazine and
    trigger up, scope below. The gun itself is turned back upright about the line through both fists. Measured from the pose, so it follows a change of clip smoothly. */
-const GUN_UP = new Set(['shotgun', 'rifle', 'smg', 'assault', 'crossbow']), GUN_PIN = new THREE.Vector3(-.0699, .6925, .22), gunU = new THREE.Vector3(), gunF = new THREE.Vector3(), gunQ = new THREE.Quaternion(), gunR0 = new THREE.Quaternion(0, Math.SQRT1_2, Math.SQRT1_2, 0).invert(), gunP = new THREE.Vector3();
+const GUN_UP = new Set(['shotgun', 'rifle', 'smg', 'assault', 'crossbow', 'exting', 'nailgun', 'harpoon']), GUN_PIN = new THREE.Vector3(-.0699, .6925, .22), gunU = new THREE.Vector3(), gunF = new THREE.Vector3(), gunQ = new THREE.Quaternion(), gunR0 = new THREE.Quaternion(0, Math.SQRT1_2, Math.SQRT1_2, 0).invert(), gunP = new THREE.Vector3();
 function gunUpright(a) {
   const w = a.weapon && a.w[a.weapon], g = w && w.children[0]; if (!g || g.name !== 'gunUp') return;
   gunQ.copy(gunR0); for (let b = w.parent; b && b !== a.o; b = b.parent) gunQ.premultiply(b.quaternion);   /* how the gun stands, in the figure's own space */
   gunF.set(0, 0, 1).applyQuaternion(gunQ); gunU.set(0, 1, 0).applyQuaternion(gunQ); const flat = 1 - gunF.y * gunF.y, side = gunU.x * gunF.z - gunU.z * gunF.x, roll = flat > .3 ? Math.atan2(side, gunU.y) : 0;
   const t = THREE.MathUtils.smoothstep(Math.abs(roll), 1.05, 2.6), k = roll * t; if (Math.abs(k - (g.userData.k || 0)) < 1e-3) return; g.userData.k = k;
   g.quaternion.setFromAxisAngle(AXZ, k); g.position.copy(GUN_PIN).sub(gunP.copy(GUN_PIN).applyQuaternion(g.quaternion)); g.position.y += .025 * t; g.updateMatrix();
+}
+/* 27 Dec, the Riot Shield (tools/art/newgear3d.mjs): the baton is the weapon in the right hand; the shield itself is a second piece on the left hand. The left arm is
+   held up in front, and the shield is stood upright facing forward every frame, whatever the clip does with the arm; lying down, it stays with the hand. */
+const SHIELD_AT = new THREE.Vector3(-.045, .035, .055), shQ = new THREE.Quaternion(), shQ2 = new THREE.Quaternion(), shV = new THREE.Vector3(), SH_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .20).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), .05));
+function shieldFit(gear, srcs) {
+  const f = gear.scene.getObjectByName('gw_shieldB'), p = gear.scene.getObjectByName('gw_shieldpane'); if (!f || !p) return;
+  p.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false }); p.renderOrder = 1;
+  for (const src of srcs) { if (!src) continue; let hand = null; src.scene.traverse((n) => { if (n.isBone && /^hand\.?L$/.test(n.name)) hand = n; }); if (!hand) continue;
+    const g = new THREE.Group(); g.name = 'weapon_shieldB'; g.add(f.clone(), p.clone()); g.visible = false; hand.add(g); }
+}
+function shieldOff(a) { if (!a.shUp) return; a.shUp = false; const L = a.lb; if (L && L.upperarmL) { L.upperarmL.n.quaternion.copy(a.shU); L.forearmL.n.quaternion.copy(a.shF); } }   /* the clip's own arm back before the mixer steps */
+function shieldUp(a) {
+  if (a.weapon !== 'shield' || !a.w.shieldB || DOWNED.test(a.name)) return; const L = layBones(a), g = a.w.shieldB; if (!L.upperarmL || !L.forearmL) return;
+  (a.shU ||= new THREE.Quaternion()).copy(L.upperarmL.n.quaternion); (a.shF ||= new THREE.Quaternion()).copy(L.forearmL.n.quaternion); a.shUp = true;
+  const chest = shQ.identity(); for (let b = L.upperarmL.n.parent, c = []; b && b !== a.o; b = b.parent) chest.premultiply(b.quaternion);
+  aimIn(L.upperarmL, chest, .30, -.80, .52, 1); aimIn(L.forearmL, shQ2.copy(chest).multiply(L.upperarmL.n.quaternion), -.34, .16, .92, 1);
+  const q = shQ2.identity(); for (let b = g.parent; b && b !== a.o; b = b.parent) q.premultiply(b.quaternion); q.invert(); g.quaternion.copy(q).multiply(SH_TURN); g.position.copy(shV.copy(SHIELD_AT).applyQuaternion(q)); g.updateMatrix();
 }
 const SPEAR_SHIFT = new THREE.Matrix4().makeTranslation(0, 0, .04);   /* along the bat's own line, towards its tip (the bat's local +Z in the file; -Y once Blender has turned it upright) */
 function fitGear(gear, srcs) {
@@ -2938,10 +2955,10 @@ class Actor {
     { const sit = SEATED.has(name) && !this.kind; if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.571 the log under anyone sitting */
     this.setExpr(EXPR_OF_CLIP[name] || this.mood || 'neutral');
   }
-  hands() { gunUpright(this); if (!this.fing.length) return; const fist = FISTY(this.name) || (this.fe && FISTFUL.has(this.fe.k)) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
+  hands() { gunUpright(this); shieldUp(this); if (!this.fing.length) return; const fist = FISTY(this.name) || (this.fe && FISTFUL.has(this.fe.k)) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
   setExpr(e) { if (this.faces && e !== this.expr) { this.expr = e; const m = this.faces(e); for (const k of this.skin) k.material = m; } }
   setMood(e) { this.mood = e; if (!EXPR_OF_CLIP[this.name]) this.setExpr(e || 'neutral'); }   // V3D.14: the face follows the survivor's emote between moves
-  setWeapon(kind) { if (kind === this.weapon) return; this.weapon = kind; for (const k in this.w) this.w[k].visible = k === kind; }
+  setWeapon(kind) { if (kind === this.weapon) return; this.weapon = kind; for (const k in this.w) this.w[k].visible = k === kind || (k === 'shieldB' && kind === 'shield'); }
   setArmor(on) { if (on === this.armor) return; this.armor = on; for (const a of this.arm) a.visible = on; }
   place(wx, wy, faceTo, dt, scale = 1) {
     const x = wx * T, z = wy * T;
@@ -3182,6 +3199,9 @@ function accFor(a, id) {   // -> [[bone, group], ...]
   if (id === 'kneepads') for (const side of ['L', 'R']) { const k = bonePos(a, 'shin' + side); if (!k) continue; const kf = sliceFit(a, 'knee' + side, (v) => Math.abs(v.y - k.y) < r * .1 && v.distanceTo(k) < r * .6);
     if (kf) { const g = new THREE.Group(); const w = kf.x1 - kf.x0, d = kf.z1 - kf.z0; g.add(mesh(soft(w * .86, r * .5, r * .16, .45), '#4a5058', kf.cx, k.y, kf.z1 + r * .01)); g.add(mesh(soft(w * .56, r * .32, r * .12, .45), '#7f8a94', kf.cx, k.y + r * .02, kf.z1 + r * .08, .004)); for (const dy of [-.16, .16]) { const st = mesh(new THREE.CylinderGeometry(1, 1, r * .07, 16), '#8a5a30', kf.cx, k.y + dy * r, kf.cz, 0); st.scale.set(w * .5, 1, d * .52); g.add(st); } out.push(['shin' + side, g]); } }
   if (id === 'walkie') { const T = torso(); if (T) { const g = new THREE.Group(), x = T.p.x + (T.t.x1 - T.t.x0) * .26, y = T.y + (T.n.y - T.y) * .35, z = T.t.z1 + r * .08; g.add(mesh(soft(r * .28, r * .44, r * .16, .25), '#4a5058', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .03, r * .03, r * .32, 6), '#23272c', x + r * .07, y + r * .36, z, 0)); g.add(mesh(soft(r * .18, r * .1, r * .02), '#9be08a', x, y + r * .11, z + r * .08, 0)); out.push(['chest', g]); } }
+  if (id === 'airhorn') { const P = torso(); if (P) { const g = new THREE.Group(), x = P.p.x + (P.t.x1 - P.t.x0) * .28, y = P.y + (P.n.y - P.y) * .32, z = P.t.z1 + r * .13;   /* 27 Dec: a red can on the chest strap, its horn turned forwards */
+    g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .40, 12), '#d2362b', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .145, r * .145, r * .11, 12), '#f3efe2', x, y - r * .02, z, 0)); g.add(mesh(new THREE.CylinderGeometry(r * .07, r * .12, r * .09, 10), '#dfe2e2', x, y + r * .24, z, 0));
+    g.add(mesh(new THREE.CylinderGeometry(r * .19, r * .05, r * .34, 12).rotateX(Math.PI / 2), '#f0b428', x, y + r * .33, z + r * .13)); g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .02, 12).rotateX(Math.PI / 2), '#5a3a12', x, y + r * .33, z + r * .30, 0)); out.push(['chest', g]); } }
   return out.map(([bn, g]) => [bn, accMerge(g)]);
 }
 /* 3D.560 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
@@ -3276,7 +3296,7 @@ function setOutfit(a, id, mode) {   // 3D.94 compare: mode 'rigid' | 'shell' | '
   else for (const [bn, g] of clothRigid(a, col)) { const b = boneOf(a, bn); if (b) a.outfit.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.updateMatrixWorld(true);
 }
-const CLOTHES = { foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
+const CLOTHES = { foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', thorns: '#5e2a28', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
   hoodie: '#8a8f96', raincoat: '#f2c230', firecoat: '#b8432f', hazmat: '#c9d34a', ghillie: '#6b7a3a', tactical: '#3f4636', swatarmor: '#262a30' };   // 3D.28 new clothing
 /* 3D.31 looks: skin tone, hair colour and hairstyle per survivor (v2 models), together with the Clothing shirt colour.
    One shader on the v2 texture: skin = the peach areas scaled to the new tone (shading kept), hair = the near-black brown
@@ -3409,6 +3429,7 @@ const OUTFIT3D = { firecoat: { url: 'assets/characters/ai3d_v2/outfit_firecoat_m
   jacket: { url: 'assets/characters/ai3d_v2/outfit_workjacket_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_workjacket_f3.glb', gloves: false, boots: false }, hoodie: { url: 'assets/characters/ai3d_v2/outfit_hoodie_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hoodie_f3.glb', gloves: false, boots: false },
   leather: { url: 'assets/characters/ai3d_v2/outfit_leather_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_leather_f3.glb', gloves: false, boots: false }, kevlar: { url: 'assets/characters/ai3d_v2/outfit_kevlar_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_kevlar_f3.glb', gloves: false, boots: false },
   riot: { url: 'assets/characters/ai3d_v2/outfit_riot_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_riot_f3.glb', gloves: true, boots: true },
+  thorns: { url: 'assets/characters/ai3d_v2/outfit_spiked_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_spiked_f3.glb', gloves: true, boots: true },
   biker: { url: 'assets/characters/ai3d_v2/outfit_biker_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_biker_f3.glb', gloves: true, boots: true }, hazmat: { url: 'assets/characters/ai3d_v2/outfit_hazmat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hazmat_f3.glb', gloves: true, boots: true }, tactical: { url: 'assets/characters/ai3d_v2/outfit_tactical_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_tactical_f3.glb', gloves: false, boots: true },
   swatarmor: { url: 'assets/characters/ai3d_v2/outfit_swatarmor_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_swatarmor_f3.glb', gloves: true, boots: true }, military: { url: 'assets/characters/ai3d_v2/outfit_military_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_military_f3.glb', gloves: true, boots: true },
   raincoat: { url: 'assets/characters/ai3d_v2/outfit_raincoat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_raincoat_f3.glb', gloves: false, boots: true }, hivis: { url: 'assets/characters/ai3d_v2/outfit_hivis_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hivis_f3.glb', gloves: false, boots: false }, chef: { url: 'assets/characters/ai3d_v2/outfit_chef_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_chef_f3.glb', gloves: false, boots: true },
@@ -3626,7 +3647,7 @@ function personAnim(a, s, dt) {
   if (s.reloadT > 0 && hold === 'gun' && !a.isMov() && a.acts.gun_reload) { a.attacking = false; a.play('gun_reload'); return; }   /* 3D.107 the real rifle reload */   /* 3D.30: pushing the cart wins over the carry clip */
   { const sp = G.simSpeed ? G.simSpeed() : 1; if (anim === 'walk' && !hold && !s.carrying && a.acts.run && a.spd > (a.name === 'run' ? 1.6 : 1.8) * sp) { a.attacking = false; a.setWeapon(null); a.play('run'); return; } }   /* 3D.123 owner: anyone hurrying (faster than a walk) runs; women's hurried hip-sway walk looked sped up */
   if (anim === 'walk' && !hold && !s.carrying && a.acts.jog && !(s.hp < s.max * .3) && a.spd > (a.name === 'jog' ? JOG_OFF : JOG_ON) * (G.simSpeed ? G.simSpeed() : 1)) { a.attacking = false; a.setWeapon(null); a.play('jog'); return; }   /* 3D.189 owner: at the pace people cross the town a real person jogs; the walk is for strolls and short trips */
-  if (s.mode === 'fightFire' && !a.isMov()) { a.attacking = false; a.onJob = true; a.setWeapon(null); if (a.w.plank) a.w.plank.visible = false; a.play('idle'); return; }   /* the arms are fireAct's */
+  if (s.mode === 'fightFire' && !a.isMov()) { a.attacking = false; a.onJob = true; const ex = !!(s.eq && s.eq.weapon === 'exting' && WMODEL.exting === 'exting'); a.setWeapon(ex ? 'exting' : null); if (a.w.plank) a.w.plank.visible = false; a.play(ex ? 'gun_hold_idle' : 'idle'); return; }   /* the arms are fireAct's */
   if (jobMove(a, s)) return;
   const day = everyday(a, s, anim, hold); if (day) { a.attacking = false; const prop = TOOL_OF[day]; if (prop && a.w[prop]) a.setWeapon(prop); else if (day !== 'walk_f') a.setWeapon(null); if (a.w.plank) a.w.plank.visible = day === 'work_barricade'; a.play(day, day === 'pickup'); return; }   // V3D.19: work, rest, chat and carrying clips (models that have them)
   if (ATTACK.has(anim) && s.mode === 'work' && !(s.post && s.post.type === 'sparring')) { a.attacking = false; a.play(hold === 'melee' ? twoIdle(a, model) : hold ? hold + '_hold_idle' : 'idle'); return; }   /* 3D.100: a work beat is never a punch */
@@ -3715,7 +3736,7 @@ function syncPeople(dt, vis) {
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
     if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
-    if ((s.gtRide || s.gtDrive || a.gtOut !== undefined) && gtCrew(a, s, dt, vis)) continue; if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (!s.show) habit(a, s, dt); feel(a, s, dt); if (s.act || a.fe || a.md || a.look) a.actS = s; hitWatch(a, s, s.hp < a.hp0 ? hitFrom(s, foes(), 9) : null, false); a.setMood(s.emo && s.emo.face); downAct(a, s, dt);
+    if ((s.gtRide || s.gtDrive || a.gtOut !== undefined) && gtCrew(a, s, dt, vis)) { gearShow(a, s); continue; } if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (!s.show) habit(a, s, dt); gearShow(a, s); feel(a, s, dt); if (s.act || a.fe || a.md || a.look) a.actS = s; hitWatch(a, s, s.hp < a.hp0 ? hitFrom(s, foes(), 9) : null, false); a.setMood(s.emo && s.emo.face); downAct(a, s, dt);
     { const clean = s.mode === 'clean' && s.clC == null, still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
       if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
@@ -4632,10 +4653,27 @@ function traderAct(a, T, dt) {
 }
 /* fighting a fire: a bucket of water from the tub beside them, thrown at the flames; with no water in town they beat at it with a wet sack */
 function fireAct(a, s, dt) {
-  const b = s.fireAt; if (!b || a.isMov() || G.S.cut) return false; const at = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wet = (G.S.water || 0) >= .1; a.md = ''; a.look = at; a.fbT = (a.fbT ?? ((s.id | 0) % 5) * .31) + dt; const t = a.fbT; setFeel(a, s, wet ? 'bucket' : 'beat', t);
+  const b = s.fireAt; if (!b || a.isMov() || G.S.cut) return false; const at = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wet = (G.S.water || 0) >= .1; a.md = ''; a.look = at; if (a.weapon === 'exting') { a.fbT = (a.fbT || 0) + dt; if (a.fbT > .5) { a.fbT = 0; fxSpray(a); } return true; } a.fbT = (a.fbT ?? ((s.id | 0) % 5) * .31) + dt; const t = a.fbT; setFeel(a, s, wet ? 'bucket' : 'beat', t);
   if (wet) { const c = t % 1.6, g = held(a, 'bucket'), u = g.userData; if (!folk().some((q) => { const o = q !== s && q.w && q.mode === 'fightFire' && nearD(q.w, s.w) < .8 && people.get(q); return o && o.held && o.held.tub && o.held.tub.visible; })) held(a, 'tub'); u.full = c > .3 && c < .7; u.tip = .15 - .5 * bump(c, .1, .3, .4, .55) + 1.25 * bump(c, .56, .74, 1, 1.3); if (a.fbC != null && a.fbC < .68 && c >= .68) fxWater(a, at, b); a.fbC = c; }
   else { held(a, 'cloth'); const c = t % 1.05; if (a.fbC != null && a.fbC < .56 && c >= .56) fxBeat(a); a.fbC = c; }
   return true;
+}
+function fxSpray(a) {   /* the Fire Extinguisher: a hard white cone of powder out of the horn, that slows, swells and hangs a moment */
+  const sx = Math.sin(a.yaw), sz = Math.cos(a.yaw), x = a.o.position.x + sx * .5, z = a.o.position.z + sz * .5, y = a.o.position.y + .60; if (!fxSees(x, z)) return;
+  for (let i = 0; i < 30; i++) { const w = fr(-.55, .55), v = fr(2.6, 5.2) * (1 - Math.abs(w) * .35), c = Math.cos(w), s = Math.sin(w); fxAdd({ x, y: y + fr(-.03, .03), z, vx: (sx * c + sz * s) * v, vz: (sz * c - sx * s) * v, vy: fr(-.35, .5), dr: 3.4, dl: fr(0, .16), c: i % 2, w: fr(.10, .16), w1: fr(.45, .85), life: fr(.45, .85), col: i % 5 ? [.97, .98, 1] : [.82, .88, .94], a: .8, inn: .08, out: .45 }); }
+}
+function fxSweep(a) {   /* the Scythe: a pale arc in front, from one side to the other */
+  const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y + .5; if (!fxSees(x, z)) return;
+  for (let i = 0; i < 18; i++) { const k = i / 17, w = a.yaw + 1.25 - 2.5 * k, r = .80; fxAdd({ x: x + Math.sin(w) * r, y: y + .06 * Math.sin(k * 3), z: z + Math.cos(w) * r, vx: -Math.cos(w) * .9, vz: Math.sin(w) * .9, vy: 0, dr: 5, dl: k * .10, c: FXC.glow, w: .20, w1: .06, life: .20, col: [.92, .97, 1], a: .75, out: .7 }); }
+}
+function fxHorn(a) {   /* the Air Horn: two rings of pale puffs running outwards along the ground */
+  const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y + .35; if (!fxSees(x, z)) return;
+  for (let i = 0; i < 48; i++) { const w = i / 24 * Math.PI * 2, v = 4.6; fxAdd({ x: x + Math.sin(w) * .3, y, z: z + Math.cos(w) * .3, vx: Math.sin(w) * v, vz: Math.cos(w) * v, vy: 0, dr: 2.2, dl: i < 24 ? 0 : .22, c: FXC.glow, w: .16, w1: .30, life: .42, col: [1, .86, .42], a: .7, out: .6 }); }
+}
+function gearShow(a, s) {   /* also the horn */
+  if (a.hrnN === undefined) a.hrnN = s.hornN || 0; else if ((s.hornN || 0) !== a.hrnN) { a.hrnN = s.hornN || 0; fxHorn(a); }   /* a blast or a sweep just landed (03b-new-gear.js counts them) */
+  if (a.sprN === undefined) { a.sprN = s.sprayN || 0; a.swpN = s.sweepN || 0; return; }
+  if ((s.sprayN || 0) !== a.sprN) { a.sprN = s.sprayN || 0; if (a.weapon === 'exting') fxSpray(a); } if ((s.sweepN || 0) !== a.swpN) { a.swpN = s.sweepN || 0; if (a.weapon === 'scythe') fxSweep(a); }
 }
 function fxWater(a, at, b) {   /* a bucketful on its way into the fire, and the steam where it lands */
   const x = a.o.position.x + Math.sin(a.yaw) * .4, z = a.o.position.z + Math.cos(a.yaw) * .4, y = a.o.position.y + .62; if (!fxSees(x, z)) return; const dx = at.x * T - x, dz = at.y * T - z, l = Math.hypot(dx, dz) || 1, go = Math.max(.9, l - Math.min(b.w, b.h) * T * .32), dur = .42;
@@ -4786,7 +4824,7 @@ function tickMixer(a, dt, vis) {
   const st = a.cur && strideOf(a); if (st) { const run = /run/.test(a.name), slow = run && !recRun(a); a.cur.timeScale = Math.max(.15, Math.min((run ? 1.25 : 1.45) * (G.simSpeed ? G.simSpeed() : 1), (a.spd / st) * (slow ? .85 : 1))); }   /* 3D.197 the survivors' run is a recording of a real run: it plays at its true pace, with no 85% slow-down (that was for the old hand-made run, and still is for the zombies') */   /* the caps grow with the 2x/3x game speed so nobody skates */   /* 3D.123 owner: the run played too fast; it now plays at 85% and no clip is pushed past 1.25x (run) or 1.45x (walk) */   /* 3D.57: slow walkers step slowly instead of skating (min was .35) */   /* 3D.45 audit: at 2x-3x game speed the old cap of 3 left the feet skating (the 'sliding' the owner saw) */
   a.acc += dt; _sph.center.set(a.o.position.x, .6, a.o.position.z);
   const seen = _fr.intersectsSphere(_sph), every = !seen ? .25 : (a.lite && zCount > 40 ? (TEX_CAP && zCount > 150 ? 1 / 15 : 1 / 30) : 0);   /* 3D.596 (owner, 20 Dec, of the 300 and 500 hordes: "it still has a little lack"): on a touch screen, with more than 150 about, the plain zombies step their animation 15 times a second */
-  if (a.acc >= every) { const lt = a.acc; actOff(a); layOff(a); a.mixer.update(lt); if (a.hands) a.hands(); if (seen) layPut(a, lt); else { a.flinch = null; a.zp = 0; } if (a.actS) actPut(a, lt); if (a.held) heldPut(a, lt); a.acc = 0; }   /* two layers over the clip, taken off in the opposite order: a hit or posture, then a scene's acting */
+  if (a.acc >= every) { const lt = a.acc; actOff(a); layOff(a); shieldOff(a); a.mixer.update(lt); if (a.hands) a.hands(); if (seen) layPut(a, lt); else { a.flinch = null; a.zp = 0; } if (a.actS) actPut(a, lt); if (a.held) heldPut(a, lt); a.acc = 0; }   /* two layers over the clip, taken off in the opposite order: a hit or posture, then a scene's acting */
   const cs = seen && a.cur && CLIP_SFX[a.name]; if (cs) { const d = a.cur.getClip().duration, ph = d ? (a.cur.time % d) / d : 0; if (a.sfxPh != null && a.sfxPh < cs[0] && ph >= cs[0] && window.SND) SND.play(cs[1]); a.sfxPh = ph; } else a.sfxPh = null;   /* 3D.57 the axe and hammer sound when the tool lands */
 }
 /* 3D.58 animation tracker: for each survivor, compares how fast the body really moves (over the last .3 s) with what the
@@ -5251,7 +5289,7 @@ function gtCrew(a, s, dt, vis) {   /* true: posed here, nothing else moves them 
   else if (s.gtRide) { _gp.set(...seat); shot = gtPose(a, s); a.setExpr(s.gtZ ? 'angry' : 'neutral'); }
   else { _gp.set(...SE.drive); a.setWeapon(null); a.play('sit'); if (a.seat) a.seat.visible = false; }
   U.body.localToWorld(_gp); a.o.position.copy(_gp); a.gtP = (a.gtP || new THREE.Vector3()).copy(_gp); a.o.rotation.order = 'YXZ'; a.o.rotation.set(0, a.yaw, 0); a.o.rotation.x = -(K.p * Math.cos(w)) + K.r * Math.sin(w); a.o.rotation.z = K.r * Math.cos(w) + K.p * Math.sin(w); tickMixer(a, dt, vis);
-  if (shot) { K.rv += Math.sin(w) * .12; K.pv += Math.cos(w) * .06; const it = G.ITEMS[s.eq.weapon]; if (it && it.kind !== 'bow') gtBit(true, _gp.setY(_gp.y + .75).clone(), [Math.sin(face) * -1.3 + Math.random() * .4, 2 + Math.random(), Math.cos(face) * 1.3 + Math.random() * .4]); }   /* a shell out of the side, a small push on the springs */
+  if (shot) { K.rv += Math.sin(w) * .12; K.pv += Math.cos(w) * .06; const it = G.ITEMS[s.eq.weapon]; if (it && it.kind !== 'bow' && it.kind !== 'nail') gtBit(true, _gp.setY(_gp.y + .75).clone(), [Math.sin(face) * -1.3 + Math.random() * .4, 2 + Math.random(), Math.cos(face) * 1.3 + Math.random() * .4]); }   /* a shell out of the side, a small push on the springs */
   if (s.gtDrive && SE.wheel) { const wh = K.steer * -1.4; gtReach(a, [-1, 1].map((e) => U.body.localToWorld(new THREE.Vector3(.4 + Math.sin(wh) * e * .03, .92 + Math.sin(wh) * e * .07, -.2 + Math.cos(wh) * e * .09)))); } return true; }
 /* the motorcycle (src/game/18e-bait.js): the bike, what it kicks up, and its rider. Model units: x forward, y up, z to its right; drawn at MTS */
 const MTS = 1.12;
@@ -6352,7 +6390,7 @@ function syncShots(dt) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
     const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     { const m = bossMuzzle(sh.a); if (m) a.copy(m).addScaledVector(dir, .1); else a.addScaledVector(dir, .32); }   // from the weapon, not the chest
-    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
+    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(sh.nail ? .7 : 1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
     else fxGun(a, b, dir);
   }
   for (let i = flights.length - 1; i >= 0; i--) { const f = flights[i]; f.t += dt; const u = Math.min(1, f.t / f.dur);
@@ -6602,7 +6640,7 @@ function snapItem(id, o = {}) {
   const a = new Actor(MALE, jobMaterial('Civilian', 'neutral', null), false, null); scene.remove(a.o); scene.remove(a.sh); iRig.sc.add(a.o);
   let keep = [];
   try {
-    if (it.slot === 'weapon') { const m = WMODEL[id]; if (m) { a.setWeapon(m); if (a.w[m]) keep = [a.w[m]]; } }
+    if (it.slot === 'weapon') { const m = WMODEL[id]; if (m) { a.setWeapon(m); const w = (m === 'shield' && a.w.shieldB) || a.w[m]; if (w) keep = [w]; } }
     else if (it.slot === 'head') { founderHead(a, { id: 9e6, name: 'Finn', headK: 'nm4' }); const sh = it.shape && HAT_SHAPE[it.shape]; if (sh) { addHat(a, sh, true); if (a.hat) keep = [a.hat]; } }
     else if (it.slot === 'acc') { setAccessory(a, id); keep = (a.accParts || []).slice(); }
     else if (it.slot === 'armor') { setClothing(a, s); if (a.arm3d) keep = [a.arm3d]; else if (a.outfit) keep = [a.outfit]; else if ((it.def || 0) >= 7 && !outfitOf(a, s.eq.armor)) { a.setArmor(true); keep = a.arm.slice(); } }
@@ -6746,7 +6784,7 @@ window.ZH3D.shoulderProbe = (s, clip, n, orig, weapon) => {
 inkButton();
 (async () => {
   const base = 'assets/characters/ai3d_male/realtime/';
-  if (CHAR_V2) { early('assets/characters/ai3d_v2/survivor_m3.glb'); early('assets/characters/ai3d_v2/survivor_f3.glb'); early('assets/characters/ai3d_v2/gear_weapons.glb'); for (const k of Object.keys(FOUNDER_HEAD)) wardLoad('h', k); ZFIRST.forEach((k) => zLoad(k)); } Object.values(BGLB).forEach(early);
+  if (CHAR_V2) { early('assets/characters/ai3d_v2/survivor_m3.glb'); early('assets/characters/ai3d_v2/survivor_f3.glb'); early('assets/characters/ai3d_v2/gear_weapons.glb'); early('assets/characters/ai3d_v2/gear_new.glb'); for (const k of Object.keys(FOUNDER_HEAD)) wardLoad('h', k); ZFIRST.forEach((k) => zLoad(k)); } Object.values(BGLB).forEach(early);
   const [m, l, t] = await Promise.all([load(CHAR_V2 ? 'assets/characters/ai3d_v2/survivor_m3.glb' : base + 'male_mid.glb'), load(base + 'male_lite.glb'), load('assets/buildings/ai3d/medic/medical_tent_realtime.glb').catch(() => null)]);
   for (const src of [m, l]) { src.body = null; src.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') src.body = o; }); if (!src.body) src.scene.traverse((o) => { if (o.isSkinnedMesh && !src.body) src.body = o; }); }
   m.bodyImage = m.body.material.map && m.body.material.map.image;
@@ -6757,7 +6795,8 @@ inkButton();
   if (CHAR_V2) await applySwingFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.521 W319 (owner, 14 Dec: "B: out to the side"): the one-handed swing wind-up keeps the right arm out to the side, not folded behind the head */
   if (CHAR_V2) await applyShoulderFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.535: level shoulders (owner, 15 Dec) */
   if (CHAR_V2) { try { headLevel([[MALE, 'm3'], [FEMALE3D, 'f3']]); } catch (e) { console.warn('head level', e); } }
-  if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); } }   /* 3D.94 */
+  if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); }
+    try { const gn = await load('assets/characters/ai3d_v2/gear_new.glb'); toonScene(gn.scene, null, true); fitGear(gn, [MALE, FEMALE3D]); shieldFit(gn, [MALE, FEMALE3D]); } catch (e) { console.warn('new gear models', e); } }   /* 27 Dec: Riot Shield, Scythe, Fire Extinguisher (tools/art/newgear3d.mjs) */   /* 3D.94 */
   if (CHAR_V2) for (const f of [fatWeapons, headUp]) try { f(); } catch (e) { console.warn('figures', e); }
   if (CHAR_V2) { for (const s of (G.S && G.S.sv) || []) if (s.hp > 0) personWait(s); await Promise.all(Object.values(WARD).map((e) => e.p)); }   /* the wardrobe: the four founders' heads, and what the town's people wear */
   const il = new THREE.ImageLoader();

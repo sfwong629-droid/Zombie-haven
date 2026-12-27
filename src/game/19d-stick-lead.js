@@ -41,14 +41,14 @@ function slWalk(H, s, v, sp) {
 /* ---- the leader's whole turn. false: the ordinary turn after all (down, working on something, or the blow itself) ---- */
 const slSees = (H, s, z) => z.hp > 0 && !z.hid && !z.frozen && !z.friend && z.mode !== 'sleep' && shSee(s.w, z.w);
 function slLeader(s, zs) {
-  const H = S.sh; if (s.hp <= 0) return false; if (slClimb(H, s)) return true; const w = weaponOf(s), gun = !!w.ranged, reach = gun ? Math.min(4.5, rangeOf(s)) : SLC.start, v = slPush(H, s);
+  const H = S.sh; if (s.hp <= 0) return false; if (slClimb(H, s)) return true; const w = weaponOf(s), gun = !!w.ranged, reach = gun ? Math.min(4.5, rangeOf(s)) : Math.max(SLC.start, (w.range || 0) + .25), v = slPush(H, s);
   if (s.mode === 'recover') { if (!s.slRest) { s.slCd = H.t + Math.round(s.stateTicks / (s.slRun ? SLC.run : 1)); s.slSoft = H.t + s.stateTicks / 2; } s.slRun = s.slRest = 0; s.mode = 'free'; }   /* a shot on the run: 70% of the pace */
   if (v && !((s.use != null || s.pick != null) && s.slHeld && H.slBot === undefined)) { s.use = null; s.pick = null; } if (!v) s.slHeld = 0;
   if (s.use != null || s.pick != null) { s.slAt = { ...s.w }; return false; }
   s.moveTo = null; s.shPost = null; s.shPostDoor = null; s.path = null;   /* nobody else's orders */
   if (s.carry != null) { s.target = null; s.slAt = null; s.moving = !!v && slWalk(H, s, v, slSpeed(H, s)); s.mode = s.moving ? 'walk' : 'free'; return true; }   /* both hands full: no fighting, as for everyone */
   if (s.reloadT > 0 && --s.reloadT <= 0) reloadGun(s);
-  const near = (R, ok) => { let b = null, bd = R; const o = H.slMark && H.slMark.hp > 0 ? H.slMark : null; if (o && dist(o.w, s.w) <= R && (slSees(H, s, o) || (o.mode === 'sleep' && !o.hid && shSee(s.w, o.w))) && (!ok || ok(o))) return o; for (const z of zs) { const d = dist(z.w, s.w); if (d <= bd && slSees(H, s, z) && (!ok || ok(z))) { bd = d; b = z; } } return b; };
+  const near = (R, ok) => { let b = null, bd = R; const o = H.slMark && H.slMark.hp > 0 ? H.slMark : null; if (o && dist(o.w, s.w) <= R && (slSees(H, s, o) || (o.mode === 'sleep' && !o.hid && shSee(s.w, o.w))) && (!ok || ok(o))) return o; for (const z of zs) { const d = dist(z.w, s.w); if (d <= bd && slSees(H, s, z) && (!ok || ok(z))) { bd = d; b = z; } } return pinTurn(s, b, zs, (q) => slSees(H, s, q) && dist(q.w, s.w) <= R && (!ok || ok(q))); };
   const toward = (z) => { const dx = z.w.x - s.w.x, dy = z.w.y - s.w.y, l = Math.hypot(dx, dy) || 1; return (dx * v.x + dy * v.y) / l > SLC.cone; }, ready = H.t >= (s.slCd || 0) && !(s.reloadT > 0);
   const land = (z) => { s.target = z; s.mode = 'attack'; s.stateTicks = 1; return false; };   /* the ordinary turn lands it: the same damage, magazine and noise */
   if (s.mode === 'attack') {   /* a melee swing on its way */ const z = s.target; if (!z || z.hp <= 0 || (v && !toward(z))) { s.mode = 'free'; s.target = null; } else if (--s.stateTicks > 0) { s.moving = false; return true; } else return land(z); }

@@ -12,6 +12,10 @@
   "starts": "/* ---------------- simulation: tuning (tile units; 60 ticks/s fixed step) ---------------- */"
  },
  {
+  "file": "03b-new-gear.js",
+  "starts": "/* ---------------- 27 Dec: gear that plays its own way (Riot Shield, Scythe, Fire Extinguisher, Spiked Jacket) ----------------"
+ },
+ {
   "file": "04-helpers.js",
   "starts": "/* ---------------- helpers ---------------- */"
  },
