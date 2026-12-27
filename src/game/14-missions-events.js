@@ -171,8 +171,8 @@ function facHour() {
   if (Q && Q.raidAt === S.day && S.hour === 20 && quietOn()) Q.raidAt++;
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
   if (X) { if (X.raidAt === S.day && bossNear()) X.raidAt = S.day + 1;
-    if (X.raidAt === S.day && S.hour === 21 && quietOn()) X.raidAt++;
-    if (X.raidAt === S.day && S.hour === 21 && !hxNight(X)) X.raidAt++;   /* that person is away: they wait a night */
+    if (X.raidAt === S.day && S.hour === 21 && quietOn()) { X.raidAt++; renderAlerts(); }
+    if (X.raidAt === S.day && S.hour === 21 && !hxNight(X)) { X.raidAt++; renderAlerts(); }   /* that person is away: they wait a night */
     if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && (quietOn() || bossTonight())) { X.stalkAt++; X.stalk.next = Math.max(X.stalk.next || 0, X.stalkAt + 1); } if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.lead)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
   if (H) { if (H.walk && S.hour === 3) { const q = S.sv.find((x) => x.id === H.walk); H.walk = 0; if (q && (q.sat || 0) < 25) hollowWalkOut(q); else if (q) q.hollow = 0; }
     if (H.nightAt === S.day && S.hour === 21 && quietOn()) H.nightAt++;
