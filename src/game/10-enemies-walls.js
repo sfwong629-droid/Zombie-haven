@@ -286,10 +286,10 @@ function rai(z) {
     if (t && td > 4.4) { const r = followPath(z, t.w, d.chase); z.moving = r === 'moving'; z.mode = 'rsneak'; if (r !== 'fail') return; }   /* 3D.144 fix: a chase gives up past 4.8 tiles, so a far-off Brute stood still; now he walks in first */
     else if (t) { z.target = t; z.mode = 'zchase'; z.path = null; return; }
   }
-  if (z.hxS && hxSeek(z)) return; if (z.hxE && hxEscort(z)) return;   /* 20d-helix-night.js */
+  if (z.hxT && hxPatrol(z)) return; if (z.hxS && hxSeek(z)) return; if (z.hxE && hxEscort(z)) return;   /* 20d-helix-night.js */
   // dodge zombies: step away from any zombie that gets close
   if (z.evadeT > 0) { z.evadeT--; moveSlide(z, z.evadeTo, d.chase * 1.1); return; }
-  const zz = (z.gp && RK(z).steal && z.mode !== 'rflee') || (z.ftk && RK(z).steal) || (z.mode === 'rflee' && (z.tk || (z.fleeN = (z.fleeN || 0) + 1) > 900)) ? null   /* on the run to or from their truck: they do not turn back for one at the gate (some never got home) */
+  const zz = (z.gp && RK(z).steal && z.mode !== 'rflee') || (z.ftk && RK(z).steal) || (z.mode === 'rflee' && (z.tk || z.hx || (z.fleeN = (z.fleeN || 0) + 1) > 900)) ? null   /* on the run to or from their truck: they do not turn back for one at the gate (some never got home) */
     : S.z.find((o) => !o.human && o.hp > 0 && o.mode !== 'appear' && dist(o.w, z.w) < 2.2)
     || (z.mode === 'rsneak' && RK(z).steal && !z.gp && S.sv.find((q) => q.hp > 0 && isFighter(q) && !insideBuilding(q) && !['down', 'hospital'].includes(q.mode) && dist(q.w, z.w) < 2.4));   /* sneaking: steer clear of zombies and fighters */
   if (zz) { const dx = z.w.x - zz.w.x, dy = z.w.y - zz.w.y, l = Math.hypot(dx, dy) || 1; z.evadeTo = { x: z.w.x + dx / l * 1.8, y: z.w.y + dy / l * 1.8 }; z.evadeT = 40; z.path = null; return; }
@@ -313,7 +313,7 @@ function rai(z) {
     if (!k || z.grabs >= (z.ftk ? 2 : 4)) { z.mode = 'rflee'; z.path = null; } return;
   }
   if (z.mode === 'rflee') {
-    const r = followPath(z, z.home, d.chase * 1.1 * ftkRun(z)); if (r === 'fail' && ftkRetry(z)) return;
+    const r = followPath(z, z.home, d.chase * (z.hx && !z.hxC ? 1.4 : 1.1) * ftkRun(z)); if (r === 'fail' && ftkRetry(z)) return;
     if ((r === 'arrived' || r === 'fail' || dist(z.w, z.home) < .6) && ftkHome(z)) return;
     if (r === 'arrived' || r === 'fail' || dist(z.w, z.home) < .6) { if (z.carried) note('important', `A raider escaped with ${['food', 'water', 'mat'].filter((q) => z.loot[q]).map((q) => z.loot[q] + ' ' + (q === 'mat' ? 'parts' : q)).join(', ')}.`); z.hp = 0; z.escaped = true; }
   }
