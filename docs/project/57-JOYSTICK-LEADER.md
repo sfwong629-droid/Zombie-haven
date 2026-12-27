@@ -28,9 +28,11 @@ You steer one squad. Each other squad has one job and keeps it: with you, holdin
 | 3. The town map | Works, but only in attacks; the crossing takes 12 to 28 s; gates and command ending need rules | A second build, after this one |
 | Auditor of the idea | Come pulled everybody back; a tap with nobody picked was unclear | Come for the picked squad; unpicked taps are for your own |
 
-Automatic players (15 runs each for machete and rifle, no bombs or skill): all together with 1, 2, 3 squads 27, 26, 28 of 30; sending the other squads ahead to each room 30 and 29 of 30.
+Automatic players (15 runs each for machete and rifle, no bombs or skill): all together with 1, 2, 3 squads 27, 26, 25 of 30; sending the other squads ahead to each room 30 of 30 with 2 and with 3 squads.
 
 The auditor of the build found: a worker you left stopped working for good; the text in Pause over the squads; the second tap at a shut door needed a new pick; Come counted dead squads; and five smaller ones. All fixed but one left on purpose: a squad picked before Pause can be ordered while paused.
+
+A second auditor, on the fixed build: two squads blocked each other in a doorway; the view jumped back between the two taps at a shut door; with Hold you could not walk after such a stop; orders to a far room went back and forth. All fixed, with a check for each of the first two. No auditor has seen these last fixes.
 
 The town map (not built): the same stick and buttons after Take command, fighters only, everybody without a job defends as today, posts are kept. The idea in full: project files, joystick-lead/squads/squads-final.md.
 
