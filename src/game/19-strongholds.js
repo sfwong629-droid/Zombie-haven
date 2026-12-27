@@ -492,7 +492,7 @@ function shBossUp(H) { const z = H.zs.find((q) => q.boss && q.hp > 0); if (!z ||
 function shLine(H, L) {   /* what the picked are doing now, in a few words */
   if (H.back) return 'On the way out';
   const one = (q) => { if (q.carry != null) return 'Carrying it out'; if (q.use != null) return 'Working on it'; if (q.pick != null) return q.pickOp ? 'Going to the door' : 'Forcing a lock'; if (q.loot != null) return 'Looting'; if (q.shPost) return q.shPostDoor != null ? (q.moveTo ? 'Going to guard the door' : 'Guarding the door') : q.moveTo ? 'Going to hold a spot' : 'Holding this spot'; if (q.moveTo) return 'Going where you sent them';
-    const o = q.order || H.order; if (o && o.hp > 0) return o.bld ? `Breaking ${shThe(o.fence ? 'fence' : o.name)}` : `Attacking ${shThe(shFoeName(o))}`; if (H.focus && shBossUp(H)) return 'Everyone on the boss'; if (H.camp && !H.alarm) return 'Quiet until they are seen'; return q.stance === 'back' ? 'Fighting, backs off when badly hurt' : 'Fighting what comes close'; };
+    const o = q.order || H.order; if (o && o.hp > 0) return o.bld ? `Breaking ${shThe(o.fence ? 'fence' : o.name)}` : `Attacking ${shTheFoe(o)}`; if (H.focus && shBossUp(H)) return 'Everyone on the boss'; if (H.camp && !H.alarm) return 'Quiet until they are seen'; return q.stance === 'back' ? 'Fighting, backs off when badly hurt' : 'Fighting what comes close'; };
   const T = [...new Set(L.map(one))]; return T.length === 1 ? T[0] : 'Different orders'; }
 function shBar(H) { const el = $('shPanel'); if (!el || !H) return;   /* 25 Dec: the parts of the one combat menu (10p-combat-bar.js), written again whenever something may have changed */
   if (!H.view) { for (const k of ['top', 'main', 'teams']) cbPut(el, k, ''); cbPut(el, 'bar', `<div class="shBtns cbBar">${cbB('view', '⚔', 'Squad', { n: H.paused ? CB_PAUSE : '' })}</div>`); return; }
@@ -622,11 +622,12 @@ function shGuardDoor(i) { const H = S.sh, who = H.units.filter((q) => H.sel.incl
   if (shOpen(nc.x, nc.y, 'u') !== true) { say('Nobody can stand by that door.'); return; }
   who.forEach((q, k) => { const sp = k < 2 ? spots[k] : { x: near.x + (py ? 0 : (near.x - dc.x) * .8), y: near.y + (py ? (near.y - dc.y) * .8 : 0) }; q.moveTo = { ...sp }; q.shPost = { ...sp }; q.shPostDoor = i; q.shAim = Math.atan2(dc.y - sp.y, dc.x - sp.x); q.order = null; q.target = null; q.loot = null; q.pick = null; q.use = null; ordFx(q.w, q.moveTo, SH_TEAM_COL[shTeamOf(H, q) % 4] || SH_TEAM_COL[0], false, true); });
   shFx(dc, '🛡 Guard the door', '#ffe9b8'); shPanel(); }
-const shThe = (n) => (/^the /i.test(n) ? n : 'the ' + n);   /* 27 Dec (playtest): "Attacking the The Warden" */
+const shThe = (n) => 'the ' + n.replace(/^(the|an?) /i, '');   /* 27 Dec (playtest): "Attacking the The Warden" */
 const shFoeName = (z) => z.name || (z.worker ? 'Worker' : z.human ? (z.wpn === 'rifle' ? 'Gunman' : z.wpn === 'bow' ? 'Archer' : 'Guard') : (zombieTypes[z.type] || {}).name || 'Zombie');
+const shTheFoe = (z) => (z.boss && z.name && !/^(the|an?) /i.test(z.name) ? z.name : shThe(shFoeName(z)));   /* a boss with a name of their own takes no "the": Captain Vance, Elder Maren, Cinder */
 function shActLabel(c) { const H = S.sh, o = c.o;
   if (c.k === 'u') return [H.sel.includes(o.id) ? '✋' : '🙂', `${o.name}`, `${o.job} · ${H.sel.includes(o.id) ? 'tap to let go' : 'select'}`];
-  if (c.k === 'z') return ['⚔', `Attack the ${shFoeName(o)}`, `Health ${Math.max(0, Math.ceil(o.hp))}/${o.max}`];
+  if (c.k === 'z') return ['⚔', `Attack ${shTheFoe(o)}`, `Health ${Math.max(0, Math.ceil(o.hp))}/${o.max}`];
   if (c.k === 'b' && o.fence) return ['🪓', 'Break the fence here', `${Math.ceil(o.hp)}/${o.max} · loud: guards close by will hear`];
   if (c.k === 'b') { const ks = Object.entries(o.loot || {}).filter(([, n]) => n > 0).map(([k]) => (RES_NAME[k] || k).toLowerCase()), has = o.special ? { winch: 'Jams their second gate: patrols come slower', lights: 'Turns off the searchlights', bell: 'Nobody can ring the dead in', steam: 'Cools the furnaces (loud)' }[o.special] : o.zcage ? `${o.zcage} of the dead inside: they go for whoever is nearest` : o.pris ? 'Prisoners locked inside' : ks.length || o.items.length || (o.keys || []).length ? 'Holds ' + [...((o.keys || []).length ? ['something for the story'] : []), ...(o.items.length ? [o.items.length > 1 ? 'gear' : 'a piece of gear'] : []), ...ks].join(', ') : 'Nothing worth taking';
     return o.dead ? ['📦', `Loot the ${o.name.replace(/^(The|A) /, '')}`, has] : ['🎯', `Attack the ${o.name.replace(/^(The|A) /, '')}`, `${has} · ${Math.ceil(o.hp)}/${o.max}`]; }

@@ -290,11 +290,14 @@ function bOutput(b) {   // expected per-day output and inputs (same formulas as 
   if (b.type === 'generator' && S.power) o.use.push(['⛽', 3, '']);   /* 27 Dec: Each day named its upkeep and left its fuel out */
   const u = upkeepOf(b); if (u > 0) o.use.push(['⚙', u, '🔧']); return o;
 }
-function bStatus(b) {
+function bStatus(b) {   /* 27 Dec (playtest): a green Open or Working over a red Entrance blocked. A worse state (no power, unpaid, nobody works here) still comes first */
+  const s = bState(b); if (s.c !== 'var(--good)' || b.fire || b.burnt) return s;
+  const at = Wd.approachTile(b), o = Wd.buildingAt(world, at.x, at.y); return o && o !== b ? { c: 'var(--bad)', t: 'Entrance blocked' } : s;
+}
+function bState(b) {
   const d = DEFS[b.type];
   if (b.fire) return { c: '#ff9a3a', t: `On fire (${Math.round(b.fire)}%): no output until it is out` };
   if (b.burnt) return { c: 'var(--bad)', t: 'Burnt down: no output until repaired' };
-  { const at = Wd.approachTile(b), o = Wd.buildingAt(world, at.x, at.y); if (o && o !== b) return { c: 'var(--bad)', t: 'Entrance blocked' }; }   /* 27 Dec (playtest): a green Open or Working over a red Entrance blocked */
   if (d.fam === 'ammo2' && !powered(b)) return { c: 'var(--bad)', t: 'Off: no power' };
   if (isAmmo(b) && ammoWaits()) return { c: '#c98a1e', t: `Waiting for scrap: it leaves ${ammoFloor()} for upkeep` };
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };

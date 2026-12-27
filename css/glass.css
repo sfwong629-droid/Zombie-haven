@@ -414,6 +414,7 @@ html.glass #infoPanel.show::after { content: 'PAUSED'; position: absolute; z-ind
 
 /* a phone on its side (short screen): a slimmer HUD instead of a smaller one; cards scroll and keep their buttons on screen */
 html.shortScr.glass .evBox:not(.liveCard) { top: 32px !important; bottom: auto; max-height: calc(100% - 40px) !important; overflow: auto; }   /* 27 Dec (playtest): under the status strip, which covered the card's title */
+html.phone.shortScr.glass #eventModal .evBox.rpBox { transform: translateX(-50%); max-height: calc(100% - 40px); }   /* the morning report was still pulled up by half its height: its title and first lines were off the screen */
 html.shortScr.glass .evBox:not(.liveCard):has(> .evText):has(> button:only-of-type) { display: flex; flex-direction: column; } html.shortScr.glass .evBox:not(.liveCard):has(> button:only-of-type) > .evText { flex: 0 1 auto; min-height: 72px; overflow: auto; } html.shortScr.glass .evBox:not(.liveCard):has(> .evText) > button:only-of-type { flex: none; align-self: center; } html.shortScr.glass .evBox:not(.liveCard):has(> button ~ button) > .evText { max-height: max(60px, calc(100dvh - 230px)); overflow: auto; } html.shortScr.glass .evBox:not(.liveCard):has(> button ~ button ~ button) > .evText { max-height: max(60px, calc(100dvh - 270px)); }   /* a long card's one button stays on the screen */
 html.shortScr #nTop { top: calc(env(safe-area-inset-top) + 112px); }
 html.shortScr #nBot { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }

@@ -7,7 +7,7 @@ if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'session
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.733', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.739', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -9056,6 +9056,7 @@ function showEventPopup(o) { if (testHas()) return;   /* the gun truck test: no 
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
   if (S.cut || gtCtl()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
+  if (eventQueue[0].calm && fightNear() && nowH() - (eventQueue[0].calmH ??= nowH()) >= 8) eventQueue[0].calm = false;   /* not for ever: a lone zombie in town is a fight too */
   if (eventQueue[0].calm && fightNear()) { const i = eventQueue.findIndex((q) => !q.calm); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); else { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; } }   /* 27 Dec (playtest): a Banner's party opened in the middle of an attack; it waits until the town is quiet */
   if (eventQueue[0].auto && layerUp()) { const i = eventQueue.findIndex((q) => !q.auto && !q.live && !(q.calm && fightNear())); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); }   /* a card the player asked for by a tap does not stand behind one that waits for the menu to close */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
@@ -12698,7 +12699,7 @@ function shBossUp(H) { const z = H.zs.find((q) => q.boss && q.hp > 0); if (!z ||
 function shLine(H, L) {   /* what the picked are doing now, in a few words */
   if (H.back) return 'On the way out';
   const one = (q) => { if (q.carry != null) return 'Carrying it out'; if (q.use != null) return 'Working on it'; if (q.pick != null) return q.pickOp ? 'Going to the door' : 'Forcing a lock'; if (q.loot != null) return 'Looting'; if (q.shPost) return q.shPostDoor != null ? (q.moveTo ? 'Going to guard the door' : 'Guarding the door') : q.moveTo ? 'Going to hold a spot' : 'Holding this spot'; if (q.moveTo) return 'Going where you sent them';
-    const o = q.order || H.order; if (o && o.hp > 0) return o.bld ? `Breaking ${shThe(o.fence ? 'fence' : o.name)}` : `Attacking ${shThe(shFoeName(o))}`; if (H.focus && shBossUp(H)) return 'Everyone on the boss'; if (H.camp && !H.alarm) return 'Quiet until they are seen'; return q.stance === 'back' ? 'Fighting, backs off when badly hurt' : 'Fighting what comes close'; };
+    const o = q.order || H.order; if (o && o.hp > 0) return o.bld ? `Breaking ${shThe(o.fence ? 'fence' : o.name)}` : `Attacking ${shTheFoe(o)}`; if (H.focus && shBossUp(H)) return 'Everyone on the boss'; if (H.camp && !H.alarm) return 'Quiet until they are seen'; return q.stance === 'back' ? 'Fighting, backs off when badly hurt' : 'Fighting what comes close'; };
   const T = [...new Set(L.map(one))]; return T.length === 1 ? T[0] : 'Different orders'; }
 function shBar(H) { const el = $('shPanel'); if (!el || !H) return;   /* 25 Dec: the parts of the one combat menu (10p-combat-bar.js), written again whenever something may have changed */
   if (!H.view) { for (const k of ['top', 'main', 'teams']) cbPut(el, k, ''); cbPut(el, 'bar', `<div class="shBtns cbBar">${cbB('view', '⚔', 'Squad', { n: H.paused ? CB_PAUSE : '' })}</div>`); return; }
@@ -12828,11 +12829,12 @@ function shGuardDoor(i) { const H = S.sh, who = H.units.filter((q) => H.sel.incl
   if (shOpen(nc.x, nc.y, 'u') !== true) { say('Nobody can stand by that door.'); return; }
   who.forEach((q, k) => { const sp = k < 2 ? spots[k] : { x: near.x + (py ? 0 : (near.x - dc.x) * .8), y: near.y + (py ? (near.y - dc.y) * .8 : 0) }; q.moveTo = { ...sp }; q.shPost = { ...sp }; q.shPostDoor = i; q.shAim = Math.atan2(dc.y - sp.y, dc.x - sp.x); q.order = null; q.target = null; q.loot = null; q.pick = null; q.use = null; ordFx(q.w, q.moveTo, SH_TEAM_COL[shTeamOf(H, q) % 4] || SH_TEAM_COL[0], false, true); });
   shFx(dc, '🛡 Guard the door', '#ffe9b8'); shPanel(); }
-const shThe = (n) => (/^the /i.test(n) ? n : 'the ' + n);   /* 27 Dec (playtest): "Attacking the The Warden" */
+const shThe = (n) => 'the ' + n.replace(/^(the|an?) /i, '');   /* 27 Dec (playtest): "Attacking the The Warden" */
 const shFoeName = (z) => z.name || (z.worker ? 'Worker' : z.human ? (z.wpn === 'rifle' ? 'Gunman' : z.wpn === 'bow' ? 'Archer' : 'Guard') : (zombieTypes[z.type] || {}).name || 'Zombie');
+const shTheFoe = (z) => (z.boss && z.name && !/^(the|an?) /i.test(z.name) ? z.name : shThe(shFoeName(z)));   /* a boss with a name of their own takes no "the": Captain Vance, Elder Maren, Cinder */
 function shActLabel(c) { const H = S.sh, o = c.o;
   if (c.k === 'u') return [H.sel.includes(o.id) ? '✋' : '🙂', `${o.name}`, `${o.job} · ${H.sel.includes(o.id) ? 'tap to let go' : 'select'}`];
-  if (c.k === 'z') return ['⚔', `Attack the ${shFoeName(o)}`, `Health ${Math.max(0, Math.ceil(o.hp))}/${o.max}`];
+  if (c.k === 'z') return ['⚔', `Attack ${shTheFoe(o)}`, `Health ${Math.max(0, Math.ceil(o.hp))}/${o.max}`];
   if (c.k === 'b' && o.fence) return ['🪓', 'Break the fence here', `${Math.ceil(o.hp)}/${o.max} · loud: guards close by will hear`];
   if (c.k === 'b') { const ks = Object.entries(o.loot || {}).filter(([, n]) => n > 0).map(([k]) => (RES_NAME[k] || k).toLowerCase()), has = o.special ? { winch: 'Jams their second gate: patrols come slower', lights: 'Turns off the searchlights', bell: 'Nobody can ring the dead in', steam: 'Cools the furnaces (loud)' }[o.special] : o.zcage ? `${o.zcage} of the dead inside: they go for whoever is nearest` : o.pris ? 'Prisoners locked inside' : ks.length || o.items.length || (o.keys || []).length ? 'Holds ' + [...((o.keys || []).length ? ['something for the story'] : []), ...(o.items.length ? [o.items.length > 1 ? 'gear' : 'a piece of gear'] : []), ...ks].join(', ') : 'Nothing worth taking';
     return o.dead ? ['📦', `Loot the ${o.name.replace(/^(The|A) /, '')}`, has] : ['🎯', `Attack the ${o.name.replace(/^(The|A) /, '')}`, `${has} · ${Math.ceil(o.hp)}/${o.max}`]; }
@@ -16725,11 +16727,14 @@ function bOutput(b) {   // expected per-day output and inputs (same formulas as 
   if (b.type === 'generator' && S.power) o.use.push(['⛽', 3, '']);   /* 27 Dec: Each day named its upkeep and left its fuel out */
   const u = upkeepOf(b); if (u > 0) o.use.push(['⚙', u, '🔧']); return o;
 }
-function bStatus(b) {
+function bStatus(b) {   /* 27 Dec (playtest): a green Open or Working over a red Entrance blocked. A worse state (no power, unpaid, nobody works here) still comes first */
+  const s = bState(b); if (s.c !== 'var(--good)' || b.fire || b.burnt) return s;
+  const at = Wd.approachTile(b), o = Wd.buildingAt(world, at.x, at.y); return o && o !== b ? { c: 'var(--bad)', t: 'Entrance blocked' } : s;
+}
+function bState(b) {
   const d = DEFS[b.type];
   if (b.fire) return { c: '#ff9a3a', t: `On fire (${Math.round(b.fire)}%): no output until it is out` };
   if (b.burnt) return { c: 'var(--bad)', t: 'Burnt down: no output until repaired' };
-  { const at = Wd.approachTile(b), o = Wd.buildingAt(world, at.x, at.y); if (o && o !== b) return { c: 'var(--bad)', t: 'Entrance blocked' }; }   /* 27 Dec (playtest): a green Open or Working over a red Entrance blocked */
   if (d.fam === 'ammo2' && !powered(b)) return { c: 'var(--bad)', t: 'Off: no power' };
   if (isAmmo(b) && ammoWaits()) return { c: '#c98a1e', t: `Waiting for scrap: it leaves ${ammoFloor()} for upkeep` };
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
