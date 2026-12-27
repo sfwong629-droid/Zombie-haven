@@ -42,7 +42,7 @@ function facing(o) {   // screen-space facing from movement (or from the target 
   if (Math.abs(sy) > 0.004) st.up = sy < 0;
   st.lx = o.w.x; st.ly = o.w.y; return st;
 }
-const OPEN_AIR = new Set(['water', 'well', 'farm', 'field', 'track', 'range', 'barrel', 'irrig', 'crates', 'bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'bonfire', 'sparring', 'radio']);   /* 3D.64 balance study: people 'hid' in a Rain Barrel or a Workbench; open structures are no shelter */   // outdoor structures: survivors stay visible while using them
+const OPEN_AIR = new Set(['water', 'well', 'farm', 'field', 'track', 'range', 'barrel', 'irrig', 'crates', 'bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'bonfire', 'sparring', 'radio', 'catapult']);   /* 3D.64 balance study: people 'hid' in a Rain Barrel or a Workbench; open structures are no shelter */   // outdoor structures: survivors stay visible while using them
 const bHere = (b) => !!b && (world.buildings.includes(b) || b === moving);   /* 3D.568: a building lifted for a move still holds the people inside it (they go with it) */
 const svDH = (m) => m === 'down' || m === 'hospital';   /* speed study: ['down', 'hospital'].includes(m) without the array */
 function insideBuilding(s) {   // working, using a facility or in care, standing at an enclosed building's door point = inside

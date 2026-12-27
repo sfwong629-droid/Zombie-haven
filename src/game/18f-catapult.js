@@ -12,27 +12,27 @@ var CT = null, ctAir = [];   /* ctAir: barrels on their way. They land whether o
 const ctOn = () => !!CT;
 const ctB = () => (typeof world === 'undefined' ? null : world.buildings.find((b) => b.type === 'catapult' && !b.unpaid && !b.burnt)), ctN = (b) => (b.brl == null ? CTC.rack : b.brl), ctMid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 const CT_OFF = ['zleap', 'zsurface', 'zbrush', 'zperch', 'zhold'];
-const ctSees = (z) => trkSees(z) && !z.gtF && !CT_OFF.includes(z.mode);
+const ctSees = (z) => trkSees(z) && !z.ab && !z.gtF && !CT_OFF.includes(z.mode);
 const ctFoes = (b) => { const c = ctMid(b); return S.z.filter((z) => ctSees(z) && dist(z.w, c) < CTC.max + CTC.reach && (z.siege || z.human || z.type === 'boss' || nearTown(z.w, 3))); };
 const ctCan = (n = 1) => { if (CT || LT || gtCtl() || S.sh || S.cut || titleOn || ZOO || moving) return false; const b = ctB(); return !!b && ctN(b) > 0 && ctFoes(b).length >= n; };
 function ctDaily() {   /* at six in the morning (not at midnight, when the day turns, in the middle of the fight): the rack is filled up again, as far as the stock goes */
-  const b = ctB(), d = b && S.day - (b.brlD ?? -9); if (!b || d < 1 || (d < 2 && S.hour < 6)) return; b.brlD = S.day; if (ctN(b) >= CTC.rack) return; const n = Math.max(0, Math.min(CTC.rack - ctN(b), Math.floor(((S.mat || 0) - CTC.keep) / CTC.cost))); if (!n) return;
+  const b = ctB(), d = b && S.day - (b.brlD ?? -9); if (!b || d < 1 || (d < 2 && S.hour < 6)) return; if (ctN(b) >= CTC.rack) { b.brlD = S.day; return; } const n = Math.max(0, Math.min(CTC.rack - ctN(b), Math.floor(((S.mat || 0) - CTC.keep) / CTC.cost))); if (!n) return;   /* nothing to spare yet: it goes on looking through the day */ b.brlD = S.day;
   b.brl = ctN(b) + n; S.mat -= n * CTC.cost; flow('mat', 'Catapult barrels', -n * CTC.cost); }
 /* ---- the round button of an attack ---- */
 function ctBtn() {   /* three times a second, from cmdTick's look */
   let el = $('ctBtn'); const b = !sel && !modalOpen && ctCan(el ? 1 : CTC.foes) ? ctB() : null; if (!b) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('button'); el.id = 'ctBtn'; el.setAttribute('aria-label', 'Use the catapult'); el.innerHTML = `${CT_SIGN}<small></small>`; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); ctGo(); }; }
+  if (!el) { el = document.createElement('button'); el.id = 'ctBtn'; el.setAttribute('aria-label', 'Use the catapult'); el.innerHTML = `${CT_SIGN}<small></small>`; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); ctGo(); }; el.addEventListener('pointerup', (e) => { if (!e.isPrimary && e.pointerType === 'touch') ctGo(); });   /* a second finger makes no click */ }
   const n = String(ctN(b)), s = el.querySelector('small'); if (s.textContent !== n) s.textContent = n; }
 const CT_SIGN = '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h24M9 26l7-12 7 12M24.5 17.5 9 8.5"/><circle cx="7" cy="6.5" r="3.4" fill="currentColor"/><path d="M23 14.500l4 6.500-5-.6z" fill="currentColor"/></svg>';
 /* ---- there and back ---- */
 function ctGo() {
   if (!ctCan()) return false; const b = ctB(); closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null; if (CMD) { CMD.holdMode = CMD.throwMode = false; if (CMD.paused) CMD.paused = false; }
-  CT = { b, c: ctMid(b), hold: null, fin: new Map(), queue: null, yaw: 0, load: 0, arm: 1, still: 0, t: 0, down: 0, shots: 0, zm: 1, at: null, say: '', sayT: 0, said: {}, crew: [] };
+  CT = { b, was: { x: cam.x, y: cam.y, z: cam.z, w: VW, h: VH }, c: ctMid(b), hold: null, fin: new Map(), queue: null, yaw: 0, load: 0, arm: 1, still: 0, t: 0, down: 0, shots: 0, zm: 1, at: null, say: '', sayT: 0, said: {}, crew: [] };
   CT.ready = !(b.ctT > tick); if (!CT.ready) { CT.arm = .2; CT.load = 40; } const F = ctFoes(b), n = ctNear(F); if (n) CT.yaw = CT.yawTo = Math.atan2(n.y - CT.c.y, n.x - CT.c.x);
   ctCrewPick(); gtCss(); document.documentElement.classList.add('gtOn'); ctView(true); ctHud(); SFX('click'); const p = $('ctBtn'); if (p) p.remove(); return true; }
 function ctLeave(why) {
   if (!CT) return; const C = CT; CT = null; for (const q of C.crew) if (q.ctAt) { delete q.ctAt; if (['walk', 'hammer', 'wait'].includes(q.mode)) enterFree(q, 0); } if (!C.ready) C.b.ctT = tick + CTC.load[0] - C.load;
-  document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); clampCam(); updateZoomLabel(); if (CMD) cmdPanel(); else cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); if (why) banner(`${why} · ${C.down} down`); setTimeout(nextEventPopup, 0); }
+  document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); if (C.was.w === VW && C.was.h === VH) { cam.x = C.was.x; cam.y = C.was.y; cam.z = C.was.z; }   /* back to where the player was looking */ clampCam(); updateZoomLabel(); if (CMD) cmdPanel(); else cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); if (why) banner(`${why} · ${C.down} down`); setTimeout(nextEventPopup, 0); }
 const ctNear = (F) => { if (!F.length) return null; const c = CT.c; let b = null, bs = -1; for (const z of F) { const n = F.filter((q) => dist(q.w, z.w) < 2).length - dist(z.w, c) * .25; if (n > bs || !b) { bs = n; b = z; } } return b.w; };   /* the thickest crowd that is near */
 /* ---- the two who load it ---- */
 function ctCrewPick() {
