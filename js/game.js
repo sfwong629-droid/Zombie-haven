@@ -5657,7 +5657,7 @@ function cleanPill() {
   if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
 }
 function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * TWs()); }
-function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
+function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
   showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
@@ -7823,7 +7823,7 @@ function advisorTips() {
   const T = [], E = econ(), add = (key, pri, icon, text, act) => T.push({ key, pri, icon, text, act });
   { const c = S.crisis, C = c && CRISES[c.k]; if (C && C.act) add('crisis', 120, C.icon, `${C.name}: ${c.until - S.day > 1 ? c.until - S.day + ' days left' : 'last day'}`, () => showTown('defense')); }   /* 24 Dec: after Later it was only on Town > Defense */
   for (const k of ['food', 'water']) { const e = E[k]; if (e.stock >= 1 && e.net < -1e-6 && e.days < 3) add('short' + k, 90 - e.days * 10, k === 'food' ? '🥕' : '💧', `${RES_TITLE[k]} runs out in about ${e.days < 1 ? Math.max(1, Math.round(e.days * 24)) + ' h' : e.days.toFixed(1) + ' days'}`, () => showResource(k)); }
-  { const full = world.buildings.filter((b) => TAP_COLLECT && b.trayFull && (b.bonus || 0) >= 1); if (full.length) add('tray', full.some((b) => (b.bonusRes === 'water' || b.bonusRes === 'food') && E[b.bonusRes].days < 3) ? (S.food < 1 || S.water < 1 ? 130 : 95) : 75, '👆', full.length === 1 ? `${DEFS[full[0].type].name} is full: tap its bubble to collect` : `${full.length} buildings are full: tap their bubbles to collect`, () => { const b = full[0]; closeP(); centerOn(b.x + b.w / 2, b.y + b.h / 2); }); }   /* 3D.30 */
+  { const full = world.buildings.filter((b) => TAP_COLLECT && b.trayFull && (b.bonus || 0) >= 1); if (full.length) add('tray', full.some((b) => (b.bonusRes === 'water' || b.bonusRes === 'food') && E[b.bonusRes].days < 3) ? (S.food < 1 || S.water < 1 ? 130 : 95) : 75, '👆', full.length === 1 ? `${DEFS[full[0].type].name} is full: tap its bubble to collect` : `${full.length} buildings are full: tap their bubbles to collect`, () => { const b = full[0]; closeP(); shToTown(); centerOn(b.x + b.w / 2, b.y + b.h / 2); }); }   /* 3D.30 */
   const up = upkeepTotal(); if (S.mat + (S.wood || 0) < up) add('upkeep', 70, '⚙', `Not enough wood and scrap for tonight's upkeep (${f1(up)})`, () => showResource('mat'));
   for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b, 'overview')); }
   if ((S.lvGifts || []).length) add('gift', 72, '🎁', 'A gift waits: pick one of three', () => { showUpgrade('rank'); showGift(); });
@@ -12527,6 +12527,8 @@ function shPanelTick(inner) { const el = $('shPanel'), top = $('shTop'), H = S.s
   if (b && H.defend) b.innerHTML = fcTop(H); else if (b && H.camp) { const gl = H.zs.filter((z) => z.hp > 0 && !z.worker).length, dn = H.blds.filter((q) => q.dead).length; const rs = H.alarm && H.reinAt ? Math.max(0, Math.ceil((H.reinAt - H.t) / 60)) : 0; b.innerHTML = `<span class="sm">${H.night ? '🌙 ' : ''}${H.alarm ? '🔔 Alarm!' + (rs ? ` Patrol ${H.reinN + 1}/${(CAMP_PLAN[H.raid] || {}).reinMax || 3} in ${Math.floor(rs / 60)}:${String(rs % 60).padStart(2, '0')}` : H.reinN ? ' No more patrols' : '') : '🤫 Unseen'} · ${gl} guards · ${dn}/${H.blds.length} buildings down · 🎒 ${campBagLoad(H)}/${campBag(H)}${(H.items || []).length ? ' +' + H.items.length + ' gear' : ''}</span>`; }
   else if (b) b.innerHTML = bz && H.woke[(H.plan && H.plan.bossRoom) || 'B'] ? `<span>☠ ${esc(bz.name)}</span><em><b style="width:${Math.max(0, Math.round(bz.hp / bz.max * 100))}%"></b></em>` : `<span class="sm">${hidden ? `${hidden} room${hidden === 1 ? '' : 's'} left` : `${left} in sight`}</span>`; }
 /* the tap layer over the 3D view */
+/* 27 Dec: building, moving or finding something from a menu that opened over a stronghold: the town comes into view first */
+function shToTown() { if (S.sh && S.sh.view && S.sh.phase !== 'done') { S.sh.view = false; S.sh.list = false; shPanel(); } }
 function shTapLayer() { let el = $('shTap'); const on = !!(S.sh && S.sh.view && S.sh.phase !== 'done');
   if (!on) { if (el) el.remove(); return; } if (el) return;   /* 3D.115 owner: drag to pan, pinch or wheel to zoom; a short tap still gives orders. In the Town view this layer is gone, so the town pans as usual */
   el = document.createElement('div'); el.id = 'shTap'; el.style.cssText = 'position:fixed;inset:0;z-index:39;touch-action:none'; document.body.appendChild(el);
@@ -15018,7 +15020,7 @@ function endBuildMode(restore) {
   moving = null; sel = null; preview = null; if (demoPick) { if (selected && selected.ref === demoPick) selected = null; demoPick = null; }   /* Demolish closed: the picked building's yellow outline goes too */
   edgeDraft = null; roadDraft = roadLast = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('yesBuild').disabled = false; $('yesBuild').style.opacity = 1; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead(); cmdPill(cmdCan());   /* V2.34: pop-ups wait while you are placing something */
 }
-function startTool(tool) { if (S.sh && S.sh.view && S.sh.phase !== 'done') { S.sh.view = false; S.sh.list = false; shPanel(); }   /* 27 Dec: building from a menu that opened over a stronghold: the town comes into view first */
+function startTool(tool) { shToTown();
   endBuildMode(true); closeP(); sel = tool; preview = null; renderAlerts(); if (typeof hvHead === 'function') hvHead(); cmdPill(false);   /* 24 Dec: with the game paused the red pill stayed, over Turn, Cancel and Build */
   if (tool.kind === 'wall' && edgeOn()) { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; edgePlanBar(); }   /* 3D.361 walls on the lines: plan, then Confirm */
   else if (tool.kind === 'wall') { const wd = Wd.WALL_DEFS[tool.wtype]; $('confirmName').textContent = (edgeOn() ? `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · tap a line, or drag along the lines · two fingers move the view` : `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} per tile · tap to place, tap again to remove`) + (tool.wtype === 'metal' ? ' · tap a wood wall to upgrade' : ''); $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
@@ -15404,7 +15406,7 @@ function lureStep(z) {   /* a lured zombie shuffles to the noise and mills there
 /* careless player's playtest, 24 Dec: two taps took the Camp down at midnight with zombies in town. The town's heart asks first */
 function demoAsk(b) { const n = DEFS[b.type].name, z = cmdFoes().length; tapT = performance.now(); showEventPopup({ title: `TAKE DOWN THE ${n.toUpperCase()}?`, text: `Everyone who sleeps in the ${n} loses their bed, and the town has no base until you put a new one up.${z ? ` ${z === 1 ? 'A zombie is' : 'There are zombies'} in or at the town right now.` : ''}`, buttons: [{ label: 'Keep it', rec: true }, { label: 'Take it down', fn: () => { if (world.buildings.includes(b)) demolish(b); } }] }); }
 function demolish(b) { const d = DEFS[b.type], c = bCost(d); releasePost(b); world.buildings = world.buildings.filter((q) => q !== b); Wd.bump(world); refundCost(c, .5); selected = null; closeP(); say(`${d.name} demolished · half the wood and scrap back`, true); saveGame(); ui(); if (LES && LES.b === 'demo') lesPlaced(); }
-function moveBuilding(b) { world.buildings = world.buildings.filter((q) => q !== b); Wd.bump(world); moving = b; selected = null; closeP(); sel = { kind: 'building', type: b.type, rot: (b.rot | 0) & 3 }; preview = null; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; updatePreview(b.x, b.y); say('Tap a new spot for the front corner, the one nearest to you.'); }
+function moveBuilding(b) { shToTown(); world.buildings = world.buildings.filter((q) => q !== b); Wd.bump(world); moving = b; selected = null; closeP(); sel = { kind: 'building', type: b.type, rot: (b.rot | 0) & 3 }; preview = null; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; updatePreview(b.x, b.y); say('Tap a new spot for the front corner, the one nearest to you.'); }
 
 /* 3D.366 traps and guard posts planned, then built on Confirm (owner, 24 Nov, on W269: "for building wall and defend, we should be able to
    place down and then finalize it with a confirm button"; on traps and guard posts: "yes those too"). With the trap or post tool, a tap only
@@ -15948,7 +15950,7 @@ function swWire(root) {
 }
 function swAct(id, k) {
   const s = S.sv.find((x) => x.id === id); if (!s) return;
-  if (k === 'find') { closeP(); centerOn(s.w.x, s.w.y); selected = { kind: 'unit', ref: s }; return; }
+  if (k === 'find') { closeP(); shToTown(); centerOn(s.w.x, s.w.y); selected = { kind: 'unit', ref: s }; return; }
   if (k === 'job') { uTab = 'skills'; unitPanel(s); panelBack = showSurvivors; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'People'; return; }
   if (k === 'rescue') orderRescue(s); else if (k === 'bandage') useBandage(s);
   ui(); showPeoplePhone();
