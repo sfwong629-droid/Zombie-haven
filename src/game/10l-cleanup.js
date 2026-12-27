@@ -28,7 +28,7 @@ const bodies = () => S.dead || (S.dead = []);
 const carts = () => S.carts || (S.carts = []);   /* loads left standing: { i, x, y, L: the bodies, by: whose, t: since when } */
 function bodyAdd(z) {   /* from simTick, for each zombie that has just died for good */
   if (z.zoo || z.human || z.type === 'raider' || z.escaped || z.burst || z.fuseT > 0 || S.cut || !z.w || z.bid != null) return;
-  const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk; if (z.cv) b.cv = z.cv;   /* cv: which clothes it had on (js/render3d.js newZed) */
+  const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk; if (z.cv) b.cv = z.cv; if (z.turned) b.tn = z.turned.fem ? 2 : 1;   /* cv: which clothes it had on (js/render3d.js newZed) */
   z.bid = b.i; L.push(b); if (L.length > CLEAN.max) L.shift(); bodyVer++;
 }
 function bodyUp(z) { if (z.bid == null) return; S.dead = bodies().filter((b) => b.i !== z.bid); z.bid = null; bodyVer++; }   /* a Nurse got it back on its feet */
@@ -152,7 +152,7 @@ function cleanTick(s) {
   if (s.clP === 'load') { s.moving = false; if (--s.clT > 0) return;
     const k = s.clB, b = bodies().find((q) => q.i === k); s.faceW = null;
     if (b) { const two = load.length < cleanCap() - 1 ? bodies().find((q) => q !== b && dist(q, b) < .9 && !S.sv.some((o) => o !== s && o.clB === q.i)) : null;   /* two at a time where they lie close */
-      for (const q of two ? [b, two] : [b]) { load.push({ i: q.i, t: q.t, mk: q.mk, bk: q.bk, cv: q.cv }); cleanFind(s); } const out = new Set(load.map((q) => q.i)); S.dead = bodies().filter((q) => !out.has(q.i)); bodyVer++; }
+      for (const q of two ? [b, two] : [b]) { load.push({ i: q.i, t: q.t, mk: q.mk, bk: q.bk, cv: q.cv, tn: q.tn }); cleanFind(s); } const out = new Set(load.map((q) => q.i)); S.dead = bodies().filter((q) => !out.has(q.i)); bodyVer++; }
     cleanStep(s); return; }
   if ((s.clP === 'haul' || s.clP === 'drop') && burnAt().st && !(S.pile && S.pile.n && !S.pile.lit)) {   /* to the furnace */
     const o = ovenB(); if (!o) { s.moving = false; s.path = null; s.clP = 'haul'; return; }   /* just moved or lost: cleanWatch finds the next spot */
@@ -229,7 +229,7 @@ function cleanPill() {
   if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
 }
 function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * TWs()); }
-function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
+function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); shToTown(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
   showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });

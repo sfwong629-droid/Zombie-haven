@@ -80,3 +80,22 @@ Measured on a test machine without a graphics card, at phone size, so read the n
 - Gameplay is unchanged: `sim_hash_det.js` gives the same fingerprints, day and night. Pictures of the same moment match except where a figure stands a step elsewhere (dice drawn while dressing).
 - Long play: memory grows in the first days as new kinds of zombies are seen. What is still not freed is small (about 30 tiny shapes a game day).
 - `tools/perf/phone_load.js` measures loading and memory.
+
+# Big fights, 27 December 2026 (freezes)
+Measured on a test machine without a graphics card, against 3D.721: only the shares count. Not measured on a phone: the graphics chip's own work, heat, and a real phone's frame rate.
+
+| | Before | After |
+|---|---|---|
+| A building catches fire: shaders made, slowest frame | 32, 660 ms | 2, 69 ms |
+| A second is wrecked | 26, 549 ms | 0, 49 ms |
+| A third is wrecked | 27, 618 ms | 0, 51 ms |
+| Two more catch fire (after: four, then four more) | 29, 591 ms | 0, 24 ms |
+| 300 zombies at level 20, 600 frames: over 33 ms / over 100 ms / worst | 71 / 4 / 899 ms | 44 / 1 / 254 ms |
+| Ordinary boss nights at levels 9 and 15 | no freezes | the same |
+
+- **Fires keep the number of lights steady** (`steadyLights`): three.js makes every shader again when that number changes. The scene now always holds 12 lamps, the fires that shine lend them their light, and the shader's loop
+  (patched in `THREE.ShaderChunk.lights_fragment_begin`) stops at the first dark one, so a town without a fire pays nothing that could be measured. A freeze is left only at a 13th and a 25th fire at once. If three.js is updated, check that the patch still takes.
+- **The fence is remade by stretches of 10 tiles** (`WALL_CELL`), not whole, when a piece is hurt, breaks or is mended.
+- **The farm** is no longer rebuilt at each change of season. **Bodies**: cheaper keys in `lieLighter`, and one new lying shape a frame at most. **Outlines**: the skip list and the hulls are one walk. **Bounds** of a body are worked out once per kind.
+- Not done: the first snow of winter changes every material at once; the first use of a headpiece's picture; soft shadows on building badges (`drawBonus`); `endOfDay`; the zombies' own thinking with 300 of them.
+- Tools: `tools/perf/fight.js` (frame times of a real fight), `fire_freeze.js` (shaders made when buildings burn), `same_look.js` (old and new build compared pixel by pixel).

@@ -58,7 +58,7 @@ function humanAnim(o, st) {
   if (o.mode === 'down' || o.mode === 'zdown') { st.downT = (st.downT || 0) + 1; return ['collapse', Math.min(3, Math.floor(st.downT / 9))]; } st.downT = 0;
   const atk = o.mode === 'attack' || o.mode === 'recover' || o.mode === 'zattack';
   if (atk) {   /* V2.33: one swing per hit — ready stance, wind-up, the strike exactly when the damage lands, follow-through, back to ready */
-    const a = kind === 'gun' || kind === 'bow' ? 'shoot' : kind ? 'blunt' : 'punch';
+    const a = kind === 'gun' || kind === 'bow' || kind === 'nail' || kind === 'spray' ? 'shoot' : kind ? 'blunt' : 'punch';
     if (o.mode === 'attack' || o.mode === 'zattack') { const t = o.stateTicks || 0; return t > 12 ? ['idle', 0] : t > 3 ? [a, 0] : [a, 1]; }
     const el = (o.recDur || 40) - (o.stateTicks || 0); return el < 10 ? [a, 2] : ['idle', 0];
   }
@@ -261,7 +261,7 @@ function comboMult(s, z, w) {
   if (rnd() < comboChance(s)) { s.comboQ = 2; s.comboStep = 1; floats.push({ w: { x: z.w.x, y: z.w.y - .45 }, t: 'COMBO!', col: '#C6FF4D', a: 60, big: true }); }
   return 1;
 }
-const zHitDmg = (z, d, t) => Math.max(1, fairRound(d.atk * zPw(z) * (t && t.spec === 'Guard' ? .8 : 1) * (hasSkill(t, 'armored') ? .8 : 1) * (hasSkill(t, 'bulwark') ? .85 : 1) * (atPost(t) ? .8 : 1) * cmdHurt(t) /* 3D.452 Take command: Taunt */ * (1 - dmgReduce(t))));
+const zHitDmg = (z, d, t) => Math.max(1, fairRound(d.atk * zPw(z) * (t && t.spec === 'Guard' ? .8 : 1) * (hasSkill(t, 'armored') ? .8 : 1) * (hasSkill(t, 'bulwark') ? .85 : 1) * (atPost(t) ? .8 : 1) * cmdHurt(t) * gearHurt(t, cmdHurt(t) < 1) /* 3D.452 Take command: Taunt */ * (1 - dmgReduce(t))));
 function impactFx(z, w) {
   if (!w || z.type !== 'screamer') return; const k = 'scream';   /* 3D.39 owner: only the Screamer has a hit effect for now (board style B); the others looked wrong, so none */
   hitFx.push({ k, w: { x: w.x, y: w.y }, t0: tick, big: z.type === 'alpha' || z.type === 'boss' ? 1.4 : 1, a: rnd() * 6.28, bits: Array.from({ length: 9 }, () => ({ a: rnd() * 6.28, v: .5 + rnd(), s: rnd() })) });
@@ -384,7 +384,7 @@ function wreckSpots() {
 const DEBRIS_SPOTS = [[3, 3], [6, 3], [9, 2], [12, 3], [1, 8], [14, 9], [0, 17], [5, 18], [11, 18], [15, 6], [15, 18]].map(SH);
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, VW, VH); if (WN && WN.r) wnView(); if (CT) ctView(); if (window.ZH3D) ZH3D.frame(); if (HS) { hsDraw(); return; } if (WN) { wnDraw(); return; } if (CT) { ctDraw(); return; } if (S.sh && S.sh.view) { shDraw(); return; } if (hsArm) hsWait(); if (wnArm) wnWait(); if (ctArm) ctWait(); if (gtArm) gtWait(); if (ldArm) ldWait(); ldView(); if (gtCtl() && window.ZH3D && ZH3D.ready) { gtDraw(); return; }
+  ctx.clearRect(0, 0, VW, VH); if (window.ZH3D) ZH3D.frame(); if (S.sh && S.sh.view) { shDraw(); return; } if (gtArm) gtWait(); if (ldArm) ldWait(); ldView(); if (gtCtl() && window.ZH3D && ZH3D.ready) { gtDraw(); return; }
   if ((!(window.ZH3D && ZH3D.ready))) {   /* 3D.76: say the world is still loading (big model files on a phone connection) instead of an empty screen */
     const t0 = draw.t0 || (draw.t0 = performance.now()), sec = Math.round((performance.now() - t0) / 1000);
     ctx.fillStyle = '#10241f'; ctx.fillRect(0, 0, VW, VH); ctx.textAlign = 'center'; ctx.fillStyle = '#e8f0e0'; ctx.font = '600 20px Fredoka, sans-serif';
