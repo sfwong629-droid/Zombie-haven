@@ -3296,7 +3296,7 @@ function setOutfit(a, id, mode) {   // 3D.94 compare: mode 'rigid' | 'shell' | '
   else for (const [bn, g] of clothRigid(a, col)) { const b = boneOf(a, bn); if (b) a.outfit.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.updateMatrixWorld(true);
 }
-const CLOTHES = { foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', thorns: '#5e2a28', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
+const CLOTHES = { foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', thorns: '#5e2a28', bombsuit: '#8d8058', defib: '#c8372e', sheriff: '#7a5230', bandolier: '#9a7a48', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
   hoodie: '#8a8f96', raincoat: '#f2c230', firecoat: '#b8432f', hazmat: '#c9d34a', ghillie: '#6b7a3a', tactical: '#3f4636', swatarmor: '#262a30' };   // 3D.28 new clothing
 /* 3D.31 looks: skin tone, hair colour and hairstyle per survivor (v2 models), together with the Clothing shirt colour.
    One shader on the v2 texture: skin = the peach areas scaled to the new tone (shading kept), hair = the near-black brown
@@ -3429,6 +3429,10 @@ const OUTFIT3D = { firecoat: { url: 'assets/characters/ai3d_v2/outfit_firecoat_m
   jacket: { url: 'assets/characters/ai3d_v2/outfit_workjacket_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_workjacket_f3.glb', gloves: false, boots: false }, hoodie: { url: 'assets/characters/ai3d_v2/outfit_hoodie_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hoodie_f3.glb', gloves: false, boots: false },
   leather: { url: 'assets/characters/ai3d_v2/outfit_leather_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_leather_f3.glb', gloves: false, boots: false }, kevlar: { url: 'assets/characters/ai3d_v2/outfit_kevlar_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_kevlar_f3.glb', gloves: false, boots: false },
   riot: { url: 'assets/characters/ai3d_v2/outfit_riot_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_riot_f3.glb', gloves: true, boots: true },
+  bombsuit: { url: 'assets/characters/ai3d_v2/outfit_bombsuit_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_bombsuit_f3.glb', gloves: true, boots: true },
+  defib: { url: 'assets/characters/ai3d_v2/outfit_defib_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_defib_f3.glb', gloves: false, boots: false },
+  sheriff: { url: 'assets/characters/ai3d_v2/outfit_sheriff_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_sheriff_f3.glb', gloves: false, boots: true },
+  bandolier: { url: 'assets/characters/ai3d_v2/outfit_bandolier_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_bandolier_f3.glb', gloves: false, boots: false },
   thorns: { url: 'assets/characters/ai3d_v2/outfit_spiked_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_spiked_f3.glb', gloves: true, boots: true },
   biker: { url: 'assets/characters/ai3d_v2/outfit_biker_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_biker_f3.glb', gloves: true, boots: true }, hazmat: { url: 'assets/characters/ai3d_v2/outfit_hazmat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hazmat_f3.glb', gloves: true, boots: true }, tactical: { url: 'assets/characters/ai3d_v2/outfit_tactical_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_tactical_f3.glb', gloves: false, boots: true },
   swatarmor: { url: 'assets/characters/ai3d_v2/outfit_swatarmor_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_swatarmor_f3.glb', gloves: true, boots: true }, military: { url: 'assets/characters/ai3d_v2/outfit_military_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_military_f3.glb', gloves: true, boots: true },

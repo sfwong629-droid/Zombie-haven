@@ -174,7 +174,7 @@ function shPickup(H, live) {   /* walk into a revealed room with nobody hostile 
     const t = Object.entries(m.loot || {}).map(([k, n]) => (RES_ICON[k] || k) + ' +' + n).concat((m.items || []).map((k) => '🎁 ' + ITEMS[k].name)); if (t.length) { shFx(s.w, t.join('  '), '#ffe9b8'); SFX('reward'); } else if (m.kind !== 'survivor') shFx(s.w, 'Nothing here.', '#b4a296'); } }
 function shFx(w, t, col) { if (S.sh) S.sh.fx.push({ w: { ...w }, t, col, a: 60 }); }
 function shUnitDmg(s, z) { const w = weaponOf(s), bonus = (professions[s.job]?.combat || 0) + skillDmg(s);
-  return Math.round((4 + w.atk * .55 + (w.ranged ? stat(s, 'per') : stat(s, 'str')) * .6 + bonus) * (w.ranged && hasSkill(s, 'marksman') ? 1.25 : 1) * (isFighter(s) ? 1 : TUNE.nfDmg) * (z.type === 'riot' && w.kind === 'blade' ? .5 : 1) * (z.type === 'riot' && !z.human && z.target === s && S.sh.plan && (S.sh.plan.theme === 'prison' || z.shield) ? .5 : 1) * (z.human && z.fk === 'foundry' && !z.worker && z.target === s ? .5 : 1) * (s.spec && (hasSpec(s, 'swat') || hasSpec(s, 'marksman')) ? 1.2 : 1) * (z.boss && S.sh.focus ? 1.3 : 1) * (s.rallyT > S.sh.t ? 1.2 : 1)); }
+  return Math.round((4 + w.atk * .55 + (w.ranged ? stat(s, 'per') : stat(s, 'str')) * .6 + bonus) * (w.ranged && hasSkill(s, 'marksman') ? 1.25 : 1) * (isFighter(s) ? 1 : TUNE.nfDmg) * (z.type === 'riot' && w.kind === 'blade' ? .5 : 1) * (z.type === 'riot' && !z.human && z.target === s && S.sh.plan && (S.sh.plan.theme === 'prison' || z.shield) ? .5 : 1) * (z.human && z.fk === 'foundry' && !z.worker && z.target === s ? .5 : 1) * (s.spec && (hasSpec(s, 'swat') || hasSpec(s, 'marksman')) ? 1.2 : 1) * (z.boss && S.sh.focus ? 1.3 : 1) * (s.rallyT > S.sh.t ? 1.2 : 1) * gearLed(s, S.sh)); }
 /* abilities: one per profession (Specialists get the stronger version) */
 const SH_ABIL = {
   Guard: { k: 'taunt', icon: '🛡', name: 'Taunt', cd: 1200, desc: 'Nearby enemies go for them; they take half damage for 6 s' },
@@ -252,7 +252,7 @@ function shCarryWait(H, live) { const C = live.filter((q) => q.carry != null && 
   return C.length > 0 && H.carryStill < 120 && !shLiveZs().some((z) => z.mode !== 'sleep' && !z.frozen && live.some((s) => dist(s.w, z.w) < 8)); }
 function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
-  H.t++; const live = H.units.filter((s) => s.hp > 0); if (H.plan && H.plan.solids && H.plan.solids.length) { for (const u of live) shSolidPush(u); for (const z of H.zs) if (z.hp > 0) shSolidPush(z); if (H.allies) for (const a of H.allies) if (a.hp > 0) shSolidPush(a); }
+  H.t++; if (H.phase !== 'done') gearZap(H.units, H); const live = H.units.filter((s) => s.hp > 0); if (H.plan && H.plan.solids && H.plan.solids.length) { for (const u of live) shSolidPush(u); for (const z of H.zs) if (z.hp > 0) shSolidPush(z); if (H.allies) for (const a of H.allies) if (a.hp > 0) shSolidPush(a); }
   gearShove(H.zs, H); if (H.t % NEWFX.drawEach === 0) gearHorn(H.units, H); for (const f of H.fx) f.a--; H.fx = H.fx.filter((f) => f.a > 0);
   if (SHLAB) for (const u of H.units) u.downT = u.hp > 0 ? null : u.downT == null ? H.t : u.downT;   /* overnight 20 Dec: when each one fell, for the knockout's "last one standing" */
   if (H.phase === 'done') return; if (!live.length || (H.friends && !live.some((s) => !s.ally))) return shEnd(false);   /* friends who came along (19c) do not carry on alone: with every one of the town's own down, the visit is over */
@@ -296,7 +296,7 @@ function shUnitAI(s, zs, live) {
   if (s.mode === 'attack') { s.moving = false; if (--s.stateTicks > 0) return; const z = s.target;
     if (z && z.hp > 0 && !z.frozen && dist(s.w, z.w) <= (s.shPost ? shReachTo(s, z, reach) : reach) + .3) { const cr = !!s.critNext || !!s.aimNext, dm = shUnitDmg(s, z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
       z.hp -= dm; z.hitT = 9; if (z.mode === 'sleep') z.mode = 'idle'; gearHit(s, z, dm, H); if (w.ranged && usesAmmo(w)) H.noise = { w: { ...s.w }, t: H.t }; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: shotTo(s, z, w), t: 6, bow: w.kind !== 'gun', nail: w.kind === 'nail' });
-      if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
+      if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = gearReload(s, w, 2); }
       if (z.hp <= 0) { H.kills++; if (!H.practice) { S.kills++; gainXp(s, z.boss ? 12 : 2); } if (H.order === z) H.order = null; for (const q of H.units) if (q.order === z) q.order = null; } }
     s.mode = 'recover'; s.stateTicks = s.recDur = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); return; }
   if (s.mode === 'recover') { s.moving = false; if (--s.stateTicks > 0) return; s.mode = 'free'; }
@@ -346,7 +346,7 @@ function shZombieAI(z, live) {
   if (z.pat && z.boss && z.mode !== 'zattack' && z.mode !== 'zrecover' && shBossPat(z, t, d0)) return;   /* 3D.276 the boss's own move (B7) */
   if (z.mode === 'zattack') { z.moving = false; if (--z.stateTicks > 0) return;
     if (z.bash) { const b = z.bash; b.hp -= z.atk * 1.5; shFx(z.w, '💥', '#ffb060'); if (b.hp <= 0) { if (b.x == null) shDoorOpen(b, 'break'); else { b.broken = true; b.open = true; } shFx(z.w, z.bash.x != null ? 'Barricade broken!' : 'Door broken!', '#ff6e62'); } z.bash = null; z.mode = 'zrecover'; z.stateTicks = 50; return; }
-    if (dist(z.w, t.w) <= reach + .35 && t.hp > 0) { const dm = Math.max(1, Math.round(z.atk * (t.spec && hasSpec(t, 'swat') ? .8 : 1) * (t.tauntT > H.t ? .5 : 1) * gearHurt(t, t.tauntT > H.t) * (1 - dmgReduce(t)))); t.hp -= dm; t.hitT = 9; gearBitten(t, z, H); shFx(t.w, '-' + dm, '#ff6e62'); SFX(z.ranged ? 'shot' : 'hurt'); if (z.ranged) shots.push({ a: { ...z.w }, b: { ...t.w }, t: 6, bow: z.wpn === 'bow' }); if (t.hp <= 0) { t.hp = 0; t.mode = 'down'; t.moveTo = null; shFx(t.w, 'DOWN', '#ff6e62'); say(`${t.name} is down!`); } }
+    if (dist(z.w, t.w) <= reach + .35 && t.hp > 0) { const dm = gearCap(t, Math.max(1, Math.round(z.atk * (t.spec && hasSpec(t, 'swat') ? .8 : 1) * (t.tauntT > H.t ? .5 : 1) * gearHurt(t, t.tauntT > H.t) * (1 - dmgReduce(t))))); t.hp -= dm; t.hitT = 9; gearBitten(t, z, H); shFx(t.w, '-' + dm, '#ff6e62'); SFX(z.ranged ? 'shot' : 'hurt'); if (z.ranged) shots.push({ a: { ...z.w }, b: { ...t.w }, t: 6, bow: z.wpn === 'bow' }); if (t.hp <= 0) { t.hp = 0; t.mode = 'down'; t.moveTo = null; shFx(t.w, 'DOWN', '#ff6e62'); say(`${t.name} is down!`); } }
     z.mode = 'zrecover'; z.stateTicks = z.boss ? 70 : z.ranged ? 80 : 45; return; }
   if (z.mode === 'zrecover') { z.moving = false; if (--z.stateTicks > 0) return; z.mode = 'idle'; }
   if (z.bash) { z.mode = 'zattack'; z.stateTicks = 30; return; }

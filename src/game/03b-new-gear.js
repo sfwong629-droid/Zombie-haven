@@ -7,10 +7,15 @@
      pin     (Nail Gun) a hit nails an ordinary zombie to the ground for 3 seconds, the same one at most once in 8; the shooter then turns to one that still walks
      pierce  (Harpoon Gun) the shot goes on through up to 2 more in the same line, at 80%
      horn    (Air Horn) with 3 ordinary zombies on the wearer it goes off and dazes all of them; once a minute
+     cap     (Bomb Suit) no single hit takes more than 6% of the wearer's full health
+     zap     (Defib Vest) someone who goes down gets up again by themselves after a moment, once a day, and the dead around them are dazed
+     led     (Sheriff's Coat) everyone else within 3 tiles of the wearer hits harder; two coats count as one
+     quick   (Bandolier Vest) a gun, bow or crossbow is loaded again in half the time
    The big ones (a boss, a Brute, an Alpha, a Digger) are not pushed, nailed or dazed; a boss is never finished off by a second-hand hit, so his own ending always plays.
    Check: tools/qa/new_gear_check.js; numbers: tools/balance/new_gear_dec27/results.md */
 const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 3, share: .7, cone: .7, blow: 1.9, push: .7, daze: 75, slide: 12, again: 300, hold: 4, prick: 3,
-  pin: 180, pinAgain: 480, line: .36, beyond: 1.9, through: 2, thruShare: .8, horn: 3, hornNear: 1.2, hornReach: 1.9, hornDaze: 110, hornRest: 3600 };
+  pin: 180, pinAgain: 480, line: .36, beyond: 1.9, through: 2, thruShare: .8, horn: 3, hornNear: 1.2, hornReach: 1.9, hornDaze: 110, hornRest: 3600,
+  cap: .06, zapWait: 90, zapHp: .3, zapReach: 1.6, zapDaze: 120, led: 1.15, ledReach: 3, quick: .5 };
 const wFx = (s) => { const w = weaponOf(s); return w && w.fx; };
 const wPower = (w) => (w ? (w.atk || 0) + (w.plus || 0) : 0);   /* trips and squad numbers: the attack, and what its own rule is worth */
 const gearBig = (z) => !!z.boss || !!z.leader || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
@@ -55,12 +60,26 @@ function gearHorn(L, H) {   /* the Air Horn on the belt, looked at twice a secon
     F = F || gearFoes(H).filter((o) => !gearBig(o)); const near = F.filter((o) => dist(o.w, q.w) < NEWFX.hornReach && !o.gtF && gearFrom(q, o.w, H)); if (near.filter((o) => dist(o.w, q.w) < NEWFX.hornNear && o.mode !== 'sleep').length < NEWFX.horn) continue;
     if (H) H.hornT[q.id] = now + NEWFX.hornRest; else q.hornT = now + NEWFX.hornRest; q.hornN = (q.hornN || 0) + 1; SFX('airhorn'); for (const o of near) { o.path = null; if (o.on) o.stunT = now + NEWFX.hornDaze;   /* one that hangs on the truck */ gearDaze(o, NEWFX.hornDaze); } if (H) shFx(q.w, '📣', '#ffd56b'); else emote(q, '📣', 90, true); }
 }
+const gearCap = (t, dmg) => (t && t.job !== undefined && gearFx(t, 'cap') ? Math.min(dmg, Math.max(1, Math.round((t.max || 100) * NEWFX.cap))) : dmg);
+const gearReload = (s, w, d) => Math.round((w.reload || d || 1) * 60 * (s && s.job !== undefined && gearFx(s, 'quick') ? NEWFX.quick : 1));   /* ticks to load again */
+function gearLed(s, H) {   /* what the Sheriff's Coat of a friend close by does for s */
+  const L = H ? H.units : GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv; for (const q of L) if (q !== s && q.hp > 0 && q.w && s.w && gearFx(q, 'led') && dist(q.w, s.w) < NEWFX.ledReach && (H || !['down', 'hospital', 'away'].includes(q.mode))) return NEWFX.led; return 1;
+}
+function gearZap(L, H) {   /* the Defib Vest: whoever went down in one lies still for a moment, then it goes off. In a visit it goes off at once for the last one standing */
+  let last = !!H && !L.some((q) => q.hp > 0 && !q.ally);
+  for (const q of L) { if (q.hp > 0 || q.mode !== 'down' && !H || !q.w || !gearFx(q, 'zap')) { q.zapT = 0; continue; } if ((H && H.practice ? (H.zapped || {})[q.id] : q.zapDay === S.day) || beingCarried(q)) continue;
+    if ((q.zapT = (q.zapT || 0) + 1) < NEWFX.zapWait && !last) continue; q.zapT = 0; last = false; if (H && H.practice) (H.zapped || (H.zapped = {}))[q.id] = 1; else q.zapDay = S.day;
+    q.hp = Math.max(1, Math.round(q.max * NEWFX.zapHp)); q.hitT = 0; SFX('zap');
+    if (H) { q.mode = 'free'; q.stateTicks = 0; q.target = null; q.path = null; delete q.downT; shFx(q.w, '⚡ BACK UP', '#7fd35a'); say(`${q.name} is back up!`); }
+    else { const r = q.rescuer; q.rescuer = null; q.bleed = null; q.warned = false; q.stable = false; q.wounded = !(q.immune || (S.vaccine && rnd() < .5)); if (r) { r.rescuing = null; endAid(r); enterFree(r, 30); } enterFree(q, 20); q.why = 'Back on their feet (Wounded)'; floats.push({ w: { ...q.w }, t: '⚡ BACK UP', col: '#7fd35a', a: 80 }); note('routine', `${q.name}'s Defib Vest got them back on their feet. ${q.name} is Wounded until treated.`); }
+    for (const o of gearFoes(H)) if (!gearBig(o) && dist(o.w, q.w) < NEWFX.zapReach && !o.gtF && gearSees(q.w, o.w, H)) { o.path = null; gearDaze(o, NEWFX.zapDaze); } }
+}
 function gearShove(L, H) {   /* those the blast has hit slide back over a few ticks, never through a wall */
   const now = H ? H.t : tick; for (const o of L) { if (o.pinW) { if (o.hp <= 0 || o.gtF || !(now - o.pinAt < NEWFX.pin)) delete o.pinW; else { o.w.x = o.pinW.x; o.w.y = o.pinW.y; o.moving = false; delete o.shv; continue; } } const v = o.shv; if (!v) continue; const to = { x: o.w.x + v.x, y: o.w.y + v.y }, ok = H ? ((c) => shOpen(c.x, c.y, 'z') === true)(shCell(to)) : Wd.walkable(world, Math.floor(to.x), Math.floor(to.y), true) && !wallCut(o.w, to); if (ok && o.hp > 0) { o.w.x = to.x; o.w.y = to.y; } if (!ok || --v.n <= 0 || o.hp <= 0) delete o.shv; }
 }
 function gearBitten(t, z, H) { if (z.hp > 0 && z.type !== 'spitter' && z.type !== 'thrower' && !z.ranged && dist(z.w, t.w) < 1.6 && gearFx(t, 'thorns')) gearExtra(z, t, NEWFX.prick, H); }
 function gearTick() {   /* town, every tick */
-  gearShove(S.z, null); if (tick % NEWFX.drawEach) return; gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
+  gearShove(S.z, null); gearZap(S.sv, null); if (tick % NEWFX.drawEach) return; gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
   for (const q of S.sv) { if (q.hp <= 0 || !q.w || !['chase', 'attack', 'recover'].includes(q.mode) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
     L = L || gearFoes(null); let on = L.filter((o) => o.target === q).length;
     for (const o of L) if (on >= NEWFX.hold) break; else if (!o.human && !gearBig(o) && o.mode === 'zchase' && o.target && o.target !== q && o.target.hp > 0 && wFx(o.target) !== 'shield' && dist(o.w, q.w) < NEWFX.draw && !wallCut(o.w, q.w)) { o.target = q; o.path = null; on++; } }
