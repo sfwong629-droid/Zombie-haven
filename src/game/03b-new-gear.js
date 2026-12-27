@@ -7,7 +7,7 @@
      pin     (Nail Gun) a hit nails an ordinary zombie to the ground for 3 seconds, the same one at most once in 8; the shooter then turns to one that still walks
      pierce  (Harpoon Gun) the shot goes on through up to 2 more in the same line, at 80%
      horn    (Air Horn) with 3 ordinary zombies on the wearer it goes off and dazes all of them; once a minute
-     cap     (Bomb Suit) no single hit takes more than 6% of the wearer's full health
+     cap     (Bomb Suit) no single hit takes more than 4 health; 7 in strongholds and camps, where everything hits about three times as hard
      zap     (Defib Vest) someone who goes down gets up again by themselves after a moment, once a day, and the dead around them are dazed
      led     (Sheriff's Coat) everyone else within 3 tiles of the wearer hits harder; two coats count as one
      quick   (Bandolier Vest) a gun, bow or crossbow is loaded again in half the time
@@ -15,7 +15,7 @@
    Check: tools/qa/new_gear_check.js; numbers: tools/balance/new_gear_dec27/results.md */
 const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 3, share: .7, cone: .7, blow: 1.9, push: .7, daze: 75, slide: 12, again: 300, hold: 4, prick: 3,
   pin: 180, pinAgain: 480, line: .36, beyond: 1.9, through: 2, thruShare: .8, horn: 3, hornNear: 1.2, hornReach: 1.9, hornDaze: 110, hornRest: 3600,
-  cap: .06, zapWait: 90, zapHp: .3, zapReach: 1.6, zapDaze: 120, led: 1.15, ledReach: 3, quick: .5 };
+  cap: 4, capH: 7, zapWait: 90, zapHp: .3, zapReach: 1.6, zapDaze: 120, led: 1.15, ledReach: 3, quick: .5 };
 const wFx = (s) => { const w = weaponOf(s); return w && w.fx; };
 const wPower = (w) => (w ? (w.atk || 0) + (w.plus || 0) : 0);   /* trips and squad numbers: the attack, and what its own rule is worth */
 const gearBig = (z) => !!z.boss || !!z.leader || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
@@ -60,7 +60,7 @@ function gearHorn(L, H) {   /* the Air Horn on the belt, looked at twice a secon
     F = F || gearFoes(H).filter((o) => !gearBig(o)); const near = F.filter((o) => dist(o.w, q.w) < NEWFX.hornReach && !o.gtF && gearFrom(q, o.w, H)); if (near.filter((o) => dist(o.w, q.w) < NEWFX.hornNear && o.mode !== 'sleep').length < NEWFX.horn) continue;
     if (H) H.hornT[q.id] = now + NEWFX.hornRest; else q.hornT = now + NEWFX.hornRest; q.hornN = (q.hornN || 0) + 1; SFX('airhorn'); for (const o of near) { o.path = null; if (o.on) o.stunT = now + NEWFX.hornDaze;   /* one that hangs on the truck */ gearDaze(o, NEWFX.hornDaze); } if (H) shFx(q.w, '📣', '#ffd56b'); else emote(q, '📣', 90, true); }
 }
-const gearCap = (t, dmg) => (t && t.job !== undefined && gearFx(t, 'cap') ? Math.min(dmg, Math.max(1, Math.round((t.max || 100) * NEWFX.cap))) : dmg);
+const gearCap = (t, dmg) => (t && t.job !== undefined && gearFx(t, 'cap') ? Math.min(dmg, S.sh && S.sh.units.includes(t) ? NEWFX.capH : NEWFX.cap) : dmg);
 const gearReload = (s, w, d) => Math.round((w.reload || d || 1) * 60 * (s && s.job !== undefined && gearFx(s, 'quick') ? NEWFX.quick : 1));   /* ticks to load again */
 function gearLed(s, H) {   /* what the Sheriff's Coat of a friend close by does for s */
   const L = H ? H.units : GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv; for (const q of L) if (q !== s && q.hp > 0 && q.w && s.w && gearFx(q, 'led') && dist(q.w, s.w) < NEWFX.ledReach && (H || !['down', 'hospital', 'away'].includes(q.mode))) return NEWFX.led; return 1;

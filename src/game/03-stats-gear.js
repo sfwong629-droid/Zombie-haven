@@ -154,7 +154,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   tactical: { name: "Tactical Plate Carrier", slot: "armor", def: 9, cost: 12, st: { per: 1 } },
   swatarmor: { name: "SWAT Armor", slot: "armor", def: 12, cost: 16, st: { agi: -1 } },
   // ---- 3D.505 owner's Tripo models, 13 Dec: three rare armour finds
-  bombsuit: { name: "Bomb Suit", slot: "armor", def: 9, cost: 15, st: { agi: -3 }, fx: "cap", plus: 5 },
+  bombsuit: { name: "Bomb Suit", slot: "armor", def: 6, cost: 15, st: { agi: -3 }, fx: "cap", plus: 10 },
   defib: { name: "Defib Vest", slot: "armor", def: 4, cost: 10, fx: "zap", plus: 5 },
   sheriff: { name: "Sheriff's Coat", slot: "armor", def: 4, cost: 9, st: { cha: 1 }, fx: "led", plus: 6 },
   bandolier: { name: "Bandolier Vest", slot: "armor", def: 5, cost: 8, fx: "quick", plus: 4 },

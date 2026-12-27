@@ -77,3 +77,41 @@ def item_airhorn():
     def label(P, c): m = np.abs(P[1] + .55) < .26; c = np.where(m[:, None], lin('#efe6cf'), c); an = np.arctan2(P[0], P[2]) * .44; w = (np.abs(P[1] + .55) < .045) & (np.abs(an + .02) < .20) | ((an > .04) & (an < .22) & (np.abs(P[1] + .55) < (.22 - an) * .8)); return np.where(w[:, None], lin(RED), c)
     return [('can', RED, 'paint', lambda p: can(p, .44, -1.25, .12, .09), label), ('neck', '#c9ced0', 'metal', lambda p: can(p, .20, .08, .40, .03)), ('hoop', '#c9ced0', 'metal', lambda p: can(p, .455, -1.28, -1.18, .03)), ('hub', '#2a2d33', 'paint', lambda p: box(p, (-.02, .66, 0), (.24, .27, .21), .07)), ('btn', RED, 'paint', lambda p: ell(p, (-.06, .97, 0), (.15, .10, .13))),
             ('cone', '#e6ae2c', 'paint', cone), ('lip', '#f2c74e', 'paint', lambda p: np.sqrt((np.sqrt((p[1] - .72) ** 2 + p[2] ** 2) - .50) ** 2 + (p[0] - 1.14) ** 2) - .055), ('in', '#4b2f10', 'cloth', lambda p: smax(np.sqrt((p[1] - .72) ** 2 + p[2] ** 2) - .17, np.abs(p[0] - .55) - .05, .02))]
+
+# ---- 27 Dec, four more pieces of armor, shaped and coloured after tools/art/armor3d.mjs: Bomb Suit, Defib Vest, Sheriff's Coat, Bandolier Vest
+def item_bombsuit():
+    from iso_clothes import Suit, B; s = Suit(wide=.10, deep=.10, hem=-1.30); C, L, D = '#8f8259', '#b0a378', '#6c6245'
+    def tube(p):   # the tall collar: low in front, high behind
+        x, y, z = p; d = np.sqrt((x / .74) ** 2 + ((z + .02) / .68) ** 2); r = np.abs(d - 1) * .68 - .060; return smax(r, np.maximum(.62 - y, y - (1.16 - .16 * z)), .06) * .9
+    q = [('body', C, 'cloth', s.body(.02)), ('tube', C, 'cloth', tube), ('rim', L, 'cloth', lambda p: smax(tube(p) - .03, (1.08 - .16 * p[2]) - p[1], .03)), ('in', '#3a3526', 'cloth', lambda p: smax(oval(p[0], p[2] + .02, .68, .62), np.abs(p[1] - .74) - .05)),
+         ('plate', L, 'cloth', s.plate(0, .12, .50, .36, .20, .14)), ('low', L, 'cloth', s.plate(0, -.92, .36, .26, .16, .12)), ('belt', '#5a3d26', 'leather', s.girdle(-.56, -.40, .11)), ('bk', '#c4cacd', 'metal2', s.plate(0, -.48, .14, .12, .17, .03)), ('bk2', '#5a3d26', 'cloth', s.plate(0, -.48, .07, .05, .19, .02))]
+    for i in B: q += [('arm%d' % i, C, 'cloth', s.sleeve(i, .31, .27, k=.02)), ('sh%d' % i, L, 'cloth', s.cap(i, (1.04, .22), (.46, .46, .44), .02, .24)), ('gd%d' % i, L, 'cloth', s.ring(i, .22, .24, .33, .10, 2.6)), ('gl%d' % i, D, 'cloth', s.glove(i, .23)), ('st%d' % i, D, 'cloth', s.plate(i * .40, .66, .08, .14, .14, .03))]
+    return q
+
+def item_defib():
+    from iso_clothes import B; dye = {'#d8ec1c': '#d23a30', '#c4c7c0': '#f2eee4', '#40414a': '#39415a', '#4c4d57': '#454e6a', '#33343c': '#2c3348'}; q = [(n, dye.get(c, c), m, *r) for n, c, m, *r in iso_clothes.item_hivis()]; Z = .80
+    bx = lambda x, y, z, w, h, d, r=.04: lambda p: box(p, (x, y, z), (w, h, d), r)
+    q += [('case', '#eeb52a', 'paint', bx(0, .06, Z - .10, .46, .33, .17, .09)), ('scr', '#20403c', 'paint', bx(-.12, .09, Z + .08, .26, .20, .02, .03)), ('btn', '#d8352c', 'paint', lambda p: ell(p, (.30, .16, Z + .08), (.085, .085, .05))), ('b2', '#2a2d33', 'paint', bx(.30, -.02, Z + .08, .075, .022, .03, .01)), ('b3', '#2a2d33', 'paint', bx(.30, -.11, Z + .08, .075, .022, .03, .01)),
+          ('h1', '#2a2d33', 'paint', lambda p: rod(p, (-.24, .38, Z - .10), (-.24, .52, Z - .10), .045)), ('h2', '#2a2d33', 'paint', lambda p: rod(p, (.24, .38, Z - .10), (.24, .52, Z - .10), .045)), ('h3', '#2a2d33', 'paint', lambda p: rod(p, (-.24, .52, Z - .10), (.24, .52, Z - .10), .055))]
+    W = [(-.35, .08), (-.24, .08), (-.19, .20), (-.12, -.05), (-.06, .08), (.10, .08)]; q += [('w%d' % k, '#7fd35a', 'paint', (lambda a, b: lambda p: rod(p, (*a, Z + .11), (*b, Z + .11), .018))(W[k], W[k + 1])) for k in range(5)]
+    for i in B: L = [(i * .40, -.18, Z - .12), (i * .60, -.36, Z - .20), (i * .58, -.62, Z - .16)]; q += [('ld%d%d' % (i, k), '#2a2d33', 'cloth', (lambda a, b: lambda p: rod(p, a, b, .035))(L[k], L[k + 1])) for k in (0, 1)] + [('pad%d' % i, '#f2eee4', 'paint', bx(i * .46, -.76, Z - .16, .17, .19, .05, .05)), ('pv%d' % i, '#d8352c', 'paint', bx(i * .46, -.76, Z - .10, .030, .10, .02, .01)), ('ph%d' % i, '#d8352c', 'paint', bx(i * .46, -.76, Z - .10, .10, .030, .02, .01))]
+    return q
+
+def item_sheriff():
+    dye = {'#588628': '#965c2d', '#669a32': '#ad6f3a', '#4b7421': '#7a4822', '#2f4a14': '#4a2c14'}; q = [(n, dye.get(c, c), m, *r) for n, c, m, *r in iso_clothes.item_raincoat()]
+    from iso_clothes import Suit; s = Suit(flare=.12, hem=-1.38); zf = s.front(.46, .28, .06)
+    from iso_weapons import poly; T = [(np.sin(k * np.pi / 5) * r, np.cos(k * np.pi / 5) * r) for k in range(10) for r in ((.31, .14)[k % 2],)]; flat = poly(T, .055, .02)
+    star = lambda p: np.minimum(flat((p[0] - .47, p[1] - .22, p[2] - zf - .05 + .12 * (p[0] - .47))), np.minimum.reduce([ell((p[0] - .47 - x, p[1] - .22 - y, p[2] - zf - .05 + .12 * (p[0] - .47)), (0, 0, 0), (.05, .05, .06)) for x, y in T[::2]]))
+    q = [e for e in q if not e[0].startswith('b2')] + [('belt', '#33271f', 'leather', s.girdle(-.50, -.32, .07)), ('bk', '#e8b53a', 'metal', s.plate(0, -.41, .17, .15, .13, .03)), ('bk2', '#33271f', 'leather', s.plate(0, -.41, .09, .07, .155, .02)), ('star', '#f0bd3c', 'metal', star)]
+    return q
+
+def item_bandolier():
+    dye = {'#2f3d58': '#a9854c', '#38486a': '#ba9760', '#22304a': '#6d5230', '#263350': '#94733f', '#7d7872': '#7f3d32', '#6d6863': '#6c3229'}; q = [(n, dye.get(c, c), m, *r) for n, c, m, *r in iso_clothes.item_kevlar()]
+    from iso_clothes import Suit; s = Suit()
+    for g, k in enumerate((1, -1)):
+        a, b = np.array([-.62 * k, .70]), np.array([.60 * k, -.66]); u = (b - a) / np.linalg.norm(b - a); v = np.array([-u[1], u[0]]) * k; off = .19 + .08 * g
+        q.append(('belt%d' % g, '#5a3d26', 'leather', (lambda a, v, off: lambda p: smax(smax(smax(smax(s.tor(p, off), -s.tor(p, .02)), s.slope(p) - off, .03), np.abs((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]) - .155, .02), np.maximum(-p[2], -.80 - p[1]), .02))(a, v, off)))
+        for j in range(9):
+            c = a + (b - a) * (.10 + j * .098); z = s.front(c[0], min(c[1], .5), off + .01); m, e = c - v * .17, c + v * .17; n = c - v * .05
+            q += [('br%d%d' % (g, j), '#dca63c', 'metal', (lambda m, n, z: lambda p: rod(p, (*m, z), (*n, z), .062))(m, n, z)), ('sh%d%d' % (g, j), '#b8322a', 'cloth', (lambda n, e, z: lambda p: rod(p, (*n, z), (*e, z), .056))(n, e, z))]
+    return q
