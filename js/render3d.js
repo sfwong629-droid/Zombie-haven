@@ -4879,7 +4879,7 @@ const inkMat = new THREE.ShaderMaterial({
         float L = dot(g, W), rim = pow(clamp(1. - n0.z, 0., 1.), 1.6) * smoothstep(-.1, .8, dot(normalize(n0.xy + 1e-4), vec2(-.543, .840)));
         g = mix(vec3(L), g, 1.04) * mix(1.16, 1.32, uGlow) + .01 + rim * mix(vec3(.22, .19, .14), vec3(.18, .24, .36), uGlow) * (.45 + L);
         /* 27 Dec (owner: "Yes do it"): at night people and zombies stand out from the ground. Their dark clothes are lifted (black hair and eyes stay black, pale things stay as they are, and a lighter
-           colour always comes out lighter), and a thin moonlit edge runs round them inside the ink line. n is 0 by day and in lit strongholds (glow .35), and half for the dead on the ground
+           colour always comes out lighter), and a thin moonlit edge runs round them inside the ink line. n is 0 by day and in strongholds, and half for the dead on the ground
            (alpha .575; all of it off made a body blink darker as it was frozen). uLift: see nightFig. */
         float n = smoothstep(.4, 1., uGlow) * uLift * mix(1., .5, step(.54, t0.a)), Ln = dot(g, W);
         g *= 1. + n * .95 * smoothstep(.0, .03, Ln) * (1. - smoothstep(.04, .8, Ln));
@@ -4895,7 +4895,8 @@ inkScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), inkMat));
 /* how much of the night's extra light on figures: all of it at normal zoom, where a figure is some 50 pixels tall; a third close up, where they are easy to see and their own colours count;
    a third on snow, where dark clothes are what shows */
 const NFIG = { k: 1 };
-function nightFig() { const z = size[1] / (cam.top - cam.bottom) / (G.BASE_TW / 2 / (T / SQ2)), c = Math.max(0, Math.min(1, (z - 1.3) / 1.3)); return NFIG.k * (1 - .67 * c) * (1 - .67 * Math.min(1, SNOW.uSnow.value)); }
+function nightFig() { if (G.S.sh && G.S.sh.view && !G.S.sh.camp) return 0;   /* a sealed place's pale floor: dark figures show better on it as they are */
+  const z = size[1] / (cam.top - cam.bottom) / (G.BASE_TW / 2 / (T / SQ2)), c = Math.max(0, Math.min(1, (z - 1.3) / 1.3)); return NFIG.k * (1 - .67 * c) * (1 - .67 * Math.min(1, SNOW.uSnow.value)); }
 const _db = new THREE.Vector2();
 let hullsShown = true, nrmSkip = [], nrmSkipT = 0;
 function showHulls(v, force) { if (hullsShown === v && !force) return; hullsShown = v; scene.traverse((o) => { if (o.userData.hull) o.visible = v; }); }
