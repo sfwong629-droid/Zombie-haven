@@ -145,7 +145,7 @@ function helixDaily() {
   facBack('helix', -30); const F = facLive('helix'); if (!F) return; const who = helixWho();
   if (F.ally) { if (S.day % 6 === 0) { const id = facGear('helix'); ftkGift({ k: 'helix', line: 'helixGift', key: 'hgift', more: `💊 +2, 🔬 +6 and a ${ITEMS[id].name} for the stash.`, item: id, loot: { meds: 2 }, rp: 6 }); } return; }
   if (F.stalk && S.day >= F.stalk.next && F.stalk.n < 3) { F.stalk.n++; F.stalk.next = S.day + 1; F.stalkAt = S.day; }
-  else if (!F.taken && !S.hx && !F.raidAt && who && F.att <= -20 && S.day >= (F.teamNext || 0)) { F.teamNext = S.day + 5; F.teams = (F.teams || 0) + 1; F.raidAt = S.day; hxComes(who); if (F.teams === 3 && !F.stalk) F.stalk = { n: 0, next: S.day + 2 }; }
+  else if (!F.taken && !S.hx && !(F.raidAt >= S.day) && who && F.att <= -20 && S.day >= (F.teamNext || 0)) { F.teamNext = S.day + 5; F.teams = (F.teams || 0) + 1; F.raidAt = S.day; hxComes(who); if (F.teams === 3 && !F.stalk) F.stalk = { n: 0, next: S.day + 2 }; }
 }
 function helixTake(q) {   /* carried off: kept (as plain data) until a raid on the field lab brings them home */
   const F = fac('helix'), o = {}; for (const k in q) if (!SKIP.has(k) && typeof q[k] !== 'function') o[k] = q[k]; let c; try { c = JSON.parse(JSON.stringify(o)); } catch (e) { c = { name: q.name, job: q.job, l: q.l, immune: true }; }
@@ -177,7 +177,7 @@ function facHour() {
   if (Q && Q.raidAt === S.day && (bossNear() || hxToday())) Q.raidAt = S.day + 1;
   if (Q && Q.raidAt === S.day && S.hour === 20 && quietOn()) Q.raidAt++;
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
-  if (X) { if (X.raidAt === S.day && hxWait()) { X.raidAt = S.day + 1; hxBedBack(); }
+  if (X) { if (X.raidAt === S.day && S.hour >= 7 && hxWait()) {   /* from 07:00: last night's boss is still counted before dawn, and below level 11 that put Helix off every single day */ X.raidAt = S.day + 1; hxBedBack(); }
     if (X.raidAt === S.day && S.hour === 21 && quietOn()) { X.raidAt++; hxBedBack(); renderAlerts(); }
     if (X.raidAt === S.day && S.hour === 21 && !hxNight(X)) hxMiss(X);
     if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && (quietOn() || bossTonight())) { X.stalkAt++; X.stalk.next = Math.max(X.stalk.next || 0, X.stalkAt + 1); } if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.lead)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
@@ -188,7 +188,7 @@ function facHour() {
     if (H.shepOn && S.hour === 6) { H.shepOn = false; for (const z of S.z) if (z.shep) z.mode = 'rflee'; }
     if (H.alphaDay === S.day && S.hour === 21 && (quietOn() || bossTonight())) H.alphaDay++;
     if (H.alphaDay === S.day && S.hour === 21) { radio('hollow', rLine('hollowAlpha'), { level: 'important' }); spawnBoss('butcher', true); const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.alpha && !z.lead); if (b) { b.alpha = true; b.hp = b.max = Math.round(b.max * 1.5); } for (let i = 0, n = Math.min(8 + (S.lvl || 1), mobCap() - activeZ()); i < n; i++) spawn(); } }   /* 3D.290: the alpha's pack too */
-  const X2 = (S.fac || {}).helix; if (X2 && X2.immune && !X2.taken && !(S.hx && S.hx.on)) { const q = S.sv.find((x) => x.immune); if (q && q.mode === 'down' && S.z.some((z) => z.human && z.fac === 'helix' && z.hp > 0 && dist(z.w, q.w) < 6)) helixTake(q); }
+  const X2 = (S.fac || {}).helix; if (X2 && X2.immune && !X2.taken && !(S.hx && S.hx.on)) { const q = S.sv.find((x) => x.immune); if (q && q.mode === 'down' && S.z.some((z) => z.human && !z.hx && z.fac === 'helix' && z.hp > 0 && dist(z.w, q.w) < 6)) helixTake(q); }
 }
 /* story events: one a day at most; some are chains that continue a few days later */
 const pickSv = (f = () => true) => { const c = S.sv.filter((q) => q.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(q.mode) && f(q)); return c.length ? c[Math.floor(rnd() * c.length)] : null; };

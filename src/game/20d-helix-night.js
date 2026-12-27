@@ -8,8 +8,8 @@
    A column of soldiers walks in behind the truck and spreads over the whole town with flashlights (hxPatrol; Sik Fai, 27 Dec: "add way more helix soldier searching, I would rather the player feel the pressure"):
    they look round the buildings, not in them, and take the one they want if they see them outside. What is searched inside is still the list.
    On raiders: z.hxT soldier, z.hxS retriever (its number), z.hxE escort of that number, z.hxC pushing the cart. On the person: hxc = in the cart or in the truck (mode 'away'). S.ftk.rider = in the truck. ---- */
-const HX = { from: 18, part: .54, min: 3, max: 13, look: 170, cart: 1.1, guards: 4, eye: 4.5, send: 4, hold: 150, leash: 3.5, boss: 12, sent: 2, most: 9, meds: 4, door: 800, end: 6500, men: 4, menMax: 24, stand: 57, menEnd: 5500, least: 3400 };
-Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.25, atk: 1, flee: .12, seek: true }, escort: { name: 'Helix guard', icon: '🧬', hp: 1.1, atk: 1, flee: .15, near: true }, sweep: { name: 'Helix soldier', icon: '🧬', hp: .42, atk: .32, flee: .1, near: true } });
+const HX = { from: 18, part: .54, min: 3, max: 13, look: 170, cart: 1.1, guards: 4, eye: 4.5, send: 4, hold: 150, leash: 3.5, boss: 12, sent: 2, most: 9, meds: 4, door: 800, end: 5900, over: 8000, men: 4, menMax: 24, stand: 57, menEnd: 5200, least: 3400 };
+Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.25, atk: 1, flee: .12, seek: true }, escort: { name: 'Helix guard', icon: '🧬', hp: 1.1, atk: 1, flee: .15, near: true }, sweep: { name: 'Helix soldier', icon: '🧬', hp: .42, atk: .22, flee: .1, near: true } });
 const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) || (moving && hxKey(moving) === k ? moving : null) : null), hxNm = (q) => q.name.split(' ')[0];
 const hxMe = () => (S.hx ? S.sv.find((q) => q.id === S.hx.who) : null);
 const hxToday = () => !!(S.hx && (S.hx.on || ((S.fac || {}).helix || {}).raidAt === S.day));   /* the day horde waits a day: one big thing at a time, and the soldiers need the room */
@@ -33,8 +33,9 @@ const zone = {}; return L.filter((o) => { if (o.hot) return true; const k = DEFS
 
 /* ---- the call ---- */
 function hxComes(q) { S.hx = { st: 'ring', who: q.id, plan: 'guard', b: null }; }
-const hxDrop = () => { hxBedBack(); S.hx = null; fac('helix').raidAt = 0; alerts.delete('hx'); renderAlerts(); };
+const hxDrop = () => { hxBedBack(); S.hx = null; fac('helix').raidAt = fac('helix').miss = 0; alerts.delete('hx'); renderAlerts(); };
 function hxHour() {   /* every game hour, from facHour */
+  if (!S.hx && S.hour < 21) { const F = facLive('helix'), q = helixWho(); if (q && F && !F.ally && !F.taken && F.raidAt >= S.day) hxComes(q); }   /* a town saved before there was a call: they call now */
   const H = S.hx; if (!H || H.on) return; const F = facLive('helix'); if (!F || F.ally || F.taken || !F.raidAt || !fcHxWho()) { hxDrop(); return; }
   if (H.st === 'ring' && F.raidAt === S.day && S.hour >= 9 && S.hour <= 20 && hxMe() && !S.sh && !GT && !S.cut && !S.finale && !titleOn && !skipping) hxRing();
   if ((H.st === 'set' || S.hour >= 20) && !alerts.has('hx')) hxNote(); }
@@ -158,7 +159,7 @@ function hxTick() {   /* every tick, after the trucks */
   if (q) { const z = S.z.find((o) => o.hxC && o.hp > 0 && !o.escaped), T = S.ftk; if (z) H.at = hxCartAt(z); else if (T && T.rider && T.leg !== 'wreck') { H.at = { ...T.w }; q.w = { ...T.w }; } else hxFree(H.at || q.w); }
   if (tick % 60 === 17 && H.got) { const z = S.z.find((o) => o.hxC && o.hp > 0); if (z && !S.sv.some((s) => s.target === z)) hxChase(z); }
   if (tick % 60 === 47 && S.ftk && S.ftk.rider && ftkLive() && !ftkTeam(S.ftk).length) for (const s of S.sv.filter((o) => ftkFit(o) && !cmdLed(o)).sort((a, b) => dist(a.w, S.ftk.w) - dist(b.w, S.ftk.w)).slice(0, HX.sent)) ftkGo(s, S.ftk);   /* two go for the truck by themselves; the button sends more */
-  if (tick % 30 === 23 && !hxCrew().length && !(S.ftk && S.ftk.k === 'helix' && S.ftk.job === 'raid' && S.ftk.leg !== 'wreck')) hxEnd(); }
+  if (tick % 30 === 23 && !hxCrew().some((z) => H.t < HX.over || z.hxC || z.ab || z.mode !== 'rflee') && !(S.ftk && S.ftk.k === 'helix' && S.ftk.job === 'raid' && S.ftk.leg !== 'wreck')) hxEnd(); }
 function hxBedBack(H = S.hx, q = hxMe()) {   /* a patient who got up to hide goes back to bed: it is over, or not tonight */
   const C = H && H.care; if (!C) return; delete H.care; if (!q || !S.sv.includes(q) || q.hxc || !['hide', 'hiding', 'free'].includes(q.mode) || !(q.wounded || q.hp < q.max * .85)) return;
   const b = hxAt(C.b) || careDest(); hxHold(q); q.hideAt = null; q.careAt = b; q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.stateTicks = C.t; q.careTotal = C.n; }
