@@ -10789,7 +10789,7 @@ function invItemPhone(id) {
   $('ib').innerHTML = `<div class="phInv phItem"><div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
     + `<div class="phStat"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]}${S.inv[id] > 1 ? ` · ×${S.inv[id]}` : ''}</div>`
     + (stats.length ? grp(stats.map((s) => `<div class="phR"><span class="k">${s}</span></div>`).join('')) : '') + (IQUIP[id] ? `<div class="phFootN">${IQUIP[id]}</div>` : '')
-    + sec('Give to') + (who.length ? grp(who.map((w, i) => `<div class="phR tall">${pplFace(w.q)}<span class="tx"><b>${esc(w.q.name)}</b></span><span class="v">${short(w.g)}${w.g.d > 0 ? ` <b class="up">+${w.g.d}</b>` : ''}</span><button class="act phMini${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('')) : '<div class="phFootN">Nobody can take it now.</div>') + '</div>';
+    + sec('Give to') + (who.length ? grp(who.map((w, i) => `<div class="phR tall">${pplFace(w.q)}<span class="tx"><b>${esc(w.q.name)}</b></span><span class="v">${short(w.g)}${w.g.d > 0 && !w.g.own ? ` <b class="up">+${w.g.d}</b>` : ''}</span><button class="act phMini${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('')) : '<div class="phFootN">Nobody can take it now.</div>') + '</div>';
   $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && pickGear(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
   showPanel(it.name, () => showInventory());
 }
@@ -10818,7 +10818,7 @@ function showInventory(tab) {
 /* gain from giving an item: the attack of a weapon, the armour of clothing or a hat; extras show what they replace */
 function invGain(s, it) {
   const cur = itemOf(s, it.slot);
-  if (it.slot === 'weapon') { const w = weaponOf(s), a = w.atk || 0; return { d: wPower(it) - wPower(w), txt: it.plus || w.plus ? `now: ${esc(w.name)}` : `now: ${esc(w.name)} · ATK ${a} → ${it.atk || 0}` }; }   /* gear with its own rule is more than its attack */
+  if (it.slot === 'weapon') { const w = weaponOf(s), a = w.atk || 0; return { d: wPower(it) - wPower(w), own: !!(it.plus || w.plus), txt: it.plus || w.plus ? `now: ${esc(w.name)}` : `now: ${esc(w.name)} · ATK ${a} → ${it.atk || 0}` }; }   /* gear with its own rule is more than its attack */
   if (it.slot === 'armor' || it.slot === 'head') { const a = (cur && cur.def) || 0; return { d: (it.def || 0) - a, txt: `now: ${cur ? esc(cur.name) : 'nothing'} · armour ${a} → ${it.def || 0}` }; }
   return { d: cur ? 0 : 1, txt: `now: ${cur ? esc(cur.name) : 'nothing'}` };
 }
@@ -10831,7 +10831,7 @@ function showInvItem(id) {
   $('ib').innerHTML = `<div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
     + `<div class="reName">${esc(it.name)}${S.inv[id] > 1 ? ` <span class="sm">×${S.inv[id]}</span>` : ''}</div><div class="reMeta"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]} · ${itemText(it)}</div>`
     + `<div class="reQuip">${iQuip(id).replace(/^<br>/, '')}</div>`
-    + `<div class="invSec">GIVE TO · BEST FIRST</div>` + (who.length ? who.map((w, i) => `<div class="card giveR"><div class="sp"><b>${esc(w.q.name)}</b> <span class="sm">${esc(w.q.job)}</span><div class="sm">${w.g.txt} ${up(w.g.d)}</div></div><button class="act${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('') : '<p class="sm">Nobody in town can take it right now.</p>');
+    + `<div class="invSec">GIVE TO · BEST FIRST</div>` + (who.length ? who.map((w, i) => `<div class="card giveR"><div class="sp"><b>${esc(w.q.name)}</b> <span class="sm">${esc(w.q.job)}</span><div class="sm">${w.g.txt} ${w.g.own ? '' : up(w.g.d)}</div></div><button class="act${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('') : '<p class="sm">Nobody in town can take it right now.</p>');
   $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && pickGear(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
   showPanel(it.name, () => showInventory());
 }
