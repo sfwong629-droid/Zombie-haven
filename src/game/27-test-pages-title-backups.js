@@ -400,6 +400,7 @@ const PL_CLIPS = {
   v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
+  if (!plWarm.t) plWarm.t = setInterval(() => { const Z = window.ZH3D; if (!Z || !Z.ready) return; clearInterval(plWarm.t); Z.warmHeads(SC_HEADS); }, 500);   /* then the heads of the camp's people, once the 3D world itself is in */
 }
 function plClip(k, done) {   /* the phone's video player: the clip if it is there, else its subtitles one by one */
   const C = PL_CLIPS[k], box = document.createElement('div'); box.id = 'plVid'; document.body.appendChild(box); let end = false, tm = [];
