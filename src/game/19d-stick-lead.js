@@ -7,7 +7,7 @@
    A leader does nothing by themself but fight within reach; walking always wins over fighting. Only on a page with window.ZH_STICK, or ?stick=1. Nothing in it is saved.
    The three reviews behind the rules: docs/project/57-JOYSTICK-LEADER.md. */
 var SLT = null, slArm = (!!window.ZH_STICK && window.ZH_STICK !== 'town') || QS.has('stick');
-const SLC = { r: 48, dead: .18, leash: 80, sp: .024, start: 1.05, step: 1, cone: .766, run: .7, door: 18, body: .2, far: 4.5, near: 2, gap: .95, row: .55, hard: 1.4, bite: 1.75 };   /* hard: tougher than the Clinic at level 6, or every way of playing wins every time */
+const SLC = { top: .64, pinch: 250, r: 48, dead: .18, leash: 80, sp: .024, start: 1.05, step: 1, cone: .766, run: .7, door: 18, body: .2, far: 4.5, near: 2, gap: .95, row: .55, hard: 1.4, bite: 1.75 };   /* hard: tougher than the Clinic at level 6, or every way of playing wins every time */
 /* 27 Dec: every stronghold visit (Sik Fai: "The squad control is good"), while it is watched and Stick in fights is on (10r, stickOn). SLT.real says it is no test. The raid camps and the defence of Greenwater have their own minds (20, 20b) and keep the taps.
    Gone from the view, or switched off: nobody leads, and everybody does as before. The squads are still there on coming back. */
 function shStick() {   /* every drawn frame, and after a change in Settings */
@@ -71,18 +71,24 @@ function slFollow(s) { const H = S.sh, l = slLead(H); if (!l || !H.come || qdAwa
   if (!s.slGo || dist(P, s.w) > .25) { s.slGo = 1; s.slP = { ...s.w, t: H.t, to }; } else if (H.t - P.t > 40) { s.slGo = 0; P.to = to; return false; } s.mode = 'walk'; shGo(s, to, SLC.sp, 'u'); return true; }
 function slTurn(s, zs) { return slIs(s) ? slLeader(s, zs) : slSquad(s, zs); }
 /* ---- fingers. true: this finger is the leader's ---- */
+/* 27 Dec (Sik Fai: "only use the lower area for joystick control. It was very hard to zoom"): the stick starts low on the left and nowhere else; the rest of the picture is the view's.
+   Two fingers zoom, also when one of them came down in the stick's corner: only a thumb on the ring itself, or one that already steers, stays the stick. n: other fingers on the map, T: SLT or TK, c: the ring at rest */
+const slOnRing = (x, y, c) => Math.hypot(x - c.x, y - c.y) < SLC.r + 8;
+const slZone = (e, n, r, y1, c) => e.clientX - r.left < r.width * .56 && e.clientY > innerHeight * SLC.top && e.clientY < y1 && (!n || slOnRing(e.clientX, e.clientY, c));
+function slPinch(T, e, c) { const f = T.fin; if (!f || slOnRing(f.bx, f.by, c) || (f.on && e.timeStamp - f.t > SLC.pinch)) return null; T.fin = null; return f; }   /* a second finger: the first one lets go of the stick, and the two of them zoom */
+const slRing = (r) => ({ x: slRest(r), y: slTop() - 20 - SLC.r });
 function slTop() { const H = S.sh, o = H && H.lead != null && $('sl'); if (o) return innerHeight - (parseFloat(getComputedStyle(o).paddingBottom) || 0); const e = document.querySelector('#shPanel .shTeams') || $('shPanel'), b = e && e.getBoundingClientRect(); return b && b.height ? b.top : innerHeight; }   /* where the menu begins. Without the row above the teams, which comes and goes */
 function slStop() { if (!SLT) return; SLT.fin = null; const H = S.sh; if (H && H.phase !== 'done' && !H.paused) shCall('pause'); }   /* the phone goes to another app */
 function slDown(e, n) {   /* n: how many other fingers are on the map */
   const H = S.sh; if (!slLead(H) || H.ring || H.back || shStopped() || SLT.fin || (SLT.way === 'hold' && (n || H.qdPick != null))) return false; const y1 = slTop(), r = cv.getBoundingClientRect();   /* the stick's corner is always the stick's, whatever other fingers do */
-  if (SLT.way === 'stick' && !(e.clientX - r.left < r.width * .56 && e.clientY > innerHeight * .42 && e.clientY < y1)) return false;
+  if (SLT.way === 'stick' && !slZone(e, n, r, y1, slRing(r))) return false;
   SLT.fin = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, t: e.timeStamp, on: 0, pk: H.qdPick != null }; if (SLT.way === 'hold') { const f = SLT.fin; setTimeout(() => { if (SLT && SLT.fin === f && !f.on) slOn(f); }, 220); } return true; }
 function slLate(e, st) { return st.late && SLT.way === 'stick' && !SLT.fin && slDown({ pointerId: e.pointerId, clientX: st.x, clientY: st.y, timeStamp: e.timeStamp }, 0) && slMove(e); }   /* a thumb put on the stick while the game stood still: it steers as soon as the game goes on */
 function slOn(f) { f.on = 1; const H = S.sh; if (H) { if (H.qdAuto) qdPick(H, null); if (H.free && H.qdPick == null) { H.free = false; H.flrSnap = true; } const l = slLead(H); if (l) l.use = l.pick = null; } }
 function slMove(e) { const f = SLT && SLT.fin; if (!f || f.id !== e.pointerId) return false; f.x = e.clientX; f.y = e.clientY; const d = Math.hypot(f.x - f.bx, f.y - f.by); if (!f.on && d > SLC.r * SLC.dead) slOn(f); if (SLT.way === 'stick' && d > SLC.leash) { f.bx = f.x - (f.x - f.bx) / d * SLC.leash; f.by = f.y - (f.y - f.by) / d * SLC.leash; } return true; }
 function slUp(e, cancel) { const f = SLT && SLT.fin; if (!f || f.id !== e.pointerId) return false; SLT.fin = null; const H = S.sh, r = cv.getBoundingClientRect(); if (!cancel && H && !f.on && (e.timeStamp - f.t < 300 || f.pk) && !(SLT.way === 'stick' && Math.hypot(f.x - slRest(r), f.y - (slTop() - 20 - SLC.r)) < SLC.r + 8)) shTap(e.clientX, e.clientY); return true; }   /* a thumb that only rests on the stick orders nothing */
 /* a second finger soon after the first, before that one has led: the two of them zoom */
-const slBoth = () => { const f = SLT && SLT.fin; if (!f || f.on || SLT.way === 'stick') return null; SLT.fin = null; return f; };
+const slBoth = (e) => { const f = SLT && SLT.fin; if (f && SLT.way === 'stick') return slPinch(SLT, e, slRing(cv.getBoundingClientRect())); if (!f || f.on) return null; SLT.fin = null; return f; };
 /* ---- the message line and the marks ---- */
 function slSay(H) { let o = $('slSay'); const e = $('say'); if (!H || !e || !SLT || SLT.card || SLT.real) { if (o) o.remove(); return; } if (!o) { o = document.createElement('div'); o.id = 'slSay'; document.body.appendChild(o); } if (o.textContent !== e.textContent) o.textContent = e.textContent; o.style.opacity = getComputedStyle(e).opacity; const t = document.querySelector('#sl .top') || $('shTop'); o.style.top = Math.round((t ? t.getBoundingClientRect().bottom : 60) + 8) + 'px'; }   /* the game's messages: this page hides the town's own line */
 function slDraw(H, HU) {   /* on the floor: the leader's ring, and where a slam will land */

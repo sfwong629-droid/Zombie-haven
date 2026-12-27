@@ -144,3 +144,9 @@ So a led night is not easier than with taps, and somebody who only steers and ne
 - Floor buttons stand on the left under the faces while leading, and are away in Pause. A place's advice goes to the Log. Heal counts whole medkits. Messages stay under the faces on small phones too (`--u`).
 - A fight you lead is kept when the page closes (3D.725's save) and opens with the same leader and squads: `tools/qa/stick_resume_check.js`.
 - Known, on purpose: in stronghold visits led by hand the dead hit 1.75 times as hard (`SLC.bite`), so that every visit isn't won.
+
+### Only low on the screen (Sik Fai, 27 Dec: "only use the lower area for joystick control. It was very hard to zoom because upper part of the screen is also joystick")
+
+- The stick starts only in the lowest 36% of the screen (`SLC.top` .64) and the left 56% of its width. Above that one finger looks around and never steers.
+- Two fingers zoom wherever they come down, also with one of them in the stick's corner (`slZone`, `slPinch`, `tkBoth`). Only a thumb on the ring itself, or one that already steers, stays the stick.
+- The same line for the truck and the motorcycle: `STK.top` in `18d-stick.js` (the motorcycle thread). Check: `fingers()` in `tools/qa/squads_real_check.js`.
