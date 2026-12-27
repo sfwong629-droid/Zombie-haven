@@ -172,7 +172,7 @@ const EXP_RISK = { low: { label: 'Low', min: 5, mult: 1, death: 0, hurt: .04 }, 
 /* V3D.18 DV2-style exploration: trips run on game time (pause and speed apply) and are short: 2 / 3 / 5 game hours.
    They are only possible when a lead comes in (mornings and afternoons, each lasts ~10 hours); the squad walks a bar at the bottom of the screen. */
 const EXP_HMS = 1000 * 1000 / 60, expNow = () => S.expClock || 0, EXP_HOURS = { low: 2, medium: 3, high: 5 }, EXP_HOME = .3;   /* EXP_HOME: the walk home, as a part of the way out */
-const expHrs = (risk) => Math.round(EXP_HOURS[risk] * (1 + EXP_HOME));   /* what the screens say: there and back */
+const expHrs = (risk) => mmss(EXP_HOURS[risk] * (1 + EXP_HOME) * EXP_HMS);   /* what the screens say: there and back */
 const EXP_STAGES = 3, EXP_MAX_SQUAD = 4, EXP_HOME_MIN = 2, EXP_COST = { low: 1, medium: 2, high: 4 }, EXP_BACK_DEATH = .003;
 const expKind = (s) => (['Guard', 'Police Officer'].includes(s.job) ? 'guard' : s.job === 'Medic' ? 'medic' : s.job === 'Scavenger' ? 'scav' : 'other');
 function expBlock(s) {   // why a survivor can't go on an expedition (null = free to go)
@@ -246,7 +246,7 @@ function leadsHour() {   /* hourly: new leads at 7:00 and 15:00 (not every time)
   if (lf) { (S.leads ||= []).push({ id: 'l' + S.day + '_' + S.hour, dest: lf.dest, risk: lf.risk, text: 'It is still there', untilH: nowH() + 10, prize: lf.prize }); vmKnow(lf.dest); banner(`🧭 Still there: ${pzTag(lf.prize)}`); logEvent(`${EXP_DEFS[lf.dest].name}: what the squad left behind is still there. Open Explore to try again.`, 'important'); ui(); return; }
   (S.leads ||= []).push(pzLead({ id: 'l' + S.day + '_' + S.hour, dest, risk, text: T[Math.floor(rnd() * T.length)], untilH: nowH() + 10 }));
   vmKnow(dest);   /* 3D.363: a lead puts its place on the valley map for good */
-  banner(`🧭 New lead: ${d.name}`); logEvent(`New lead: ${d.name} (${EXP_RISK[risk].label} risk, ${expHrs(risk)} h trip). Open Explore to send a squad. It's gone in about 10 hours.`, 'important'); ui();
+  banner(`🧭 New lead: ${d.name}`); logEvent(`New lead: ${d.name} (${EXP_RISK[risk].label} risk, ${expHrs(risk)} trip). Open Explore to send a squad. It's gone in about 10 hours.`, 'important'); ui();
 }
 function expLocked(destId) { if (shSecured(destId)) return 'Secured: the dead there are gone for good';   /* 3D.302 */ if ((S.shKO || {})[destId] === S.day) return 'The squad is still getting over it: back tomorrow';   /* overnight 20 Dec: after a knockout (only set in the Stronghold test) */ return EXP_DEFS[destId].lock(); }
 function startExpedition(destId, riskId, ids) {

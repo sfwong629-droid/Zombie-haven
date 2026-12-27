@@ -414,7 +414,7 @@ html.glass #infoPanel.show::after { content: 'PAUSED'; position: absolute; z-ind
 
 /* a phone on its side (short screen): a slimmer HUD instead of a smaller one; cards scroll and keep their buttons on screen */
 html.shortScr.glass .evBox:not(.liveCard) { top: 32px !important; bottom: auto; max-height: calc(100% - 40px) !important; overflow: auto; }   /* 27 Dec (playtest): under the status strip, which covered the card's title */
-html.shortScr.glass .evBox:not(.liveCard):has(> .evText):has(> button:only-of-type) { display: flex; flex-direction: column; } html.shortScr.glass .evBox:not(.liveCard):has(> button:only-of-type) > .evText { flex: 0 1 auto; min-height: 72px; overflow: auto; } html.shortScr.glass .evBox:not(.liveCard):has(> .evText) > button:only-of-type { flex: none; align-self: center; } html.shortScr.glass .evBox:not(.liveCard):has(> button ~ button) > .evText { max-height: calc(100dvh - 176px); overflow: auto; }   /* a long card's one button stays on the screen */
+html.shortScr.glass .evBox:not(.liveCard):has(> .evText):has(> button:only-of-type) { display: flex; flex-direction: column; } html.shortScr.glass .evBox:not(.liveCard):has(> button:only-of-type) > .evText { flex: 0 1 auto; min-height: 72px; overflow: auto; } html.shortScr.glass .evBox:not(.liveCard):has(> .evText) > button:only-of-type { flex: none; align-self: center; } html.shortScr.glass .evBox:not(.liveCard):has(> button ~ button) > .evText { max-height: max(60px, calc(100dvh - 230px)); overflow: auto; } html.shortScr.glass .evBox:not(.liveCard):has(> button ~ button ~ button) > .evText { max-height: max(60px, calc(100dvh - 270px)); }   /* a long card's one button stays on the screen */
 html.shortScr #nTop { top: calc(env(safe-area-inset-top) + 112px); }
 html.shortScr #nBot { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
 html.shortScr #nBot .radioCard .rcT small { display: none; }
@@ -555,3 +555,7 @@ body:has(#eventModal.live) #guestPill { display: none; }
 .cuBtns { display: flex; gap: 8px; padding: 8px 0 2px; } .cuBtns button { flex: 1; min-height: 48px; }
 html.phone .hvPic:has(.hvPileB) { height: auto; } .hvPileB { display: block; width: calc(100% - 16px); margin: 0 8px 8px; min-height: 44px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .16); color: #fff; font: 700 14px Manrope, system-ui, sans-serif; }
 .supI { width: 40px; height: 40px; flex: none; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }   /* 25 Dec: a supply in the Inventory */
+/* 27 Dec (playtest): no teaching ring over a fight or a stronghold; the building arrows are finger-sized */
+html.cmdOn #hvRing, html.shView #hvRing { display: none !important; }
+html.glass #nudge { grid-template-columns: repeat(2, 44px); grid-template-rows: repeat(2, 40px); } html.glass #nudge button { display: grid; place-items: center; }
+@media (max-width: 340px) { html.glass #nudge { grid-template-columns: repeat(2, 36px); } html.glass #confirmRow { gap: 4px; } html.glass #confirmRow > #rotBuild { flex-basis: 40px; } html.glass #confirmRow > #noBuild, html.glass #confirmRow > #yesBuild { font-size: 16px; padding: 8px 4px; min-width: 0; } }
