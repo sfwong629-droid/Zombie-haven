@@ -26,6 +26,7 @@ const Q = require('./lib');
     z3.trs = [[Math.floor(z3.w.x), Math.floor(z3.w.y)]]; ZH.step(10); out.limp = !!z3.lmp;
     /* 6. from level 14 the rest come behind him; his health by level */
     for (const l of [13, 14]) { start(l); const q = boss(); run(600, 21, () => q.held); const rest = S.vanguard.left + (S.col ? S.col.q : 0); S.day = 31; S.hour = 2; ZH.step(2); out['rest' + l] = [!!q.come, rest, S.mobLeft]; }
+    { const u = S.sv.map((q) => q.mode); S.halfDownAt = 0; S.quietUntil = 0; for (const q of S.sv) q.mode = 'down'; const m0 = S.mobLeft, h = ZH.halfDownWatch(); out.mercy = [h, m0, S.mobLeft]; S.quietUntil = 0; S.graceUntil = 0; S.sv.forEach((q, i) => { q.mode = u[i]; }); }
     out.hp = [8, 11, 13, 14, 15].map((l) => { S.lvl = l; S.lastBoss = null; const n = S.z.length, a = ZH.bossBody('mutant', true).z.max, c = ZH.bossBody('mutant').z.max; S.z.length = n; return [l, +(a / c).toFixed(2)]; });
     return out; });
   console.log(JSON.stringify(r)); const bad = [];
@@ -40,6 +41,7 @@ const Q = require('./lib');
   if (!r.limp) bad.push('a trap on his way did not make him limp');
   if (r.mobAfterKill !== 0 || r.bossOnAfter) bad.push('the horde did not break when the boss fell');
   if (!r.rest13[0] || r.rest13[2] !== 0 || !r.rest14[0] || !r.rest14[1] || r.rest14[2] < r.rest14[1] - 2) bad.push('at level 14 the rest should follow him, at 13 not (' + r.rest13 + '; ' + r.rest14 + ')');
+  if (!r.mercy[0] || !r.mercy[1] || r.mercy[2] !== 0) bad.push('with half the town down the rest should stay away (' + r.mercy + ')');
   if (JSON.stringify(r.hp) !== '[[8,0.65],[11,0.55],[13,0.75],[14,0.9],[15,1]]') bad.push('his health by level is off: ' + JSON.stringify(r.hp));
   if (p.errs.length) bad.push('page errors: ' + p.errs.slice(0, 3));
   console.log(bad.length ? 'FAIL: ' + bad.join('; ') : 'ok: he waits on the road and roars them in, comes himself when enough are down, or at 02:00 or when hit, limps from a trap, and the horde breaks when he falls'); await b.close(); process.exit(bad.length ? 1 : 0);

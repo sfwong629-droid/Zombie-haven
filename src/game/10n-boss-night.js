@@ -46,8 +46,8 @@ function bnTick() {   /* every tick, from monsterGeneration */
   if (z.held && tick >= (v.roarT || 0) && (!v.said || (v.left > 0 && v.grp <= 0 && room))) { bnRoar(z); v.grp = Math.ceil(v.mob * BN.send); v.roarT = tick + BN.gap; if (!v.said) { v.said = 1; bnSay(z, `${bnHe(z)}'s sending them in!`); } }
   if (v.left > 0 && v.grp > 0 && room && tick % mobGap() === 0) { mobZombie(S.mobAt || spawnPoint()); v.left--; v.grp--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
 }
-function bnCome(z, hurt) {   /* he comes himself; hurt: somebody went out and hit him, so the rest of the horde comes along, as it always does from level BN.flood */
-  const v = S.vanguard, C = S.col; S.vanguard = null; S.mobLeft = hurt || (S.lvl || 1) >= BN.flood ? v.left + (C ? C.q : 0) : 0; if (C) C.q = 0;
+function bnCome(z, hurt) {   /* he comes himself; hurt: somebody went out and hit him, so the rest of the horde comes along, as it always does from level BN.flood, unless half the town is down (halfDownWatch) */
+  const v = S.vanguard, C = S.col; S.vanguard = null; S.mobLeft = hurt || ((S.lvl || 1) >= BN.flood && !quietOn()) ? v.left + (C ? C.q : 0) : 0; if (C) C.q = 0;
   z.hold = null; z.held = 0; z.come = 1; z.trs = v.tr; z.mode = 'zmarch'; z.siege = true; z.goalT = 0; z.path = null; bnRoar(z); bossShow(z, `${bnHe(z)}'s coming ${bnHim(z)}!`); bnSay(z, `${bnHe(z)}'s coming ${bnHim(z)}!`);
 }
 function bnLimp(z) {   /* a trap he walks past gets his leg */
