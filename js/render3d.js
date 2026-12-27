@@ -3943,7 +3943,7 @@ function lieDown(a) {   /* freeze the body as it lies now */
 }
 function lieMat(a) { a.m.compose(a.pos, _lq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ')), _ls.setScalar(a.sc)); lieDirty = true; }
 function bodyPut(a, x, y, z, yaw, tx = 0, tz = 0) {   /* a frozen body somewhere else, its middle at x, z */
-  const c = Math.cos(yaw) * a.sc, n = Math.sin(yaw) * a.sc, h = a.hip; a.rot = [tx, yaw, tz]; a.pos.set(x - (h.x * c + h.z * n), y, z - (-h.x * n + h.z * c)); lieMat(a);
+  const c = Math.cos(yaw) * a.sc, n = Math.sin(yaw) * a.sc, h = a.hip; a.rot = [tx, yaw, tz]; a.tint = 0; a.pos.set(x - (h.x * c + h.z * n), y, z - (-h.x * n + h.z * c)); lieMat(a);
 }
 function lieUp(a, wait) { a.sinkT = -wait; a.y0 = a.pos.y; sinking.push(a); }   /* it sinks into the ground */
 function lyingTick(dt) { lieClock += dt;
@@ -3956,7 +3956,7 @@ function lieDraw() {   /* every lying body into its shape's set */
   const L = lying.concat(sinking, [...heapFill]); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charOf(p.m) : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
     if (!pass) { q.need = (q.need || 0) + 1; q.g = p.g; q.m = m; continue; }
     if (!q.im || q.im.instanceMatrix.count < q.need) { if (q.im) { scene.remove(q.im); q.im.dispose(); } q.im = new THREE.InstancedMesh(q.g, q.m, Math.ceil(q.need * 1.5) + 3); q.im.receiveShadow = true; scene.add(q.im); }
-    if (a.tint || q.im.instanceColor) q.im.setColorAt(q.n, _lc.setScalar(a.tint || 1)); q.im.setMatrixAt(q.n++, a.m); }
+    if (a.tint && !q.im.instanceColor) q.im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.im.instanceMatrix.count * 3).fill(1), 3); if (q.im.instanceColor) q.im.setColorAt(q.n, _lc.setScalar(a.tint || 1)); q.im.setMatrixAt(q.n++, a.m); }
   for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieSets.delete(k); continue; } q.im.count = q.n; q.im.instanceMatrix.needsUpdate = true; if (q.im.instanceColor) q.im.instanceColor.needsUpdate = true; q.im.boundingSphere = null; }
 }
 function bodyMake(b) {   /* a body with no figure yet (after a reload, or one of Lena's): made lying down */
@@ -3989,8 +3989,8 @@ function syncBodies(dt) {
 /* the heaps against the wall (src/game/10r-body-heap.js). Owner, 27 Dec: "It should look a little better". The bodies are laid one by one on a small map of
    how high the heap already is (heapLay): each goes where the slope is still lowest, leans on what is under it and raises the map, so nothing floats and
    the slope always runs up to the top of the wall it lies against (h.top). A high wall takes more bodies than fell there, so some lie there twice
-   (heapFill): turned another way, under and between the real ones. The order of a heap never changes, so a new body only adds to it. */
-const HEAP_D = 1.45, HEAP_W = 1.6, HEAP_C = .1, HEAP_NX = 22, HEAP_NU = 48, HEAP_F = 38;   /* how far it reaches out from the wall and along it, the map's cell (units), its size, and the most bodies added to fill it */
+   (heapFill): turned another way, under and between the real ones. A new body only adds to a heap; when one is taken away, only the last one laid moves. */
+const HEAP_D = 1.45, HEAP_W = 1.6, HEAP_C = .1, HEAP_NX = 22, HEAP_NU = 48, HEAP_F = 38;   /* how far it reaches out from the wall and along it, the map's cell (units), its size, and the most bodies added to fill it (fewer when there are many heaps) */
 const heapG = new Map(), heaped = new Set(), heapFill = new Set();   /* heaped: the bodies moved off the ground, until they are down again */
 const heapRnd = (s) => { let a = s | 0; return () => { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; };
 const heapShape = (d, u) => Math.max(0, 1 - d / HEAP_D) * Math.max(0, 1 - u * u / (HEAP_W * HEAP_W));
@@ -4001,16 +4001,17 @@ function lieBox(a) {   /* how a lying shape lies: its middle, the way its body p
   const at = (A, f) => A.sort((p, q) => p - q)[(A.length * f) | 0]; return (k.userData.lie = { x, z, y0, an, l: at(L, .95) * a.sc, w: at(W, .8) * a.sc, h: at(H, .8) * a.sc });
 }
 /* the places of a heap's bodies: [{ d, u, y, yaw (the way the body points, in the heap's own d and u), n: the slope there }], worked out again only when the heap changes */
-function heapLay(h, lim) {
-  const M = new Float32Array(HEAP_NX * HEAP_NU), get = (d, u) => { const i = (d / HEAP_C) | 0, j = ((u + HEAP_NU * HEAP_C / 2) / HEAP_C) | 0; return i < 0 || i >= HEAP_NX || j < 0 || j >= HEAP_NU ? 0 : M[i * HEAP_NU + j]; }, R = heapRnd(h.e.x * 7919 + h.e.y * 104729 + (h.e.s === 'v' ? 1 : 2) + h.o * 31);
+function heapLay(h, lim, n) {
+  const M = new Float32Array(HEAP_NX * HEAP_NU), get = (d, u) => { const i = (d / HEAP_C) | 0, j = ((u + HEAP_NU * HEAP_C / 2) / HEAP_C) | 0; return i < 0 || i >= HEAP_NX || j < 0 || j >= HEAP_NU ? 0 : M[i * HEAP_NU + j]; }, R = heapRnd(h.e.x * 7919 + h.e.y * 104729 + (h.e.s === 'v' ? 1 : 2) + h.o * 31 + n * 7717);   /* n: how many lie there already */
+  const stamp = (q) => { for (let i = 0; i < HEAP_NX; i++) for (let j = 0; j < HEAP_NU; j++) { const x = (i + .5) * HEAP_C - q.d, y = (j + .5 - HEAP_NU / 2) * HEAP_C - q.u, p = (x * q.c + y * q.s) / q.l, r = (y * q.c - x * q.s) / q.w; if (Math.abs(p) > 1.1 || Math.abs(r) > .95) continue; const v = q.y + p * q.pp + r * q.qq + q.h * .7 * (1 - .4 * r * r) * (1 - .25 * p * p); if (v > M[i * HEAP_NU + j]) M[i * HEAP_NU + j] = v; } };
   const add = (b) => { let best = null; const l = b.l * .82, w = b.w * .7;
     for (let k = 0; k < 48; k++) { const d0 = .16 + R() * R() * 1.2, u = (R() + R() - 1) * 1.5, near = d0 < .6, yaw = near || R() < .45 ? Math.PI / 2 + (R() - .5) * .9 : (R() - .5) * 1.3, turn = R() < .5 ? Math.PI : 0, r2 = R(), c = Math.cos(yaw), s = Math.sin(yaw), S = [], d = Math.max(d0, Math.abs(c) * b.l * 1.12 + Math.abs(s) * b.w * 1.35 + .12); let out2 = 0;   /* no hand through the wall */
       for (const p of [-1, -.5, 0, .5, 1]) for (const q of [-1, 0, 1]) { const x = d + p * l * c - q * w * s, y = u + p * l * s + q * w * c; out2 = Math.max(out2, lim[0] - y, y - lim[1]); S.push([p, q, get(x, y)]); }
       let m = 0, gp = 0, gq = 0; for (const [p, q, v] of S) { m += v; gp += p * v; gq += q * v; } m /= 15; gp /= 7.5; gq /= 10; const pp = Math.max(-.5 * l, Math.min(.5 * l, gp)), qq = Math.max(-.5 * w, Math.min(.5 * w, gq));
       const O = S.map(([p, q, v]) => v - p * pp - q * qq).sort((x, y) => x - y), y = Math.max(0, O[9], Math.abs(pp) * 1.15 + Math.abs(qq) * .9 - .04), gap = y - O[2], sh = heapShape(d, u) ** 1.25, score = (y + .12) / (sh + .05) + gap * 14 + Math.abs(pp) / l * .5 + out2 * 9 + (sh < .08 ? 2 : 0) + Math.max(0, y + b.h * .6 - h.top) * 14;
       if (!best || score < best.score) best = { score, d, u, y, yaw, pp, qq, l, w, c, s, turn, r2 }; }
-    const q = best; for (let i = 0; i < HEAP_NX; i++) for (let j = 0; j < HEAP_NU; j++) { const x = (i + .5) * HEAP_C - q.d, y = (j + .5 - HEAP_NU / 2) * HEAP_C - q.u, p = (x * q.c + y * q.s) / q.l, r = (y * q.c - x * q.s) / q.w; if (Math.abs(p) > 1.1 || Math.abs(r) > .95) continue; const v = q.y + p * q.pp + r * q.qq + b.h * .7 * (1 - .4 * r * r) * (1 - .25 * p * p); if (v > M[i * HEAP_NU + j]) M[i * HEAP_NU + j] = v; } return q; };
-  const high = () => { let s = 0; for (let i = 0; i < 9; i++) s += get(.25 + (i % 3) * .15, ((i / 3 | 0) - 1) * .4); return s / 9; }; return { add, high };   /* high: how high it stands at the wall now */
+    best.h = b.h; stamp(best); return best; };
+  const high = () => { let s = 0; for (let i = 0; i < 9; i++) s += get(.25 + (i % 3) * .15, ((i / 3 | 0) - 1) * .4); return s / 9; }; return { add, stamp, high };   /* high: how high it stands at the wall now */
 }
 const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hn = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0), _hc = new THREE.Vector3();
 function heapMid(a) { const L = lieBox(a); return _hc.set(L.x, L.y0, L.z).multiplyScalar(a.sc).applyQuaternion(_hq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ'))); }   /* from a body's own zero point to the middle of its underside */
@@ -4038,16 +4039,21 @@ function syncHeaps(dt) {
     const U = g.userData, left = h.fire ? Math.max(0, Math.min(1, (h.fire - G.tick()) / 260)) : 1, sink = h.fire ? .4 : 1;
     if (h.fire && !U.f) { U.f = [fire2(0, .3, 0, 1.2), fire2(V ? .1 : -.8, .15, V ? -.8 : .1, .8, { light: false }), fire2(V ? .1 : .8, .15, V ? .8 : .1, .8, { light: false })]; for (const q of U.f) { q.userData.f2.lvl = 0; g.add(q); } nrmSkipT = 0; } if (U.f) for (const q of U.f) q.userData.f2.lvl = h.fire ? Math.min(1, (1 - left) * 6, left * 5 + .1) : 0;
     const L = h.L.map((b) => bodyA.get(b.i)).filter((a) => a && a.parts && !dead.has(a) && a.at === 'lie'), key = L.map((a) => a.bid).join() + (h.fire ? 'f' : '') + h.e.type; for (const a of L) { up.add(a); heaped.add(a); }
-    if (U.key !== key && L.length) { U.key = key; const P = heapLay(h, heapLimits(h)), F = [], t0 = performance.now(); let k = 0;
-      const put = (a) => { const q = P.add(lieBox(a)), x = wx(q.d, q.u), z = wz(q.d, q.u); if (h.fire && !a.char) { a.char = true; lieDirty = true; } const e = .5 * q.l, gy = Math.max(groundH(x, z), groundH(wx(q.d + e * q.c, q.u + e * q.s), wz(q.d + e * q.c, q.u + e * q.s)), groundH(wx(q.d - e * q.c, q.u - e * q.s), wz(q.d - e * q.c, q.u - e * q.s))), y = gy + q.y * sink - Math.min(.09, q.y * .25), rot = heapRot(lieBox(a), V, h.o, q, h.fire);
+    if (U.key !== key && L.length) { const t0 = performance.now(), full = U.type !== h.e.type, moved = full || U.lit !== !!h.fire; U.key = key; U.type = h.e.type; U.lit = !!h.fire;
+      const place = (a, q) => { const x = wx(q.d, q.u), z = wz(q.d, q.u), b = lieBox(a); if (h.fire && !a.char) { a.char = true; lieDirty = true; } const e = .5 * q.l, gy = Math.max(groundH(x, z), groundH(wx(q.d + e * q.c, q.u + e * q.s), wz(q.d + e * q.c, q.u + e * q.s)), groundH(wx(q.d - e * q.c, q.u - e * q.s), wz(q.d - e * q.c, q.u - e * q.s))), y = gy + q.y * sink - Math.min(.09, q.y * .25), rot = heapRot(b, V, h.o, q, h.fire);
         a.tint = .42 + .58 * Math.max(0, Math.min(1, (q.y + .25) / Math.max(.4, h.top * heapShape(q.d, q.u)))) ** 1.5;   /* the ones underneath lie in shadow */
         if (a.new) { a.new = false; a.pos.set(x, y - .5, z); a.rot = rot; const m = heapMid(a); a.pos.x -= m.x; a.pos.z -= m.z; } heapMove(a, h.key, x, y, z, rot, a.made); a.made = false; };
-      L.forEach((a, j) => { put(a); const goal = h.top * .92 * Math.min(1, (j + 1) / h.need); for (let n = 0; n < 3 && k < HEAP_F && heapFill.size < HEAP_F * 3 && j > 1 && P.high() < goal; n++, k++) { const s = L[(k * 5 + 2) % (j + 1)]; let q = U.F[k]; if (!q) { q = { bid: 'h' + h.key + k, at: 'lie', parts: s.parts, sc: s.sc, m: new THREE.Matrix4(), pos: a.pos.clone(), rot: [...a.rot], new: true }; heapFill.add(q); lieMat(q); } q.char = !!h.fire; F.push(q); put(q); } });
-      for (let i = F.length; i < U.F.length; i++) { heapFill.delete(U.F[i]); lieDirty = true; } U.F = F; U.ms = performance.now() - t0; U.high = P.high(); }
+      /* U.P: the places in the order they were filled, each with who lies there. A body taken away: the last one laid takes its place, and what was added after that one goes */
+      const P = U.P = full ? [] : U.P, on = new Set(L); for (;;) { const i = P.findIndex((p) => !p.a.fill && !on.has(p.a)); if (i < 0) break; let k = P.length - 1; while (P[k].a.fill) k--; const last = P[k].a; P.length = k; if (i < k) { P[i].a = last; place(last, P[i].q); } }
+      if (moved) for (const p of P) place(p.a, p.q);
+      const Y = heapLay(h, heapLimits(h), P.length); for (const p of P) Y.stamp(p.q); const in0 = new Set(P.map((p) => p.a)), most = Math.min(HEAP_F, Math.max(16, (230 / H.length) | 0)); let j = P.length - (P.reduce((s, p) => s + (p.a.fill ? 1 : 0), 0)), k = P.length - j;
+      const add = (a) => { const q = Y.add(lieBox(a)); P.push({ a, q }); place(a, q); };
+      for (const a of L) { if (in0.has(a)) continue; add(a); j++; const goal = h.top * .92 * Math.min(1, j / h.need); for (let n = 0; n < Math.ceil(h.top * 2.8) && k < most && j > 2 && Y.high() < goal; n++, k++) { const s = L[(k * 5 + 2) % L.length], q = { fill: true, bid: 'h' + h.key + k, at: 'lie', parts: s.parts, sc: s.sc, m: new THREE.Matrix4(), pos: a.pos.clone(), rot: [...a.rot], new: true, char: !!h.fire }; heapFill.add(q); lieMat(q); add(q); } }
+      const F = P.filter((p) => p.a.fill).map((p) => p.a), S1 = new Set(F); for (const a of U.F) if (!S1.has(a)) { heapFill.delete(a); lieDirty = true; } U.F = F; U.ms = performance.now() - t0; U.high = Y.high(); }
     for (const a of L) if (a.hk === h.key) heapSlide(a, dt / (h.fire ? 3 : .8)); for (const a of U.F) heapSlide(a, dt / (h.fire ? 3 : .8)); }
   for (const a of heaped) { if (up.has(a)) continue; if (!a.parts || a.at !== 'lie' || bodyA.get(a.bid) !== a) { a.hk = null; heaped.delete(a); continue; }   /* its wall is down, or too few are left: back to the ground */
     if (a.hk !== 'down') { a.tint = 0; const m = heapMid(a), x = a.pos.x + m.x, z = a.pos.z + m.z; heapMove(a, 'down', x, groundH(x, z), z, [0, a.rot[1], 0], false); } heapSlide(a, dt / .6); if (a.ht >= 1) { a.hk = null; heaped.delete(a); } }
-  for (const [k, g] of heapG) if (!seen.has(k)) { const U = g.userData; U.t = (U.t || 0) + dt; if (U.f) for (const q of U.f) q.userData.f2.lvl = Math.max(0, q.userData.f2.lvl - dt); for (const a of U.F) { a.pos.y -= dt * .9; lieMat(a); } if (U.t > 1.4) { for (const a of U.F) heapFill.delete(a); lieDirty = true; scene.remove(g); U.sh.geometry.dispose(); heapG.delete(k); } }
+  for (const [k, g] of heapG) if (!seen.has(k)) { const U = g.userData; U.t = (U.t || 0) + dt; if (U.f) for (const q of U.f) q.userData.f2.lvl = Math.max(0, q.userData.f2.lvl - dt); for (const a of U.F) { a.pos.y -= dt * .9; lieMat(a); } if (U.t > 1.4) { for (const a of U.F) heapFill.delete(a); lieDirty = true; scene.remove(g); U.sh.geometry.dispose(); for (const q of U.f || []) { const n = fire2List.indexOf(q); if (n >= 0) fire2List.splice(n, 1); q.traverse((o) => { if (o.isSprite || o.material) o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); }); } heapG.delete(k); } }
 }
 const cartsG = new Map(); let burnG = null;
 /* the burn spot: a ring of stones round a bare dark patch; it is there from the first clean-up on, with or without a pile on it */
@@ -6674,7 +6680,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); lodOn(); const bg0 = shFloorClip(H_view()); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', w > 600 ? .74 : .62); } catch (e) { return null; }
 }
-window.ZH3D = { lod: LOD, heapInfo: () => [...heapG.values()].map((g) => ({ fill: g.userData.F.length, ms: g.userData.ms, high: g.userData.high }))   /* tools/qa: bodies added to each heap, how long the layout took, how high it stands */, bodyY: (i) => { const a = bodyA.get(i); return a && a.pos && a.parts ? a.pos.y - groundH(a.pos.x, a.pos.z) : null; },   /* tools/qa/body_heap_check.js: how high a lying body is */
+window.ZH3D = { lod: LOD, heapInfo: () => [...heapG.values()].map((g) => ({ fill: g.userData.F.length, ms: g.userData.ms, high: g.userData.high, at: (g.userData.P || []).filter((p) => !p.a.fill).map((p) => [p.a.bid, ...p.a.hg.slice(0, 3)]) })), lieBlack: () => { let n = 0; for (const q of lieSets.values()) if (q.im && q.im.instanceColor) for (let i = 0; i < q.im.count; i++) if (q.im.instanceColor.getX(i) < .3) n++; return n; }, geos: () => renderer.info.memory.geometries   /* tools/qa: bodies added to each heap, how long the layout took, how high it stands */, bodyY: (i) => { const a = bodyA.get(i); return a && a.pos && a.parts ? a.pos.y - groundH(a.pos.x, a.pos.z) : null; },   /* tools/qa/body_heap_check.js: how high a lying body is */
   lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
   roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
