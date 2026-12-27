@@ -39,15 +39,15 @@ const bnEnough = (v) => Math.min(v.mob * BN.fell, Math.max(8, (v.mob - v.left - 
 function bnTick() {   /* every tick, from monsterGeneration */
   const v = S.vanguard, z = v && !v.bn ? bnWait(v) : bnBoss(); if (!z) { if (v) { S.vanguard = null; if (S.col) S.col.q = 0; } return; }   /* he fell on the road: nobody is left to send them */
   if (!v) { if (z.come) bnAtTown(z); return; }
-  if (z.hp < z.max * BN.sore || (z.hp < z.max && S.sv.some((q) => q.target === z && ['attack', 'recover', 'chase'].includes(q.mode)))) return bnCome(z, true);   /* a trap out on the road only costs him blood, and his leg */
+  if (z.hp < z.max * (1 - (1 - BN.sore) / (z.hk || 1)) || (z.hp < z.max && S.sv.some((q) => q.target === z && ['attack', 'recover', 'chase'].includes(q.mode)))) return bnCome(z, true);   /* a trap out on the road only costs him blood, and his leg; how much he shrugs off goes by the health he would have without BN.hp (z.hk) */
   bnLimp(z);
   if ((tick % 20 === 0 && bnFallen(v) >= bnEnough(v)) || nowD() >= v.until || !isNight()) return bnCome(z);
   const room = activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0);   /* W307: the rest wait until the column is on the road */
   if (z.held && tick >= (v.roarT || 0) && (!v.said || (v.left > 0 && v.grp <= 0 && room))) { bnRoar(z); v.grp = Math.ceil(v.mob * BN.send); v.roarT = tick + BN.gap; if (!v.said) { v.said = 1; bnSay(z, `${bnHe(z)}'s sending them in!`); } }
   if (v.left > 0 && v.grp > 0 && room && tick % mobGap() === 0) { mobZombie(S.mobAt || spawnPoint()); v.left--; v.grp--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
 }
-function bnCome(z, hurt) {   /* he comes himself; hurt: somebody went out and hit him, so the rest of the horde comes along, as it always does from level BN.flood, unless half the town is down (halfDownWatch) */
-  const v = S.vanguard, C = S.col; S.vanguard = null; S.mobLeft = hurt || ((S.lvl || 1) >= BN.flood && !quietOn()) ? v.left + (C ? C.q : 0) : 0; if (C) C.q = 0;
+function bnCome(z, hurt) {   /* he comes himself; hurt: somebody went out and hit him, so the rest of the horde comes along, as it always does from level BN.flood; from there on they stay away when half the town is down (halfDownWatch) */
+  const v = S.vanguard, C = S.col; S.vanguard = null; S.mobLeft = ((S.lvl || 1) >= BN.flood ? !quietOn() && !halfHurt() : hurt) ? v.left + (C ? C.q : 0) : 0; if (C) C.q = 0;
   z.hold = null; z.held = 0; z.come = 1; z.trs = v.tr; z.mode = 'zmarch'; z.siege = true; z.goalT = 0; z.path = null; bnRoar(z); bossShow(z, `${bnHe(z)}'s coming ${bnHim(z)}!`); bnSay(z, `${bnHe(z)}'s coming ${bnHim(z)}!`);
 }
 function bnLimp(z) {   /* a trap he walks past gets his leg */
