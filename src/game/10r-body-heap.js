@@ -49,8 +49,8 @@ function heapList() {   /* every heap: { key, e, o, m, n }, looked up again when
 }
 const heapFell = (z) => { if (z.leap && z.leap.heap && z.leap.p) z.w = { ...z.leap.b }; };
 const heapInside = (z) => { const x = Math.floor(z.w.x), y = Math.floor(z.w.y); return !!z.over && Wd.inMap(x, y) && !heapOutMap()[x * ROWS + y]; };   /* it climbed in and is still inside the wall */
-function heapY(x, y) {   /* how high somebody stands at x, y because of a heap */
-  let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > .6 || u > .66) continue; v = Math.max(v, h.h * (1 - d / .6) * (1 - u * u / .444));   /* the slope js/render3d.js builds (heapShape) */ } return v;
+function heapY(x, y, part) {   /* how high somebody stands at x, y because of a heap */
+  let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > .6 || u > .66) continue; v = Math.max(v, h.h * (part ? part(h.key) : 1) * (1 - d / .6) * (1 - u * u / .444));   /* the slope js/render3d.js builds (heapShape) */ } return v;
 }
 const heapState = (h) => { let q = HEAPS.st.get(h.key); if (!q) HEAPS.st.set(h.key, q = { next: tick + HEAP.gap, fire: 0 }); return q; };
 function heapLand(h) {   /* where they come down: inside, on a free tile */
@@ -93,16 +93,18 @@ function heapTick() {   /* four times a second */
 const heapsSeen = () => (S.dead && S.dead.length ? heapList().filter((h) => h.n > 0).map((h) => { h.fire = (HEAPS.st.get(h.key) || {}).fire || 0; return h; }) : []);
 /* test towns: a heap from nothing, on the side the player can see best: a crowd at the wall, one of them falls every HEAPS.demo.gap ticks until it is high enough, then they climb */
 function heapDemo() {
-  const D = HEAPS.demo; if (D.w !== world || !heapOn()) { HEAPS.demo = null; return; } if (tick < D.next) return; const n = S.dead.reduce((s, b) => s + (b.h === D.key ? 1 : 0), 0); if (n >= D.n) { HEAPS.demo = null; return; }
-  const L = S.z.filter((z) => z.hp > 0 && !z.leap && heapJoin(z) === D.key); D.next = tick + (L.length ? D.gap : 10); if (L.length) { const z = L[Math.floor(rnd() * L.length)]; z.hitT = 9; z.hp = 0; }
+  const D = HEAPS.demo, h = D.h, V = h.e.s === 'v'; if (D.w !== world || h.e.broken || !heapOn()) { HEAPS.demo = null; return; }
+  const L = S.z.filter((z) => z.demo === D.key && z.hp > 0 && !z.leap); if (!L.length) { HEAPS.demo = null; return; }
+  L.forEach((z, i) => { const d = .45 + (i / 4 | 0) * .5, u = (i % 4 - 1.5) * .42, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; z.mode = 'zbreak'; z.wallT = h.e; z.target = z.path = z.col = null; z.stateTicks = 30; z.moving = dist(z.w, w) > .15; if (z.moving) zWalk(z, w, zDef(z).chase * .6); });   /* they press forward and never strike the wall */
+  if (tick < D.next || S.dead.filter((b) => b.h === D.key).length >= D.n) return; const F = L.slice(0, 4).filter((z) => heapJoin(z) === D.key); D.next = tick + (F.length ? D.gap : 10); if (F.length) { const z = F[Math.floor(rnd() * F.length)]; z.hitT = 9; z.hp = 0; }
 }
 function heapTest() {
   if ((S.lvl || 1) < HEAP.lvl) return `Bodies pile up from level ${HEAP.lvl}: load a bigger test town.`; S.dh = null; S.z = S.z.filter((z) => !z.dh); S.hour = 21; S.heapN = heapNight(); S.heapTold = S.heapOver = null;
   const shut = (h, t) => { const b = heapLand(h); return chOn() && chLab(chMap(), { x: t.x + .5, y: t.y + .5 }) !== chLab(chMap(), b); };   /* with a gap somewhere they walk round to it */
-  const c = townCentre(), H = allWalls().filter((e) => e.edge && !e.broken && !e.open && e.type !== 'gate').map((e) => ({ e, m: wc(e), o: heapOut(e) })).filter((h) => { const t = heapTile(h); return h.o > 0 && heapLand(h) && shut(h, t) && Wd.walkable(world, t.x, t.y, true); }).sort((a, b) => Math.hypot(a.m.x - c.x, a.m.y - c.y) - Math.hypot(b.m.x - c.x, b.m.y - c.y)), h = H[0]; if (!h) return 'The wall has a gap, so they just walk in. Try the level 12 town.';
+  const c = townCentre(), G = allWalls().filter((e) => e.type === 'gate').map(wc), busy = (h) => (G.some((g) => dist(g, h.m) < 3) ? 99 : 0) + (TREE_SPOTS.some(([x, y]) => dist({ x: x + .5, y: y + .5 }, h.m) < 2.6) ? 50 : 0), H = allWalls().filter((e) => e.edge && !e.broken && !e.open && e.type !== 'gate').map((e) => ({ e, m: wc(e), o: heapOut(e) })).filter((h) => { const t = heapTile(h); return h.o > 0 && heapLand(h) && shut(h, t) && Wd.walkable(world, t.x, t.y, true); }).sort((a, b) => busy(a) - busy(b) || Math.hypot(a.m.x - c.x, a.m.y - c.y) - Math.hypot(b.m.x - c.x, b.m.y - c.y)), h = H[0]; if (!h) return 'The wall has a gap, so they just walk in. Try the level 12 town.';
   const V = h.e.s === 'v', key = heapKey(h.e, h.o), n = HEAP.need[h.e.type] + 1, t = heapTile(h); S.dead = bodies().filter((b) => b.h !== key);
-  bodyVer++; HEAPS.st.delete(key); HEAPS.demo = { key, n, w: world, next: tick + 90, gap: 60 };
+  bodyVer++; HEAPS.st.delete(key); HEAPS.demo = { key, h, n, w: world, next: tick + 90, gap: 75 };
   for (const e of allWalls()) if (!e.broken && dist(wc(e), h.m) < 3) e.hp = e.max;
-  for (let i = 0; i < 36; i++) { const d = .5 + (i / 6 | 0) * .6, u = (i % 6 - 2.5) * .45, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (!Wd.walkable(world, Math.floor(w.x), Math.floor(w.y), true)) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
+  for (let i = 0; i < 36; i++) { const d = .5 + (i / 6 | 0) * .6, u = (i % 6 - 2.5) * .45, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (!Wd.walkable(world, Math.floor(w.x), Math.floor(w.y), true)) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.demo = key; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
   centerOn(h.m.x, h.m.y); return 'Watch the pile grow. Then they climb over.';
 }
