@@ -34,6 +34,7 @@ function hitUnit(px, py) {
   let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * TWs()) && d < bd) { bd = d; best = s; } } return best;
 }
 function tapAt(px, py) {
+  if (S.sh && S.sh.view && S.sh.phase !== 'done') { selected = null; closeP(); return; }   /* 27 Dec: a tap beside a menu over a stronghold closes the menu; it never reaches the town underneath */
   if (LES && LES.b === 'move' && !sel && LES.box) { const c = cv.getBoundingClientRect(), b = LES.box, x = c.left + px, y = c.top + py; if (x >= b.left - 6 && x <= b.left + b.width + 6 && y >= b.top - 6 && y <= b.top + b.height + 6) { showBuildingInfo(LES.tb); return; } }   /* 24 Dec: the ringed barrel, never somebody who stands in front of it */
   if (LES && LES.b === 'gear') { lesTapUnit(px, py); return; }   /* 23 Dec: the combat lesson's first tap */
   if (!sel) { const ab = hitAbil(px, py); if (ab && !(CMD && (CMD.throwMode || CMD.holdMode)) && useAbil(ab)) return; }   /* 11b-trained.js: a trained person's bubble, also under Take command */
@@ -199,6 +200,7 @@ async function init() {
   if (QS.get('shtest')) setTimeout(() => showShPractice(), 1200);   /* 3D.114 the practice page */
   if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.cut) missionNext(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
   if (QS.has('shlab')) shlabStart(); else if (BLD) bldStart(); else if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
+  if (S.sh && restored) shPanel();   /* 27 Dec: the page closed during a visit (19d): it opens on the fight, paused */
   keepSaves();
   if (loadedFrom === 'bak' && !badHere) note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
   if (saveBlocked === 'load' && badHere) showEventPopup({ title: '💾 NOT SAVING HERE', text: `The latest save in ${phoneOn() ? 'place' : 'slot'} ${SLOT} is damaged, so an earlier copy (Day ${S.day}) is open. Storage is full, so <b>this town will not save</b>.<br><br>${SLOT_KEYS.some((k) => k !== SAVE_KEY && localStorage.getItem(k)) ? `To play on: on the main screen, ${phoneOn() ? 'hold a town you no longer need and tap <b>Delete town</b>' : 'delete a town you no longer need'}. Then open this one again.` : 'To play on, free some space on this device, then open this town again. <b>Do not delete this town.</b>'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });

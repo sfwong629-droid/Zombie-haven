@@ -216,6 +216,10 @@
   "starts": "/* ---------------- strongholds in reach (longer game, step 2, build 1) ----------------"
  },
  {
+  "file": "19d-fight-save.js",
+  "starts": "/* ---------------- a fight inside is kept when the page closes (27 Dec) ----------------"
+  },
+  {
   "file": "19d-stick-lead.js",
   "starts": "/* ---------------- 26 Dec: lead one survivor in a stronghold, a playable test (Sik Fai: \"How would the joy stick control work for the survivor? And how about the squad control\", and on the plan: \"Yes also let review and audit the joy stick idea ... melee weapon, how the survivor auto behavior interact with the joy duck control, switching Between survivor and squad? Is that easy\") ----------------"
  },

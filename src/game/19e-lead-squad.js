@@ -74,7 +74,7 @@ function slOrder(H, c, at, off) { if (H.qdPick != null) { qdSend(H, c, at, off);
 /* ---- the screen ---- */
 function slUses(H, l) {   /* what you can do right here */
   const i = (H.things || []).findIndex((t) => (t.use || t.carry) && !t.done && t.carried == null && !t.delivered && shThingReady(t) && dist(shThingSpot(t), l.w) < 1.7); if (i >= 0) return { t: H.things[i].carry ? 'Take' : 'Use', ic: H.things[i].icon || '⚙', go: () => { for (const q of H.units) if (q.use === i) q.use = null; l.use = i; l.slHeld = 1; l.order = null; } };
-  const k = H.doors.findIndex((o, j) => o.locked && !o.open && !o.broken && !o.sealed && SH_DOORS[j][7] !== 'heavy' && dist(shDoorW(j), l.w) < 1.5); return k >= 0 ? { t: 'Open', ic: '🔓', go: () => { l.pick = k; l.pickAt = { ...l.w }; l.slHeld = 1; } } : slStairs(H, l); }
+  const k = H.doors.findIndex((o, j) => o.locked && !o.open && !o.broken && !o.sealed && SH_DOORS[j][7] !== 'heavy' && dist(shDoorW(j), l.w) < 1.5); return k >= 0 ? { t: 'Open', ic: '🔓', go: () => { shUnpick(l); l.pick = k; l.pickAt = { ...l.w }; l.slHeld = 1; } } : slStairs(H, l); }
 /* ---- stairs and lifts: a button beside them, so nobody changes floors by running past. Your squad comes after you by itself ---- */
 const slStairAt = (H, w, r) => ((H.plan && H.plan.stairs) || []).map((q) => [q, dist(shWorld(q.x, q.y), w)]).filter((q) => q[1] < r).sort((a, b) => a[1] - b[1]).map((q) => q[0])[0] || null;
 function slStairs(H, l) { const q = l.slClimb ? null : slStairAt(H, l.w, 1.35); return q ? { t: q.lift ? (H.lit ? 'Lift' : 'No power') : q.up ? 'Up' : 'Down', ic: q.up ? '▲' : '▼', stair: true, go: () => { const from = shWorld(q.x, q.y), to = shStairTap(H, from); if (dist(from, to) > 1) l.slClimb = { at: H.t + 24, to }; } } : null; }
