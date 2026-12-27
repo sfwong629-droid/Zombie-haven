@@ -253,6 +253,7 @@ html.glass .expTop .etLine { font-size: 14px; margin: 3px 0; } html.glass .expTo
 html.glass #plaque .res.tight { gap: 5px; padding: 4px 9px 4px 6px; }
 html.glass #plaque .res.tight i .zi { width: 22px; height: 22px; }
 html.glass #plaque .res.tight b { font-size: 14px; }
+html.glass #plaque .res.tight2 { gap: 3px; padding: 4px 6px 4px 4px; } html.glass #plaque .res.tight2 > span { gap: 1px; } html.glass #plaque .res.tight2 i .zi { width: 19px; height: 19px; } html.glass #plaque .res.tight2 b { font-size: 13px; }
 
 /* ---- 3D.127 squad controls (strongholds and raids) in the same glass as the town ---- */
 html.shView #plaque, html.shView #gauge, html.shView #alertBtn { display: none !important; }   /* the town's resources, mission, clock, renown and alerts step aside while you watch the squad */

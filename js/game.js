@@ -914,10 +914,15 @@ function supLow(k) {   /* 3D.279: when a supply counts as low (orange in the lis
   if (k === 'fuel') { const n = gens().length; return n > 0 && (S.fuel || 0) < 3 * n; }
   return false;
 }
+function resFit(row, bag) {   /* 27 Dec, second art review: with six supplies in the hundreds the bar ran off both sides of the phone; it now gets tighter until it fits. Measured only when what it shows changes length */
+  if (!row) return; const key = [row.innerText.length, innerWidth, document.fonts ? document.fonts.status : '', document.documentElement.className.length].join(); if (row.dataset.fit === key) return;
+  const w = $('world') || document.body, fits = () => { const W = w.getBoundingClientRect(), a = row.getBoundingClientRect(), b = bag.getBoundingClientRect(); return !a.width || (a.left >= W.left + 4 && Math.max(a.right, b.right + 4) <= W.right - 3); };
+  row.classList.remove('tight', 'tight2'); if (!fits()) { row.classList.add('tight'); if (!fits()) row.classList.add('tight2'); } if (row.offsetWidth) row.dataset.fit = key;
+}
 function supplyChip(rr) {   /* 3D.279 (owner, 22 Nov, W210: "do C"): the bag shows one total (cloth + medicine + fuel) and a dot when something is low; ammo moved off the bar into the bag's list */
   const sp = rr.parentElement; if (!sp) return; sp.classList.add('bagChip'); sp.title = 'Supplies';
-  const old = document.getElementById('ammoChip'); if (old) old.remove(); if (sp.parentElement) sp.parentElement.classList.remove('tight');
-  rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0);
+  const old = document.getElementById('ammoChip'); if (old) old.remove();
+  rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0); resFit(sp.parentElement, sp);
   let d = sp.querySelector('.supDot'); if (!d) { d = document.createElement('em'); d.className = 'supDot'; sp.appendChild(d); } d.style.display = SUP_ROWS.some(([k]) => supLow(k)) ? '' : 'none';
   const pop = document.getElementById('supPop'); if (pop) { if (menuOpenNow() || modalOpen || document.documentElement.classList.contains('shView')) supClose(); else supFill(pop); }
 }
@@ -9919,7 +9924,7 @@ const FAC_FX = {
 function showFaction(k, back) { const FX = FACTIONS[k] || {}, V = RADIO_V[k] || {}, st = facStand(k), X = FAC_FX[k]; if (!X) return; endBuildMode(true); closeP();
   const row = ([i, t]) => `<div class="fcR"><span>${i}</span><em>${esc(typeof t === 'function' ? t() : t)}</em></div>`, box = ([key, title, L]) => { const now = st === key; return `<div class="fcB ${key}${now ? ' now' : ' fold'}"><div class="fcTt"${now ? '' : ' role="button"'}><u></u><b>${title}</b> ${now ? '<i>NOW</i>' : `<s>${phG('ch', 14)}</s>`}</div><div class="fcL"${now ? '' : ' hidden'}>${L.filter((r) => !r[2] || r[2]()).map(row).join('')}</div></div>`; };
   const B = [['friend', 'As your friend', X.f], ['neutral', 'Neutral', X.n], ['enemy', 'As your enemy', X.e]].sort((a, b) => (b[0] === st) - (a[0] === st)); if (st === 'beaten') B.unshift(['beaten', 'Beaten', [['⏰', `Back on day ${fac(k).goneUntil}`]]]);
-  $('ib').innerHTML = `<div class="fcPg"><div class="fcH"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}</small></div><em class="fcSt ${st}">${st === 'friend' && fac(k).ally ? 'Ally' : FAC_ST[st]}</em></div>${B.map(box).join('')}<div class="fcB mv">${row(['🙂', 'They like: ' + X.up])}${row(['😠', 'They hate: ' + X.down])}</div></div>`;
+  $('ib').innerHTML = `<div class="fcPg"><div class="fcH"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div><b>${esc(V.who || FX.name || k)}</b></div><em class="fcSt ${st}">${st === 'friend' && fac(k).ally ? 'Ally' : FAC_ST[st]}</em></div>${B.map(box).join('')}<div class="fcB mv">${row(['🙂', 'They like: ' + X.up])}${row(['😠', 'They hate: ' + X.down])}</div></div>`;
   $('ib').querySelectorAll('.fcTt[role]').forEach((e) => { e.onclick = () => { e.nextElementSibling.hidden = e.parentNode.classList.toggle('fold'); }; });
   showPanel(FX.name || 'Faction', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; }
 function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.length) return ''; const n = FAC5.filter((k) => facStand(k) === 'friend').length;
@@ -12497,7 +12502,8 @@ function shBar(H) { const el = $('shPanel'); if (!el || !H) return;   /* 25 Dec:
   const boss = shBossUp(H), exN = shExN(), out = shOutWord(H);
   cbPut(el, 'top', !H.list && ((boss && !H.back) || (H.defend ? H.away : H.free)) ? `<div class="cbTop">${boss && !H.back ? cbB('focus', '☠', 'Focus the boss', { on: !!H.focus, title: 'Everyone goes for the boss, and hits it harder' }) : '<i></i>'}${H.defend ? cbB('follow', '⌖', 'Both gaps') : H.free ? cbB('follow', '⌖', 'Follow') : ''}</div>` : '');
   cbPut(el, 'main', list || card); cbPut(el, 'teams', chips);
-  cbPut(el, 'bar', `<div class="shBtns cbBar">${cbB('list', '👥', 'Squad', { on: !!H.list })}${cbB('med', cbMedIcon(), 'Heal', { n: H.practice ? '∞' : medkits(), dis: no })}${cbB('throw', '💣', 'Bomb', { n: H.practice ? '∞' : exN, dis: !exN && !H.practice, cls: H.throwMode ? 'amber' : '' })}${cbPause(H.paused)}${cbB('view', '🏠', 'Town')}${H.back ? cbB('back', '✋', 'Stay', { cls: 'amber', title: 'Stop leaving' }) : cbB('back', '🏃', out ? 'Get out' : 'Leave', { title: out ? 'Out, with everything they carry' : 'Everyone goes back to the way in' })}</div>`); }
+  cbPut(el, 'bar', `<div class="shBtns cbBar">${cbB('list', '👥', 'Squad', { on: !!H.list })}${cbB('med', cbMedIcon(), 'Heal', { n: H.practice ? '∞' : medkits(), dis: no })}${cbB('throw', '💣', 'Bomb', { n: H.practice ? '∞' : exN, dis: !exN && !H.practice, cls: H.throwMode ? 'amber' : '' })}${cbPause(H.paused)}${cbB('view', '🏠', 'Town')}${H.back ? cbB('back', '✋', 'Stay', { cls: 'amber', title: 'Stop leaving' }) : cbB('back', '🏃', out ? 'Get out' : 'Leave', { title: out ? 'Out, with everything they carry' : 'Everyone goes back to the way in' })}</div>`);
+  if (H.view) document.documentElement.style.setProperty('--shH', Math.round((innerHeight - el.getBoundingClientRect().top + 8) / (typeof UI_U === 'number' && UI_U > 0 ? UI_U : 1)) + 'px');   /* 27 Dec: the line of news sits above the squad's buttons ("Focus the boss" and "Follow" lay on it) */ }
 /* 3D.128 a short coach the first time you lead a squad: three cards that move on as you do each thing */
 const SH_COACH = ['<b>You lead.</b> Tap A or B to pick two people, or tap one survivor.', '<b>Give an order.</b> Tap the ground, an enemy or a door.', '<b>The bar.</b> Heal, Bomb, Pause. Leave gets everyone out.'];
 function shCoach() { const H = S.sh; let el = $('shCoach'); const on = H && H.view && !S.shCoached && H.phase !== 'done' && !H.list && !(H.defend && H.sel.length && innerHeight < 640);   /* on a short phone it lay on the second gap of a friend's hedge once a team was picked; the top line says what to do there */
@@ -15643,7 +15649,7 @@ function buildDetail(k, back) {
   /* 3D.133 owner: "+4 food / day · -2" read as one muddle, and nobody knew what upkeep was. One small table: what it makes a day, what it uses a day
      (running cost = the scrap every building needs each midnight; unpaid buildings work at half speed). Icons, not words. */
   const mk = [], us = []; if (d.out && d.fam === 'water') mk.push(`💧 +${d.out}`); if (d.out && d.fam === 'farm') { mk.push(`🥕 +${d.out}`); if (d.waterUse) us.push(`💧 −${d.waterUse}`); }
-  if (d.fam === 'scrap') mk.push(`⚙ +${d.out}`); if (d.fam === 'lumber') mk.push(`🪵 +${d.out}`); if (d.fam === 'pallet') { mk.push(`🪵 +${d.out}`); us.push(`⚙ −${d.out * PALLET_RATE}`); } if (d.fam === 'quarry') mk.push(`🪨 +${d.out}`); { const u = UPKEEP[k] ?? .3; if (u > 0) us.push(`⚙ −${u.toFixed(1)}`); }
+  if (d.fam === 'scrap') mk.push(`⚙ +${d.out}`); if (d.fam === 'lumber') mk.push(`🪵 +${d.out}`); if (d.fam === 'pallet') mk.push(`🪵 +${d.out}`); if (d.fam === 'quarry') mk.push(`🪨 +${d.out}`); { const u = (UPKEEP[k] ?? .3) + (d.fam === 'pallet' ? d.out * PALLET_RATE : 0); if (u > 0) us.push(`⚙ −${u.toFixed(1)}`); }
   const perDay = `<div class="perDay"><div><small>Each day</small></div>${mk.length ? `<div><span>Makes</span><b class="good">${mk.join('  ')}</b></div>` : ''}${us.length ? `<div><span>Uses</span><b class="bad">${us.join('  ')}</b></div>` : ''}</div>`;
   if (d.cap > 1 && d.role === 'inn') fx.push(`🛏 beds for ${d.cap}`); if (d.tier) fx.push(['', '⛺ Camp tier', '🪵 Timber tier', '🪨 Stone tier'][d.tier]); if (d.fam === 'research') fx.push('🔬 research + crafting'); if (d.train) fx.push(`📈 trains ${STAT_NAME[d.train]}`);
   if (d.role === 'home') fx.push('🛏 +2 people'); if (d.role === 'medical') fx.push(`💊 treats ${d.cap}`); if (d.slot) { const js = STAFF_JOBS[d.fam] || [], fr = freeFor(js).length; fx.push('👷 1 worker: ' + js.join(' / ') + (fr ? ` (${fr} free)` : ' (none free)')); }
@@ -16551,7 +16557,7 @@ function showBuildingInfo(b, tab) {
       : `<div>👷 <span style="color:var(--bad)">No ${(STAFF_JOBS[d.fam] || []).join(' or ')} assigned</span><div class="sm">${sn}</div></div>`) : '';
     const assignBtn = d.slot ? `<button class="act go" id="bAssign" style="margin-top:6px">👷 ${b.staff ? 'Change worker' : 'Assign a worker'}</button> <button class="act" id="bWp" style="margin-top:6px">All workplaces</button>` : '';
     const fmt = (l, sign) => l.map(([ic, v, what]) => `<div>${ic} <b style="color:${sign > 0 ? 'var(--good)' : '#ffb36b'}">${sign > 0 ? '+' : '−'}${f1(v)}</b> <span class="sm">${what ? what + ' ' : ''}/ day</span></div>`).join('');
-    const nt = nextTier(b), pd = (l, sign) => l.map(([ic, v]) => `${ic} ${sign > 0 ? '+' : '−'}${f1(v)}`).join('  ');   /* 3D.134 the same Makes / Uses table as the Build menu: icons, no words */
+    const nt = nextTier(b), pd = (l, sign) => l.reduce((a, [ic, v]) => { const o = a.find((q) => q[0] === ic); if (o) o[1] += v; else a.push([ic, v]); return a; }, []).map(([ic, v]) => `${ic} ${sign > 0 ? '+' : '−'}${f1(v)}`).join('  ');   /* 3D.134 the same Makes / Uses table as the Build menu: icons, no words */
     /* 3D.345 (owner, 24 Nov, W249: "Looks good. Next."): a placed building's page in the phone look: the picture with what it is doing, the tabs as a segmented control,
        then grouped lists (Condition with Health as a bar and a count, Each day, Worker, Manage); the special cards (residents, camp beds, upgrade, generator, radio) keep their insides. Same ids. */
     if (ph) { const chv = `<span class="phChv">${phG('ch', 14)}</span>`, sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`, hp = b.burnt ? 0 : bHp(b), fr = b.max ? hp / b.max : 0;

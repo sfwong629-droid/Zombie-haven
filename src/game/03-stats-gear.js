@@ -210,10 +210,15 @@ function supLow(k) {   /* 3D.279: when a supply counts as low (orange in the lis
   if (k === 'fuel') { const n = gens().length; return n > 0 && (S.fuel || 0) < 3 * n; }
   return false;
 }
+function resFit(row, bag) {   /* 27 Dec, second art review: with six supplies in the hundreds the bar ran off both sides of the phone; it now gets tighter until it fits. Measured only when what it shows changes length */
+  if (!row) return; const key = [row.innerText.length, innerWidth, document.fonts ? document.fonts.status : '', document.documentElement.className.length].join(); if (row.dataset.fit === key) return;
+  const w = $('world') || document.body, fits = () => { const W = w.getBoundingClientRect(), a = row.getBoundingClientRect(), b = bag.getBoundingClientRect(); return !a.width || (a.left >= W.left + 4 && Math.max(a.right, b.right + 4) <= W.right - 3); };
+  row.classList.remove('tight', 'tight2'); if (!fits()) { row.classList.add('tight'); if (!fits()) row.classList.add('tight2'); } if (row.offsetWidth) row.dataset.fit = key;
+}
 function supplyChip(rr) {   /* 3D.279 (owner, 22 Nov, W210: "do C"): the bag shows one total (cloth + medicine + fuel) and a dot when something is low; ammo moved off the bar into the bag's list */
   const sp = rr.parentElement; if (!sp) return; sp.classList.add('bagChip'); sp.title = 'Supplies';
-  const old = document.getElementById('ammoChip'); if (old) old.remove(); if (sp.parentElement) sp.parentElement.classList.remove('tight');
-  rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0);
+  const old = document.getElementById('ammoChip'); if (old) old.remove();
+  rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0); resFit(sp.parentElement, sp);
   let d = sp.querySelector('.supDot'); if (!d) { d = document.createElement('em'); d.className = 'supDot'; sp.appendChild(d); } d.style.display = SUP_ROWS.some(([k]) => supLow(k)) ? '' : 'none';
   const pop = document.getElementById('supPop'); if (pop) { if (menuOpenNow() || modalOpen || document.documentElement.classList.contains('shView')) supClose(); else supFill(pop); }
 }

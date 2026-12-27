@@ -5073,7 +5073,7 @@ function vehModel(k) {
 }
 const vehShown = new Map();
 /* W313 (Story build chat, 13 Dec; step 3b of 22-STORY-TEXTS.md): the opening's props, shown only while the scene plays (G.S.cut.props, tile
-   places set by the scene). The overturned Route 9 truck is the game's old Armored Van model tipped on its side, made bigger, with five crates
+   places set by the scene). The overturned Route 9 truck is r9Model tipped on its side, with five crates
    spilled beside it; the farm's old barn is the barn of the stronghold maps, with a pair of boots by its door. Stand-ins until real models. */
 let openG = null;
 function syncOpening() {
@@ -5086,7 +5086,8 @@ function syncOpening() {
   const flame = (x, z, s, glowR, y0 = 0) => { if (NEWFIRE) { openG.add(fire2(x, y0 - .05, z, s * 1.35)); }
     const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .92 })); m.position.set(x, y0 + s * .7, z); m.scale.set(s * .6, s, s * .6); m.renderOrder = 3; m.visible = !NEWFIRE; openG.add(m); openG.userData.fl.push({ m, ph: x * 3 + z, s, flame: 1 });
     if (!window.__glowTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,150,60,1)'); gr.addColorStop(.45, 'rgba(255,110,30,.4)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); window.__glowTex = new THREE.CanvasTexture(cv); }
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .06, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
+    const pg = new THREE.RingGeometry(0, glowR * 1.3, 32, 10).rotateX(-Math.PI / 2), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) pp.setY(i, groundH(x + pp.getX(i), z + pp.getZ(i)));   /* 27 Dec: the pool of light follows the ground: flat, it went under every rise and left a hard edge */
+    const pool = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .06, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
   const ring = (X, Z) => { const R = new Parts();
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R.put(dode(.17, 0), i % 2 ? '#8c8478' : '#7a7368', M4(X + Math.cos(a) * .55, .1, Z + Math.sin(a) * .55, a)); }
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3; R.put(cyl(.06, .07, .6, 6), '#5a3b23', M4(X + Math.cos(a) * .06, .2, Z + Math.sin(a) * .06, a, 0, .9)); } R.put(new THREE.CircleGeometry(.45, 12).rotateX(-Math.PI / 2), '#2a201a', M4(X, .02, Z)); R.build(openG, .02); };
@@ -5109,7 +5110,7 @@ function syncOpening() {
     for (const [dx, dz] of [[-3.2, 2.7], [3.5, 3.5], [5.9, 2.6]]) pool(X(dx), Z(dz), 2.4, .2); }
   if (P0.pit) { const c = P0.pit, X = c.x * T, Z = c.y * T; ring(X, Z);   /* W321 Act 4: the uncle's fire pit: a ring of stones and his last fire in it, still laid */
     if (c.lit) flame(X, Z, .8, 2.6); }
-  if (P0.truck) { const t = P0.truck, cx = t.x * T, cz = t.y * T, v = vehModel('van'); v.scale.setScalar(1.5); v.rotation.order = 'YXZ'; v.rotation.set(Math.PI / 2, t.ry || 0, 0); v.position.set(cx, .62 * 1.5, cz); openG.add(v);
+  if (P0.truck) { const t = P0.truck, cx = t.x * T, cz = t.y * T, v = r9Model(); v.scale.setScalar(1.3); v.userData.shade.visible = false; v.rotation.order = 'YXZ'; v.rotation.set(Math.PI / 2, t.ry || 0, 0); v.position.set(cx, .58 * 1.3, cz); openG.add(v);
     const cr = [[-1.4, 1.5, .3, 0], [-.6, 2.1, -.4, 0], [.5, 1.8, .9, 0], [1.5, 2.4, .2, .7], [-2.2, 2.6, 1.1, 1.2]];
     for (const [dx, dz, r, tip] of cr) { const m = M4(cx, 0, cz, t.ry || 0).multiply(M4(dx, .28, dz, r, 0, tip ? Math.PI / 2 * (tip > 1 ? 1 : .5) : 0)); Q.put(box(.75, .55, .6), '#a0743c', m.clone()); Q.put(box(.78, .08, .62), '#5a3b23', m.multiply(M4(0, .3, 0))); } }
   if (P0.barn) { const t = P0.barn, cx = t.x * T, cz = t.y * T, ry = t.ry || 0, WHITE = '#f2ead8';
@@ -5339,8 +5340,9 @@ function facVeh(k) {
 }
 /* Greenwater's truck: an old farm stake truck (3D.288, owner, W228 C: barrels of the Old Brine, one big horn on a pole, an orange light bar), drawn again on
    27 Dec to the standard of the others: round wings, a two-pane windscreen, a slatted bed, wheels that turn */
-function gwModel() {
+function gwModel(dress) {   /* dress (r9Model): { pal: other colours, skip: parts left out } */
   const g = new THREE.Group(), body = new THREE.Group(), U = g.userData, K = VWH.gwtruck, P = new Parts(), C = '#5f9a3c', C2 = '#4a7d2f', CR = '#e4dcc0', D = '#2b2d30', PL = '#a4abb0', PD = '#646a70', RU = ['#8a5230', '#7a4527'], WD = ['#a57a4c', '#94693d', '#b1875a'], ax = K.x; g.add(body); U.body = body;
+  if (dress) { const put = P.put, win = P.win; P.put = (geo, c, m) => (dress.skip(m.elements, c) ? P : put.call(P, geo, dress.pal[c] || c, m)); P.win = (geo, m) => (dress.skip(m.elements) ? P : win.call(P, geo, m)); }
   const b = (w, h, d, c, x, y, z, ry = 0, rx = 0, rz = 0) => P.put(box(w, h, d), c, M4(x, y, z, ry, rx, rz)), c0 = (r0, r1, h, c, x, y, z, ry = 0, rx = 0, rz = 0, n = 16) => P.put(cyl(r0, r1, h, n), c, M4(x, y, z, ry, rx, rz)), tube = (x0, y0, z0, x1, y1, z1, r, c) => rodP(P, x0, y0, z0, x1, y1, z1, r, c);
   const ex = (pts, depth, col, z = 0, bev = .03, y = 0) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (const q of pts.slice(1)) q.length === 4 ? s.quadraticCurveTo(...q) : s.lineTo(...q); P.put(new THREE.ExtrudeGeometry(s, { depth: depth - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -(depth - bev * 2) / 2), col, M4(0, y, z)); };
   /* frame */
@@ -5368,10 +5370,21 @@ function gwModel() {
   for (const [x, z, k] of [[-1.17, -.27, 0], [-1.17, .27, 1], [-.72, -.27, 2], [-.72, .27, 3]]) { const y = .545, r = .2, col = k % 2 ? '#8a6238' : '#7a5530', pr = [[0, 0], [r * .82, 0], [r * .96, .13], [r, .25], [r * .96, .37], [r * .82, .5], [r * .74, .5], [r * .74, .47], [0, .47]].map(([a, q]) => new THREE.Vector2(a, q)); P.put(new THREE.LatheGeometry(pr, 18), col, M4(x, y, z)); for (const [h, m] of [[.07, .915], [.17, .99], [.33, .99], [.43, .915]]) c0(r * m + .008, r * m + .008, .03, '#4a4e54', x, y + h, z); b(.1, .1, .01, CR, x + (z > 0 ? .05 : -.05), y + .25, z + Math.sign(z) * r, 0); }
   for (const x of [-1.17, -.72]) { tube(x, 1.06, -.42, x, 1.06, .42, .014, '#d2bb8a'); for (const s of [-1, 1]) tube(x, 1.06, s * .42, x, .99, s * .54, .014, '#d2bb8a'); }
   b(.36, .22, .62, '#b08a55', -.27, .65, 0); for (const y of [.59, .71]) b(.375, .035, .635, WD[1], -.27, y, 0); for (let i = 0; i < 6; i++) P.put(lump(.085, i * 3 + 1, .2), i % 3 ? '#7fae4a' : '#a8d06a', M4(-.35 + (i % 2) * .16, .79, -.2 + Math.floor(i / 2) * .2));
+  if (dress && dress.add) { dress.skip = () => false; dress.add(b, tube); }
   P.build(body, .022);
   const tyre = (h, wd, r, dbl) => { const w = new THREE.Group(), Q = new Parts(), rim = r * .56; for (const o of dbl ? [-.075, .075] : [0]) { Q.put(cyl(r - .012, r - .012, wd, 22), '#26262a', M4(0, 0, o, 0, Math.PI / 2)); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832; Q.put(box(.08, .035, wd * .9), '#1c1c1f', M4(Math.cos(a) * r, Math.sin(a) * r, o, 0, 0, a + Math.PI / 2)); } } const W = wd + (dbl ? .15 : 0); Q.put(cyl(rim, rim, W + .015, 16), CR, M4(0, 0, 0, 0, Math.PI / 2)); Q.put(cyl(rim * .7, rim * .7, W + .02, 14), C2, M4(0, 0, 0, 0, Math.PI / 2)); Q.put(cyl(rim * .34, rim * .34, W + .05, 10), PL, M4(0, 0, 0, 0, Math.PI / 2)); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; Q.put(cyl(.018, .018, W + .03, 6), '#3a3e42', M4(Math.cos(a) * rim * .54, Math.sin(a) * rim * .54, 0, 0, Math.PI / 2)); } Q.build(w, .016); h.add(w); return w; };
   U.wheels = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([f, s]) => { const h = new THREE.Group(), w = tyre(h, .13, K.r, f < 0); h.position.set(f * ax, K.r, s * (f > 0 ? K.z : .4)); g.add(h); return { h, w, f, s }; });
   U.shade = new THREE.Mesh(blobG, blobM); U.shade.scale.set(3.0, 1, 1.4); U.shade.position.y = .03; g.add(U.shade); return g;
+}
+/* the Route 9 delivery truck that lies on its side in the opening (syncOpening; 27 Dec, in place of the old Armored Van's boxes): the same old truck in the company's blue,
+   with a closed cream box, a blue band and a big 9, and one back door that fell open */
+function r9Model() {
+  const W = '#e9e1cb', W2 = '#cfc5a9', B = '#2f6690', D = '#3a3d42';
+  return gwModel({ pal: { '#5f9a3c': '#3f7fae', '#4a7d2f': B }, skip: (e, c) => c === '#3f8ab0' || (e[12] < -.01 && e[13] > .48) || (e[13] > 1.36 && c !== '#8a5230'), add: (b, tube) => {
+    b(1.5, 1.14, 1.12, W, -.78, 1.09, 0); b(1.52, .16, 1.135, B, -.78, .68, 0); b(1.44, .02, 1.06, W2, -.78, 1.67, 0); for (let i = 0; i < 6; i++) b(.035, .03, 1.1, W, -1.38 + i * .24, 1.68, 0);
+    for (const x of [-1.53, -.03]) for (const s of [-1, 1]) b(.05, 1.16, .05, D, x, 1.09, s * .55); for (const s of [-1, 1]) { b(1.5, .05, .05, D, -.78, 1.66, s * .55); b(1.5, .05, .05, D, -.78, .53, s * .55);
+      const n = (w, h, x, y) => b(w, h, .02, B, -.78 - s * x, y, s * .57); for (const [w, h, x, y] of [[.36, .08, 0, .29], [.36, .08, 0, 0], [.36, .08, 0, -.29], [.08, .34, .14, .14], [.08, .34, -.14, .14], [.08, .34, -.14, -.14]]) n(w, h, -x, 1.23 - y);   /* the 9, painted so that it reads as a 9 while the truck lies with its roof to the camera */ }
+    b(.03, 1.0, .52, '#24262a', -1.535, 1.08, .27); b(.035, 1.0, .5, W2, -1.55, 1.08, -.27); b(.5, 1.0, .035, W2, -1.79, 1.08, .56, .25); tube(-1.57, .62, -.1, -1.57, 1.54, -.1, .014, D); b(.3, .02, .2, '#8a5230', -.5, 1.69, .2, .3); } });
 }
 const VTOWN = {};
 function vehTown(k) {   /* the vehicle itself, one of each: parked, driving out, driving home */

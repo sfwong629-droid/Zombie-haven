@@ -1193,3 +1193,7 @@ html.phone #shTop .fcSay, #shTop .fcSay { display: block; color: #ffe9b8; margin
 html.shView #expBar { display: none !important; }   /* a trip is out while you lead a squad: its bar peeked out behind the squad's */
 /* 27 Dec: a line over Explore's pale map is on dark glass (white on clear glass could not be read) */
 html.glass.phone body:has(.vmMap) #say { background: rgba(34, 42, 54, .9); }
+/* 27 Dec, second art review: "3 more" under a banner lay on a menu's title; on a 320 wide phone names in the People list were cut ("Marcu…") */
+html.phone body:has(#infoPanel.show) .nfMore { display: none; }
+@media (max-width: 340px) { html.phone .phList .phRow { gap: 8px; } html.phone .phList .phHp { width: 26px; } html.phone .phList .pjS { font-size: 13px; } html.phone .phList .abStar { letter-spacing: -2px; margin-left: 2px; }
+  html.phone .phList .phRow:has([data-dn]) .phMini { padding: 0 5px; font-size: 12.5px; } html.phone .phList .phRow:has([data-dn]) .phFace { width: 32px; height: 32px; } }
