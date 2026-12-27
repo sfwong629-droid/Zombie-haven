@@ -411,7 +411,7 @@ function pplFace(s, cls) {   /* the person's picture, or their first letter when
 const PPL_FIND = 12, JOB_BADGE = { Civilian: 'person', Guard: 'shield', 'Police Officer': 'target', Medic: 'medic', Scavenger: 'stash', Engineer: 'wrench', Mechanic: 'parts', Cook: 'meal', Farmer: 'sprout' };
 function pplWord(s) {
   if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.fever) return 'Bite fever';   /* 27 Dec (playtest): a dying patient only read "In care" */ if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
-  const g = pplGroup(s); return g === 'help' ? 'Hurt' : g === 'fight' ? 'Fighting' : g === 'trip' ? 'Away' : g === 'duty' ? 'Working' : unitNow(s).prio === 'sleep' ? 'Sleeping' : 'Resting';
+  const g = pplGroup(s); return g === 'help' ? 'Hurt' : g === 'fight' ? 'Fighting' : g === 'trip' ? 'Away' : g === 'duty' ? 'Working' : s.mode === 'clean' ? 'Cleaning up' : unitNow(s).prio === 'sleep' ? 'Sleeping' : 'Resting';
 }
 function showPeoplePhone() {
   endBuildMode(true); closeP(); const all = S.sv.slice(), find = all.length >= PPL_FIND; if (PF.f === 'hurt' || !find) PF.f = 'all'; if (!find) PF.q = '';

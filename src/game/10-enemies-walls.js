@@ -217,7 +217,7 @@ function roamNext(pk, from) { const to = roamSpot(from); for (const q of roamPac
 function roamWarn(z) {   /* once a group: the player is told where it is */
   const P = roamPack(z.roam.pk); if (P.some((q) => q.roam.warned)) return; for (const q of P) q.roam.warned = true;
   const c = townCentre(), dx = z.w.x - c.x, dy = z.w.y - c.y, side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
-  note('important', `🧟 ${P.length} roamers coming to the fence, from the ${side}`, { log: `${P.length} zombies are coming to the fence from the ${side}. Anyone working out there can get chased; the fighters deal with them at the fence. They don't try the walls by day.` });
+  note('important', `🧟 ${P.length} roamer${P.length > 1 ? 's' : ''} from the ${side} · Coming to the fence`, { log: `${P.length} zombies are coming to the fence from the ${side}. Anyone working out there can get chased; the fighters deal with them at the fence. They don't try the walls by day.` });
 }
 function roamStep(z, d) {   /* true = handled this tick */
   const R = z.roam;
