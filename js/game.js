@@ -5509,7 +5509,7 @@ function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it,
 const heapNear = (x, y) => heapOn() && heapList().some((h) => { const t = heapTile(h); return Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1; });   /* a heap lies on or beside this tile */
 function heapTick() {   /* four times a second */
   if (HEAPS.demo) heapDemo();
-  if (tick % 15 === 9 && S.heapWait) for (const k in S.heapWait) if (S.heapWait[k] > 0) S.heapWait[k] -= 15;
+  if (tick % 15 === 9 && S.heapWait) { const on = new Set(heapList().filter((h) => h.n >= HEAP.tell).map((h) => h.key)); for (const k in S.heapWait) if (!on.has(k)) delete S.heapWait[k]; else if (S.heapWait[k] > 0) S.heapWait[k] -= 15; }   /* burnt, carted off or its wall down: a new heap there is warned about again */
   if (tick % 15 !== 9 || !(S.dead || []).length || S.sh && S.sh.practice) return; const on = heapOn(), H = heapList(); if (!H.length) return;
   if (H.some((h) => h.e.open)) { for (const h of H) if (h.e.open) { HEAPS.st.delete(h.key); for (const b of h.L) { delete b.h; delete b.f; } } bodyVer++; return; }   /* a gate thrown wide knocks its heap over */
   for (const h of H) { const q = heapState(h), need = HEAP.need[h.e.type], V = h.e.s === 'v';
