@@ -11716,7 +11716,7 @@ function gtShoot(s, R, up) {   /* one of them, in the back or on foot: aims, fir
   if (!z) { let bd = 1e9; for (const q of S.z) { if (!ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } }   /* the nearest, but not the one a friend already has */
   s.gtZ = z; if (!z) return null; const to = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); if (up) { s.gtAim += Math.max(-.16, Math.min(.16, gtTurn(s.gtAim, to))); if (Math.abs(gtTurn(s.gtAim, to)) > .2) return z; }
   if (s.gtCd > 0 || s.reloadT > 0) return z; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); s.gtHalt = 20; s.gtN = (s.gtN || 0) + 1; if (w.mag && --s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); SFX(hitSfx(w));
-  if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, h: up ? .88 : 0, bow: w.kind === 'bow' }); if (gtHit(z, gtDmg(s, w) * (.9 + rnd() * .2)) && w.ranged) GT.shot++; return z; }
+  if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, h: up ? .54 : 0, bow: w.kind === 'bow' }); if (gtHit(z, gtDmg(s, w) * (.9 + rnd() * .2)) && w.ranged) GT.shot++; return z; }
 function gtGuns() {   /* everyone in the back */
   const t = GT.t; if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null; gtSeat();
   for (const s of GT.crew.slice(1)) { s.target = null; s.stateTicks = 0; if (!weaponOf(s).ranged || !gtShoot(s, rangeOf(s), true)) s.gtAim += Math.max(-.06, Math.min(.06, gtTurn(s.gtAim, t.yaw + (s.gtRide === 3 ? 2.6 : (s.gtRide === 1 ? -.5 : .5))))); } }   /* nothing in reach: they keep watch, each their own way */
@@ -11938,7 +11938,7 @@ function trkGuns() {
     let z = null; if (w.ranged) { const R = rangeOf(s), ok = (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= R; if (GT.mark && ok(GT.mark)) z = GT.mark; else if (s.gtZ && S.z.includes(s.gtZ) && ok(s.gtZ)) z = s.gtZ; else { let bd = 1e9; for (const q of S.z) { if (Math.abs(q.w.x - s.w.x) > R || Math.abs(q.w.y - s.w.y) > R || !ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } } }
     s.gtZ = z; const to = z ? Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x) : t.yaw + (s.gtRide === 3 ? 2.6 : s.gtRide === 1 ? -.5 : .5), v = z ? .16 : .06; s.gtAim += Math.max(-v, Math.min(v, gtTurn(s.gtAim, to)));
     if (!z || s.gtCd > 0 || s.reloadT > 0 || Math.abs(gtTurn(s.gtAim, to)) > .2) continue;
-    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: 1.7 }[GT.k] || .88;
+    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: .7 }[GT.k] || .54;
     if (z.hp <= 0) { GT.shot++; s.gtZ = null; } } }
 /* ---- the truck and the dead ---- */
 function trkRam() {
