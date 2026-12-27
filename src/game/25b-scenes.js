@@ -148,7 +148,7 @@ function sceneEnd(skip) {
   if (C.then && !skip) { const f = C.then; S.cut = null; f(C); return; }   /* the next act, without the bars going away */
   scCalm(C); crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
   S.cut = null; cutUi(false); cam.x = C.cam0.x; cam.y = C.cam0.y; cam.z = C.cam0.z; clampCam(); updateZoomLabel(); if (window.SND) SND.music(false, S.day);
-  if (!S.mission) beginMission(); ui(); if (C.after) C.after(skip);
+  missionNext(); ui(); if (C.after) C.after(skip);
 }
 
 /* ---------------- W321 the new opening (docs/project/45-STORY-OPENING-SLOWER.md; the words are section 8, approved 15 Dec) ----------------
