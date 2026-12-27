@@ -44,7 +44,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const DPR_MAX = Math.min(1.5, devicePixelRatio || 1); let dpr = DPR_MAX; renderer.setPixelRatio(dpr);
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
-let size = [0, 0];
+let size = [0, 0], eyeNear = 0;
 function placeCamera() {
   const VW = G.VW(), VH = G.VH(), c = G.cam;
   if (size[0] !== VW || size[1] !== VH) { size = [VW, VH]; renderer.setSize(VW, VH, false); }
@@ -57,6 +57,9 @@ function placeCamera() {
   { const TD = window.ZH3D && window.ZH3D.topDown;   // 3D.436 a picture-taking view straight down (the QA pictures of the whole map): ZH3D.topDown = { x, y, ppu } in tiles and pixels per tile
     if (TD) { const u = TD.ppu / T; cam.left = -VW / 2 / u; cam.right = VW / 2 / u; cam.top = VH / 2 / u; cam.bottom = -VH / 2 / u; cam.position.set(TD.x * T, 120, TD.y * T); cam.up.set(0, 0, -1); cam.lookAt(TD.x * T, 0, TD.y * T); } }
   cam.updateProjectionMatrix();
+  const E = !H && G.S.cut && G.S.cut.eye; inkMat.uniforms.persp.value = E ? 1 : 0;   /* 27 Dec: a scene may look through the player's own eyes (25b-scenes.js scEye): E = where the eyes are and what they look at, in tiles; h, lh heights in the world's units */
+  if (E) { const nr = E.near || .15, tp = Math.tan(E.fov * (VW > VH ? .72 : 1) * Math.PI / 360) * nr, rt = tp * VW / VH; cam.position.set(E.x * T, E.h, E.y * T); cam.lookAt(E.lx * T, E.lh, E.ly * T); cam.updateMatrixWorld();
+    cam.projectionMatrix.makePerspective(-rt, rt, tp, -tp, nr, 400); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); eyeNear = nr; } else eyeNear = 0;
 }
 
 const GLOW = { value: 0 };   // 0 by day, 1 at night: the outline pass lights people by it
@@ -729,6 +732,7 @@ function buildForest() {
     if (!inB && h2 < .10) bushes.push([...at(.2 + .6 * h3, .2 + .6 * h1), 1 + h2 * 6, h3]);
     if (h3 < (inB ? .3 : .12)) pebbles.push([...at(.15 + .7 * h2, .15 + .7 * h1), 1.5 + h1 * 1.4, h2]);
   }
+  if (G.Wd.farmIsOn()) { const px = (G.Wd.FARM.pit.x + 1) * T, pz = (G.Wd.FARM.pit.y + 1) * T; for (const L of [barrels, junk, tyres, planks]) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i][0] - px, L[i][1] - pz) < 2.4 * T) L.splice(i, 1); }   /* 27 Dec: nothing stands between the seats round the uncle's fire pit (a barrel hid Ben) */
   for (const t of [...planks, ...junk, ...barrels, ...tyres, ...lone]) t[2] *= 1.45;   // sized against the survivors
   forest.push(instD(planksG, planks, (r) => ['#8a6a44', '#7a6248', '#9a7a52', '#6e5a44'][(r * 4) | 0], true));
   forest.push(instD(planksG, piles.map((t) => [t[0], t[1], 2.2, t[3]]), (r) => ['#8a6a44', '#9a7a52', '#6e5a44'][(r * 3) | 0], true)); forest.push(instD(planksG, piles.map((t) => [t[0] + .15, t[1] - .1, 1.8, t[3] + .3]), () => '#7a6248'));
@@ -2768,11 +2772,11 @@ function zombieMaterial(type, v = 0) {
 }
 const WMODEL = { pipe: 'bat', bat: 'bat', crowbar: 'bat', nailbat: 'bat', sledge: 'bat', spear: 'bat', knife: 'axe', machete: 'axe', axe: 'axe', katana: 'axe',
   pistol: 'pistol', revolver: 'pistol', shotgun: 'rifle', rifle: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47',
-  golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat', hatchet: 'axe', cleaver: 'axe', magnum: 'pistol' };   // 3D.28 new gear
+  golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat', hatchet: 'axe', cleaver: 'axe', magnum: 'pistol', shield: 'bat', scythe: 'bat', exting: 'rifle', nailgun: 'ak47', harpoon: 'rifle' };   // 3D.28 new gear
 let WCLASS = { bat: 'melee', axe: 'melee', pistol: 'pistol', rifle: 'gun', ak47: 'gun' };
 /* 3D.207 owner (18 Nov): the big weapons are swung with both hands, copied from real people (a baseball swing, a golf swing, chopping wood), and the spear stabs.
    Before the weapon models have loaded these weapons still borrow the bat, and swing as one-handed weapons. */
-const TWO_H = new Set(['sledge', 'axe', 'shovel', 'roadsign', 'spear']);
+const TWO_H = new Set(['sledge', 'axe', 'shovel', 'roadsign', 'spear', 'scythe']);
 const twoKind = (a, m) => (m === 'spear' && a.acts.spear_stab ? 'spear' : TWO_H.has(m) && a.acts.melee2h_swing_a ? '2h' : null);
 const twoIdle = (a, m) => { const k = twoKind(a, m); return k === 'spear' ? 'spear_hold_idle' : k === '2h' ? 'melee2h_hold_idle' : 'melee_hold_idle'; };
 const twoSwing = (a, m, n) => { const k = twoKind(a, m); return k === 'spear' ? 'spear_stab' : k === '2h' ? ['melee2h_swing_a', 'melee2h_swing_b', 'melee2h_swing_c'][((n % 3) + 3) % 3] : null; };
@@ -2780,16 +2784,33 @@ const STAND_OF = { walk: 'idle', walk_f: 'idle', jog: 'idle', run: 'idle', carry
 /* 3D.94 own models for the weapons that used to borrow the bat, axe, pistol or rifle (tools/art/b3d/gear3d.py builds them in
    the survivor's rest pose). Each is fitted next to the weapon it borrowed: same bone, same grip, so every clip still lines up. */
 const GEAR_REF = { pipe: 'bat', crowbar: 'bat', nailbat: 'bat', sledge: 'bat', spear: 'bat', golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat',
-  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47', axe: 'axe', pistol: 'pistol', rifle: 'rifle' };   // 3D.95: axe last, it replaces the old fire axe in place; so do the pistol and the hunting rifle, once the others have been fitted next to them
+  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47', shield: 'bat', scythe: 'bat', exting: 'ak47', nailgun: 'ak47', harpoon: 'ak47', axe: 'axe', pistol: 'pistol', rifle: 'rifle' };   // 3D.95: axe last, it replaces the old fire axe in place; so do the pistol and the hunting rifle, once the others have been fitted next to them
 /* the shooting clip turns the 'gun' bone right over (so the left hand holds the gun from below), and every long gun was fired upside down: magazine and
    trigger up, scope below. The gun itself is turned back upright about the line through both fists. Measured from the pose, so it follows a change of clip smoothly. */
-const GUN_UP = new Set(['shotgun', 'rifle', 'smg', 'assault', 'crossbow']), GUN_PIN = new THREE.Vector3(-.0699, .6925, .22), gunU = new THREE.Vector3(), gunF = new THREE.Vector3(), gunQ = new THREE.Quaternion(), gunR0 = new THREE.Quaternion(0, Math.SQRT1_2, Math.SQRT1_2, 0).invert(), gunP = new THREE.Vector3();
+const GUN_UP = new Set(['shotgun', 'rifle', 'smg', 'assault', 'crossbow', 'exting', 'nailgun', 'harpoon']), GUN_PIN = new THREE.Vector3(-.0699, .6925, .22), gunU = new THREE.Vector3(), gunF = new THREE.Vector3(), gunQ = new THREE.Quaternion(), gunR0 = new THREE.Quaternion(0, Math.SQRT1_2, Math.SQRT1_2, 0).invert(), gunP = new THREE.Vector3();
 function gunUpright(a) {
   const w = a.weapon && a.w[a.weapon], g = w && w.children[0]; if (!g || g.name !== 'gunUp') return;
   gunQ.copy(gunR0); for (let b = w.parent; b && b !== a.o; b = b.parent) gunQ.premultiply(b.quaternion);   /* how the gun stands, in the figure's own space */
   gunF.set(0, 0, 1).applyQuaternion(gunQ); gunU.set(0, 1, 0).applyQuaternion(gunQ); const flat = 1 - gunF.y * gunF.y, side = gunU.x * gunF.z - gunU.z * gunF.x, roll = flat > .3 ? Math.atan2(side, gunU.y) : 0;
   const t = THREE.MathUtils.smoothstep(Math.abs(roll), 1.05, 2.6), k = roll * t; if (Math.abs(k - (g.userData.k || 0)) < 1e-3) return; g.userData.k = k;
   g.quaternion.setFromAxisAngle(AXZ, k); g.position.copy(GUN_PIN).sub(gunP.copy(GUN_PIN).applyQuaternion(g.quaternion)); g.position.y += .025 * t; g.updateMatrix();
+}
+/* 27 Dec, the Riot Shield (tools/art/newgear3d.mjs): the baton is the weapon in the right hand; the shield itself is a second piece on the left hand. The left arm is
+   held up in front, and the shield is stood upright facing forward every frame, whatever the clip does with the arm; lying down, it stays with the hand. */
+const SHIELD_AT = new THREE.Vector3(-.045, .035, .055), shQ = new THREE.Quaternion(), shQ2 = new THREE.Quaternion(), shV = new THREE.Vector3(), SH_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .20).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), .05));
+function shieldFit(gear, srcs) {
+  const f = gear.scene.getObjectByName('gw_shieldB'), p = gear.scene.getObjectByName('gw_shieldpane'); if (!f || !p) return;
+  p.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false }); p.renderOrder = 1;
+  for (const src of srcs) { if (!src) continue; let hand = null; src.scene.traverse((n) => { if (n.isBone && /^hand\.?L$/.test(n.name)) hand = n; }); if (!hand) continue;
+    const g = new THREE.Group(); g.name = 'weapon_shieldB'; g.add(f.clone(), p.clone()); g.visible = false; hand.add(g); }
+}
+function shieldOff(a) { if (!a.shUp) return; a.shUp = false; const L = a.lb; if (L && L.upperarmL) { L.upperarmL.n.quaternion.copy(a.shU); L.forearmL.n.quaternion.copy(a.shF); } }   /* the clip's own arm back before the mixer steps */
+function shieldUp(a) {
+  if (a.weapon !== 'shield' || !a.w.shieldB || DOWNED.test(a.name)) return; const L = layBones(a), g = a.w.shieldB; if (!L.upperarmL || !L.forearmL) return;
+  (a.shU ||= new THREE.Quaternion()).copy(L.upperarmL.n.quaternion); (a.shF ||= new THREE.Quaternion()).copy(L.forearmL.n.quaternion); a.shUp = true;
+  const chest = shQ.identity(); for (let b = L.upperarmL.n.parent, c = []; b && b !== a.o; b = b.parent) chest.premultiply(b.quaternion);
+  aimIn(L.upperarmL, chest, .30, -.80, .52, 1); aimIn(L.forearmL, shQ2.copy(chest).multiply(L.upperarmL.n.quaternion), -.34, .16, .92, 1);
+  const q = shQ2.identity(); for (let b = g.parent; b && b !== a.o; b = b.parent) q.premultiply(b.quaternion); q.invert(); g.quaternion.copy(q).multiply(SH_TURN); g.position.copy(shV.copy(SHIELD_AT).applyQuaternion(q)); g.updateMatrix();
 }
 const SPEAR_SHIFT = new THREE.Matrix4().makeTranslation(0, 0, .04);   /* along the bat's own line, towards its tip (the bat's local +Z in the file; -Y once Blender has turned it upright) */
 function fitGear(gear, srcs) {
@@ -2938,10 +2959,10 @@ class Actor {
     { const sit = SEATED.has(name) && !this.kind; if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.571 the log under anyone sitting */
     this.setExpr(EXPR_OF_CLIP[name] || this.mood || 'neutral');
   }
-  hands() { gunUpright(this); if (!this.fing.length) return; const fist = FISTY(this.name) || (this.fe && FISTFUL.has(this.fe.k)) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
+  hands() { gunUpright(this); shieldUp(this); if (!this.fing.length) return; const fist = FISTY(this.name) || (this.fe && FISTFUL.has(this.fe.k)) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
   setExpr(e) { if (this.faces && e !== this.expr) { this.expr = e; const m = this.faces(e); for (const k of this.skin) k.material = m; } }
   setMood(e) { this.mood = e; if (!EXPR_OF_CLIP[this.name]) this.setExpr(e || 'neutral'); }   // V3D.14: the face follows the survivor's emote between moves
-  setWeapon(kind) { if (kind === this.weapon) return; this.weapon = kind; for (const k in this.w) this.w[k].visible = k === kind; }
+  setWeapon(kind) { if (kind === this.weapon) return; this.weapon = kind; for (const k in this.w) this.w[k].visible = k === kind || (k === 'shieldB' && kind === 'shield'); }
   setArmor(on) { if (on === this.armor) return; this.armor = on; for (const a of this.arm) a.visible = on; }
   place(wx, wy, faceTo, dt, scale = 1) {
     const x = wx * T, z = wy * T;
@@ -3182,6 +3203,9 @@ function accFor(a, id) {   // -> [[bone, group], ...]
   if (id === 'kneepads') for (const side of ['L', 'R']) { const k = bonePos(a, 'shin' + side); if (!k) continue; const kf = sliceFit(a, 'knee' + side, (v) => Math.abs(v.y - k.y) < r * .1 && v.distanceTo(k) < r * .6);
     if (kf) { const g = new THREE.Group(); const w = kf.x1 - kf.x0, d = kf.z1 - kf.z0; g.add(mesh(soft(w * .86, r * .5, r * .16, .45), '#4a5058', kf.cx, k.y, kf.z1 + r * .01)); g.add(mesh(soft(w * .56, r * .32, r * .12, .45), '#7f8a94', kf.cx, k.y + r * .02, kf.z1 + r * .08, .004)); for (const dy of [-.16, .16]) { const st = mesh(new THREE.CylinderGeometry(1, 1, r * .07, 16), '#8a5a30', kf.cx, k.y + dy * r, kf.cz, 0); st.scale.set(w * .5, 1, d * .52); g.add(st); } out.push(['shin' + side, g]); } }
   if (id === 'walkie') { const T = torso(); if (T) { const g = new THREE.Group(), x = T.p.x + (T.t.x1 - T.t.x0) * .26, y = T.y + (T.n.y - T.y) * .35, z = T.t.z1 + r * .08; g.add(mesh(soft(r * .28, r * .44, r * .16, .25), '#4a5058', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .03, r * .03, r * .32, 6), '#23272c', x + r * .07, y + r * .36, z, 0)); g.add(mesh(soft(r * .18, r * .1, r * .02), '#9be08a', x, y + r * .11, z + r * .08, 0)); out.push(['chest', g]); } }
+  if (id === 'airhorn') { const P = torso(); if (P) { const g = new THREE.Group(), x = P.p.x + (P.t.x1 - P.t.x0) * .28, y = P.y + (P.n.y - P.y) * .32, z = P.t.z1 + r * .13;   /* 27 Dec: a red can on the chest strap, its horn turned forwards */
+    g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .40, 12), '#d2362b', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .145, r * .145, r * .11, 12), '#f3efe2', x, y - r * .02, z, 0)); g.add(mesh(new THREE.CylinderGeometry(r * .07, r * .12, r * .09, 10), '#dfe2e2', x, y + r * .24, z, 0));
+    g.add(mesh(new THREE.CylinderGeometry(r * .19, r * .05, r * .34, 12).rotateX(Math.PI / 2), '#f0b428', x, y + r * .33, z + r * .13)); g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .02, 12).rotateX(Math.PI / 2), '#5a3a12', x, y + r * .33, z + r * .30, 0)); out.push(['chest', g]); } }
   return out.map(([bn, g]) => [bn, accMerge(g)]);
 }
 /* 3D.560 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
@@ -3276,7 +3300,7 @@ function setOutfit(a, id, mode) {   // 3D.94 compare: mode 'rigid' | 'shell' | '
   else for (const [bn, g] of clothRigid(a, col)) { const b = boneOf(a, bn); if (b) a.outfit.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.updateMatrixWorld(true);
 }
-const CLOTHES = { foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
+const CLOTHES = { foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', thorns: '#5e2a28', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
   hoodie: '#8a8f96', raincoat: '#f2c230', firecoat: '#b8432f', hazmat: '#c9d34a', ghillie: '#6b7a3a', tactical: '#3f4636', swatarmor: '#262a30' };   // 3D.28 new clothing
 /* 3D.31 looks: skin tone, hair colour and hairstyle per survivor (v2 models), together with the Clothing shirt colour.
    One shader on the v2 texture: skin = the peach areas scaled to the new tone (shading kept), hair = the near-black brown
@@ -3409,6 +3433,7 @@ const OUTFIT3D = { firecoat: { url: 'assets/characters/ai3d_v2/outfit_firecoat_m
   jacket: { url: 'assets/characters/ai3d_v2/outfit_workjacket_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_workjacket_f3.glb', gloves: false, boots: false }, hoodie: { url: 'assets/characters/ai3d_v2/outfit_hoodie_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hoodie_f3.glb', gloves: false, boots: false },
   leather: { url: 'assets/characters/ai3d_v2/outfit_leather_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_leather_f3.glb', gloves: false, boots: false }, kevlar: { url: 'assets/characters/ai3d_v2/outfit_kevlar_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_kevlar_f3.glb', gloves: false, boots: false },
   riot: { url: 'assets/characters/ai3d_v2/outfit_riot_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_riot_f3.glb', gloves: true, boots: true },
+  thorns: { url: 'assets/characters/ai3d_v2/outfit_spiked_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_spiked_f3.glb', gloves: true, boots: true },
   biker: { url: 'assets/characters/ai3d_v2/outfit_biker_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_biker_f3.glb', gloves: true, boots: true }, hazmat: { url: 'assets/characters/ai3d_v2/outfit_hazmat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hazmat_f3.glb', gloves: true, boots: true }, tactical: { url: 'assets/characters/ai3d_v2/outfit_tactical_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_tactical_f3.glb', gloves: false, boots: true },
   swatarmor: { url: 'assets/characters/ai3d_v2/outfit_swatarmor_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_swatarmor_f3.glb', gloves: true, boots: true }, military: { url: 'assets/characters/ai3d_v2/outfit_military_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_military_f3.glb', gloves: true, boots: true },
   raincoat: { url: 'assets/characters/ai3d_v2/outfit_raincoat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_raincoat_f3.glb', gloves: false, boots: true }, hivis: { url: 'assets/characters/ai3d_v2/outfit_hivis_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hivis_f3.glb', gloves: false, boots: false }, chef: { url: 'assets/characters/ai3d_v2/outfit_chef_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_chef_f3.glb', gloves: false, boots: true },
@@ -3626,7 +3651,7 @@ function personAnim(a, s, dt) {
   if (s.reloadT > 0 && hold === 'gun' && !a.isMov() && a.acts.gun_reload) { a.attacking = false; a.play('gun_reload'); return; }   /* 3D.107 the real rifle reload */   /* 3D.30: pushing the cart wins over the carry clip */
   { const sp = G.simSpeed ? G.simSpeed() : 1; if (anim === 'walk' && !hold && !s.carrying && a.acts.run && a.spd > (a.name === 'run' ? 1.6 : 1.8) * sp) { a.attacking = false; a.setWeapon(null); a.play('run'); return; } }   /* 3D.123 owner: anyone hurrying (faster than a walk) runs; women's hurried hip-sway walk looked sped up */
   if (anim === 'walk' && !hold && !s.carrying && a.acts.jog && !(s.hp < s.max * .3) && a.spd > (a.name === 'jog' ? JOG_OFF : JOG_ON) * (G.simSpeed ? G.simSpeed() : 1)) { a.attacking = false; a.setWeapon(null); a.play('jog'); return; }   /* 3D.189 owner: at the pace people cross the town a real person jogs; the walk is for strolls and short trips */
-  if (s.mode === 'fightFire' && !a.isMov()) { a.attacking = false; a.onJob = true; a.setWeapon(null); if (a.w.plank) a.w.plank.visible = false; a.play('idle'); return; }   /* the arms are fireAct's */
+  if (s.mode === 'fightFire' && !a.isMov()) { a.attacking = false; a.onJob = true; const ex = !!(s.eq && s.eq.weapon === 'exting' && WMODEL.exting === 'exting'); a.setWeapon(ex ? 'exting' : null); if (a.w.plank) a.w.plank.visible = false; a.play(ex ? 'gun_hold_idle' : 'idle'); return; }   /* the arms are fireAct's */
   if (jobMove(a, s)) return;
   const day = everyday(a, s, anim, hold); if (day) { a.attacking = false; const prop = TOOL_OF[day]; if (prop && a.w[prop]) a.setWeapon(prop); else if (day !== 'walk_f') a.setWeapon(null); if (a.w.plank) a.w.plank.visible = day === 'work_barricade'; a.play(day, day === 'pickup'); return; }   // V3D.19: work, rest, chat and carrying clips (models that have them)
   if (ATTACK.has(anim) && s.mode === 'work' && !(s.post && s.post.type === 'sparring')) { a.attacking = false; a.play(hold === 'melee' ? twoIdle(a, model) : hold ? hold + '_hold_idle' : 'idle'); return; }   /* 3D.100: a work beat is never a punch */
@@ -3715,11 +3740,11 @@ function syncPeople(dt, vis) {
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
     if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
-    if ((s.gtRide || s.gtDrive || a.gtOut !== undefined) && gtCrew(a, s, dt, vis)) continue; if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (!s.show) habit(a, s, dt); feel(a, s, dt); if (s.act || a.fe || a.md || a.look) a.actS = s; hitWatch(a, s, s.hp < a.hp0 ? hitFrom(s, foes(), 9) : null, false); a.setMood(s.emo && s.emo.face); downAct(a, s, dt);
+    if ((s.gtRide || s.gtDrive || a.gtOut !== undefined) && gtCrew(a, s, dt, vis)) { gearShow(a, s); continue; } if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (!s.show) habit(a, s, dt); gearShow(a, s); feel(a, s, dt); if (s.act || a.fe || a.md || a.look) a.actS = s; hitWatch(a, s, s.hp < a.hp0 ? hitFrom(s, foes(), 9) : null, false); a.setMood(s.emo && s.emo.face); downAct(a, s, dt);
     { const clean = s.mode === 'clean' && s.clC == null, still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
       if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
-        if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && !(G.S.sh && G.S.sh.view && G.S.sh.gloom) && (s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
+        if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && !(G.S.sh && G.S.sh.view && G.S.sh.gloom) && (s.folk || s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
   }
   const T = G.S.trader;   // V3D.17 the wandering trader: a survivor-style figure in purple with a straw hat and a pack
   if (T && T.w) { seen.add(T); let a = people.get(T); if (!a) { a = new Actor(MALE, jobMaterial('Trader', 'happy', { sk: 2, hr: 3 }), false, (e) => jobMaterial('Trader', e, { sk: 2, hr: 3 })); addHat(a, 'Farmer', true); a.setWeapon(null); a.setArmor(false); people.set(T, a); }
@@ -4259,7 +4284,7 @@ function tickFire2(dt) {
     U.emb.E.forEach((e, k) => { e.t += dt / e.life; if (e.t >= 1) { e.t = 0; e.life = .8 + Math.random() * 1.4; e.x = (Math.random() - .5) * .35 * s; e.z = (Math.random() - .5) * .35 * s; e.vx = (Math.random() - .5) * .5; e.vz = (Math.random() - .5) * .5; }
       const up = e.t * (1.6 + e.life) * s, sw = Math.sin(t * 3 + k) * .12 * e.t; pa.setXYZ(k, e.x + e.vx * e.t * s + sw, .25 * s + up, e.z + e.vz * e.t * s); });
     pa.needsUpdate = true; U.emb.pts.material.opacity = lvl; U.emb.pts.visible = lvl > .05;
-    for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(U.smk || .3, lvl); }
+    for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(U.smk || .3, lvl) * (G.S.cut && G.S.cut.eye ? .35 : 1); }
     if (U.light) U.light.intensity = 13 * s * s * lvl * fk * U.lk;
   }
 }
@@ -4441,6 +4466,7 @@ const ACTS = {
   point: (t) => [[.1, .1, 0], [-.02, AW(t, .5, .05), 0], NOARM, [.98, -.12, .02 + AW(t, 1.1, .06), 1, .02, .06 + AW(t, 1.1, .06), 1]],
   plead: (t) => [[.24, AW(t, .5, .05), 0], [-.1 + AW(t, 1.2, .08), 0, .08], [.95, .3, -.3, .95, -.05, .3 + AW(t, 1.2, .2), 1], [.95, -.3, -.3, .95, .05, .3 + AW(t, 1.2, .2), 1]],
   warm: (t) => [[.16, 0, 0], [.1 + AW(t, .2, .06), AW(t, .17, .12), 0], [.92, .22, -.6, .8, -.22, .06 + AW(t, 2.1, .05), 1 + AW(t, 2.1, .14)], [.92, -.22, -.6, .8, .22, .06 - AW(t, 2.1, .05), 1 - AW(t, 2.1, .14)]],
+  maul: (t) => [[.75 + AW(t, .9, .12), AW(t, .7, .2), 0], [.3 + AW(t, 1.3, .15), AW(t, .8, .25), 0], [.9, .3, -.8, .7, .1, -.8 + AW(t, 1.6, .25), .7], [.9, -.3, -.8, .7, -.1, -.8 - AW(t, 1.6, .25), .7]],   /* the dead, bent over someone who is down */
   jolt: (t) => { const k = Math.exp(-t * 5.5) * Math.cos(t * 9); return [[-.75 * k, .35 * k, 0], [-.6 * k, 0, .3 * k], [.8 * Math.max(0, k), .8, .2, .5, .7, .6, .5], [.8 * Math.max(0, k), -.8, .2, .5, -.7, .6, .5]]; } };
 const ACT_B = ['pelvis', 'chest', 'neck', 'head', 'upperarmL', 'upperarmR', 'forearmL', 'forearmR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'], _aq = Array.from({ length: 12 }, () => new THREE.Quaternion()), _ae = new THREE.Euler(), _av = new THREE.Vector3(), _aw = new THREE.Vector3(), AID = new THREE.Quaternion(), _ap = Array.from({ length: 12 }, () => new THREE.Vector3()), _knee = [new THREE.Vector3(), new THREE.Vector3()];
 const LEGS = ['L', 'R'].map((n, i) => ({ n, x: i ? -1 : 1, q: new THREE.Quaternion(), at: new THREE.Vector3() }));   /* kept between pictures, so that nothing is thrown away */
@@ -4632,10 +4658,27 @@ function traderAct(a, T, dt) {
 }
 /* fighting a fire: a bucket of water from the tub beside them, thrown at the flames; with no water in town they beat at it with a wet sack */
 function fireAct(a, s, dt) {
-  const b = s.fireAt; if (!b || a.isMov() || G.S.cut) return false; const at = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wet = (G.S.water || 0) >= .1; a.md = ''; a.look = at; a.fbT = (a.fbT ?? ((s.id | 0) % 5) * .31) + dt; const t = a.fbT; setFeel(a, s, wet ? 'bucket' : 'beat', t);
+  const b = s.fireAt; if (!b || a.isMov() || G.S.cut) return false; const at = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wet = (G.S.water || 0) >= .1; a.md = ''; a.look = at; if (a.weapon === 'exting') { a.fbT = (a.fbT || 0) + dt; if (a.fbT > .5) { a.fbT = 0; fxSpray(a); } return true; } a.fbT = (a.fbT ?? ((s.id | 0) % 5) * .31) + dt; const t = a.fbT; setFeel(a, s, wet ? 'bucket' : 'beat', t);
   if (wet) { const c = t % 1.6, g = held(a, 'bucket'), u = g.userData; if (!folk().some((q) => { const o = q !== s && q.w && q.mode === 'fightFire' && nearD(q.w, s.w) < .8 && people.get(q); return o && o.held && o.held.tub && o.held.tub.visible; })) held(a, 'tub'); u.full = c > .3 && c < .7; u.tip = .15 - .5 * bump(c, .1, .3, .4, .55) + 1.25 * bump(c, .56, .74, 1, 1.3); if (a.fbC != null && a.fbC < .68 && c >= .68) fxWater(a, at, b); a.fbC = c; }
   else { held(a, 'cloth'); const c = t % 1.05; if (a.fbC != null && a.fbC < .56 && c >= .56) fxBeat(a); a.fbC = c; }
   return true;
+}
+function fxSpray(a) {   /* the Fire Extinguisher: a hard white cone of powder out of the horn, that slows, swells and hangs a moment */
+  const sx = Math.sin(a.yaw), sz = Math.cos(a.yaw), x = a.o.position.x + sx * .5, z = a.o.position.z + sz * .5, y = a.o.position.y + .60; if (!fxSees(x, z)) return;
+  for (let i = 0; i < 30; i++) { const w = fr(-.55, .55), v = fr(2.6, 5.2) * (1 - Math.abs(w) * .35), c = Math.cos(w), s = Math.sin(w); fxAdd({ x, y: y + fr(-.03, .03), z, vx: (sx * c + sz * s) * v, vz: (sz * c - sx * s) * v, vy: fr(-.35, .5), dr: 3.4, dl: fr(0, .16), c: i % 2, w: fr(.10, .16), w1: fr(.45, .85), life: fr(.45, .85), col: i % 5 ? [.97, .98, 1] : [.82, .88, .94], a: .8, inn: .08, out: .45 }); }
+}
+function fxSweep(a) {   /* the Scythe: a pale arc in front, from one side to the other */
+  const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y + .5; if (!fxSees(x, z)) return;
+  for (let i = 0; i < 18; i++) { const k = i / 17, w = a.yaw + 1.25 - 2.5 * k, r = .80; fxAdd({ x: x + Math.sin(w) * r, y: y + .06 * Math.sin(k * 3), z: z + Math.cos(w) * r, vx: -Math.cos(w) * .9, vz: Math.sin(w) * .9, vy: 0, dr: 5, dl: k * .10, c: FXC.glow, w: .20, w1: .06, life: .20, col: [.92, .97, 1], a: .75, out: .7 }); }
+}
+function fxHorn(a) {   /* the Air Horn: two rings of pale puffs running outwards along the ground */
+  const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y + .35; if (!fxSees(x, z)) return;
+  for (let i = 0; i < 48; i++) { const w = i / 24 * Math.PI * 2, v = 4.6; fxAdd({ x: x + Math.sin(w) * .3, y, z: z + Math.cos(w) * .3, vx: Math.sin(w) * v, vz: Math.cos(w) * v, vy: 0, dr: 2.2, dl: i < 24 ? 0 : .22, c: FXC.glow, w: .16, w1: .30, life: .42, col: [1, .86, .42], a: .7, out: .6 }); }
+}
+function gearShow(a, s) {   /* also the horn */
+  if (a.hrnN === undefined) a.hrnN = s.hornN || 0; else if ((s.hornN || 0) !== a.hrnN) { a.hrnN = s.hornN || 0; fxHorn(a); }   /* a blast or a sweep just landed (03b-new-gear.js counts them) */
+  if (a.sprN === undefined) { a.sprN = s.sprayN || 0; a.swpN = s.sweepN || 0; return; }
+  if ((s.sprayN || 0) !== a.sprN) { a.sprN = s.sprayN || 0; if (a.weapon === 'exting') fxSpray(a); } if ((s.sweepN || 0) !== a.swpN) { a.swpN = s.sweepN || 0; if (a.weapon === 'scythe') fxSweep(a); }
 }
 function fxWater(a, at, b) {   /* a bucketful on its way into the fire, and the steam where it lands */
   const x = a.o.position.x + Math.sin(a.yaw) * .4, z = a.o.position.z + Math.cos(a.yaw) * .4, y = a.o.position.y + .62; if (!fxSees(x, z)) return; const dx = at.x * T - x, dz = at.y * T - z, l = Math.hypot(dx, dz) || 1, go = Math.max(.9, l - Math.min(b.w, b.h) * T * .32), dur = .42;
@@ -4786,7 +4829,7 @@ function tickMixer(a, dt, vis) {
   const st = a.cur && strideOf(a); if (st) { const run = /run/.test(a.name), slow = run && !recRun(a); a.cur.timeScale = Math.max(.15, Math.min((run ? 1.25 : 1.45) * (G.simSpeed ? G.simSpeed() : 1), (a.spd / st) * (slow ? .85 : 1))); }   /* 3D.197 the survivors' run is a recording of a real run: it plays at its true pace, with no 85% slow-down (that was for the old hand-made run, and still is for the zombies') */   /* the caps grow with the 2x/3x game speed so nobody skates */   /* 3D.123 owner: the run played too fast; it now plays at 85% and no clip is pushed past 1.25x (run) or 1.45x (walk) */   /* 3D.57: slow walkers step slowly instead of skating (min was .35) */   /* 3D.45 audit: at 2x-3x game speed the old cap of 3 left the feet skating (the 'sliding' the owner saw) */
   a.acc += dt; _sph.center.set(a.o.position.x, .6, a.o.position.z);
   const seen = _fr.intersectsSphere(_sph), every = !seen ? .25 : (a.lite && zCount > 40 ? (TEX_CAP && zCount > 150 ? 1 / 15 : 1 / 30) : 0);   /* 3D.596 (owner, 20 Dec, of the 300 and 500 hordes: "it still has a little lack"): on a touch screen, with more than 150 about, the plain zombies step their animation 15 times a second */
-  if (a.acc >= every) { const lt = a.acc; actOff(a); layOff(a); a.mixer.update(lt); if (a.hands) a.hands(); if (seen) layPut(a, lt); else { a.flinch = null; a.zp = 0; } if (a.actS) actPut(a, lt); if (a.held) heldPut(a, lt); a.acc = 0; }   /* two layers over the clip, taken off in the opposite order: a hit or posture, then a scene's acting */
+  if (a.acc >= every) { const lt = a.acc; actOff(a); layOff(a); shieldOff(a); a.mixer.update(lt); if (a.hands) a.hands(); if (seen) layPut(a, lt); else { a.flinch = null; a.zp = 0; } if (a.actS) actPut(a, lt); if (a.held) heldPut(a, lt); a.acc = 0; }   /* two layers over the clip, taken off in the opposite order: a hit or posture, then a scene's acting */
   const cs = seen && a.cur && CLIP_SFX[a.name]; if (cs) { const d = a.cur.getClip().duration, ph = d ? (a.cur.time % d) / d : 0; if (a.sfxPh != null && a.sfxPh < cs[0] && ph >= cs[0] && window.SND) SND.play(cs[1]); a.sfxPh = ph; } else a.sfxPh = null;   /* 3D.57 the axe and hammer sound when the tool lands */
 }
 /* 3D.58 animation tracker: for each survivor, compares how fast the body really moves (over the last .3 s) with what the
@@ -4848,31 +4891,33 @@ nrmMat.onBeforeCompile = (sh) => {   /* USE_SKINNING is only defined in the vert
   sh.vertexShader = 'varying float vSk; attribute float lieSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvSk = 1.;\n#else\nvSk = lieSk;\n#endif\n');
   sh.fragmentShader = 'varying float vSk;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .5 * vSk;\n}'); };
 const inkMat = new THREE.ShaderMaterial({
-  uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, tAll: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
+  uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, tAll: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 }, persp: { value: 0 },
     r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, slope: { value: .1 }, strength: { value: .95 }, ink: { value: new THREE.Color(0x22160f) }, uGlow: GLOW, uLift: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   /* 24 Dec, art review (owner: "All of them"). The line's strength is the share of an 8-point ring that lies on a nearer thing, so it fades over a pixel
      (it was on or off, which left little steps along every slanted edge). Points are read in opposite pairs: on a slope one side is as much nearer as the
      other is farther, and that part is taken off, so sloping ground is never taken for an edge. In the normals pass alpha 1 = things, .5 = people and
      zombies, .25 = leaves. Inside corners get a thinner, lighter line; people the full dark one; lines on other things take some of their colour. */
-  fragmentShader: `uniform sampler2D tCol, tDep, tNrm, tAll; uniform vec2 px; uniform float near, far, r, dJump, nBreak, slope, strength, uGlow, uLift; uniform vec3 ink; varying vec2 vUv;
-    float D(vec2 u){ return near + texture2D(tDep, u).x * (far - near); }
+  fragmentShader: `uniform sampler2D tCol, tDep, tNrm, tAll; uniform vec2 px; uniform float near, far, persp, r, dJump, nBreak, slope, strength, uGlow, uLift; uniform vec3 ink; varying vec2 vUv;
+    float Z(float d){ return persp > .5 ? near * far / (far - d * (far - near)) : near + d * (far - near); }
+    float D(vec2 u){ return Z(texture2D(tDep, u).x); }
     float person(float a){ return step(.35, a) * step(a, .75); }
-    float outer = 0., inner = 0., byP = 0., nq = 0.;
+    float outer = 0., inner = 0., byP = 0., nq = 0., dJ = .14;
     void tap(vec4 t, float q, float back, vec3 n0, float thing, float leaf0){   // q: how much farther than here this point is; back: the same for the opposite point
       vec3 n = t.xyz * 2. - 1.; float solid = step(.5, length(n)), leaf = step(t.a, .35), jump = -q - clamp(back, 0., slope);
-      float hit = smoothstep(dJump, dJump * 1.8, jump) * solid * (1. - leaf0 * leaf); outer += hit; nq = min(nq, q);
+      float hit = smoothstep(dJ, dJ * 1.8, jump) * solid * (1. - leaf0 * leaf); outer += hit; nq = min(nq, q);
       inner += smoothstep(nBreak, nBreak * 1.6, 1. - dot(n0, n)) * step(abs(q), .6) * solid * thing;
       byP = max(byP, step(.01, hit) * person(t.a)); }
     void main(){
-      float c = D(vUv); vec4 t0 = texture2D(tNrm, vUv), col = texture2D(tCol, vUv); vec3 n0 = t0.xyz * 2. - 1.;
+      float c = D(vUv); dJ = dJump * (persp > .5 ? max(1., c * .4) : 1.); vec4 t0 = texture2D(tNrm, vUv), col = texture2D(tCol, vUv); vec3 n0 = t0.xyz * 2. - 1.;
       float solid0 = step(.5, length(n0)), thing = solid0 * step(.75, t0.a), leaf0 = solid0 * step(t0.a, .35), isP = solid0 * person(t0.a);
       for (int i = 0; i < 4; i++) { float a = float(i) * .785398 + .2; vec2 o = vec2(cos(a), sin(a)) * r * 1.08 * px;
         float q1 = D(vUv + o) - c, q2 = D(vUv - o) - c;
         tap(texture2D(tNrm, vUv + o), q1, q2, n0, thing, leaf0); tap(texture2D(tNrm, vUv - o), q2, q1, n0, thing, leaf0); }
       byP = max(byP, isP);
       float e = max(smoothstep(.03, .27, outer / 8.) * mix(.86, 1., byP), smoothstep(.06, .4, inner / 8.) * .6);
-      float hid = c - (near + texture2D(tAll, vUv).x * (far - near));   /* tAll: depth of everything, also what is not inked. A stronghold wall in front hides lines and light on what is behind it */
+      if (persp > .5) e *= 1. - smoothstep(6.5, 8.5, c + nq);   /* through the player's eyes: no lines on what is further off than the four, so none shows through the flames (c + nq: how far the thing is that the line goes round) */
+      float hid = c - Z(texture2D(tAll, vUv).x);   /* tAll: depth of everything, also what is not inked. A stronghold wall in front hides lines and light on what is behind it */
       e *= 1. - smoothstep(.4, .7, hid + nq);
       vec3 g = col.rgb, W = vec3(.3, .59, .11); vec3 line = mix(g * .22, ink, max(byP, .45));
       if (isP > .5 && hid < .4) {
@@ -4895,7 +4940,7 @@ inkScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), inkMat));
 /* how much of the night's extra light on figures: all of it at normal zoom, where a figure is some 50 pixels tall; a third close up, where they are easy to see and their own colours count;
    a third on snow, where dark clothes are what shows */
 const NFIG = { k: 1 };
-function nightFig() { if (G.S.sh && G.S.sh.view && !G.S.sh.camp) return 0;   /* a sealed place's pale floor: dark figures show better on it as they are */
+function nightFig() { if ((G.S.sh && G.S.sh.view && !G.S.sh.camp) || (G.S.cut && G.S.cut.eye)) return 0;   /* through the player's own eyes (the opening) faces are close and lit by the fire; a sealed place's pale floor: dark figures show better on it as they are */
   const z = size[1] / (cam.top - cam.bottom) / (G.BASE_TW / 2 / (T / SQ2)), c = Math.max(0, Math.min(1, (z - 1.3) / 1.3)); return NFIG.k * (1 - .67 * c) * (1 - .67 * Math.min(1, SNOW.uSnow.value)); }
 const _db = new THREE.Vector2();
 let hullsShown = true, nrmSkip = [], nrmSkipT = 0;
@@ -4921,7 +4966,7 @@ function hideOff() {
 const LOD = { S: null, on: SPEED.on && !/[?&]lod=0/.test(location.search), ERR: [.0045, .0018], PX: .2, geos: new Set(), used: [] };
 if (LOD.on) import('three/addons/libs/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; if (m.MeshoptSimplifier.supported) LOD.S = m.MeshoptSimplifier; }).catch((e) => console.warn('fewer faces: off', e));
 function lodSee(o) { const g = o.isSkinnedMesh && o.geometry; if (g && g.index && g.index.count > 6000 && g.attributes.normal && g.attributes.uv && !g.groups.length) { LOD.geos.add(g); if (!g.userData.lodSc) g.userData.lodSc = Math.max(1, o.matrixWorld.getMaxScaleOnAxis()); } }   /* (a boss is drawn bigger than his model) */
-const lodLevel = () => { const k = (cam.top - cam.bottom) > 0 ? size[1] / (cam.top - cam.bottom) * dpr : 1e9; return LOD.ERR.findIndex((e) => e * k <= LOD.PX); };   /* 0 the shortest list, 1 the middle one, -1 the full model */
+const lodLevel = () => { if (G.S.cut && G.S.cut.eye) return 1; const k = (cam.top - cam.bottom) > 0 ? size[1] / (cam.top - cam.bottom) * dpr : 1e9; return LOD.ERR.findIndex((e) => e * k <= LOD.PX); };   /* 0 the shortest list, 1 the middle one, -1 the full model */
 function lodOn() {
   if (!LOD.S || LOD.used.length) return; const L = lodLevel(); if (L < 0) return;
   for (const g of LOD.geos) { const l = g.userData.lod, ix = l && (l[L] || l[1]); if (ix) { LOD.used.push(g, g.index); g.index = ix; } }
@@ -5001,7 +5046,7 @@ function renderInk() {
   renderer.setRenderTarget(null);
   const u = inkMat.uniforms, ppu = (G.BASE_TW / 2 * G.cam.z) / (T / SQ2);   // CSS px per world unit
   u.tCol.value = inkRT.texture; u.tDep.value = nrmRT.depthTexture; u.tAll.value = inkRT.depthTexture; u.tNrm.value = nrmRT.texture; u.px.value.set(1 / _db.x, 1 / _db.y);
-  u.near.value = cam.near; u.far.value = cam.far; u.uLift.value = nightFig(); u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = G.thinInk && G.thinInk(); if (thin) u.r.value *= .5; u.strength.value = thin ? .75 : .95; } u.slope.value = 2.6 * u.r.value / dpr / ppu;   /* the steepest ground's rise in depth across the ring (the camera looks down 30 degrees: 1.7 a unit on the flat) */   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter) */
+  u.near.value = eyeNear || cam.near; u.far.value = cam.far; u.uLift.value = nightFig(); u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = G.thinInk && G.thinInk(); if (thin) u.r.value *= .5; u.strength.value = thin ? .75 : .95; } u.slope.value = 2.6 * u.r.value / dpr / ppu;   /* the steepest ground's rise in depth across the ring (the camera looks down 30 degrees: 1.7 a unit on the flat) */   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter) */
   renderer.render(inkScene, inkCam); drawFx(inkRT.depthTexture);
 }
 function inkButton() {
@@ -5049,13 +5094,13 @@ function syncOpening() {
   if (openG) { scene.remove(openG); openG = null; }
   nrmSkipT = 0;   /* W326: the new fire is left out of the ink pass at once (it had a drawn box round it for its first frames) */
   openG = new THREE.Group(); openG.name = 'opening'; openG.userData.key = key; openG.userData.fl = []; scene.add(openG); const Q = new Parts();
-  const flame = (x, z, s, glowR, y0 = 0) => { if (NEWFIRE) { openG.add(fire2(x, y0 - .05, z, s * 1.35)); }
+  const flame = (x, z, s, glowR, y0 = 0, o) => { if (NEWFIRE) { openG.add(fire2(x, y0 - .05, z, s * 1.35, o)); }
     const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .92 })); m.position.set(x, y0 + s * .7, z); m.scale.set(s * .6, s, s * .6); m.renderOrder = 3; m.visible = !NEWFIRE; openG.add(m); openG.userData.fl.push({ m, ph: x * 3 + z, s, flame: 1 });
     if (!window.__glowTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,150,60,1)'); gr.addColorStop(.45, 'rgba(255,110,30,.4)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); window.__glowTex = new THREE.CanvasTexture(cv); }
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .06, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
-  const ring = (X, Z) => { const R = new Parts();
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R.put(dode(.17, 0), i % 2 ? '#8c8478' : '#7a7368', M4(X + Math.cos(a) * .55, .1, Z + Math.sin(a) * .55, a)); }
-    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3; R.put(cyl(.06, .07, .6, 6), '#5a3b23', M4(X + Math.cos(a) * .06, .2, Z + Math.sin(a) * .06, a, 0, .9)); } R.put(new THREE.CircleGeometry(.45, 12).rotateX(-Math.PI / 2), '#2a201a', M4(X, .02, Z)); R.build(openG, .02); };
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .15, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
+  const ring = (X, Z, lit) => { const R = new Parts();   /* lit: a fire with no light of its own has its stones and logs painted in the glow */
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R.put(dode(.17, 0), lit ? (i % 2 ? '#e09a5c' : '#cf8450') : i % 2 ? '#8c8478' : '#7a7368', M4(X + Math.cos(a) * .55, .1, Z + Math.sin(a) * .55, a)); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3; R.put(cyl(.06, .07, .6, 6), lit ? '#c0592c' : '#5a3b23', M4(X + Math.cos(a) * .06, .2, Z + Math.sin(a) * .06, a, 0, .9)); } R.put(new THREE.CircleGeometry(.45, 12).rotateX(-Math.PI / 2), '#2a201a', M4(X, .02, Z)); R.build(openG, .02); };
   if (P0.camp) { const c = P0.camp, X = (dx) => (c.x + dx) * T, Z = (dz) => (c.y + dz) * T, AX = ZH.SH_AX, AY = ZH.SH_AY;   /* W321 Act 2: the highway camp, from the game's own pieces: the town's canvas tents, the maps' car wrecks and the strongholds' drums, crates, tyres and sandbags, the town's wood fence and the razor wire */
     const D = [], at = (dx, dz) => ({ x: c.x + dx - AX - .5, y: c.y + dz - AY - .5 });   /* a deco piece sits where its centre is (tile units from the camp's middle) */
     const car = (dx, dz, r, col, k = 'car') => D.push({ k, ...at(dx, dz), r, col, wreck: 1 });
@@ -5070,7 +5115,7 @@ function syncOpening() {
     for (const [x, y] of tiles) wl.add(x + ',' + y); const has = (x, y) => wl.has(x + ',' + y);
     for (const [x, y, br] of tiles) wallPiece(FP, { x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
     const pool = (x, z, r, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, .07, z); m.renderOrder = 2; openG.add(m); };
-    ring(X(0), Z(0)); flame(X(0), Z(0), .8, 3.6);   /* W326: a fire on the road the four can sit round, in place of the burning drums */
+    ring(X(0), Z(0)); flame(X(0), Z(0), .8, 3.6); if (c.f2) { ring(c.f2.x * T, c.f2.y * T, 1); flame(c.f2.x * T, c.f2.y * T, .7, 3.4, 0, { light: false }); }   /* the second fire's light on the ground is a picture: one real light in the scene is enough for a phone */   /* W326: a fire on the road the four can sit round, in place of the burning drums */
     for (const [dx, dz] of [[-3.0, 1.2]]) pool(X(dx), Z(dz), 3.2, .32);   /* the lamps' light, so the tents read in the dark */
     for (const [dx, dz] of [[-3.2, 2.7], [3.5, 3.5], [5.9, 2.6]]) pool(X(dx), Z(dz), 2.4, .2); }
   if (P0.pit) { const c = P0.pit, X = c.x * T, Z = c.y * T; ring(X, Z);   /* W321 Act 4: the uncle's fire pit: a ring of stones and his last fire in it, still laid */
@@ -5088,7 +5133,7 @@ function syncOpening() {
 /* the truck test (src/game/18b-gun-truck.js). 26 Dec (Sik Fai: "Do a couple more polish on the trucks art and the animation art"): a shaped, patched-up
    pickup in place of the boxes. The body rides on springs over wheels that turn and steer; the hood, the doors and the front bars are parts of their own. The big gun is gone ("rework to not be a gun truck"): people ride in the back and shoot what they carry.
    Its state comes from the game (speed, health, aim, what it hit); everything below only shows it. Model units: x forward, y up, z to its right; drawn at GTS. */
-const GTS = 1.1, GTK = { car: { s: 1, l: .95 }, pickup: { s: .95, l: .82 }, van: { s: .9, l: .78 } }, GTNOSE = { car: 1.12, pickup: 1.19, van: 1.5 },   /* 26 Dec (Sik Fai: "one tile for one truck"): s its size, l how much shorter it is built, so that each stands on one tile. vehFit does both */
+const GTS = 1.1, GTK = { car: { s: 1, l: .95 }, pickup: { s: .95, l: .82 }, van: { s: .9, l: .78 }, moto: { s: 1.12, l: 1 } }, GTNOSE = { car: 1.12, pickup: 1.19, van: 1.5 },   /* 26 Dec (Sik Fai: "one tile for one truck"): s its size, l how much shorter it is built, so that each stands on one tile. vehFit does both */
   GTW3 = { r: .25, x: .8, z: .5 }, GTDECK = .34, GTSEAT = [[-.4, -.21], [-.52, .23], [-.93, -.04]]; let gtG = null;
 function vehFit(g, k) { const U = g.userData, { s, l } = GTK[k]; g.scale.setScalar(s); U.body.scale.x = l; for (const w of U.wheels) w.h.position.x *= l; U.shade.scale.x *= l; return g; }
 function gtModel() {
@@ -5138,7 +5183,7 @@ function gtModel() {
 }
 /* 26 Dec, vehicle tiers (Sik Fai: "We should do different tier of trucks and car. Maybe lower level, the car is slower and not as tough"): the Old Car and the Armored Truck,
    made the same way as the pickup (gtModel): model units, x forward, drawn at GTS; wheels in g.userData.wheels. */
-const VWH = { car: { r: .21, x: .7, z: .4 }, van: { r: .3, x: .95, z: .5 } };
+const VWH = { car: { r: .21, x: .7, z: .4 }, van: { r: .3, x: .95, z: .5 }, moto: { r: .27 } };
 function vehArt(kind, dress) {   /* dress (facVeh): { pal: other colours, skip: parts left out } */
   const g = new THREE.Group(), body = new THREE.Group(), U = g.userData, K = VWH[kind], D = '#2b2d30', PL = '#8b9196', PD = '#646a70', RU = ['#8a5230', '#7a4527', '#9a6238'], WD = ['#a57a4c', '#94693d', '#b1875a'], CR = '#d8cdb0', GL = '#8fb2bd', P = new Parts(), dressed = (Q) => { if (!dress) return; const put = Q.put; Q.put = (geo, c, m) => (Q === P && dress.skip && dress.skip(m.elements, c) ? Q : put.call(Q, geo, dress.pal[c] || c, m)); }; g.add(body); U.body = body; dressed(P);
   const ex = (Q, pts, depth, col, z = 0, bev = .025) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (const q of pts.slice(1)) q.length === 3 ? s.absarc(q[0], q[1], q[2], 0, Math.PI, false) : s.lineTo(...q); const e = new THREE.ExtrudeGeometry(s, { depth: depth - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 12 }).translate(0, 0, -(depth - bev * 2) / 2); Q.put(e, col, M4(0, 0, z)); };
@@ -5199,7 +5244,8 @@ const _gp = new THREE.Vector3(), _gq = new THREE.Vector3();
 function gtDrop() { gtG.userData.shade.geometry = new THREE.BufferGeometry(); scene.remove(gtG); freeTree(gtG); gtG = null; scene.remove(gtFx.g); freeTree(gtFx.g); gtFx = null; renderer.shadowMap.needsUpdate = true; }
 function gtSync(dt) {
   const q = G.gt && G.gt(); if (!q) { if (gtG) gtDrop(); return; } const kd = q.k || 'pickup'; if (gtG && gtG.userData.k !== kd) gtDrop();
-  if (!gtG) { gtG = kd === 'pickup' ? gtModel() : gtRig(vehArt(kd), kd); gtG.userData.k = kd; vehFit(gtG, kd); gtG.traverse((m) => { m.castShadow = false; }); renderer.shadowMap.needsUpdate = true; scene.add(gtG); gtFx = gtFxMake(); }
+  if (!gtG) { gtG = kd === 'moto' ? mtModel() : kd === 'pickup' ? gtModel() : gtRig(vehArt(kd), kd); gtG.userData.k = kd; vehFit(gtG, kd); gtG.traverse((m) => { m.castShadow = false; }); renderer.shadowMap.needsUpdate = true; scene.add(gtG); gtFx = gtFxMake(); }
+  if (kd === 'moto') { mtSync(dt, q); return; }
   const U = gtG.userData, K = U.sp, t = q.t, HP = t.hp / (q.max || 100) * 100, W3 = VWH[kd] || GTW3, SC = GTK[kd].s, LL = GTK[kd].l, NOSE = GTNOSE[kd] * SC * LL, EX = { car: [-1.24, .24, -.3], van: [.3, 1.46, .58] }[kd] || [-1.4, .24, -.3], EN = { car: [.72, .62], van: [1.1, .86] }[kd] || [.95, .84], x = t.w.x * T, z = t.w.y * T, c = Math.cos(t.yaw), n = Math.sin(t.yaw), dead = t.hp <= 0, now = performance.now() / 1000, still = q.pause || q.ph === 'card' || q.ph === 'end' || !(dt > 0); if (still) dt = 0; const hz = Math.max(dt, .001), rnd = () => Math.random() - .5;
   const first = K.x === undefined, mv = first ? 0 : (x - K.x) * c + (z - K.z) * n, jump = Math.abs(mv) > 2, d = jump ? 0 : mv, dy = first ? 0 : Math.atan2(Math.sin(t.yaw - K.yaw), Math.cos(t.yaw - K.yaw)); K.x = x; K.z = z; K.yaw = t.yaw;
   const v = dt ? K.v + (d / hz - K.v) * Math.min(1, dt * 14) : K.v, acc = dt ? (v - K.v) / hz : 0, turn = dt ? dy / hz : 0; K.v = v; K.dist += d;
@@ -5224,6 +5270,9 @@ function gtSync(dt) {
     if (dead && !K.dead) { for (let i = 0; i < 12; i++) gtPuff3(x + c * 1.2 + rnd(), gtG.position.y + 1, z + n * 1.2 + rnd(), { c: i % 3 ? '#d8d4cc' : '#4a4642', s0: .4, s1: 1.7, d: 1.2, a: .6, vx: rnd() * 2.4, vy: 1.4, vz: rnd() * 2.4 }); K.hv = 14; K.yv = -1; } K.dead = dead;
     for (const f of q.fx) if (!f.k) { f.k = 1; if (!dead && HP >= 45) gtPuff3(f.w.x * T, groundH(f.w.x * T, f.w.y * T) + .3, f.w.y * T, { c: '#8f8674', s0: .3, s1: 1, d: .8, a: .45, vx: rnd(), vy: .7, vz: rnd() }); } }
   { const F = U.fire.userData.f2, want = dead ? .85 : HP < 20 ? .5 : 0; F.lvl += (want - F.lvl) * Math.min(1, dt * 3); F.smk = 0; }
+  gtFxRun(dt);
+}
+function gtFxRun(dt) {   /* what flies about: puffs, shells, sparks */
   for (const p of gtFx.puffs) { if (p.t > p.d) continue; p.t += dt; const k = Math.min(1, p.t / p.d); p.o.position.x += p.v[0] * dt; p.o.position.y += p.v[1] * dt * (1 - k * .5); p.o.position.z += p.v[2] * dt; p.o.scale.setScalar(p.s0 + (p.s1 - p.s0) * Math.sqrt(k)); p.o.material.opacity = p.a * (1 - k) * Math.min(1, k * 8 + .3); }
   for (const b of gtFx.bits) { if (b.t > b.d) continue; b.t += dt; b.v[1] -= 9 * dt; const o = b.o; o.position.x += b.v[0] * dt; o.position.y += b.v[1] * dt; o.position.z += b.v[2] * dt; o.rotation.x += b.sp * dt; o.rotation.z += b.sp * .7 * dt; if (o.position.y < b.y0) { o.position.y = b.y0; b.v[1] *= -.35; b.v[0] *= .5; b.v[2] *= .5; } if (b.t > b.d) o.scale.setScalar(.001); }
 }
@@ -5249,6 +5298,7 @@ function gtPose(a, s) {   /* one rider: aims while there is something to aim at,
   if (s.gtZ) { a.play(c === 'pistol' ? 'pistol_fire' : 'gun_fire', true); a.cur.time = Math.min(a.cur.time, .02); return false; }   /* the weapon stays up, held at the first moment of the shot */ a.play(c === 'pistol' ? 'melee_hold_idle' : 'gun_hold_idle'); return false; }
 const VSEAT = { gun: { drive: [-.02, .1, -.19], ride: [[-.16, .42, 0]] }, pickup: { drive: [.06, .24, -.2], wheel: 1, ride: GTSEAT.map(([x, z]) => [x, GTDECK, z]) }, car: { drive: [-.02, .1, -.19], sit: 1, ride: [[-.02, .1, .19], [-.5, .1, -.19], [-.5, .1, .19]] }, van: { drive: [.42, .22, -.22], ride: [[-.06, .51, -.2], [-.48, .51, .2], [-.94, .51, -.05]] } };   /* where they sit or stand, in model units */
 function gtCrew(a, s, dt, vis) {   /* true: posed here, nothing else moves them this frame */
+  if (a.mtQ || (s.gtDrive && G.gt() && G.gt().k === 'moto' && G.gt().crew.includes(s))) return mtRider(a, s, dt, vis);
   const ride = (s.gtRide || s.gtDrive) && ((G.gt() && G.gt().crew.includes(s)) || G.vehCrew().includes(s)); gtLet(a);   /* only who really sits in one */ if (!ride) { if (a.gtOut === undefined) return false; a.gtOut += dt; const k = Math.min(1, a.gtOut / .55); if (a.seat) a.seat.visible = false; _gq.copy(a.o.position); if (k < 1) { a.sh.visible = false; if (a.beam) a.beam.visible = false; }
     if (gtG && a.gtP) { const by = gtG.localToWorld(new THREE.Vector3(...GTOFF[a.gtSeat || 0])); if (k < .5) { a.o.position.lerpVectors(a.gtP, by, k * 2); if (a.gtSeat) a.o.position.y += Math.sin(k * 2 * Math.PI) * .5; } else a.o.position.lerpVectors(by, _gq, k * 2 - 1); }   /* the driver out by the door, the others over the sides and the tail */
     a.o.rotation.x = a.o.rotation.z = 0; if (k >= 1) { delete a.gtOut; a.gtP = null; a.gtN = undefined; a.sh.visible = true; nrmSkipT = 0; } return false; }
@@ -5257,8 +5307,54 @@ function gtCrew(a, s, dt, vis) {   /* true: posed here, nothing else moves them 
   else if (s.gtRide) { _gp.set(...seat); shot = gtPose(a, s); a.setExpr(s.gtZ ? 'angry' : 'neutral'); }
   else { _gp.set(...SE.drive); a.setWeapon(null); a.play('sit'); if (a.seat) a.seat.visible = false; }
   U.body.localToWorld(_gp); a.o.position.copy(_gp); a.gtP = (a.gtP || new THREE.Vector3()).copy(_gp); a.o.rotation.order = 'YXZ'; a.o.rotation.set(0, a.yaw, 0); a.o.rotation.x = -(K.p * Math.cos(w)) + K.r * Math.sin(w); a.o.rotation.z = K.r * Math.cos(w) + K.p * Math.sin(w); tickMixer(a, dt, vis);
-  if (shot) { K.rv += Math.sin(w) * .12; K.pv += Math.cos(w) * .06; const it = G.ITEMS[s.eq.weapon]; if (it && it.kind !== 'bow') gtBit(true, _gp.setY(_gp.y + .75).clone(), [Math.sin(face) * -1.3 + Math.random() * .4, 2 + Math.random(), Math.cos(face) * 1.3 + Math.random() * .4]); }   /* a shell out of the side, a small push on the springs */
+  if (shot) { K.rv += Math.sin(w) * .12; K.pv += Math.cos(w) * .06; const it = G.ITEMS[s.eq.weapon]; if (it && it.kind !== 'bow' && it.kind !== 'nail') gtBit(true, _gp.setY(_gp.y + .75).clone(), [Math.sin(face) * -1.3 + Math.random() * .4, 2 + Math.random(), Math.cos(face) * 1.3 + Math.random() * .4]); }   /* a shell out of the side, a small push on the springs */
   if (s.gtDrive && SE.wheel) { const wh = K.steer * -1.4; gtReach(a, [-1, 1].map((e) => U.body.localToWorld(new THREE.Vector3(.4 + Math.sin(wh) * e * .03, .92 + Math.sin(wh) * e * .07, -.2 + Math.cos(wh) * e * .09)))); } return true; }
+/* the motorcycle (src/game/18e-bait.js): the bike, what it kicks up, and its rider. Model units: x forward, y up, z to its right; drawn at MTS */
+const MTS = 1.12;
+function mtModel() {
+  const g = new THREE.Group(), body = new THREE.Group(), U = g.userData, R = '#b23a2e', M = '#8d949b', D = '#26282b', P = new Parts(), tb = (a, b, r, c, Q = P) => rodP(Q, ...a, ...b, r, c); g.add(body); U.body = body;
+  const wheel = (Q) => { Q.put(new THREE.TorusGeometry(.195, .075, 8, 22), '#1f2023', M4(0, 0, 0)); Q.put(cyl(.09, .09, .12, 12), M, M4(0, 0, 0, 0, Math.PI / 2, 0)); for (let i = 0; i < 3; i++) { const c = Math.cos(i * 1.047) * .18, s = Math.sin(i * 1.047) * .18; rodP(Q, c, s, 0, -c, -s, 0, .014, M); } for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; Q.put(box(.05, .03, .1), '#141416', M4(Math.cos(a) * .268, Math.sin(a) * .268, 0, 0, 0, a + Math.PI / 2)); } };
+  const node = (fn, x, y, z, par) => { const n = new THREE.Group(), Q = new Parts(); fn(Q); Q.build(n, .018); n.position.set(x, y, z); par.add(n); return n; };
+  P.put(box(.34, .24, .22), M, M4(.02, .3, 0)); for (let i = 0; i < 3; i++) P.put(box(.26, .02, .27), D, M4(.04, .33 + i * .05, 0)); P.put(new THREE.SphereGeometry(.17, 14, 10), R, M4(.14, .58, 0, 0, 0, -.12, 1.35, .72, .82)); P.put(box(.12, .02, .06), '#e8d9b0', M4(.12, .705, 0, 0, 0, -.1));
+  P.put(box(.46, .09, .22), D, M4(-.26, .54, 0, 0, 0, .06)); P.put(box(.3, .05, .16), R, M4(-.52, .57, 0, 0, 0, -.18)); P.put(box(.06, .06, .12), '#ff4a3a', M4(-.68, .55, 0)); for (const z of [-1, 1]) { tb([-.5, .27, z * .1], [-.02, .3, z * .09], .024, D); tb([-.48, .29, z * .11], [-.34, .52, z * .1], .02, M); tb([.06, .2, z * .08], [.06, .2, z * .2], .016, D); }
+  tb([.1, .22, .15], [-.62, .24, .17], .042, M); P.put(cyl(.052, .042, .1, 10), D, M4(-.64, .24, .17, 0, 0, Math.PI / 2)); tb([.3, .7, 0], [-.05, .42, 0], .026, D); P.put(box(.26, .2, .12), '#7a5a34', M4(-.42, .42, -.18)); P.put(box(.27, .05, .13), '#5d4326', M4(-.42, .51, -.18)); P.put(cyl(.07, .07, .32, 10), '#6d7a4a', M4(-.6, .65, 0, 0, Math.PI / 2, 0)); P.build(body, .02);
+  /* the fork, bars and front wheel steer together */
+  U.fork = node((Q) => { const at = ([x, y, z]) => [x - .4, y - .72, z]; for (const z of [-1, 1]) { tb(at([.56, .27, z * .1]), at([.36, .78, z * .09]), .024, M, Q); tb(at([.36, .8, 0]), at([.24, .86, z * .27]), .02, D, Q); Q.put(cyl(.026, .026, .1, 8), '#111', M4(-.18, .14, z * .29, 0, Math.PI / 2, 0)); } Q.put(new THREE.SphereGeometry(.1, 12, 10), D, M4(.06, .02, 0)); Q.put(box(.3, .035, .13), R, M4(.16, -.155, 0, 0, 0, -.05)); }, .4, .72, 0, body);
+  U.front = node(wheel, .16, -.45, 0, U.fork); U.back = node(wheel, -.5, .27, 0, body);
+  const lamp = (par, x, y, r, col) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 14).rotateY(col === 0xff3a22 ? -Math.PI / 2 : Math.PI / 2), new THREE.MeshBasicMaterial({ color: col })), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, 0); s.position.set(x, y, 0); s.scale.setScalar(r * 7); par.add(m, s); return s; };
+  U.head = lamp(U.fork, .165, .02, .075, 0xfff0c0); U.tail = lamp(body, -.715, .55, .045, 0xff3a22);
+  U.beam = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.6, 8, 10).rotateX(-Math.PI / 2).translate(0, 0, -2.3).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: beamMat.map, color: 0xffe9b8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); U.beam.frustumCulled = false; U.beam.renderOrder = 2; U.beam.userData.p0 = U.beam.geometry.attributes.position.array.slice(); g.add(U.beam);
+  U.shade = new THREE.Mesh(blobG, blobM); U.shade.scale.set(1.35, 1, .6); U.shade.position.y = .03; g.add(U.shade); U.wheels = [{ w: U.back, h: new THREE.Group(), f: 0 }, { w: U.front, h: U.fork, f: 1 }]; U.sp = { r: 0, p: 0, pv: 0, v: 0, st: 0, fall: 0, dust: 0, ex: 0 }; return g;
+}
+function mtSync(dt, q) {
+  const U = gtG.userData, K = U.sp, t = q.t, x = t.w.x * T, z = t.w.y * T, c = Math.cos(t.yaw), n = Math.sin(t.yaw), down = q.ph === 'wreck' || t.hp <= 0, stand = q.off && !down ? 1 : 0, now = performance.now() / 1000; if (q.pause || q.ph === 'card' || q.ph === 'end' || !(dt > 0)) dt = 0; const hz = Math.max(dt, .001), rnd = () => Math.random() - .5;
+  const mv = K.x === undefined ? 0 : (x - K.x) * c + (z - K.z) * n, d = Math.abs(mv) > 2 ? 0 : mv, dy = K.x === undefined ? 0 : Math.atan2(Math.sin(t.yaw - K.yaw), Math.cos(t.yaw - K.yaw)); K.x = x; K.z = z; K.yaw = t.yaw;
+  if (dt) { const v = K.v + (d / hz - K.v) * Math.min(1, dt * 12), acc = (v - K.v) / hz, turn = dy / hz; K.v = v; const rv = t.rev && !down ? 1 : 0;
+    K.r += (Math.max(-.55, Math.min(.55, turn * (.05 + v * .035))) - K.r) * Math.min(1, dt * 8); K.st += (Math.max(-.45, Math.min(.45, turn * .16)) - K.st) * Math.min(1, dt * 10); K.pv += ((Math.max(-.05, Math.min(.09, acc * .006)) + rv * .025 * Math.sin(now * 21) - K.p) * 140 - K.pv * 11) * Math.min(dt, .03); K.p = Math.max(-.12, Math.min(.16, K.p + K.pv * Math.min(dt, .03))); K.fall += ((down ? 1 : 0) - K.fall) * Math.min(1, dt * 9);
+    if (!down) { K.dust += dt * (v > 1.2 ? v * 1.5 + Math.abs(turn) * v * .6 : rv * 9); while (K.dust > 1) { K.dust--; const p = gtG.localToWorld(_gp.set(-.62, .08, rnd() * .1)); gtPuff3(p.x, p.y, p.z, { c: '#a8956c', s0: .14, s1: .5 + v * .05 + rv * .3, d: .7, a: .4, vx: -c * (v * .12 + rv * 1.6) + rnd() * .4, vy: .4, vz: -n * (v * .12 + rv * 1.6) + rnd() * .4 }); }
+      K.ex += dt * (rv ? 13 : 3); while (K.ex > 1) { K.ex--; const p = gtG.localToWorld(_gp.set(-.7, .25, .17)); gtPuff3(p.x, p.y, p.z, { c: rv ? '#55514d' : '#8d8a86', s0: .07, s1: rv ? .5 : .28, d: .7, a: .36, vx: -c * .8, vy: .5, vz: -n * .8 }); } }
+    for (const f of q.fx) if (!f.k) { f.k = 1; gtPuff3(f.w.x * T, groundH(f.w.x * T, f.w.y * T) + .3, f.w.y * T, { c: '#8f8674', s0: .3, s1: 1, d: .8, a: .45, vx: rnd(), vy: .7, vz: rnd() }); }
+    U.back.rotation.z -= (d + rv * dt * 9) / (.27 * MTS); U.front.rotation.z -= d / (.27 * MTS); }
+  gtG.position.set(x, groundH(x, z), z); gtG.rotation.set(0, -t.yaw, 0); K.lean = (K.lean || 0) + (stand - (K.lean || 0)) * Math.min(1, dt * 8); U.body.rotation.set((K.r - K.lean * .2) * (1 - K.fall) - K.fall * 1.32, 0, K.p * (1 - K.fall)); U.body.position.y = K.fall * .1 + (!down && dt ? Math.sin(now * 51) * (t.rev ? .009 : .003) : 0); U.fork.rotation.y = -K.st + K.fall * .5; gtG.updateMatrixWorld(true);
+  const nt = down ? 0 : Math.max(.12, glowNow); U.head.material.opacity = nt * .8; U.tail.material.opacity = down ? 0 : .5; { const B = U.beam, P = B.geometry.attributes.position, p0 = B.userData.p0; B.visible = !down; B.material.opacity = nt * .5; if (!down) { const F = q.box; let far = 0; while (far < 6 && !((x + c * (.8 + far)) / T > F.x0 && (x + c * (.8 + far)) / T < F.x1 && (z + n * (.8 + far)) / T > F.y0 && (z + n * (.8 + far)) / T < F.y1)) far += .2; const fl = Math.max(.12, far / 6);
+    for (let i = 0; i < P.count; i++) { const lx = p0[i * 3] * MTS * fl + .8, lz = p0[i * 3 + 2] * MTS * (.4 + .6 * fl), wx = x + c * lx - n * lz, wz = z + n * lx + c * lz; P.setXYZ(i, lx / MTS, (groundH(wx, wz) - gtG.position.y + .07) / MTS, lz / MTS); } P.needsUpdate = true; } }
+  gtFxRun(dt);
+}
+/* the rider: sits, feet on the pegs, hands on the bars; the right hand leaves them to aim. Bones are turned towards their places and put back before the next pose */
+const _mtW = new THREE.Quaternion(), _mtP = new THREE.Quaternion(), _mtR = new THREE.Quaternion();
+function mtAim(b, end, dir) { b.updateWorldMatrix(true, true); const d = _i0.setFromMatrixPosition(end.matrixWorld).sub(_i1.setFromMatrixPosition(b.matrixWorld)).normalize(); _mtR.setFromUnitVectors(d, dir); b.getWorldQuaternion(_mtW); b.parent.getWorldQuaternion(_mtP); b.quaternion.copy(_mtP.invert().multiply(_mtR.multiply(_mtW))); b.updateWorldMatrix(false, true); }
+function mtLimb(up, lo, end, goal, bend) { const at = (n) => new THREE.Vector3().setFromMatrixPosition(n.matrixWorld), A = at(up), l1 = A.distanceTo(at(lo)), l2 = at(lo).distanceTo(at(end)), d = goal.clone().sub(A), D = Math.min(d.length(), (l1 + l2) * .995); d.normalize(); const an = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), side = bend.clone().addScaledVector(d, -bend.dot(d)).normalize(); mtAim(up, lo, d.clone().multiplyScalar(Math.cos(an)).addScaledVector(side, Math.sin(an)).normalize()); mtAim(lo, end, goal.clone().sub(at(lo)).normalize()); }
+const MT_BONES = ['chest', 'thighL', 'shinL', 'thighR', 'shinR', 'upperarmL', 'forearmL', 'upperarmR', 'forearmR'];
+function mtRider(a, s, dt, vis) {   /* true: posed here */
+  if (a.mtQ) { for (const [b, q] of a.mtQ) b.quaternion.copy(q); a.mtQ = null; } if (!s.gtDrive) { if (a.gtOut !== undefined) { delete a.gtOut; a.o.rotation.x = a.o.rotation.z = 0; a.sh.visible = true; nrmSkipT = 0; } return false; } if (!gtG) return false;
+  a.fe = null; a.md = ''; a.look = null; a.dkT = a.fbT = null; if (a.held) heldOff(a);
+  const B = a.mtB || (a.mtB = (() => { const o = {}; a.o.traverse((n) => { if (n.isBone) o[n.name.replace('.', '')] = n; }); return o; })()), U = gtG.userData, yaw = G.gt().t.yaw; a.gtOut = 0; a.spd = 0; a.movT = 9; a.hist = null; a.sh.visible = false; if (a.beam) a.beam.visible = false; a.yaw = Math.PI / 2 - yaw; { const w = WMODEL[s.eq && s.eq.weapon] || 'bat'; a.setWeapon(s.gtZ && WCLASS[w] !== 'melee' ? w : null); } a.play('sit'); if (a.seat) a.seat.visible = false; a.setExpr(s.gtZ ? 'angry' : 'neutral');
+  const at = (x, y, z) => U.body.localToWorld(new THREE.Vector3(x, y, z)), up = at(0, 1, 0).sub(at(0, 0, 0)).normalize(), f = at(1, 0, 0).sub(at(0, 0, 0)).normalize(), r = at(0, 0, 1).sub(at(0, 0, 0)).normalize(); a.o.position.copy(at(0, 0, 0)); a.o.rotation.order = 'YXZ'; a.o.rotation.set(0, a.yaw, 0); tickMixer(a, dt, vis); if (!B.pelvis || MT_BONES.some((k) => !B[k])) return true;
+  a.mtQ = MT_BONES.map((k) => [B[k], B[k].quaternion.clone()]); a.o.updateMatrixWorld(true); a.o.position.add(at(-.2, .66, 0).sub(_gq.setFromMatrixPosition(B.pelvis.matrixWorld))); a.o.updateMatrixWorld(true);
+  mtAim(B.chest, B.neck || B.head, up.clone().addScaledVector(f, .22 + Math.min(.2, Math.abs(U.sp.v) * .025)).normalize()); const aim = s.gtZ && s.gtZ.hp > 0 && dt >= 0 ? new THREE.Vector3(s.gtZ.w.x * T - a.o.position.x, 0, s.gtZ.w.y * T - a.o.position.z).normalize() : null;
+  for (const [k, z] of [['L', -1], ['R', 1]]) { mtLimb(B['thigh' + k], B['shin' + k], B['foot' + k], at(.06, .22, z * .17), up.clone().addScaledVector(f, .8).addScaledVector(r, z * .2)); if (k === 'R' && aim) { mtAim(B.upperarmR, B.forearmR, aim); mtAim(B.forearmR, B.handR, aim); } else mtLimb(B['upperarm' + k], B['forearm' + k], B['hand' + k], U.fork.localToWorld(new THREE.Vector3(-.18, .17, z * .27)), up.clone().multiplyScalar(-1).addScaledVector(r, z * .8)); }
+  return true;
+}
 function gtRig(g, k) {   /* the Old Car and the Armored Truck driven at a horde: lamps that shine, their light, a fire, and nothing where the pickup has parts that come loose */
   const U = g.userData, body = U.body, car = k === 'car', none = () => { const o = new THREE.Group(); body.add(o); return o; };
   const face = (r, x, y, z, col) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 14).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: col })), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); s.position.set(x + .06, y, z); s.scale.setScalar(r * 6); body.add(m, s); return { m, s, on: 1 }; };
@@ -5305,12 +5401,12 @@ function facVeh(k) {
 }
 const VTOWN = {};
 function vehTown(k) {   /* the vehicle itself, one of each: parked, driving out, driving home */
-  if (VTOWN[k]) return VTOWN[k]; const f = k.startsWith('f_'), g = f ? facVeh(k.slice(2)) : k === 'pickup' ? gtModel() : vehArt(k), U = g.userData; if (!f) vehFit(g, k); else { U.fire = fire2(U.k === 'car' ? .85 : 1.0, U.k === 'car' ? .62 : .98, 0, .75, { light: false, embers: 8 }); U.fire.userData.f2.lvl = 0; U.body.add(U.fire); } if (U.fire && !f) { U.body.remove(U.fire); U.fire = null; } if (U.beam) { g.remove(U.beam); U.beam = null; } if (U.gore) for (const q of U.gore) q.visible = false; if (U.dents) U.dents.visible = false; if (U.engine) U.engine.visible = false; if (!f) U.k = k; U.mv = {}; return (VTOWN[k] = g); }
+  if (VTOWN[k]) return VTOWN[k]; const f = k.startsWith('f_'), g = f ? facVeh(k.slice(2)) : k === 'moto' ? mtModel() : k === 'pickup' ? gtModel() : vehArt(k), U = g.userData; if (!f) vehFit(g, k); else { U.fire = fire2(U.k === 'car' ? .85 : 1.0, U.k === 'car' ? .62 : .98, 0, .75, { light: false, embers: 8 }); U.fire.userData.f2.lvl = 0; U.body.add(U.fire); } if (U.fire && !f) { U.body.remove(U.fire); U.fire = null; } if (U.beam) { g.remove(U.beam); U.beam = null; } if (U.gore) for (const q of U.gore) q.visible = false; if (U.dents) U.dents.visible = false; if (U.engine) U.engine.visible = false; if (!f) U.k = k; U.mv = {}; return (VTOWN[k] = g); }
 function vehMove(m, o, dt) {   /* wheels that turn and steer, a body that leans and dips; standing in its bay it is still */
   const U = m.userData, K = U.mv, x = o.x * T, z = o.y * T, W = U.k === 'pickup' ? GTW3 : VWH[U.k], c = Math.cos(o.yaw), n = Math.sin(o.yaw), new0 = K.x === undefined || Math.hypot(x - K.x, z - K.z) > 2, h = Math.max(dt || 0, .001);
   const d = new0 ? 0 : (x - K.x) * c + (z - K.z) * n, dy = new0 ? 0 : Math.atan2(Math.sin(o.yaw - K.yaw), Math.cos(o.yaw - K.yaw)); K.x = x; K.z = z; K.yaw = o.yaw; if (new0) Object.assign(K, { v: 0, p: 0, r: 0, st: 0, dist: 0 });
   if (dt > 0) { const v = K.v + (d / h - K.v) * Math.min(1, dt * 10), a = (v - K.v) / h, t = dy / h; K.v = v; K.dist += d; K.p += (Math.max(-.05, Math.min(.05, a * .006)) - K.p) * Math.min(1, dt * 6); K.r += (Math.max(-.06, Math.min(.06, -t * v * .008)) - K.r) * Math.min(1, dt * 6); K.st += (Math.max(-.55, Math.min(.55, Math.abs(v) > .15 ? t * 1.6 / v : 0)) - K.st) * Math.min(1, dt * 7); }
-  m.position.set(x, o.go || o.out ? groundH(x, z) : .06, z); m.rotation.set(0, -o.yaw, 0); const on = o.go ? 1 : 0; U.body.position.y = on * (Math.sin(performance.now() / 1000 * 47) * .003 + Math.sin(K.dist * 2.3) * .01 * Math.min(1, Math.abs(K.v) / 4)); U.body.rotation.set(on * K.r, 0, on * K.p);
+  m.position.set(x, o.go || o.out ? groundH(x, z) : .06, z); m.rotation.set(0, -o.yaw, 0); const on = o.go ? 1 : 0; U.body.position.y = on * (Math.sin(performance.now() / 1000 * 47) * .003 + Math.sin(K.dist * 2.3) * .01 * Math.min(1, Math.abs(K.v) / 4)); U.body.rotation.set(on * K.r - (U.k === 'moto' && !on ? .2 : 0), 0, on * K.p);
   if (K.cast !== !o.go) { K.cast = !o.go; m.traverse((q) => { if (!q.isMesh) return; if (q.userData.cs0 === undefined) q.userData.cs0 = q.castShadow; q.castShadow = q.userData.cs0 && K.cast; }); renderer.shadowMap.needsUpdate = true; }   /* the sun's shadows are not redrawn every frame: on the move it has only the soft one under it */
   for (const w of U.wheels) { w.w.rotation.z -= d / (W.r * GTK[U.k].s); w.h.rotation.y = w.f > 0 ? -K.st * on : 0; } if (U.hood) U.hood.rotation.z = o.up && !o.go ? 1.0 : 0; if (U.engine) U.engine.visible = !!(o.up && !o.go);
   if (U.lamps) { const nt = o.go ? Math.max(.12, glowNow) : 0; for (const l of U.lamps) { l.m.material.color.set(o.go ? 0xfff4d2 : 0x8f8a7c); l.s.material.opacity = nt * .75; } for (const l of U.tails) l.s.material.opacity = o.go ? .4 : 0; }
@@ -6312,7 +6408,7 @@ function syncShots(dt) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
     const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     { const m = bossMuzzle(sh.a); if (m) a.copy(m).addScaledVector(dir, .1); else a.addScaledVector(dir, .32); }   // from the weapon, not the chest
-    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
+    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(sh.nail ? .7 : 1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
     else fxGun(a, b, dir);
   }
   for (let i = flights.length - 1; i >= 0; i--) { const f = flights[i]; f.t += dt; const u = Math.min(1, f.t / f.dur);
@@ -6466,7 +6562,7 @@ function syncFx(dt) {
   fxGeo.instanceCount = n; if (n) for (const a of ['iP', 'iS', 'iC', 'iX']) { const t = fxGeo.attributes[a]; t.clearUpdateRanges && t.clearUpdateRanges(); t.addUpdateRange && t.addUpdateRange(0, n * 4); t.needsUpdate = true; }
   const nt = Math.max(0, Math.min(1, glowNow)); fxMat.uniforms.uAmb.value.set(1 - .56 * nt, 1 - .52 * nt, 1 - .36 * nt);
 }
-function drawFx(dep) { if (!fxGeo.instanceCount) return; const u = fxMat.uniforms; u.uDep.value = dep ? 1 : 0; u.tDep.value = dep || null; fxMat.depthTest = !dep;   /* outlines off: no depth picture to read, so the screen's own depth hides what is behind a roof or a tree */ renderer.getDrawingBufferSize(_db); u.uPx.value.set(1 / _db.x, 1 / _db.y); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fxScene, cam); renderer.autoClear = ac; }
+function drawFx(dep) { if (!fxGeo.instanceCount || eyeNear) return;   /* (not through the player's eyes: its depth is read for the town's own camera) */ const u = fxMat.uniforms; u.uDep.value = dep ? 1 : 0; u.tDep.value = dep || null; fxMat.depthTest = !dep;   /* outlines off: no depth picture to read, so the screen's own depth hides what is behind a roof or a tree */ renderer.getDrawingBufferSize(_db); u.uPx.value.set(1 / _db.x, 1 / _db.y); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fxScene, cam); renderer.autoClear = ac; }
 window.ZFX = { rot: fxRot, spit: fxSpit, level: fxLevel, clear: () => { fxF.length = fxL.length = fxE.length = 0; }, n: () => fxGeo.instanceCount };
 // ---------------------------------------------------------------- portraits (V3D.12): the People page's chest-up shots
 // rendered from the real 3D survivor in their outfit, weapon and armour (cached per look)
@@ -6562,7 +6658,7 @@ function snapItem(id, o = {}) {
   const a = new Actor(MALE, jobMaterial('Civilian', 'neutral', null), false, null); scene.remove(a.o); scene.remove(a.sh); iRig.sc.add(a.o);
   let keep = [];
   try {
-    if (it.slot === 'weapon') { const m = WMODEL[id]; if (m) { a.setWeapon(m); if (a.w[m]) keep = [a.w[m]]; } }
+    if (it.slot === 'weapon') { const m = WMODEL[id]; if (m) { a.setWeapon(m); const w = (m === 'shield' && a.w.shieldB) || a.w[m]; if (w) keep = [w]; } }
     else if (it.slot === 'head') { founderHead(a, { id: 9e6, name: 'Finn', headK: 'nm4' }); const sh = it.shape && HAT_SHAPE[it.shape]; if (sh) { addHat(a, sh, true); if (a.hat) keep = [a.hat]; } }
     else if (it.slot === 'acc') { setAccessory(a, id); keep = (a.accParts || []).slice(); }
     else if (it.slot === 'armor') { setClothing(a, s); if (a.arm3d) keep = [a.arm3d]; else if (a.outfit) keep = [a.outfit]; else if ((it.def || 0) >= 7 && !outfitOf(a, s.eq.armor)) { a.setArmor(true); keep = a.arm.slice(); } }
@@ -6663,7 +6759,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); lodOn(); const bg0 = shFloorClip(H_view()); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', w > 600 ? .74 : .62); } catch (e) { return null; }
 }
-window.ZH3D = { lod: LOD, lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
+window.ZH3D = { lod: LOD, warmHeads: (L) => L.forEach((k) => HEADS[k] && wardLoad('h', k)), lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
   roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
   gateClash: (k, e) => {   /* tools/qa/gate_arch_check.js: what of the gate or fence stands inside a vehicle's way, the arch's lowest point over the way, the top of the vehicle with its riders, how long the wheel tracks are, and how far off the ground */
@@ -6707,7 +6803,7 @@ window.ZH3D.shoulderProbe = (s, clip, n, orig, weapon) => {
 inkButton();
 (async () => {
   const base = 'assets/characters/ai3d_male/realtime/';
-  if (CHAR_V2) { early('assets/characters/ai3d_v2/survivor_m3.glb'); early('assets/characters/ai3d_v2/survivor_f3.glb'); early('assets/characters/ai3d_v2/gear_weapons.glb'); for (const k of Object.keys(FOUNDER_HEAD)) wardLoad('h', k); ZFIRST.forEach((k) => zLoad(k)); } Object.values(BGLB).forEach(early);
+  if (CHAR_V2) { early('assets/characters/ai3d_v2/survivor_m3.glb'); early('assets/characters/ai3d_v2/survivor_f3.glb'); early('assets/characters/ai3d_v2/gear_weapons.glb'); early('assets/characters/ai3d_v2/gear_new.glb'); for (const k of Object.keys(FOUNDER_HEAD)) wardLoad('h', k); ZFIRST.forEach((k) => zLoad(k)); } Object.values(BGLB).forEach(early);
   const [m, l, t] = await Promise.all([load(CHAR_V2 ? 'assets/characters/ai3d_v2/survivor_m3.glb' : base + 'male_mid.glb'), load(base + 'male_lite.glb'), load('assets/buildings/ai3d/medic/medical_tent_realtime.glb').catch(() => null)]);
   for (const src of [m, l]) { src.body = null; src.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') src.body = o; }); if (!src.body) src.scene.traverse((o) => { if (o.isSkinnedMesh && !src.body) src.body = o; }); }
   m.bodyImage = m.body.material.map && m.body.material.map.image;
@@ -6718,7 +6814,8 @@ inkButton();
   if (CHAR_V2) await applySwingFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.521 W319 (owner, 14 Dec: "B: out to the side"): the one-handed swing wind-up keeps the right arm out to the side, not folded behind the head */
   if (CHAR_V2) await applyShoulderFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.535: level shoulders (owner, 15 Dec) */
   if (CHAR_V2) { try { headLevel([[MALE, 'm3'], [FEMALE3D, 'f3']]); } catch (e) { console.warn('head level', e); } }
-  if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); } }   /* 3D.94 */
+  if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); }
+    try { const gn = await load('assets/characters/ai3d_v2/gear_new.glb'); toonScene(gn.scene, null, true); fitGear(gn, [MALE, FEMALE3D]); shieldFit(gn, [MALE, FEMALE3D]); } catch (e) { console.warn('new gear models', e); } }   /* 27 Dec: Riot Shield, Scythe, Fire Extinguisher (tools/art/newgear3d.mjs) */   /* 3D.94 */
   if (CHAR_V2) for (const f of [fatWeapons, headUp]) try { f(); } catch (e) { console.warn('figures', e); }
   if (CHAR_V2) { for (const s of (G.S && G.S.sv) || []) if (s.hp > 0) personWait(s); await Promise.all(Object.values(WARD).map((e) => e.p)); }   /* the wardrobe: the four founders' heads, and what the town's people wear */
   const il = new THREE.ImageLoader();
