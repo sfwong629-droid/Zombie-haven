@@ -200,6 +200,10 @@
   "starts": "/* ---------------- 27 Dec: a joystick for the trucks (Sik Fai, after playing the motorcycle test with it: \"Yes same joystick\") ----------------"
  },
  {
+  "file": "18e-bait.js",
+  "starts": "/* ---------------- 27 Dec: the motorcycle against a horde (Sik Fai, after playing the test: \"It is fun enough\") ----------------"
+ },
+ {
   "file": "19-strongholds.js",
   "starts": "/* ---- 3D.108 Strongholds as their own map (owner 11 Nov: \"Yes build them\"). The squad of up to 4 leaves the town and fights"
  },
