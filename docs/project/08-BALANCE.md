@@ -67,12 +67,12 @@ How to use it: before changing a number, find the target it serves. If a change 
 - The general look rules (low-poly, chunky, no chibi) stay in `01-VISION.md`; model files are tracked in `06-ASSETS.md`.
 
 ## 9. The buildings today (build 3D.183)
-What each building does in the game now, taken from the game's own tables (`js/world.js`) and building notes. "Opens" is the Haven level where it can first be built: Camp buildings at level 1, Timber buildings with the Lodge at level 4, Stone buildings with the Fort at level 7. This section describes today's game; it is not a target.
+What each building does in the game now, taken from the game's own tables (`js/world.js`) and building notes. "Opens" is the Haven level where it can first be built: Camp buildings at level 1, Timber buildings with the Lodge at level 4, Stone buildings with Headquarters at level 7. This section describes today's game; it is not a target.
 
 **Headquarters**
 | Building | Opens | What it does |
 |---|---|---|
-| Camp → Lodge → Fort | 1 / 4 / 7 | The town's centre. Upgrading it unlocks the next set of buildings (Timber, then Stone) and more land. |
+| Camp → Lodge → Headquarters (was the Fort) | 1 / 4 / 7 | The town's centre. Upgrading it unlocks the next set of buildings (Timber, then Stone) and more land. |
 
 **Homes and daily life**
 | Building | Opens | What it does |
@@ -187,7 +187,7 @@ Section 9 was checked against the targets and the owner approved this plan. Each
 | 8 | Quarry, Fuel Still, Archery Range, Fire Trench |
 | 9 | Generator, Power Pole, Floodlight, Ammo Bench, Obstacle Course |
 | 10 | Radio Tower, Electric Pump, Sparring Ring, Land Mine, Noise Lure, **Landmark 2** |
-| 11 | Fort, Stone House, Stone Wall, **Forge** |
+| 11 | Headquarters, Stone House, Stone Wall, **Forge** |
 | 12 | Stone Well, Irrigated Farm, Wind Turbine, **Shelter Bunker** |
 | 13 | Warehouse, Mess Hall, Cold Store, Electric Fence |
 | 14 | Hospital, Greenhouse, Solar Array |
@@ -328,6 +328,19 @@ Read with care: two towns each, and towns differ a lot from run to run. The dail
 - **The weekly crisis "The Tide" is the killer at level 15 and 16**: 120 to 240 zombies standing at once in both versions (limit wanted: 60), 9 deaths in one day before the change. A first cut of this build gave The Tide's boss the full level horde on top (31 deaths, one person left); that is why other bosses now bring a third. The Tide needs the limit of 60 and a size by level (the next builds).
 - **More than 60 stand at once at level 13 too** (101 to 169 on two nights, in both versions), with no crisis running. Cause not found yet.
 - **Not measured:** level 20 (the bot tool fails when started from a level 20 backup), the daily and keen players.
+
+**Boss nights that depend on the player, 25 Dec (owner: "Yes, build it"; not live yet when written).** Replaces "the boss comes last" below. The numbers are `BN` in `src/game/10n-boss-night.js`: he comes himself when 40% of the ones he has sent in are down (at least 8, at most a third of the whole horde) or at 02:00; each roar sends a quarter; hits on a limping boss count 3.5 times, and fighters with 70% health or more stay on him however big the crowd; he goes for the stores from 02:00 (04:00 when he limps) and takes 10% of food and scrap at 05:00 or later. Bot nights on test towns of level 5 to 20 (not real players):
+
+| What the player did | Nights | Boss dead | Stores raided |
+|---|---|---|---|
+| Nothing | 21 | 0 | 6 |
+| Got ready (traps, healing, posts), did not lead | 21 | 12 | 4 |
+| Led the fight, did not get ready | 14 | 10 | 0 |
+| Both | 14 | 14 | 0 |
+
+Nobody died in any of them. People going down in a night: about 2 without leading, under 1 when the player leads. Before the change, getting ready alone killed him in 1 of 18.
+
+Thirty days in a row, four weak level 5 towns (two fighters, almost no food), the live game against this one: people at the end 32 and 33, deaths 4 and 1, people going down 64 and 84, wrecked buildings 14 and 24. Losing a boss night does not drag a weak town down, but it leaves more to repair.
 
 **The boss comes last, 21 Nov (build 3D.269; owner, W201).** On the level's boss night the horde arrives at 21:00 and its boss walks in behind it when two thirds have come, or at 23:00 at the latest (in every measured night it was 23:00). Killing him still breaks the horde. The bot tool now counts each boss night's horde from its first zombie until the horde is gone; the counts in the rows above stopped at the tool's day line and are too low by an unknown amount. Before (3D.262) and after, the same starts:
 

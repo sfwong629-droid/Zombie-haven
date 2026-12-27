@@ -30,10 +30,11 @@ One text, one glowing thing to tap, one reward. Texts are one short line (W270).
 Pictures: 4 (the first text and one app), 5 (the group chat), 6 (an app installing), 7 (the call), 8 (the first morning).
 
 ### 3a. The escape is played since 24 Dec (`src/game/25c-escape.js`, 3D.675)
-- **Hold the gap** (after the camp's alarm): a tap on a zombie sends Marcus and Lena at it while Amy and Ben pack. 24 seconds at most, each kill the player led brings the packs nearer; it cannot be lost and needs no tap.
+- **Hold the gap** (after the camp's alarm): since 24 Dec every tap on a zombie is a hit of the player's own, in the same moment (burst, sound, knocked back, three put it down), and it also sends Marcus and Lena there, while Amy and Ben pack. 24 seconds at most, each kill the player led brings the packs nearer; it cannot be lost and needs no tap.
 - **The choice** asks "Do we stop for him?" with a bar that runs out in 12 s (no answer: Keep running).
-- **The truck**: two Baseball Bats and two Work Jackets, one tap gives them to Marcus and Lena, who wear them in the town (`S.escG`). By itself after 25 s. Skipped: the gear comes on the first night, as before.
+- **The truck**: two Baseball Bats and two Work Jackets, one tap gives them to Marcus and Lena, who wear them in the town (`S.escG`). By itself after 25 s. Skipped (25 Dec, with the new Skip): the gear is given all the same. Only the checks' old Skip, straight to Hello, still leaves it for the first night.
 - Skip works all along, but takes nothing in the first 1.5 s of a played piece or while a tapping streak goes on (`scSkipHeld`).
+- **25 Dec (owner: "thats ok"; live in 3D.684): Skip ends only the piece on screen** (`sceneSkip`): talk jumps to the next played piece or question, the fight ends, the question is Keep running, the truck still gives its gear. Before, any Skip went straight to Hello, and two of three new players missed the whole escape that way.
 
 ### 3b. The first day since 24 Dec (`src/game/13c-first-day.js`)
 Only in a town that starts through the opening with the lessons on; older towns, tips off and the chat off go on as before. `S.fd.ph` says where it is.
@@ -58,7 +59,7 @@ Owner, 28 Nov, 18:30: **"Yes on W280"**: both are in; the battery with the first
 9. **Found phones**: now and then a zombie drops a phone with one photo or one last text: its "Who it was" (W206).
 
 ## 5. Rules
-- Skip on every opening screen; **Skip setup** on Hello gives a full dock and no texts, for returning players.
+- Skip on every opening screen (from 25 Dec each Skip ends only the piece on screen, see 3a); **Skip setup** on Hello gives a full dock and no texts, for returning players.
 - Towns saved before this keep every app.
 - One text at a time, six words or fewer; nothing a player can't do yet is on screen.
 - Works offline; the texts are written lines, no AI.

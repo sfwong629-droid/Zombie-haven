@@ -16,7 +16,7 @@ const facilityRules = aliasT({   // V2.6: no prices. Survivors are fed by the da
   canteen: { need: 'hunger', use: 145, sat: 2, benefit: 26, label: 'Eating' },
   house: { need: 'fatigue', use: 175, sat: 1, benefit: 34, label: 'Resting' },
   inn: { need: 'fatigue', use: 175, sat: 1, benefit: 34, label: 'Resting' },   /* V3D.12 */
-  hq: { need: 'fatigue', use: 175, sat: 0, benefit: 26, label: 'Sleeping at the Camp' }, hq2: { need: 'fatigue', use: 175, sat: 0, benefit: 28, label: 'Sleeping at the Lodge' }, hq3: { need: 'fatigue', use: 175, sat: 0, benefit: 30, label: 'Sleeping at the Fort' },   /* 3D.30 */
+  hq: { need: 'fatigue', use: 175, sat: 0, benefit: 26, label: 'Sleeping at the Camp' }, hq2: { need: 'fatigue', use: 175, sat: 0, benefit: 28, label: 'Sleeping at the Lodge' }, hq3: { need: 'fatigue', use: 175, sat: 0, benefit: 30, label: 'Sleeping at Headquarters' },   /* 3D.30 */
   medic: { need: 'injury', use: 190, sat: 2, benefit: 34, label: 'Treatment' },
   cabin: { need: 'fatigue', use: 165, sat: 1, benefit: 38, label: 'Resting' },
   stonehouse: { need: 'fatigue', use: 155, sat: 2, benefit: 44, label: 'Resting' },
@@ -175,7 +175,7 @@ function convertItemIds(o, depth) {   /* walks a loaded save: equipped gear (eq)
 const IQUIP = {   /* 3D.146 owner: funny first, facts second. One line of character per item, shown above its numbers */
   chef: "Yes, chef.", medic: "Walk it off. No, really, stop walking.", mechanic: "Have you tried turning the apocalypse off and on again?", garden: "Grows on you.", hivis: "Highly visible. To zombies too.",
   skisuit: "Après-ski, après-world.",
-  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with yellow cord. The honour is not included, the cord is.",
+  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with blue cord. The honour is not included, the cord is.",
   pipe: "Plumbing, repurposed.", knife: "Still smells of onions.", bat: "Batter up.", crowbar: "Opens doors and arguments.", nailbat: "A bat with opinions.", machete: "Gardening, but angrier.", spear: "Pointy stick, version two.", axe: "In case of zombie, break glass.", sledge: "For when subtle has failed.", katana: "Someone's mall-ninja dream came true.", pistol: "Small, loud, hungry for ammo.", revolver: "Six chances to be right.", shotgun: "Aiming is optional.", smg: "Eats ammo like popcorn.", rifle: "For conversations at a distance.", assault: "Very loud. Very thirsty.", bow: "Quiet, reusable, judgemental.", crossbow: "A bow that went to the gym.", jacket: "Pockets for days.", leather: "Cool, and a bit bite-proof.", hockey: "Body-checks the dead.", biker: "Loud fashion.", riot: "Previously owned by the law.", kevlar: "Stops a lot. Not everything.", military: "Heavy, ugly, alive.", plate: "Bin lids, but hopeful.", gloves: "Grip it and rip it.", belt: "Lift with your legs anyway.", shoes: "Not running away. Running towards safety.", goggles: "See them before they see you.", glasses: "Read the manual. Finally.", charm: "Luck you can wear.", dogtags: "Somebody's story. Wear it well.", bandana: "Instant charm, no washing required.", cap: "Shade for the eyes, focus for the aim.", beanie: "Warm head, warm heart.", strawhat: "Farmer chic.", hardhat: "Safety first. Zombies second.", bikehelm: "Brain bucket.", football: "Huddle up.", army: "Standard issue, non-standard times.", riothelm: "A visor between you and drool.", golf: "Fore!", hatchet: "Small axe, big plans.", cleaver: "The butcher's best friend.", shovel: "Digs graves. Fills them too.", roadsign: "STOP. It means it.", spiked: "Medieval, but make it scrap.", magnum: "Six shots of very bad news.", hoodie: "Hood up, problems down.", raincoat: "Dry outside, scared inside.", firecoat: "Hot stuff, handled.", hazmat: "Fashionably airtight.", ghillie: "Is that a bush? Yes. Definitely.", tactical: "So many pouches.", swatarmor: "Kicks in doors for you.", headlamp: "Hands free, nights brighter.", gasmask: "Breathe easy. Look terrifying.", tactcap: "Looks like it knows something.", swathelm: "Built for bad days.", backpack: "Still has a maths book in it.", hikerpack: "The trail is long. The pack is longer.", toolbelt: "A place for every wrench.", medpouch: "Bandages within reach.", watch: "Knows when dinner is.", kneepads: "Crawl with confidence.", walkie: "Over. Over? Hello?" };
 const iQuip = (id) => (IQUIP[id] ? `<br><i style="opacity:.75">${IQUIP[id]}</i>` : '');   /* owner: numbers first, the joke last */
 const SLOTS = ['head', 'acc', 'armor', 'weapon'], SLOT_NAME = { weapon: 'Weapon', armor: 'Clothing', head: 'Hat', acc: 'Accessory' };   /* 3D.28: four gear slots: hat, accessory, clothing (the old armour slot, key kept for saves), weapon; all show on the 3D model */
@@ -199,7 +199,7 @@ function reloadGun(s, w = itemOf(s, 'weapon')) {   /* 3D.77: limited ammo: refil
   if (s.ammo <= 0) { s.dry = true; s.ammo = 0; if (!(s.dryNote > tick - 1800)) { s.dryNote = tick; floats.push({ w: { ...s.w }, t: 'OUT OF AMMO!', col: '#ff8a6a', a: 90, big: true }); bark(s, 'noAmmo', {}, { pri: 2 }); ammoAlert(true); } }
 }
 function dryTick() {   /* every few seconds: gunners with an empty gun go back to it once there is ammo again */
-  if (tick % 120) return; for (const s of S.sv) if (s.dry && (S.ammo || 0) >= 1) { s.dry = false; s.ammo = 0; reloadGun(s); }   /* audit: reload straight away (no free shot) */
+  if (tick % 120) return; for (const s of S.sv.concat(trkRide())) if (s.dry && (S.ammo || 0) >= 1) { s.dry = false; s.ammo = 0; reloadGun(s); }   /* audit: reload straight away (no free shot) */
 }
 const gunners = () => S.sv.filter((q) => q.hp > 0 && usesAmmo(itemOf(q, 'weapon')));
 const ammoCap = () => 600 + 300 * storeTiers();   /* owner, 21 Dec: "the maximum number of ammo, 120 seems very low": ten times the old 60 + 30 a storage tier */
@@ -445,11 +445,11 @@ function truckTick() {
 }
 function helpTick() {
   { const h0 = S.help || {};
-    const allDown = S.sv.some((q) => q.mode === 'down') && S.sv.every((q) => q.mode === 'down' || q.mode === 'hospital');
+    const allDown = !trkRide().length && S.sv.some((q) => q.mode === 'down') && S.sv.every((q) => q.mode === 'down' || q.mode === 'hospital');
     /* 3D.326 (Balance chat; owner, 23 Nov: "The truck also comes when people are bleeding out and no one can reach them"): someone down is in
        the last stretch of bleeding out (the "bleeding out!" warning) and nobody is on the way to them. Still at most once every 3 game days. */
     const unreached = S.sv.filter((q) => q.mode === 'down' && !q.stable && !q.rescuer && q.bleed != null && q.bleed <= BLEED_CALL);
-    if (!h0.coming && (h0.auto || 0) <= S.day && (allDown || unreached.length)) {
+    if (!h0.coming && !S.truck && ((h0.auto || 0) <= S.day ? (allDown || unreached.length) : allDown && S.sv.some((q) => q.mode === 'down' && !q.stable && q.bleed != null && q.bleed <= BLEED_CALL))) {   /* 25 Dec bug hunt (W172, "a town is never lost"): inside the three days the truck still comes when EVERYONE is down and someone is about to bleed out. Before, a visit for one person used the three days up, the radio call was refused for the favour owed, and a whole town bled out to nobody */
       S.help = { ...h0, coming: tick + 300, auto: S.day + AUTO_HELP_DAYS, self: true };
       note('critical', allDown ? '📻 Nobody is left standing: Greenwater is coming' : `📻 ${unreached.length === 1 ? unreached[0].name + ' is' : unreached.length + ' people are'} bleeding out: Greenwater is coming`, { key: 'helpcoming', live: () => !!(S.help && S.help.coming), log: allDown ? 'The Haven went quiet on the radio, so Greenwater is sending the truck without being asked. Medics on board.' : 'Someone is bleeding out where nobody can reach them. Greenwater heard it on the radio and is sending the truck. Medics on board.' }); banner('📻 GREENWATER IS COMING'); } }
   const h = S.help; if (!h) return;

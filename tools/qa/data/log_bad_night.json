@@ -1,0 +1,362 @@
+[
+{
+"d": 94,
+"h": 10,
+"t": "⚔ RALLY: FIGHTERS MOVE TO COVER ASH",
+"l": "important"
+},
+{
+"d": 94,
+"h": 13,
+"t": "Pip is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 15,
+"t": "New lead: Lumber Yard (Low risk, 2 h trip). Open Explore to send a squad. It's gone in about 10 hours.",
+"l": "important"
+},
+{
+"d": 94,
+"h": 15,
+"t": "Food is going down by 6.1 a day: about 2.0 days left. Tap food at the top to see why.",
+"l": "important"
+},
+{
+"d": 94,
+"h": 15,
+"t": "Amy is rescuing Ash.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 16,
+"t": "Juno is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 16,
+"t": "Remy is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 17,
+"t": "Bea is rescuing Ash.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 17,
+"t": "Amy is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 17,
+"t": "Bea is rescuing Ash.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 18,
+"t": "Amy is trapped in the Medical Tent while a walker breaks in. Fighters are answering.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 18,
+"t": "Amy slipped out of the Medical Tent before it fell.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 18,
+"t": "Zane slipped out of the Medical Tent before it fell.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 19,
+"t": "Night falls at 20:00: more zombies, and they come for the town.",
+"l": "important"
+},
+{
+"d": 94,
+"h": 19,
+"t": "Tess is rescuing Ash.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 19,
+"t": "Tess picked up Ash.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 19,
+"t": "Lena is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Night falls: more zombies, and they come for the town.",
+"l": "important"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Rio is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Ash reached the Medical Tent.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Ben is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Tess is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Lux is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Kai and Pip are now friends.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Remy collapsed! Rescue within 270 s.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Finn is trapped in the Medical Tent while a rotbomb breaks in. Fighters are answering.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 20,
+"t": "Finn slipped out of the Medical Tent before it fell.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 21,
+"t": "A horde of 100 zombies comes at the Haven from the north. Its leader walks behind it.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 21,
+"t": "Milo is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 21,
+"t": "🩸 Nobody is reaching Remy: 3 zombies next to them: nobody walks in on their own · tap Send rescue, or clear them",
+"l": "important"
+},
+{
+"d": 94,
+"h": 22,
+"t": "Food runs out in about 28 h",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 22,
+"t": "Amy and Juno are now friends.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 22,
+"t": "Amy is rescuing Remy.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 22,
+"t": "Bea is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 22,
+"t": "Finn and Zane are now close friends.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 23,
+"t": "Food runs out in about 26 h",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 23,
+"t": "A Bloater Queen has appeared! It walks in behind its horde of 100.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 23,
+"t": "Tess is trapped in the Medical Tent while a crawler breaks in. Fighters are answering.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 23,
+"t": "Tess slipped out of the Medical Tent before it fell.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 23,
+"t": "Bea slipped out of the Medical Tent before it fell.",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 23,
+"t": "A walker wrecked the Medical Tent. It does nothing until repaired (tap it, 🪵 1  ⚙ 1).",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 23,
+"t": "Kai is dying of thirst",
+"l": "critical"
+},
+{
+"d": 94,
+"h": 23,
+"t": "Kai and Wren are now close friends.",
+"l": "routine"
+},
+{
+"d": 94,
+"h": 24,
+"t": "Food runs out in about 23 h",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Kai scrounged some scrap.",
+"l": "routine"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Lena scrounged some scrap.",
+"l": "routine"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Rio couldn't take another day without food and left to find somewhere better.",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Day 94 · Food +0.0 −6.8 · Water +0.0 −0.0 · Upkeep −8.1 scrap · Open staff slot: Rain Barrel, Medical Tent, Garden Plot",
+"l": "routine"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Out of food: rations were short today",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Out of water: rations were short today",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Zane is dying of thirst",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Finn is dying of thirst",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Wren is dying of thirst",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Nora is dying of thirst",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Ash is dying of thirst",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Kai and Wren are now close friends.",
+"l": "routine"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Ash collapsed! Rescue within 270 s.",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Amy is trapped in the Canteen while a walker breaks in. Fighters are answering.",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Amy slipped out of the Canteen before it fell.",
+"l": "critical"
+},
+{
+"d": 95,
+"h": 0,
+"t": "Ben and Juno are now friends.",
+"l": "routine"
+}
+]

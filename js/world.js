@@ -82,7 +82,7 @@
   const DEFS = {
     hq:       D({ name: 'Camp',  role: 'hq', fam: 'hq', tier: 1, next: 'hq2', w: 2, h: 2, a: 10, hidden: true, icon: 'inn' }),
     hq2:      D({ name: 'Lodge', role: 'hq', fam: 'hq', tier: 2, next: 'hq3', w: 2, h: 2, a: 12, q: 12, wood: 20, mat: 8, rank: 2, up: true, icon: 'inn' }),
-    hq3:      D({ name: 'Fort',  role: 'hq', fam: 'hq', tier: 3, w: 2, h: 2, a: 16, q: 16, stone: 30, wood: 20, mat: 12, fuel: 2, rank: 3, up: true, icon: 'barracks' }),
+    hq3:      D({ name: 'Headquarters',  role: 'hq', fam: 'hq', tier: 3, w: 2, h: 2, a: 16, q: 16, stone: 30, wood: 20, mat: 12, fuel: 2, rank: 3, up: true, icon: 'barracks' }),
     tent:     D({ name: 'Tent',        like: 'inn', role: 'inn', fam: 'housing', tier: 1, next: 'cabin', cap: 2, a: 6, wood: 3, mat: 3, icon: 'inn' }),
     cabin:    D({ name: 'Cabin',       like: 'inn', role: 'inn', fam: 'housing', tier: 2, next: 'stonehouse', cap: 3, a: 9, wood: 10, mat: 3, up: true, icon: 'house' }),
     stonehouse: D({ name: 'Stone House', like: 'inn', role: 'inn', fam: 'housing', tier: 3, cap: 4, a: 12, q: 12, stone: 12, wood: 6, mat: 4, cloth: 2, up: true, icon: 'house' }),
@@ -124,7 +124,7 @@
     townhall: D({ name: 'Town Hall',     role: 'civic', tier: 3, w: 2, h: 2, a: 14, q: 14, stone: 30, wood: 20, mat: 20, cloth: 4, lvl: 16 }),   // 3D.113 the City
     market:   D({ name: 'Market Square', role: 'trade', tier: 3, w: 2, h: 2, a: 12, q: 12, stone: 16, wood: 24, mat: 12, lvl: 17 }),
     watertower: D({ name: 'Water Tower', role: 'water', fam: 'pump', tier: 3, daily: true, out: 30, a: 5, q: 12, stone: 14, mat: 14, power: 1, lvl: 16 }),
-    garage:   D({ name: 'Garage',       role: 'vehicles', tier: 2, w: 2, a: 6, q: 10, wood: 12, mat: 10 }),   // 3D.109 one vehicle each; restores found wrecks
+    garage:   D({ name: 'Garage',       role: 'vehicles', tier: 2, a: 6, q: 10, wood: 12, mat: 10 }),   // 3D.109 one vehicle each; restores found wrecks. One tile since 26 Dec (2 x 1 before: oneTile in 15-save.js)
     kennel:   D({ name: 'Kennel',       role: 'dogs', tier: 1, a: 6, q: 8, wood: 8, mat: 2 }),   // keeps two dogs; strays come to it
     school:   D({ name: 'School',       role: 'train', tier: 2, w: 2, cap: 3, train: 'int', a: 10, q: 10, wood: 12, mat: 4, cloth: 2 }),   // trains intelligence; children grow up faster
     floodlight: D({ name: 'Floodlight', role: 'light', tier: 3, a: 3, q: 8, stone: 2, mat: 6, power: 1 }),   // at night zombies near it slow down

@@ -17,13 +17,23 @@ const TUNE = { move: .6, work: 1.4, nfDmg: .5, eat: 1.5 };   /* 3D.49 eat: how m
 /* V3D.21 people walk in soft curves: they turn gradually toward the next point (a turning circle that tightens near the
    point), cut corners by moving on to the next point early, and each trip's waypoints are nudged a little off the tile
    centres, so nobody walks the same ruler-straight grid line. Zombies keep the plain stepping. */
+/* 26 Dec (the geometry test, about 1 town in 25; owner's rule V2.34: in and out only at the door): when the curve is shut the step goes straight for the next point,
+   and only a fence stopped it, so somebody in a hurry clipped a building's corner, or went in by the wall beside the door. Now they slide along the building:
+   to the door when they are going in, else round the corner. True when it moved them. */
+function roundCorner(o, p, fx, fy, sp) {
+  const at = (x, y) => Wd.buildingAt(world, Math.floor(x), Math.floor(y)), b = at(fx, fy); if (!b || at(o.w.x, o.w.y)) return false;
+  let to = p; if (at(p.x, p.y) === b) { const d = Wd.doorPoint(b); if (doorShut(b) || Math.hypot(fx - d.x, fy - d.y) < .45) return false; to = d; }
+  const cx = o.w.x - b.x - b.w / 2, cy = o.w.y - b.y - b.h / 2, ax = to.x - o.w.x, ay = to.y - o.w.y;
+  const go = (x, y) => { const nx = o.w.x + x, ny = o.w.y + y; if (Math.abs(x) + Math.abs(y) < sp * .3 || !Wd.walkable(world, Math.floor(nx), Math.floor(ny)) || solidWall(nx, ny)) return false; o.w.x = nx; o.w.y = ny; return true; };
+  return go(Math.sign(ax) * Math.min(sp, Math.abs(ax)), 0) || go(0, Math.sign(ay) * Math.min(sp, Math.abs(ay))) || (Math.abs(ax) < Math.abs(ay) ? go(Math.sign(cx || 1) * sp, 0) : go(0, Math.sign(cy || 1) * sp));
+}
 function steer(o, p, sp) {
   const dx = p.x - o.w.x, dy = p.y - o.w.y, d = Math.hypot(dx, dy); o.moving = d > .02;
   if (d <= sp) { o.w.x = p.x; o.w.y = p.y; return true; }
   const a = Math.atan2(dy, dx), wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v)); if (o.hd == null || o.hdT !== tick - 1) o.hd = a; o.hdT = tick;
   const R = Math.max(.12, Math.min(.55, d * .45)), mt = sp / R, df = wrap(a - o.hd); o.hd += Math.max(-mt, Math.min(mt, df)); if (Math.abs(wrap(a - o.hd)) > 1.7) o.hd = a;
   const nx = o.w.x + Math.cos(o.hd) * sp, ny = o.w.y + Math.sin(o.hd) * sp;
-  if ((Wd.walkable(world, Math.floor(nx), Math.floor(ny)) || Wd.buildingAt(world, Math.floor(o.w.x), Math.floor(o.w.y))) && !(solidWall(nx, ny) && !solidWall(o.w.x, o.w.y))) { o.w.x = nx; o.w.y = ny; } else { o.hd = a; const fx = o.w.x + dx / d * sp, fy = o.w.y + dy / d * sp; if (!solidWall(fx, fy) || solidWall(o.w.x, o.w.y)) { o.w.x = fx; o.w.y = fy; } else if (!solidWall(fx, o.w.y)) o.w.x = fx; else if (!solidWall(o.w.x, fy)) o.w.y = fy; }
+  if ((Wd.walkable(world, Math.floor(nx), Math.floor(ny)) || Wd.buildingAt(world, Math.floor(o.w.x), Math.floor(o.w.y))) && !(solidWall(nx, ny) && !solidWall(o.w.x, o.w.y))) { o.w.x = nx; o.w.y = ny; } else { o.hd = a; const fx = o.w.x + dx / d * sp, fy = o.w.y + dy / d * sp; if (roundCorner(o, p, fx, fy, sp)) return false; if (!solidWall(fx, fy) || solidWall(o.w.x, o.w.y)) { o.w.x = fx; o.w.y = fy; } else if (!solidWall(fx, o.w.y)) o.w.x = fx; else if (!solidWall(o.w.x, fy)) o.w.y = fy; }
   return false;
 }
 let litCache = { t: -1, L: [] };
@@ -133,7 +143,7 @@ const ageBondMul = (a, b) => { const d = Math.abs(ageOf(a) - ageOf(b)); return d
 const FIRST_NAMES = ['Noah', 'Maya', 'Eli', 'Nadia', 'Rosa', 'Theo', 'Iris', 'Omar', 'Cass', 'Dex', 'Mara', 'Ozzy', 'Lark', 'Vince', 'Hana', 'Rhys', 'Sol', 'Quinn', 'Ada', 'Bo', 'Cleo', 'Dante', 'Esme', 'Felix', 'Gwen', 'Hal', 'Ines', 'Jonah', 'Kira', 'Leo', 'Mina', 'Nico', 'Opal', 'Pia', 'Rafe', 'Sana', 'Tomas', 'Uma', 'Vera', 'Wes', 'Yara', 'Zed', 'Abel', 'Bryn', 'Cyrus', 'Della', 'Ezra', 'Faye', 'Gus', 'Hattie'];
 const LAST_NAMES = ['Reyes', 'Novak', 'Adeyemi', 'Brennan', 'Sato', 'Lindqvist', 'Moreau', 'Kowalski', 'Haddad', 'Fischer', 'Park', 'Ivanova', 'Alvarez', 'Murphy', 'Nakamura', 'Osei', 'Petrov', 'Quinlan', 'Rossi', 'Schmidt', 'Tanaka', 'Underwood', 'Vasquez', 'Whitfield', 'Yilmaz', 'Zhou', 'Abara', 'Becker', 'Castillo', 'Dubois', 'Engel', 'Fontaine', 'Garza', 'Holm', 'Ibarra', 'Jensen', 'Kaur', 'Larsen', 'Mendes', 'Nyberg', 'Ortiz', 'Pruitt', 'Ramos', 'Sorensen', 'Torres', 'Vale', 'Webb', 'Abbott', 'Bishop', 'Crane'];
 const STORY_NAMES = ['June', 'Rook', 'Maren', 'Hale', 'Voss', 'Moth', 'Hollis', 'Okafor', 'Vance'];   /* 3D.488 bug B55: the story's people (Greenwater's June, the Toll Kings' Rook, Elder Maren, Dr. Voss, DJ Moth, Major Okafor and Vance...) are never a newcomer's first or last name; tests/run_tests.py storynames */
-const takenFirst = () => new Set(S.sv.concat(S.trip ? S.trip.members : [], S.sh && S.sh.units ? S.sh.units : [], guest ? [guest] : [], S.kids || [], S.fac && S.fac.helix && S.fac.helix.taken ? [S.fac.helix.taken] : []).map((q) => String(q.name).split(' ')[0]));   /* 3D.169: kids and the one Helix took count too */
+const takenFirst = () => new Set(S.sv.concat(trkRide(), S.trip ? S.trip.members : [], S.sh && S.sh.units ? S.sh.units : [], guest ? [guest] : [], S.kids || [], S.fac && S.fac.helix && S.fac.helix.taken ? [S.fac.helix.taken] : []).map((q) => String(q.name).split(' ')[0]));   /* 3D.169: kids and the one Helix took count too */
 const goneFirst = () => new Set((S.fallen || []).map((f) => String(f.name).split(' ')[0]).concat(S.goneN || [])), goneAdd = (q) => { S.goneN = (S.goneN || []).filter((n) => n !== q.name.split(' ')[0]).concat(q.name.split(' ')[0]).slice(-40); };   /* 24 Dec (Claude's playtest: a second Theo three days after the first one died, then a third): the names of the dead and of people who left are used again only when no other is free */
 const freeFirst = (pool = FIRST_NAMES) => { let used = takenFirst(); { const all = new Set([...used, ...goneFirst()]); if (pool.some((n) => !all.has(n))) used = all; else if (FIRST_NAMES.some((n) => !all.has(n))) { pool = FIRST_NAMES; used = all; } } if (pool !== FIRST_NAMES && !pool.some((n) => !used.has(n))) pool = FIRST_NAMES;   /* 3D.169 (two Junes, play-test round 1): every way in now asks here */   /* 3D.161 play-test: three Noahs in one town. Squads out on a trip and the newcomer at the gate count, and so does a first name with a surname */
   const f = pool.filter((n) => !used.has(n)); return f.length ? f[Math.floor(rnd() * f.length)] : FIRST_NAMES[Math.floor(rnd() * FIRST_NAMES.length)] + ' ' + String.fromCharCode(65 + Math.floor(rnd() * 26)) + '.'; };

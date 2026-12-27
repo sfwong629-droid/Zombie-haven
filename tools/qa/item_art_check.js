@@ -1,5 +1,5 @@
 // tools/qa/item_art_check.js — Planning chat, 3D.503 (W296; owner, 13 Dec, 13:07: "the items picture is okay"):
-// every one of the 22 items in ITEM_ART opens its page with its own picture, assets/items/art/<id>.webp, loaded; an item without one (Crossbow) is still its 3D model.
+// every one of the 75 items opens its page with its own picture, assets/items/art/<id>.webp, loaded (74 by tools/art/item_iso.py and the shotgun on 25 Dec).
 // At three phone sizes, phone look. Pictures: runs/ui_samples/itemart_<id>_<size>.png; sheet (phone size) runs/ui_samples/itemart_built_sheet.png.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
@@ -9,12 +9,11 @@ const SHOW = ['pipe', 'pistol', 'jacket', 'hardhat', 'gloves', 'shoes', 'charm',
     const p = await Q.page(b, { w, h, look: '', expose: 'showInvItem, stashAdd, closeP, ITEM_ART' });
     await Q.newGame(p); await Q.clearCards(p); await p.waitForTimeout(600); await Q.clearCards(p);
     const ids = await p.evaluate(() => Object.keys(ZH.ITEM_ART));
-    ok(ids.length === 22, `${n}: 22 items have a picture: ${ids.length}`);
-    for (const k of ids.concat('crossbow')) {
+    ok(ids.length === 75, `${n}: 75 items have a picture: ${ids.length}`);
+    for (const k of ids) {
       await p.evaluate((q) => { ZH.closeP(); ZH.stashAdd(q); ZH.showInvItem(q); }, k); await p.waitForTimeout(350);
-      const src = await p.evaluate(async () => { const i = document.querySelector('#ib img'); if (!i) return null; if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 3000); }); return { src: i.getAttribute('src').slice(0, 60), w: i.naturalWidth }; });
-      if (k === 'crossbow') ok(src && /^data:image/.test(src.src), `${n}: the Crossbow is still its 3D model: ${JSON.stringify(src)}`);
-      else ok(src && src.src === `assets/items/art/${k}.webp` && src.w === 640, `${n}: the ${k} page shows its picture: ${JSON.stringify(src)}`);
+      const src = await p.evaluate(async () => { const i = document.querySelector('#ib .reStage img'); if (!i) return null; if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 3000); }); return { src: i.getAttribute('src').slice(0, 60), w: i.naturalWidth }; });
+      ok(src && src.src === `assets/items/art/${k}.webp` && src.w === 640, `${n}: the ${k} page shows its picture: ${JSON.stringify(src)}`);
       if (SHOW.includes(k) && n === 'phone') await p.screenshot({ path: path.join(out, `itemart_${k}_${n}.png`) });
     }
     await p.close();

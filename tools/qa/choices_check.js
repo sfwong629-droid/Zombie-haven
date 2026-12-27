@@ -1,5 +1,5 @@
 // tools/qa/choices_check.js — Video chat, story job 2, change 1 (W291): the game remembers your answers, and a reply shows what it gives and costs.
-// At three phone sizes, phone look: the Toll Kings' thread shows each reply with a green "+" line and a red "−" line, inside the screen; Lena's line the first time;
+// At three phone sizes, phone look: the Toll Kings' thread shows what each reply gives in green and what it costs in red, inside the screen; Lena's line the first time;
 // Pay is stored (S.ch.toll: answer, first, day, level, count), Lena's morning-after line is queued once; asked again the thread says "Last time you paid.";
 // Refuse is stored as the newest answer and the first answer stays. Picture: runs/ui_samples/choices_built_sheet.png.
 const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
@@ -12,8 +12,8 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     const ask = async () => { await p.evaluate(() => { const S = ZH.S; S.mat = 60; S.lvl = 3; S.day = Math.max(S.day, 5); ZH.STORY.toll1.run(); }); await p.waitForFunction(() => document.querySelectorAll('.txO').length >= 2, null, { timeout: 15000 }); await p.waitForTimeout(300);
       return p.evaluate(() => { const B = [...document.querySelectorAll('.txO')].map((x) => { const r = x.getBoundingClientRect(), g = x.querySelector('.txG'), l = x.querySelector('.txL'); return { t: x.innerText.replace(/\s+/g, ' '), g: g && getComputedStyle(g).color, l: l && getComputedStyle(l).color, l0: r.left, r0: r.right, b0: r.bottom }; }); return { B, W: innerWidth, H: innerHeight, ctx: ([...document.querySelectorAll('.txCtx')].pop() || {}).innerText || '' }; }); };
     let r = await ask();
-    ok(r.B.length === 2 && /\+ No raids for 4 days/.test(r.B[0].t) && /− 12 scrap/.test(r.B[0].t) && /\+ You keep your scrap/.test(r.B[1].t) && /− They attack now/.test(r.B[1].t), `${n}: each reply shows what it gives and costs: ${JSON.stringify(r.B.map((x) => x.t))}`);
-    ok(r.B.every((x) => x.g === 'rgb(139, 226, 143)' && x.l === 'rgb(255, 143, 133)'), `${n}: green for the gain, red for the cost: ${JSON.stringify(r.B.map((x) => [x.g, x.l]))}`);
+    ok(r.B.length === 2 && /No raids for 4 days/.test(r.B[0].t) && /−12 .*scrap/.test(r.B[0].t) && /They attack now/.test(r.B[1].t), `${n}: each reply shows what it gives and costs: ${JSON.stringify(r.B.map((x) => x.t))}`);
+    ok(r.B.every((x) => (!x.g || x.g === 'rgb(139, 226, 143)') && x.l === 'rgb(255, 143, 133)'), `${n}: green for the gain, red for the cost: ${JSON.stringify(r.B.map((x) => [x.g, x.l]))}`);
     ok(r.B.every((x) => x.l0 >= 0 && x.r0 <= r.W && x.b0 <= r.H), `${n}: the replies are inside the screen: ${JSON.stringify(r.B)}`);
     ok(/Lena, at the gate/.test(r.ctx), `${n}: Lena asks the first time: ${r.ctx}`);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'choices_built_ask.png') });

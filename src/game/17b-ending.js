@@ -3,7 +3,7 @@
    S.won.seen: it was closed. A game shut while it stood open shows it again on the next load (endingLoad), as a Farewell card does. The big last night is a later step. */
 const endingOn = () => !!$('endBox');
 function showEnding(o = {}) {
-  const W = S.won; if (!W || endingOn()) return; closeP(); const kids = S.kids || [], live = [...S.sv, ...(S.trip ? S.trip.members : []).filter((m) => !S.sv.includes(m))], four = Object.keys(HV_CAST), rank = (q) => { const i = four.indexOf(q.name.split(' ')[0]); return i < 0 ? 9 : i; }, made = live.slice().sort((a, b) => rank(a) - rank(b)), lost = S.fallen || [];
+  const W = S.won; if (!W || endingOn()) return; closeP(); const kids = S.kids || [], live = [...S.sv, ...trkRide(), ...(S.trip ? S.trip.members : []).filter((m) => !S.sv.includes(m))], four = Object.keys(HV_CAST), rank = (q) => { const i = four.indexOf(q.name.split(' ')[0]); return i < 0 ? 9 : i; }, made = live.slice().sort((a, b) => rank(a) - rank(b)), lost = S.fallen || [];
   const face = (n, pic, cls = '') => `<div class="enP ${cls}">${pic}<span>${esc(n.split(' ')[0])}</span></div>`, ini = (n) => `<b class="enI">${esc(n[0] || '?')}</b>`;
   const st = [['Zombies put down', S.kills || 0], ['Bosses beaten', S.bossKills || 0], ['Buildings', world.buildings.length], ['Score', W.score]].filter((x) => x[1] != null);
   const box = document.createElement('div'); box.id = 'endBox'; box.setAttribute('role', 'dialog');
