@@ -7705,7 +7705,7 @@ const OBJ_GUIDE = {
   'Train Up': () => ({ reqs: [{ label: 'Any one of: Gym, Library or Lounge', ok: ['gym', 'library', 'lounge'].some((t) => canPay(bCost(DEFS[t]))), detail: 'You only need one. Each trains a different stat: Gym = Strength, Library = Intelligence, Lounge = Charisma.' }], spots: [], act: { label: 'Pick one to build', fn: () => { bCat = 'train'; showBuild(); } } }),   /* 3D.30: any one counts */
   'Research': () => { const ws = bOf('workshop')[0]; return ws ? { reqs: [{ label: 'Research points', ok: (S.rp || 0) >= Math.min(...Object.values(RESEARCH).map((r) => r.rp)), detail: `${Math.floor(S.rp || 0)} RP: the workshop makes more` }], spots: bSpots(['workshop']), act: { label: 'Open the Workshop', fn: () => showBuildingInfo(ws, 'research') } } : buildObj('workshop')(); },
   'Hold the Line': () => { const wd = Wd.WALL_DEFS.wood; return { reqs: [{ label: `Walls: ${wallCount()}/10`, ok: wallCount() >= 10 }, { label: `Wood Fence: ${costShort(bCost(wd))} each`, ok: canPay(bCost(wd)), detail: `you have 🪵 ${Math.floor(S.wood || 0)}` }], spots: [], act: { label: 'Place walls', fn: () => { closeP(); startTool({ kind: 'wall', wtype: 'wood' }); } } }; },
-  'Go Out There': () => ({ reqs: [{ label: 'A free squad member', ok: S.sv.some((q) => q.hp > q.max * .5 && !['down', 'away', 'errand', 'hospital'].includes(q.mode)) }], spots: [], act: { label: 'Open Explore', fn: () => { closeP(); showExpedition(); } } }),
+  'Go Out There': () => ({ reqs: [{ label: 'A free squad member', ok: S.sv.some((q) => q.hp > q.max * .5 && !['down', 'away', 'errand', 'hospital'].includes(q.mode)) }], spots: [], act: { label: 'Open Explore', fn: () => { closeP(); showExplore(); } } }),
   'More Land': () => ({ reqs: [{ label: 'Haven level 4', ok: (S.lvl || 1) >= 4, detail: `now ${S.lvl || 1}` }], spots: [], act: { label: 'Open Goals', fn: () => showGoals() } }),
 };
 const OBJ_MISSION = {
@@ -16369,7 +16369,8 @@ function introTick() {   /* every few seconds: what is new on screen? */
   if (S.day === S.nextBoss && S.hour >= 12 && S.hour < 21 && intro('f:boss')) return;
   if (rankConds() && S.day >= 2 && intro('f:rank')) return;
   if ((S.rank || 1) >= 2 && intro('f:ceiling')) return;
-  if (S.day >= 2 && (phoneOn() ? hasApp('explore') : S.day > 2 || S.hour >= 6) /* 27 Dec (playtest): not at midnight, six hours before the app is there */ && Object.keys(EXP_DEFS).some((k) => !expLocked(k)) && intro('f:explore')) return;
+  if (!phoneOn() && !hasApp('explore') && APP_IN.explore[3]()) { S.apps.push('explore'); appsDock(); }   /* the old look has no app installs: Explore stayed shut there until a reload */
+  if (S.day >= 2 && hasApp('explore') /* 27 Dec (playtest): not at midnight, six hours before the app is there */ && Object.keys(EXP_DEFS).some((k) => !expLocked(k)) && intro('f:explore')) return;
   if (gens().length && intro('f:power')) return;
   if (gunners().length && intro('f:ammo')) return;
   if ((S.lvl || 1) >= 2 && intro('f:traps')) return;

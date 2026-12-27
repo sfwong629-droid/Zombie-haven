@@ -191,7 +191,8 @@ function introTick() {   /* every few seconds: what is new on screen? */
   if (S.day === S.nextBoss && S.hour >= 12 && S.hour < 21 && intro('f:boss')) return;
   if (rankConds() && S.day >= 2 && intro('f:rank')) return;
   if ((S.rank || 1) >= 2 && intro('f:ceiling')) return;
-  if (S.day >= 2 && (phoneOn() ? hasApp('explore') : S.day > 2 || S.hour >= 6) /* 27 Dec (playtest): not at midnight, six hours before the app is there */ && Object.keys(EXP_DEFS).some((k) => !expLocked(k)) && intro('f:explore')) return;
+  if (!phoneOn() && !hasApp('explore') && APP_IN.explore[3]()) { S.apps.push('explore'); appsDock(); }   /* the old look has no app installs: Explore stayed shut there until a reload */
+  if (S.day >= 2 && hasApp('explore') /* 27 Dec (playtest): not at midnight, six hours before the app is there */ && Object.keys(EXP_DEFS).some((k) => !expLocked(k)) && intro('f:explore')) return;
   if (gens().length && intro('f:power')) return;
   if (gunners().length && intro('f:ammo')) return;
   if ((S.lvl || 1) >= 2 && intro('f:traps')) return;
