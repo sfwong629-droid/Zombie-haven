@@ -20,7 +20,7 @@ const Q = require('./lib'), fs = require('fs'); const LV = process.argv[2] || '1
     kill(4); R.plainNight = S.dead.filter((b) => b.h).length; const l0 = S.lvl; S.heapN = ZH.heapNight(); S.lvl = 6; kill(3); R.lowLevel = S.dead.filter((b) => b.h).length; S.lvl = l0;
     S.dead = []; ZH.bump(); const N = __H.need; kill(N - 1); R.heaps = ZH.heapList().map((h) => h.n);
     { const P = S.posts, L = ZH.heapList()[0]; S.posts = [{ x: 0, y: 0, op: { s: f.e.s, x: f.e.x, y: f.e.y, side: -1 } }]; R.onOutpost = !!ZH.heapLand(L); S.posts = P; R.noOutpost = !!ZH.heapLand(L); }
-    const run = (n) => { for (let i = 0; i < n; i++) ZH.simTick(); }, c0 = S.climbs || 0;
+    const run = (n) => { for (let i = 0; i < n; i++) { if (S.hour > 1 && S.hour < 12) S.hour = 1; /* it stays night */ for (const q of S.sv) q.w = { ...at(-6, 0) }; /* nobody goes out to fight beside the heap */ ZH.simTick(); } }, c0 = S.climbs || 0;
     for (const z of [0, 1, 2]) mk('walker', at(.5, (z - 1) * .4)); run(500); R.warned = S.heapTold != null; R.below = (S.climbs || 0) - c0;
     { const W = () => Math.max(0, ...Object.values(S.heapWait || {})); R.wait = W(); for (const z of S.z) z.hp = z.max = 1e6; kill(1); const c = S.climbs || 0; run(400); R.held = W() > 0 ? (S.climbs || 0) - c : 'over'; for (const k in S.heapWait) S.heapWait[k] = 0; S.z.length = 0; S.dead = S.dead.filter((b) => b.h).slice(0, N - 1); ZH.bump(); }
     S.z.length = 0; kill(1); for (const z of [0, 1, 2]) { const q = mk('walker', at(.5, (z - 1) * .4)); q.hp = q.max = 1e6; } const br = mk('brute', at(.6, 0)); br.hp = br.max = 1e6; const hp0 = f.e.hp; let most = 0; const inside = new Set(); let lifted = 0;
