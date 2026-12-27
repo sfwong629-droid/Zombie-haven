@@ -96,3 +96,43 @@ The town map test is on the same page as the clinic (start card: Clinic / Town m
 - Checks: `tools/qa/town_stick_check.js [2|3] [outDir] [WxH]` (real touches), `tools/balance/town_stick.js none|stand|easy|squads [runs] [squads]`.
 - Two build audits. First: end count, taking over a hurt or carrying person, the view while a squad is picked. Second: the town menu could open behind the start card and freeze the clinic; the refusal word was out of sight. All fixed; the last fixes passed the checks but no auditor saw them again.
 - Not done, for a live version: boss nights that wait on the road, raiders who sneak or flee (Take command must stay on), the gun truck's pill, "everyone on the boss" for free squads.
+
+
+## 27 Dec: in the real game (built, waiting for Sik Fai's yes)
+Owner: "The squad control is good. The amount of loot icon on the screen is too much. The color should be consistent for all the squad", and "Make sure to run balancing test on all the new content".
+
+- **One color per squad**: blue, orange, purple; white is you, red is danger. No loot marks or loot numbers while you lead; they come back after.
+- **Town**: Take command opens the stick (`tkReal`, 10r). **Strongholds**: a watched visit is led (`shStick`, 19d). Raid camps and the defence of Greenwater keep the taps, their maps have their own rules.
+- **Settings > Stick in fights**: on for a touch screen. Off: the taps, as before (10d, 10p).
+- The first fight's lesson: Take command, Drag the stick to run, Beat them all.
+- A card, a menu or a scene over the game: the stick steps aside (`tkHush`, `slDom`). Nothing of it is saved but the number of squads and the switch.
+
+What only the automatic players found:
+- The stick could not climb stairs (the test was on one floor). Now: a button beside them, **Up, Down or Lift** (`slStairs`), and the goal arrow leads to the stairs (`slWay2`).
+- The leader got caught on benches (`slWalk`: along the piece, the short way round).
+- In a small town you fought alone, the other fighters being on guard. Fewer than 4 others: the guards come too (`TK.posts`).
+- What you carry: the arrow shows where it goes, and with full hands you can't fight, as for everyone.
+
+### Balance
+Strongholds, all 12, a squad of the recommended strength (`tools/balance/sh_stick.js`):
+
+| Player | Won | Health left | Down |
+|---|---|---|---|
+| Nobody leads | 47% | 13% | 4.0 |
+| Taps, three medkits | 84% | 56% | 1.0 |
+| Stick, nothing but steering, before | 91% | 76% | 0.6 |
+| Stick, nothing but steering, now | 84% | 66% | 1.2 |
+| Stick, played well, now | 95% | 78% | 0.4 |
+
+A weak squad: taps 39%, only steering 8%, played well 42%. The change: the dead hit 75% harder while a squad is led by hand (`SLC.bite`).
+
+Town, one night in each of 28 towns from level 1 to 20 (the boss-night kit of 27 Dec with the player in `tools/balance/stick_dec27/bot.js`), people down per night, and boss nights with the boss killed:
+
+| Player | Ordinary night | Boss, unprepared | Boss, prepared |
+|---|---|---|---|
+| Nobody leads | 2.1 | 1.9, 3% | 1.3, 42% |
+| Only steering | 1.3 | 2.5, 11% | 2.2, 40% |
+| Played well | 1.4 | 0.7, 34% | 0.9, 81% |
+| Taps, a perfect commander | 0.7 | 0.8, 50% | 0.2, 100% |
+
+So a led night is not easier than with taps, and somebody who only steers and never heals does no better on a boss night than a town left alone. The change: whoever runs with you falls back at 15 points more health (`TKC.early`).
