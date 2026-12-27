@@ -1180,8 +1180,8 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
   }
 }
 /* 3D.375 W269 step 4: a wall on the lines is drawn as a real fence: one post at every corner where pieces meet (the strongest kind there
-   sets its look) and each piece's panel running from post to post along its line. A broken piece leaves rubble and a fallen plank. */
-const LINE_RANK = { metal: 5, efence: 4, palisade: 3, gate: 2, wood: 1 };
+   sets its look, a gate brings its own two) and each piece's panel running from post to post along its line. A broken piece leaves rubble and a fallen plank. */
+const LINE_RANK = { metal: 5, efence: 4, palisade: 3, wood: 1 };
 function linePost(P, type, x, z, sd) {
   if (type === 'metal') { P.put(box(.46, 1.78, .46), '#8a8e92', M4(x, .89, z)); P.put(box(.54, .14, .54), '#6f7478', M4(x, 1.83, z)); return; }
   if (type === 'efence') {
@@ -1190,8 +1190,20 @@ function linePost(P, type, x, z, sd) {
     P.put(efBox(.17, .05, .17), '#2b3036', M4(x, 1.64, z)); F.put(new THREE.SphereGeometry(.1, 8, 6), '#6f8791', M4(x, EF_LAMP - .03, z)); return;
   }
   if (type === 'palisade') { P.put(cyl(.15, .16, 2.25, 7), '#6a4528', M4(x, 1.12, z, sd * 6)); P.put(new THREE.ConeGeometry(.16, .34, 7), '#6a4528', M4(x, 2.4, z)); return; }
-  if (type === 'gate') { P.put(cyl(.11, .12, 1.62, 7), '#5a3b23', M4(x, .81, z)); P.put(new THREE.ConeGeometry(.12, .14, 7), '#5a3b23', M4(x, 1.69, z)); return; }
   P.put(cyl(.08, .09, 1.32, 6), '#5e3e24', M4(x, .66, z, sd * 6)); P.put(new THREE.ConeGeometry(.09, .13, 6), '#5e3e24', M4(x, 1.385, z));
+}
+/* The gate a vehicle fits through (owner, 26 Dec: "we need to design the gate to show that a car can go through it", then on the card "A: Wood arch"): two tall posts
+   of its own, whatever fence it stands in, and a beam well above whoever rides on the Armored Truck. Hazard bands, two lanterns, and wheel tracks through it (gateTracks). */
+const HZ = ['#e0ac30', '#2f2c29'];
+const gateLift = (e) => (e.flat ? 0 : Math.max(0, Math.min(.7, groundH((e.x + (e.s === 'v' ? 0 : .5)) * T, (e.y + (e.s === 'v' ? .5 : 0)) * T))));   /* the ground rises and falls, a vehicle with it: the beam keeps clear of its riders */
+function gatePost(P, x, z, sd, up = 0) {
+  const put = (g, c, y, ry = 0) => P.put(g, c, M4(x, y, z, ry));
+  put(cyl(.17, .19, 3 + up, 9), '#6a4528', (3 + up) / 2, sd * 6); put(cyl(.2, .2, .1, 9), '#4a2f1b', 3.02 + up); for (const y of [.42, 2.35 + up]) put(cyl(.195, .195, .09, 9), '#4d5258', y);
+  for (let i = 0; i < 4; i++) put(cyl(.2, .2, .16, 9), HZ[i % 2], .72 + i * .16); put(dode(.26, 0).scale(1.25, .6, 1.25), '#7d786e', .08, sd * 5);
+}
+function gateArch(P, put, L, up) {   /* up: gateLift; put(shape, colour, along, up, out, rx, rz) as in linePanel; put.win for what shines at night */
+  put(cyl(.13, .13, L + .7, 9), '#6a4528', 0, 2.77 + up, 0, 0, Math.PI / 2); for (const n of [-.15, .15]) for (let i = 0; i < 6; i++) put(box(.3, .24, .04), HZ[i % 2], (i - 2.5) * .3, 2.77 + up, n);
+  for (const k of [-1, 1]) { put(box(.08, .52, .08), '#5a3b23', k * .9, 2.47 + up, 0, 0, k * -.8); put(cyl(.012, .012, .36, 6), '#3a3530', k * .8, 2.45 + up); put(box(.17, .04, .17), '#3a3530', k * .8, 2.26 + up); put(box(.17, .03, .17), '#3a3530', k * .8, 2.05 + up); put.win(box(.13, .18, .13), k * .8, 2.155 + up); }
 }
 function linePanel(P, e) {
   const v = e.s === 'v', cx = (v ? e.x : e.x + .5) * T, cz = (v ? e.y + .5 : e.y) * T, ry = v ? Math.PI / 2 : 0, L = T, sd = hash(e.x * 2 + (v ? 1 : 0), e.y * 3 + 1);
@@ -1206,7 +1218,7 @@ function linePanel(P, e) {
     put(dode(.32, 0).scale(1.7, .45, 1.2), '#6a5a48', -.15 + sd * .3, .1); put(box(L * .6, .07, .2), '#6f4a2c', .1, .07, .25, 0, .12);
     if (e.type === 'metal') put(dode(.26, 0).scale(1.2, .6, 1), '#8a8e92', .6, .14, -.2); return;
   }
-  if (e.type === 'gate') { put(box(L - .1, .12, .12), '#6f4a2c', 0, 1.42); return; }   /* the top beam; the two leaves swing (buildGates) */
+  if (e.type === 'gate') { put.win = (g, u, y) => { const [x, z] = at(u); P.win(g, M4(x, y, z, ry)); }; gateArch(P, put, L, gateLift(e)); return; }   /* the arch; the two leaves swing (buildGates) */
   if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(P, cx, cz, ry); return; }
   if (e.type === 'metal') {   /* a stone wall with a darker cap; damaged: a bite out of the top */
     if (dmg) { put(box(L * .55, 1.5, .3), '#9a9a94', -L * .225, .75); put(box(L * .45, 1.0, .3), '#9a9a94', L * .275, .5); put(box(L * .55, .12, .36), '#7c7f80', -L * .225, 1.54); }
@@ -1223,10 +1235,10 @@ function linePanel(P, e) {
     put(box(.25, h, .045), k % 2 ? '#8a6038' : '#7e5634', u, h / 2, .05, 0, (hash(k, e.x + e.y) - .5) * .06); }
 }
 function lineWalls(P, elist) {
-  const vx = new Map(), add = (x, y, e) => { const k = x + ',' + y, o = vx.get(k); if (!o) vx.set(k, { x, y, best: e.broken ? null : e.type, any: true }); else if (!e.broken && (!o.best || LINE_RANK[e.type] > LINE_RANK[o.best])) o.best = e.type; };
+  const vx = new Map(), add = (x, y, e) => { const k = x + ',' + y, o = vx.get(k); if (!o) vx.set(k, { x, y, best: e.broken ? null : e.type, any: true }); else if (!e.broken && o.best !== 'gate' && (e.type === 'gate' || !o.best || LINE_RANK[e.type] > LINE_RANK[o.best])) o.best = e.type; if (e.type === 'gate' && !e.broken) { const q = vx.get(k); q.up = Math.max(q.up || 0, gateLift(e)); } };
   for (const e of elist) { linePanel(P, e); if (e.s === 'v') { add(e.x, e.y, e); add(e.x, e.y + 1, e); } else { add(e.x, e.y, e); add(e.x + 1, e.y, e); } }
   for (const o of vx.values()) { const x = o.x * T, z = o.y * T, sd = hash(o.x * 13, o.y * 7);
-    if (o.best) linePost(P, o.best, x, z, sd); else P.put(cyl(.08, .1, .35, 6), '#5e3e24', M4(x, .17, z, sd * 6)); }   /* a stump where only broken pieces meet */
+    if (o.best === 'gate') gatePost(P, x, z, sd, o.up); else if (o.best) linePost(P, o.best, x, z, sd); else P.put(cyl(.08, .1, .35, 6), '#5e3e24', M4(x, .17, z, sd * 6)); }   /* a stump where only broken pieces meet */
 }
 /* Gates that swing (owner, 23 Dec: "gate type building should swing open when someone is going through it. The swing will depend on the direction
    of the survivior going through it"). Each gate has two plank leaves hinged at its posts. They open away from whoever is about to walk through,
@@ -1234,14 +1246,31 @@ function lineWalls(P, elist) {
    zombies. Our people, the trader, Greenwater's medics, pets and a vehicle being driven all open it; a zombie or a raider does not. */
 const GATE = { open: 1.35, hinge: 1.08, ahead: .75, near: .3, far: 1.4, kOpen: 16, kShut: 7 };   /* radians; units from the middle; seconds before the line, tiles from it (always, at most); how fast it follows */
 let gateList = [], gateShT = 0, gateShWant = false; const gateMem = new Map(), gateGo = new WeakMap();   /* gateMem: a gate keeps its swing when the walls are redrawn; gateGo: each walker's last place and speed */
-function leafGeo(k) {   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
-  const P = new Parts(), g = new THREE.Group(), h = -k * GATE.hinge;
-  for (let i = 0; i < 3; i++) P.put(box(.34, 1.05, .07), i % 2 ? '#8a6038' : '#7e5634', M4(k * (.2 + i * .34) + h, .6, 0));
-  for (const n of [-.05, .05]) P.put(box(1.02, .09, .08), '#6f4a2c', M4(k * .54 + h, .6, n, 0, 0, k * .62));   /* a brace on both faces: an open leaf shows its back */
-  P.build(g, .03); return g;
+function leafParts(P, k, M = M4(0, 0, 0)) {   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
+  const put = (geo, c, u, y, z = 0, rz = 0) => P.put(geo, c, M.clone().multiply(M4(-k * u, y, z, 0, 0, -k * rz)));
+  for (let i = 0; i < 4; i++) put(box(.25, 1.5 + (i % 2) * .07, .07), i % 2 ? '#94683d' : '#855a33', .15 + i * .262, .9);
+  for (const n of [-.055, .055]) { for (const y of [.34, 1.4]) { put(box(1.06, .13, .06), '#5a3b23', .54, y, n); put(box(.42, .06, .075), '#4d5258', .2, y, n); } put(box(1.36, .11, .05), '#6f4a2c', .54, .87, n, .82); }   /* rails, straps and a brace on both faces: an open leaf shows its back */
+  for (const n of [-.075, .075]) put(cyl(.06, .06, .03, 12).rotateX(Math.PI / 2), '#c8372a', .92, .87, n);   /* a red reflector */
+}
+function leafGeo(k) { const P = new Parts(), g = new THREE.Group(); leafParts(P, k); P.build(g, .026); return g; }
+/* Wheel tracks through a gate, laid over the ground's bumps: about two tiles each way, less where a building stands (gateRoom). */
+let trackMat = null;
+function trackM() {
+  if (trackMat) return trackMat; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const q = c.getContext('2d');
+  for (let y = 0; y < 256; y += 8) { const e = Math.min(1, Math.min(y, 248 - y) / 80); q.fillStyle = `rgba(124,92,60,${.62 * e})`; q.fillRect(8, y, 48, 8); q.fillStyle = `rgba(78,55,36,${.8 * e})`; for (const s of [0, 1]) { q.save(); q.translate(s ? 44 : 20, y + 4); q.rotate(s ? .5 : -.5); q.fillRect(-10, -1.6, 20, 3.2); q.restore(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  trackMat = new THREE.MeshToonMaterial({ gradientMap: grad, map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); trackMat.userData.snowP = true; return trackMat;   /* wheels keep the snow off */
+}
+function gateRoom(e) {   /* tiles free in front of the gate, on its low and its high side: 0, 1 or 2 */
+  const v = e.s === 'v', free = (k) => { for (let i = 0; i < 2; i++) { const o = k < 0 ? -1 - i : i; if (G.Wd.buildingAt(G.world, v ? e.x + o : e.x, v ? e.y : e.y + o)) return i; } return 2; }; return [free(-1), free(1)]; }
+function gateTracks(e) {
+  const v = e.s === 'v', L = [], [r0, r1] = gateRoom(e).map((n) => [.15, .95, 1.7][n] * T), len = r0 + r1, u0 = ((v ? e.y : e.x) + .5) * T, n0 = (v ? e.x : e.y) * T + (r1 - r0) / 2; if (len < T) return null;
+  for (const s of [-.47, .47]) { const g = new THREE.PlaneGeometry(.34, len, 2, 48).rotateX(-Math.PI / 2); if (v) g.rotateY(Math.PI / 2); g.translate(v ? n0 : u0 + s, 0, v ? u0 + s : n0); const a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, groundH(a.getX(i), a.getZ(i)) + .03); L.push(g); }
+  const m = new THREE.Mesh(mergeGeometries(L), trackM()); m.receiveShadow = true; m.renderOrder = 1; m.userData.noInk = true; return m;
 }
 function buildGates(elist) {   /* into wallGroup, each time the walls are redrawn */
   const list = elist.filter((e) => e.type === 'gate' && !e.broken), keep = new Set(); gateList = [];
+  for (const e of list) { const m = gateTracks(e); if (m) wallGroup.add(m); }
   if (list.length) { const L = leafGeo(-1), R = leafGeo(1);
     for (const e of list) { const v = e.s === 'v', key = e.s + e.x + ',' + e.y, m = gateMem.get(key) || { a: 0, f: 0, q: 0, dir: 1, hold: 0, rest: true }; gateMem.set(key, m); keep.add(key);
       const leaves = [-1, 1].map((k) => { const g = (k < 0 ? L : R).clone(), u = ((v ? e.y : e.x) + .5) * T + k * GATE.hinge, n = (v ? e.x : e.y) * T; g.position.set(v ? n : u, 0, v ? u : n); wallGroup.add(g); return { g, k }; });
@@ -1315,8 +1344,9 @@ const efMat = new THREE.ShaderMaterial({ uniforms: EF_U, transparent: true, dept
 let efMesh = null, efPcs = [];   /* efPcs: each live piece, its first vertex and the zap count last seen */
 function buildEfLive(elist, tiles) {
   if (efMesh) { scene.remove(efMesh); efMesh.geometry.dispose(); efMesh = null; } efPcs = [];
-  const pos = [], uv = [], idx = [], lamps = new Set(), quad = (c, q) => { const n = pos.length / 3; for (const v of c) pos.push(...v); for (const v of q) uv.push(...v); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
-  const lamp = (x, z) => { const k = x + ',' + z; if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, EF_LAMP - .03, z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
+  const pos = [], uv = [], idx = [], lamps = new Set(), at2 = (x, z) => x.toFixed(2) + ',' + z.toFixed(2), quad = (c, q) => { const n = pos.length / 3; for (const v of c) pos.push(...v); for (const v of q) uv.push(...v); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  for (const e of elist) if (e.type === 'gate' && !e.broken) { const v = e.s === 'v'; lamps.add(at2(e.x * T, e.y * T)); lamps.add(at2((v ? e.x : e.x + 1) * T, (v ? e.y + 1 : e.y) * T)); }   /* a gate's posts carry no lamp */
+  const lamp = (x, z) => { const k = at2(x, z); if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, EF_LAMP - .03, z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
   const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
     quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
     quad([[x0 - ox, .07, z0 - oz], [x1 - ox, .07, z1 - oz], [x1 + ox, .07, z1 + oz], [x0 + ox, .07, z0 + oz]], [[a, -1, sd, 2], [b, -1, sd, 2], [b, 1, sd, 2], [a, 1, sd, 2]]);
@@ -1336,11 +1366,12 @@ function syncEfence(dt) {
   for (const p of efPcs) { const n = p.o.zapN || 0; if (n === p.n) continue; p.n = n; for (let i = 0; i < 8; i++) A.array[p.at + i] = EF_U.uT.value; ch = true; }   /* the wires and the ground light of the piece that shocked a zombie */
   if (ch) A.needsUpdate = true;
 }
-let wallGroup = null, wallKey = '';
+let wallGroup = null, wallKey = '', roomKey = '', roomVer = -1;
 function buildWalls() {
   const W = G.world, list = [...W.walls.values()], elist = W.edges ? [...W.edges.values()] : [];
   const key = list.map((w) => `${w.x},${w.y},${w.type},${w.broken ? 1 : 0},${w.hp < w.max * .6 ? 1 : 0}`).join(';') + '|' + elist.map((e) => `${e.s}${e.x},${e.y},${e.type}${e.spk ? '+' : ''},${e.broken ? 1 : 0},${e.hp < e.max * .6 ? 1 : 0}`).join(';');
-  if (key === wallKey) return false; wallKey = key;
+  if (roomVer !== W.ver) { roomVer = W.ver; roomKey = elist.filter((e) => e.type === 'gate' && !e.broken).map((e) => gateRoom(e).join('')).join(); }
+  if (key + roomKey === wallKey) return false; wallKey = key + roomKey;
   if (wallGroup) { scene.remove(wallGroup); freeTree(wallGroup); }
   wallGroup = new THREE.Group(); scene.add(wallGroup);
   const P = new Parts(), F = P.fine = new Parts();
@@ -6527,8 +6558,9 @@ function propThumb(k, W = 208, H = 156) {
   if (!ready) return null; const key = 'prop|' + k + (k === 'road' ? roadLv() : '') + '|' + W + 'x' + H; if (bthumbs.has(key)) return bthumbs.get(key);
   const P = new Parts(), g = new THREE.Group();
   if (k === 'wall:spk') lineWalls(P, [0, 1].map((x) => ({ s: 'h', x, y: 0, type: 'wood', hp: 1, max: 1, spk: 1, side: 1 })));
+  else if (k === 'wall:gate') { lineWalls(P, [0, 1, 2].map((x) => ({ s: 'h', x, y: 0, type: x === 1 ? 'gate' : 'wood', hp: 1, max: 1, flat: 1 }))); for (const q of [-1, 1]) leafParts(P, q, M4(1.5 * T + q * GATE.hinge, 0, 0)); }
   else if (k.startsWith('wall:')) {
-    const t = k.slice(5), run = t === 'gate' ? [[0, 0, 'wood'], [1, 0, 'gate'], [2, 0, 'wood']] : [[0, 0, t], [1, 0, t], [2, 0, t]], at = new Map(run.map(([x, y, ty]) => [x + ',' + y, { x, y, type: ty, hp: 1, max: 1 }]));
+    const t = k.slice(5), run = [[0, 0, t], [1, 0, t], [2, 0, t]], at = new Map(run.map(([x, y, ty]) => [x + ',' + y, { x, y, type: ty, hp: 1, max: 1 }]));
     for (const w of at.values()) wallPiece(P, w, (x, y) => at.has(x + ',' + y), (w.x + .5) * T, (w.y + .5) * T);
   } else if (k === 'road') {
     const lv = roadLv(), col = ['#b49b72', '#a39a86', '#ada59e'][lv - 1]; P.put(box(T * 1.6, .03, T), '#8fa045', M4(0, .015, 0)); P.put(box(T * 1.6, .07, T * .8), col, M4(0, .035, 0));
@@ -6570,6 +6602,11 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
 window.ZH3D = { lod: LOD, lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
   roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
+  gateClash: (k, e) => {   /* tools/qa/gate_arch_check.js: what of the gate or fence stands inside a vehicle's way, the arch's lowest point over the way, the top of the vehicle with its riders, how long the wheel tracks are */
+    const v = e.s === 'v', o = { hit: [], arch: 99, top: 0, track: 0 }, m = vehShown.get(k), B = new THREE.Box3(), q = new THREE.Vector3(), cu = ((v ? e.y : e.x) + .5) * T, cn = (v ? e.x : e.y) * T; if (m) { m.updateMatrixWorld(true); m.traverse((c) => { if (c.isMesh && c.geometry.type !== 'PlaneGeometry' && !c.userData.hull && c.visible) B.expandByObject(c); }); o.top = B.max.y; }
+    for (const [s, a] of people) if (s.gtRide && a.o.visible) o.top = Math.max(o.top, a.o.position.y + 1.09);
+    wallGroup.updateMatrixWorld(true); wallGroup.traverse((c) => { if (!c.isMesh || c.userData.hull) return; const P = c.geometry.attributes.position; if (c.material === trackMat) { c.geometry.computeBoundingBox(); const b = c.geometry.boundingBox; if (Math.abs((v ? b.min.z + b.max.z : b.min.x + b.max.x) / 2 - cu) < .1 && (v ? b.min.x : b.min.z) < cn + .5 && (v ? b.max.x : b.max.z) > cn - .5) o.track = v ? b.max.x - b.min.x : b.max.z - b.min.z; return; }
+      for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(c.matrixWorld); const u = Math.abs((v ? q.z : q.x) - cu), n = Math.abs((v ? q.x : q.z) - cn); if (u > .66 || n > 1.2) continue; if (q.y > 2 && n < .5) o.arch = Math.min(o.arch, q.y); else if (q.y > .1 && m) o.hit.push([+u.toFixed(2), +q.y.toFixed(2)]); } }); return o; },
   gates: () => gateList.map((o) => ({ s: o.v ? 'v' : 'h', x: o.x, y: o.y, a: o.m.a, leaves: o.leaves.map((l) => l.g.rotation.y) })),   /* tools/qa/gate_swing_check.js: a > 0 is swung towards +x or +y */ efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => a.parts.length).length, pile: pileActs.length, cart: cartN, fire: !!(pileG && pileG.userData.f2) }), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; for (const s of (G.S && G.S.sv) || []) if (s.hp > 0 && personLate(s)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => { if (CHAR_V2 && ready && !ARMOR3D_ASK) ARMOR3D_ASK = wardAll().then(() => { ARMOR3D_DONE = true; }); return ARMOR3D_DONE || !CHAR_V2; }, wardrobe: () => Object.fromEntries(Object.entries(WARD).map(([k, e]) => [k, e.ok ? 1 : e.failed ? -1 : 0])), wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
 /* test hook for tools/qa/swing_check.js: pose a survivor at moments of a swing (with the corrected or the original arm keys) and give the right hand, head and wind-up moment */
 window.ZH3D.feelGo = (a, k, at) => feelGo(a, k, at); window.ZH3D.petOf = (s) => pets.get(s); window.ZH3D.feels = () => Object.keys(FEELS); window.ZH3D.heldAll = () => [...people.values(), ...zeds.values()].reduce((n, a) => n + (a.held ? Object.values(a.held).filter((g) => g.visible).length : 0), 0); window.ZH3D.townFeel = townFeel; window.ZH3D.feelStep = (s, dt) => feel(people.get(s), s, dt); window.ZH3D.feelNow = (s, k, at) => { const a = people.get(s); if (a) { a.fe = null; feelGo(a, k, at || null, 0, 9); } };   /* tools/qa/motion/feels.js */
