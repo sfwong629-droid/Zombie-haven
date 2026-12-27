@@ -2,7 +2,7 @@
 
 Sik Fai asked how a joystick would work for a survivor and the squad, and for at least three reviews: melee weapons, automatic behaviour, and switching between one survivor and the squad. This is a test page only. The live game changes only after a yes.
 
-Code: `src/game/19d-stick-lead.js` (leading) and `src/game/19e-lead-squad.js` (the squad and the buttons), on with `window.ZH_STICK` or `?stick=1` in a test town. Checks: `tools/qa/stick_lead_check.js`. Automatic players: `tools/balance/stick_lead.js`.
+Code: `src/game/19d-stick-lead.js` (leading), `src/game/19e-lead-squad.js` (the squad and the buttons) and `src/game/19f-lead-squads.js` (two or three squads), on with `window.ZH_STICK` or `?stick=1` in a test town. Checks: `tools/qa/stick_lead_check.js`, `tools/qa/lead_squads_check.js`. Automatic players: `tools/balance/stick_lead.js`.
 
 ## The rules
 - One leader. The other five come along on the leader's trail and fight what is near. They break off when the leader is more than 4.5 tiles away.
@@ -10,6 +10,29 @@ Code: `src/game/19d-stick-lead.js` (leading) and `src/game/19e-lead-squad.js` (t
 - Melee: push at a zombie to hit it, push away to step back. A blow begun on the leader hits the leader or nobody.
 - Guns shoot on the run, at 70% of the pace, and only with a clear line.
 - Sleepers are never attacked by themselves.
+
+## Two or three squads (27 Dec)
+Sik Fai, on the simple version: "What about if I want like 2 or 3 different squads? That is too simple or lack of control. Do a minimum few review on this and have auditor review the ideas. How does this work in regular map also?" Then, on the card with the drawings: "Strongholds first".
+
+You steer one squad. Each other squad has one job and keeps it: with you, holding, going somewhere, or after one zombie.
+- **A round button for each other squad:** its colour, faces, health and a sign (flag: holding, arrow: going, ! and red: in trouble, grey: down). Tap it, then the map: they go and hold, attack that zombie, or work that switch. Tap it twice: you lead them, and yours holds.
+- **Stay / Come:** for the picked squad, or for all others. Your own face cancels a pick. While one is picked, a drag looks around.
+- **Pause:** 1, 2 (from 4 people) or 3 squads (from 6), and who is in which.
+- **By themselves:** they fight what is within 2 tiles on the way, leave a fight when told to, step out of a slam, and stop at the door of a room nobody has entered until told again.
+- With 1 squad the screen is the simple one below. Two rules got better there as well: people told to stay step out of slams, and no longer shoot through walls.
+
+| Review of the idea | Found | Changed |
+|---|---|---|
+| 1. Hands and head | A menu on each button leaned back to the 11-button version | No menu: pick, then tap |
+| 2. Every place | Pairs alone die in a room of 8; nobody dodged while holding; camps and Greenwater have no leader code | Stop at unopened doors, dodge first; camps last |
+| 3. The town map | Works, but only in attacks; the crossing takes 12 to 28 s; gates and command ending need rules | A second build, after this one |
+| Auditor of the idea | Come pulled everybody back; a tap with nobody picked was unclear | Come for the picked squad; unpicked taps are for your own |
+
+Automatic players (15 runs each for machete and rifle, no bombs or skill): all together with 1, 2, 3 squads 27, 26, 28 of 30; sending the other squads ahead to each room 30 and 29 of 30.
+
+The auditor of the build found: a worker you left stopped working for good; the text in Pause over the squads; the second tap at a shut door needed a new pick; Come counted dead squads; and five smaller ones. All fixed but one left on purpose: a squad picked before Pause can be ordered while paused.
+
+The town map (not built): the same stick and buttons after Take command, fighters only, everybody without a job defends as today, posts are kept. The idea in full: project files, joystick-lead/squads/squads-final.md.
 
 ## The squad, made simple (26 Dec, evening)
 Sik Fai, after playing: "I feel like the squad control is getting a little too complex and it kind of not very intuitive. The joystick element is good though I like that. Think of some recommendation review it 4 times and polish a better control UI for the s squad"
