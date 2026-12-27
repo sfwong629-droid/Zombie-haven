@@ -2,7 +2,7 @@
 
 > Owner, 27 Dec: "Run a review and check on all existing dialogue and text of the survivor. Check to see if they make sense and consistency in style and language. Audit every conservation to make sure they sound human. Do this minimum 3 times and with an auditor"
 
-300 lines changed. Three full passes: (1) sense, facts and grammar; (2) a separate auditor read every conversation and listed 36 points, all fixed; (3) everything read again for style and each survivor's voice. A second, fresh auditor then checked the finished build: two real problems and eleven small ones, all fixed.
+302 lines changed. Three full passes: (1) sense, facts and grammar; (2) a separate auditor read every conversation and listed 36 points, all fixed; (3) everything read again for style and each survivor's voice. A second, fresh auditor then checked the finished build: two real problems and eleven small ones, all fixed.
 
 **What was wrong**
 1. **Level 6 to 19.** The two earlier checks had polished the first days; many later scenes were still short riddles. They are now whole, ordinary sentences.
@@ -301,7 +301,9 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | The squad left the shop alone. | The squad left the store alone. |
 | The Operating Theatre | The Operating Room |
 | The armoury | The armory |
-| / Everything went black.../ ${pr ? 'They would come' : 'The squad came'} round at the Haven's gate the next morning. Nobody died. | / Everything went black.../ ${pr ? 'They would come' : 'The squad came'} to at the Haven's gate the next morning. Nobody died. |
+| / Everything went black.../ ${pr ? 'They would come' : 'The squad came'} round at the Haven's gate the next morning. Nobody died. | / Everything went black.../ ${pr ? 'They would wake up' : 'The squad woke up'} at the Haven's gate the next morning. Nobody died. |
+| They would come | They would wake up |
+| The squad came | The squad woke up |
 | The Theatre Corridor | The Surgery Corridor |
 | Theatre 2 | Operating Room 2 |
 | The Lift Lobby | The Elevator Lobby |
