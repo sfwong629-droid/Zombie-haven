@@ -263,7 +263,7 @@ const HYBRIDS = [{ k: 'combatmedic', a: 'Guard', b: 'Medic', name: 'Combat Medic
   { k: 'herbalist', a: 'Farmer', b: 'Medic', name: 'Herbalist', icon: '🌿', desc: '+1 medicine a day' }, { k: 'caretaker', a: 'Medic', b: 'Cook', name: 'Caretaker', icon: '💗', desc: 'Everyone happier; the wounded heal a little every day' }];
 const SPEC_COST = { mat: 12, cloth: 3 }, HYB_COST = { mat: 20, cloth: 4, meds: 2 };
 const specSlots = () => (S.lvl || 1) >= 4 ? 2 + Math.floor((S.lvl || 1) / 2) + bOf('townhall').length : 0, hybSlots = () => (S.lvl || 1) >= 9 ? Math.floor((S.lvl || 1) / 3) + bOf('townhall').length : 0;   /* 3D.113 the Town Hall: +1 of each */
-const townAll = () => S.sv.concat(S.trip ? S.trip.members : [], S.sh && !S.sh.practice && S.sh.units ? S.sh.units.filter((q) => !q.ally) : []);   /* everyone who lives here, a squad that is out too */
+const townAll = () => S.sv.concat(trkRide(), S.trip ? S.trip.members : [], S.sh && !S.sh.practice && S.sh.units ? S.sh.units.filter((q) => !q.ally) : []);   /* everyone who lives here, a squad that is out and the truck's crew too */
 const specsUsed = () => townAll().filter((q) => q.spec).length, hybsUsed = () => townAll().filter((q) => q.hyb).length;
 const hasSpec = (q, k) => !!(q && q.spec && SPECS[q.spec] && SPECS[q.spec].k === k);
 const townHyb = (k) => S.sv.some((q) => q.hp > 0 && q.hyb === k);

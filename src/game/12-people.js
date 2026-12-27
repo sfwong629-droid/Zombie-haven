@@ -86,7 +86,7 @@ const KID_NAMES = ['Ivy', 'Finn', 'Nora', 'Kai', 'Wren', 'Juno', 'Milo', 'Pip', 
    every one is in use a baby takes a name no other child has (a grown-up may share it: they have a last name) */
 const kidName = () => { const kid = (n) => S.kids.some((k) => k.name === n), free = KID_NAMES.filter((n) => !kid(n)), gone = goneFirst(), used = takenFirst(), own = (n) => used.has(n);   /* 27 Dec playtest: a baby Maya while Maya was on a trip (S.sv leaves out everyone away) */
   return free.find((n) => !own(n) && !gone.has(n)) || free.find((n) => !own(n)) ||   /* 24 Dec: a baby Ivy five days after Ivy died */ free[(S.born || 0) % Math.max(1, free.length)] || KID_NAMES[(S.born || 0) % KID_NAMES.length]; };
-function kidsRename() { if (!Array.isArray(S.kids)) S.kids = []; let n = 0; for (const q of townAll()) if (/^(Dr\.|Nurse) /.test(q.name || '')) { q.name = q.name.replace(/^\S+ /, ''); n++; }   /* 27 Dec: the game calls people by the first word of their name, so Dr. Ines was "Dr." and Nurse Pat was "Nurse" */
+function kidsRename() { if (!Array.isArray(S.kids)) S.kids = []; let n = 0; for (const q of townAll()) if (/^(Dr\.|Nurse) /.test(q.name || '')) { const nm = q.name.replace(/^\S+ /, ''); q.name = takenFirst().has(nm) ? nm + ' V.' : nm; n++; }   /* 27 Dec: the game calls people by the first word of their name, so Dr. Ines was "Dr." and Nurse Pat was "Nurse" */
   for (const q of [...S.sv, ...S.kids]) if (/^Kid \d+$/.test(q.name || '')) { q.name = ''; q.name = kidName(); n++; } return n; }
 /* Claude's playthrough, 24 Dec: couples, babies and grown children came as up to eight cards in a row at midnight, in the middle of a boss attack. They are
    kept (S.famN, in the save) until the town is quiet, and more than one is one card. */

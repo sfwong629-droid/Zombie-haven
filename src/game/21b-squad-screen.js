@@ -16,9 +16,9 @@ function sqPick(dest) {   /* the ids, in the order of the teams: a front and a s
   const out = []; for (let i = 0; i < Math.max(f, h); i++) { if (i < f) out.push(F[i]); if (i < h) out.push(H[i]); }
   for (const q of (by.Scout || [])) if (out.length < n && !out.includes(q)) out.push(q);
   for (const q of (by.Medic || [])) if (out.length < lim && (med || !expKey(q))) out.push(q);   /* a squad of four leaves an only medic at home */
-  if (out.length < 3) for (const q of expAutoSquad()) if (out.length < Math.min(3, lim) && !out.includes(q)) out.push(q);   /* a small town: whoever can, as before */
   /* 27 Dec playtest: a town short of fighters was sent to a stronghold with empty places and too little power. The strongest others fill up, only until the place's power is met */
-  const rc = shRecNow(dest), low = () => out.length < lim && shPower(out) < rc; for (const q of Object.values(by).flat().sort((a, b) => expClean(a) - expClean(b) || shPower([b]) - shPower([a]))) if (low() && !out.includes(q) && !expKey(q)) out.push(q);
+  const rc = shRecNow(dest), low = () => out.length < lim && (out.length < 3 || shPower(out) < rc); for (const q of Object.values(by).flat().sort((a, b) => expClean(a) - expClean(b) || shPower([b]) - shPower([a]))) if (low() && !out.includes(q) && !expKey(q)) out.push(q);
+  if (!out.length) out.push(...expAutoSquad().slice(0, lim));   /* nobody but those who keep the town fed and watered: as before */
   return sqKeep(out.map((q) => q.id));
 }
 function sqNeed(dest, ms) {   /* [words, all well]: only what somebody at home could fill (two always stay there), and what a fight cannot do without */

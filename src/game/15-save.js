@@ -122,7 +122,7 @@ function showMessages(back) {
 }
 function showThread(k, back) {
   endBuildMode(true); closeP(); fac(k).un = 0; const V = RADIO_V[k] || {}, FX = FACTIONS[k] || {};
-  $('ib').innerHTML = `<div class="msThread"><div class="txHd"${FAC_FX[k] ? ' role="button" id="txHdGo"' : ''}><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div>${FAC_FX[k] ? `<em class="fcSt ${facStand(k)}">${facWord(k)} ›</em>` : ''}</div><div class="txList">${txRows(fac(k).msgs || [])}</div>${((h) => (h ? `<div class="txRep">${h}</div>` : ''))(askBtns(k))}</div>`; askWire($('ib'));
+  $('ib').innerHTML = `<div class="msThread"><div class="txHd"${FAC_FX[k] ? ' role="button" id="txHdGo"' : ''}><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}${FAC_FX[k] ? '' : `<span class="txMood">${txMood(k)}</span>`}</small></div>${FAC_FX[k] ? `<em class="fcSt ${facStand(k)}">${facWord(k)} ›</em>` : ''}</div><div class="txList">${txRows(fac(k).msgs || [])}</div>${((h) => (h ? `<div class="txRep">${h}</div>` : ''))(askBtns(k))}</div>`; askWire($('ib'));
   { const g = $('txHdGo'); if (g) g.onclick = () => showFaction(k, () => showThread(k, back)); }
   showPanel('Messages', () => showMessages(back)); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight; $('ib').scrollTop = $('ib').scrollHeight;   /* the newest words, and an offer that is still open, are at the end */
 }
