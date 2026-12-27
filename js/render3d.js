@@ -4662,8 +4662,8 @@ function fxSweep(a) {   /* the Scythe: a pale arc in front, from one side to the
   for (let i = 0; i < 18; i++) { const k = i / 17, w = a.yaw + 1.25 - 2.5 * k, r = .80; fxAdd({ x: x + Math.sin(w) * r, y: y + .06 * Math.sin(k * 3), z: z + Math.cos(w) * r, vx: -Math.cos(w) * .9, vz: Math.sin(w) * .9, vy: 0, dr: 5, dl: k * .10, c: FXC.glow, w: .20, w1: .06, life: .20, col: [.92, .97, 1], a: .75, out: .7 }); }
 }
 function gearShow(a, s) {   /* a blast or a sweep just landed (03b-new-gear.js counts them) */
-  if (a.sprN === undefined) { a.sprN = s.sprayN || 0; a.swpT = s.sweepT || 0; return; }
-  if ((s.sprayN || 0) !== a.sprN) { a.sprN = s.sprayN || 0; if (a.weapon === 'exting') fxSpray(a); } if ((s.sweepT || 0) !== a.swpT) { a.swpT = s.sweepT || 0; if (a.weapon === 'scythe') fxSweep(a); }
+  if (a.sprN === undefined) { a.sprN = s.sprayN || 0; a.swpN = s.sweepN || 0; return; }
+  if ((s.sprayN || 0) !== a.sprN) { a.sprN = s.sprayN || 0; if (a.weapon === 'exting') fxSpray(a); } if ((s.sweepN || 0) !== a.swpN) { a.swpN = s.sweepN || 0; if (a.weapon === 'scythe') fxSweep(a); }
 }
 function fxWater(a, at, b) {   /* a bucketful on its way into the fire, and the steam where it lands */
   const x = a.o.position.x + Math.sin(a.yaw) * .4, z = a.o.position.z + Math.cos(a.yaw) * .4, y = a.o.position.y + .62; if (!fxSees(x, z)) return; const dx = at.x * T - x, dz = at.y * T - z, l = Math.hypot(dx, dz) || 1, go = Math.max(.9, l - Math.min(b.w, b.h) * T * .32), dur = .42;

@@ -66,7 +66,7 @@ What was changed because of these fights:
 | Scythe | | no change | Between the Spear and the Katana, as its cost says |
 
 ## 2. Boss nights
-Real level 3, 5, 7, 9, 12 and 15 towns, one full boss night each, 40 nights a row (two of them 36). The first three fighters wear the gear; everyone else keeps their own. `none:off`: the player does nothing. `ready:on`: the player prepared and gives orders. No night had an error.
+Real level 3, 5, 7, 9, 12 and 15 towns, one full boss night each, 40 nights a row. The first three fighters wear the gear; everyone else keeps their own. `none:off`: the player does nothing. `ready:on`: the player prepared and gives orders. No night had an error.
 
 ```
 gear     arm         n  boss  kills  downs   died health
@@ -82,11 +82,13 @@ ext1     ready:on   20   90%   50.8   0.25   0.00   0.92
 ext1     none:off   20    5%   16.5   2.10   0.00   0.73
 ext3     none:off   20    0%   12.5   2.10   0.00   0.73
 ext3     ready:on   20   90%   50.0   0.20   0.00   0.92
-biker    none:off   18    0%   14.4   1.33   0.00   0.75
-biker    ready:on   19  100%   42.7   0.11   0.00   0.94
-thorns   none:off   18    0%   16.8   1.39   0.00   0.75
-thorns   ready:on   18  100%   46.6   0.06   0.00   0.94
+biker    none:off   20    0%   14.4   1.50   0.00   0.74
+biker    ready:on   20  100%   43.0   0.10   0.00   0.94
+thorns   none:off   20    0%   17.4   1.55   0.00   0.74
+thorns   ready:on   20  100%   46.7   0.10   0.00   0.95
 ```
+
+The audit's fixes after these runs (a stronghold boss's big moves are halved by the shield, spikes answer a Sporehead's and the Stalker's blows, second-hand kills leave the usual finds) do not touch the set fights or make a boss night easier by more than a blow or two, so they were not run again.
 
 Read: with 20 nights a cell, only big differences count. Nobody died in any night, the boss result stays within 2 or 3 nights of the Spear's everywhere, and the shield is the only one that clearly moves something (fewer knock-downs). No item turns a night the player ignores into a win.
 
