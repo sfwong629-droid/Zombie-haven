@@ -81,7 +81,7 @@ function trkTick() {   /* from simTick, after the clock has moved */
 function trkRoll() {   /* between its bay and the gate it drives itself, with everybody in it */
   if (GT.ph === 'out' && GT.way.ver !== world.ver) { GT.box = trkBox(); if (!vehLook(GT.way, GT.box.gates.filter(trkIn).sort((a, b) => dist(a, GT.t.w) - dist(b, GT.t.w)).map(trkVia))) { const p = driveAt(GT.way), w = vehBend(p, (...L) => vehWay(GT.k, true, ...L)); GT.home = GT.box.gates[0]; GT.way = w; if (!w) { trkDone(); return; } w.f = 1.25; GT.ph = 'in'; } }   /* no gate left to leave by: back in */
   else if (GT.ph === 'in' && !vehLook(GT.way)) { trkDone(); return; } if (GT.way.to) GT.gate = GT.way.to.g || GT.way.to;
-  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); GT.low = d.back ? vehLow(d) : d.i < 8 && !d.on; pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
+  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
   if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.way = null; GT.still = 0; GT.free = tick + 240; if (GT.turn) trkTurn(); } } }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
 function trkTurn() { if (!GT.home) GT.homeT = tick; const G = GT.box.gates.filter(trkIn); GT.home = (G.length ? G : GT.box.gates).reduce((a, b) => (dist(b, GT.t.w) < dist(a, GT.t.w) ? b : a)); GT.hold = null; GT.pid = null; }   /* for home, by the nearest gate */
@@ -91,7 +91,7 @@ function trkGuns() {
     let z = null; if (w.ranged) { const R = rangeOf(s), ok = (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= R; if (GT.mark && ok(GT.mark)) z = GT.mark; else if (s.gtZ && S.z.includes(s.gtZ) && ok(s.gtZ)) z = s.gtZ; else { let bd = 1e9; for (const q of S.z) { if (Math.abs(q.w.x - s.w.x) > R || Math.abs(q.w.y - s.w.y) > R || !ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } } }
     s.gtZ = z; const to = z ? Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x) : t.yaw + (s.gtRide === 3 ? 2.6 : s.gtRide === 1 ? -.5 : .5), v = z ? .16 : .06; s.gtAim += Math.max(-v, Math.min(v, gtTurn(s.gtAim, to)));
     if (!z || s.gtCd > 0 || s.reloadT > 0 || Math.abs(gtTurn(s.gtAim, to)) > .2) continue;
-    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: 1.7 }[GT.k] || .88;
+    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: .7 }[GT.k] || .54;
     if (z.hp <= 0) { GT.shot++; s.gtZ = null; } } }
 /* ---- the truck and the dead ---- */
 function trkRam() {
