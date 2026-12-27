@@ -59,9 +59,10 @@ elif KIND == 'thrower':  # caked in dry clay, the rope pale against it
 elif KIND == 'gatling':  # pale as ash, in army trousers
     sk = near('#7f8a70', .09, .14) * (L > .38) * (L < .66); O = paint(O, sk, '#7f8a70', '#c4c3b4'); O = patches(O, sk, '#a3a294', 9, .64)
     gy = near('#5f5f5f', .1, .16) * (L > .28) * (L < .47) * (Q[..., 1] < .5) * (Q[..., 1] > .1); O = paint(O, gy, '#5f5f5f', '#66703f'); O = patches(O, gy, '#3f4a2b', 11, .55); O = patches(O, gy, '#8a8152', 12, .66, 4)
-elif KIND.startswith('burnt'):
-    f = KIND == 'burnt_f'; hot = (T[..., 0] > .62) & (T[..., 0] - T[..., 2] > .32); eye = (T[..., 2] >= T[..., 0]) & (L > .45)
+elif KIND.startswith('burnt') or KIND == 'cinder':   # cinder: the fire boss, a Brute; only his picture is written (OUT.webp), the model is the Brute's
+    f = KIND == 'burnt_f'; boss = KIND == 'cinder'; hot = ~np.full((S, S), boss) & (T[..., 0] > .62) & (T[..., 0] - T[..., 2] > .32); eye = ~np.full((S, S), boss) & (T[..., 2] >= T[..., 0]) & (L > .45)
     cloth = (near('#a08a7c' if not f else '#ab9286', .07, .11) * (L > .5)) if not f else near('#ab9286', .06, .1) * (L > .56)
+    if boss: cloth = np.clip((L - .7) / .08, 0, 1)
     cloth = cloth * (Q[..., 1] > .33) * (Q[..., 1] < .74); O = np.clip(hexc('#6f625b') * (L / .5)[..., None] ** 1.15, 0, 1)   # everything charred, its own light and shade kept
     O = O + (np.clip(hexc('#91867c') * (L / .56)[..., None], 0, 1) - O) * cloth[..., None]                                     # the shirt: ash grey
     O = patches(O, np.ones_like(L), '#4a413d', 7, .56); O = patches(O, np.ones_like(L), '#a39a91', 13, .72, 9)                 # soot, and flakes of ash
@@ -71,8 +72,10 @@ elif KIND.startswith('burnt'):
     O[hot] = hexc('#ff7a1c'); O[eye] = hexc('#ffd98a') * np.clip(L[eye] / .7, .6, 1)[:, None]
 else: sys.exit('no look for ' + KIND)
 
-O[~HIT] = np.where(HIT[..., None], O, O)[~HIT]
+from scipy.ndimage import distance_transform_edt   # the empty parts of the picture take the nearest body colour, or they bleed in when the game shrinks it for a zombie far away
+iy, ix = distance_transform_edt(~HIT, return_distances=False, return_indices=True); O = O[iy, ix]
 buf = io.BytesIO(); Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8)).save(buf, 'WEBP', quality=88, method=6); new = buf.getvalue()
+if OUT.endswith('.webp'): open(OUT, 'wb').write(new); print(KIND, len(new)); sys.exit()
 if '--png' in sys.argv: Image.fromarray((np.clip(O, 0, 1) * 255).astype(np.uint8)).save(OUT + '.png')
 parts, at = [], 0   # the same file with the one picture swapped
 order = sorted(range(len(G['bufferViews'])), key=lambda i: (G['bufferViews'][i].get('byteOffset', 0)) if G['bufferViews'][i].get('buffer', 0) == 0 else 1 << 40)

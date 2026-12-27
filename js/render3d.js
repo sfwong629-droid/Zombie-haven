@@ -3059,7 +3059,10 @@ function fatWeapons() { const each = (root) => root.traverse((n) => { if (!n.nam
   for (const s of [MALE, FEMALE3D]) if (s) each(s.scene); }
 /* mixed hordes: the common zombies wear one of seven sets of clothes. Same model and texture, the cloth recoloured in the shader (not hands, head or blood) */
 /* the Burnt: the orange cracks painted on it (tools/art/zombie_look.py) glow by themselves, by day a little and by night like coals */
-function charredMat(src) { const m = new THREE.MeshToonMaterial({ map: src.body.material.map, gradientMap: grad });
+let cinderM = null;   /* Cinder, the refinery's fire boss, is a Brute: the same model in a charred picture of his own */
+function cinderMat(src) { if (cinderM) return cinderM; const t = new THREE.TextureLoader().load('assets/characters/ai3d_v2/cinder.webp?v=1'), o = src.body.material.map; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = o.wrapS; t.wrapT = o.wrapT; t.anisotropy = o.anisotropy;
+  return cinderM = nightLit(charredMat(src, t), .2); }
+function charredMat(src, map) { const m = new THREE.MeshToonMaterial({ map: map || src.body.material.map, gradientMap: grad });
   m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .7 * smoothstep(.3, .6, diffuseColor.r - diffuseColor.b);'); }; m.customProgramCacheKey = () => 'ember'; return m; }
 const ZCLOTH = { walker: 1, walker_f: 1, runner: 2, runner_f: 2 }, ZC_TOP = { 1: ['', '#a07c34', '#74486a', '#94503c', '#aaa392', '#4f6e48', '#50545e'], 2: ['', '#46688c', '#8d8d90', '#b5743c', '#3c3e46', '#4f7359', '#6d5274'] }, ZC_LEG = ['', '#5a4a3a', '#3b4252', '#6e6248', '#4a4a50', '#5b3f38', '#3f5470'];
 function hordeMat(src, k, v) { const m = new THREE.MeshToonMaterial({ map: src.body.material.map, gradientMap: grad }), kind = ZCLOTH[k], T = new THREE.Color(ZC_TOP[kind][v]), L = new THREE.Color(ZC_LEG[(v * 3 + (/_f$/.test(k) ? 2 : 0)) % 6 + 1]);
@@ -3869,6 +3872,7 @@ function newZed(z) {   /* a zombie's 3D body, by its kind (also for a body lying
   else if (z.type === 'riot' && ZSRC.riot) { a = zombieOwn('riot'); a.setWeapon(null); a.setArmor(false); }   /* 3D.39 */
   else if (z.type === 'riot' && MALE.v2) { a = zombieV2('riot', false, (Math.random() * 4) | 0, true) || zStandBy('riot', 0); a.setWeapon(null); a.setArmor(true); addHat(a, 'SwatHelm', true); }
   else { const v = (Math.random() * 4) | 0; a = (MALE.v2 && (z.turned ? zombieV2(z.type, !!(FEMALE3D && z.turned.fem), v, true) : zombieV2(z.type, FEMALE3D && Math.random() < .4, v))) || zStandBy(z.type, v, z.turned && z.turned.fem); a.setWeapon(null); a.setArmor(false); }
+  if (z.name === 'Cinder' && z.type === 'brute' && a.src && a.src.zkey === 'brute') { const m = cinderMat(a.src); for (const n of a.skin) n.material = m; }
   a.yaw = Math.random() * 6;
   if (z.glow) for (const n of a.skin) { n.material = n.material.clone(); n.material.emissive = new THREE.Color(z.glow, z.glow, z.glow * 1.08); n.material.color = new THREE.Color(1, 1, 1).multiplyScalar(1 + z.glow * .8); }   /* overnight 20 Dec (owner: "the Head of Security reads as a dark blob in the lit room"): a Stronghold test boss with glow lights his own skin a little (his own copy of the material, out of the night glow's list) */
   return a;
