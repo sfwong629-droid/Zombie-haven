@@ -493,7 +493,7 @@ function nextEventPopup() {
        words in one bubble, a small line for the cost; round buttons at the bottom, Decline (coral) and the answer (lime); any third choice as a pill.
        Declining a call that has `missed` leaves a "Missed call" row in Needs you with Call back. */
     const C = e.call, yes = bt[0], no = bt[bt.length - 1], mid = bt.slice(1, -1); m.classList.add('clA');
-    const rb = (b, i, cls, svg) => `<div class="clRB"><button data-i="${i}" class="clR ${cls}"${b.disabled ? ' disabled' : ''} aria-label="${esc(b.label)}">${svg}</button><span>${b.label}</span></div>`;
+    const rb = (b, i, cls, svg) => `<div class="clRB"><button data-i="${i}" class="clR ${b.ic ? 'pk' : cls}"${b.disabled ? ' disabled' : ''} aria-label="${esc(b.label)}">${b.ic || svg}</button><span>${b.label}</span></div>`;
     const phone = '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>';
     m.innerHTML = `<div class="clWash"></div><div class="clBox" role="alertdialog"><div class="clVia">${C.via || 'Radio call'}</div><div class="clAv" style="--clc:${C.col || '#7fd35a'}"><i></i><i></i><b>${C.icon || '📻'}</b></div>`
       + `<div class="clWho">${C.who}</div><div class="clFrom">${C.from}</div><div class="clLine">${C.line}</div>${C.sub ? `<div class="clSub">${C.sub}</div>` : ''}`

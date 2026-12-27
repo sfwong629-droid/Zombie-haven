@@ -1201,3 +1201,4 @@ html.phone body:has(#infoPanel.show) .nfMore { display: none; }
 @media (max-width: 340px) { html.phone .phList .phRow { gap: 8px; } html.phone .phList .phHp { width: 26px; } html.phone .phList .pjS { font-size: 13px; } html.phone .phList .abStar { letter-spacing: -2px; margin-left: 2px; }
   html.phone .phList .phRow:has([data-dn]) .phMini { padding: 0 5px; font-size: 12.5px; } html.phone .phList .phRow:has([data-dn]) .phFace { width: 32px; height: 32px; } }
 @media (max-width: 340px) { html.glass.phone #rare { translate: 0 7px; } html.glass.phone #infoPanel.phPerson.scr .ph:has(#pBack[style*="block"]) h3 { left: 124px; right: 50px; } }   /* 27 Dec: the bag's number lay half under the clock strip */
+html.phone .clR.pk { background: #c6ff4d; font-size: 32px; }   /* 3D.736: a choice of two, neither of them hanging up */

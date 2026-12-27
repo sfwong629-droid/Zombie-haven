@@ -8,7 +8,7 @@
    A column of soldiers walks in behind the truck and spreads over the whole town with flashlights (hxPatrol; Sik Fai, 27 Dec: "add way more helix soldier searching, I would rather the player feel the pressure"):
    they look round the buildings, not in them, and take the one they want if they see them outside. What is searched inside is still the list.
    On raiders: z.hxT soldier, z.hxS retriever (its number), z.hxE escort of that number, z.hxC pushing the cart. On the person: hxc = in the cart or in the truck (mode 'away'). S.ftk.rider = in the truck. ---- */
-const HX = { from: 18, part: .54, min: 3, max: 13, look: 170, cart: 1.1, guards: 4, eye: 4.5, send: 4, hold: 150, leash: 3.5, boss: 12, sent: 2, most: 9, meds: 4, door: 800, end: 5900, over: 8000, men: 4, menMax: 24, stand: 57, menEnd: 5200, least: 3400 };
+const HX = { from: 18, part: .54, min: 3, max: 13, look: 170, cart: 1.1, held: .6, guards: 4, eye: 4.5, send: 4, hold: 150, leash: 3.5, boss: 12, sent: 2, most: 9, meds: 4, door: 800, end: 5900, over: 8000, men: 4, menMax: 24, stand: 57, menEnd: 5200, least: 3400 };
 Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.25, atk: 1, flee: .12, seek: true }, escort: { name: 'Helix guard', icon: '🧬', hp: 1.1, atk: 1, flee: .15, near: true }, sweep: { name: 'Helix soldier', icon: '🧬', hp: .42, atk: .22, flee: .1, near: true } });
 const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) || (moving && hxKey(moving) === k ? moving : null) : null), hxNm = (q) => q.name.split(' ')[0];
 const hxMe = () => (S.hx ? S.sv.find((q) => q.id === S.hx.who) : null);
@@ -41,7 +41,7 @@ function hxHour() {   /* every game hour, from facHour */
   if ((H.st === 'set' || S.hour >= 20) && !alerts.has('hx')) hxNote(); }
 let hxUp = false;
 function hxAsk(set) { const q = hxMe(), n = q ? hxNm(q) : ''; return [
-  { label: `Hide ${n}`, fn: () => { hxUp = false; set('hide'); hxPick(); } }, { label: `Guard ${n}`, fn: () => { hxUp = false; set('guard'); } }]; }
+  { label: `Hide ${n}`, ic: '🏠', fn: () => { hxUp = false; set('hide'); hxPick(); } }, { label: `Guard ${n}`, ic: '🛡️', fn: () => { hxUp = false; set('guard'); } }]; }
 const hxSet = (plan) => { const H = S.hx; if (!H || H.on) return; H.st = 'set'; H.plan = plan; H.g = null; if (plan !== 'hide') H.b = null; if (plan === 'hide' && !hxAt(H.b)) H.b = hxBest(); choose('hx', plan); hxNote(); saveGame(); };
 function hxRing() { if (hxUp) return; const q = hxMe(); if (!q) return; hxUp = true; const line = `"Our truck comes tonight. We only want ${hxNm(q)}. Everyone else can stay asleep."`;
   showEventPopup({ title: 'Helix is calling', text: line, call: { who: RADIO_V.helix.who, from: 'Helix Biotech', icon: '🧬', col: RADIO_V.helix.col, via: 'Radio call', line, sub: '' }, valid: () => { if (S.hx && !S.hx.on && hxMe()) return true; hxUp = false; return false; }, buttons: hxAsk(hxSet) }); }
@@ -146,7 +146,7 @@ function hxChase(z) {   /* the nearest fit fighters go after the cart by themsel
   const L = S.sv.filter((s) => ftkFit(s) && !cmdLed(s) && s.target !== z).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, HX.send); L.forEach((s, i) => { if (insideBuilding(s)) s.w = { ...Wd.approachPoint(insideBuilding(s)) }; s.sleeping = false; s.skipZ = null; s.sentZ = z; engage(s, z); if (!i) hxSay(s, 'Stop them!', true); }); return L.length; }
 const hxCartAt = (z) => (z.hxD ? { x: z.w.x + z.hxD.x, y: z.w.y + z.hxD.y } : { ...z.w });
 function hxCart(z, q) {
-  if (!q || !q.hxc) { z.hxC = 0; return; } z.target = null; const d = zombieTypes.raider.chase * HX.cart, r = followPath(z, z.home, d); z.moving = r === 'moving'; z.mode = 'rflee'; { const p = z.pv || z.w, l = Math.hypot(z.w.x - p.x, z.w.y - p.y); if (l > .001) z.hxD = { x: (z.w.x - p.x) / l * .5, y: (z.w.y - p.y) / l * .5 }; } q.w = { ...z.w }; S.hx.at = hxCartAt(z);
+  if (!q || !q.hxc) { z.hxC = 0; return; } z.target = null; const held = S.sv.some((s) => s.target === z && s.hp > 0 && ['attack', 'recover'].includes(s.mode) && dist(s.w, z.w) < 1.8), d = zombieTypes.raider.chase * HX.cart * (held ? HX.held : 1),   /* hands on the cart: it crawls, so a swing at him lands (it never slowed, and hardly any did) */ r = followPath(z, z.home, d); z.moving = r === 'moving'; z.mode = 'rflee'; { const p = z.pv || z.w, l = Math.hypot(z.w.x - p.x, z.w.y - p.y); if (l > .001) z.hxD = { x: (z.w.x - p.x) / l * .5, y: (z.w.y - p.y) / l * .5 }; } q.w = { ...z.w }; S.hx.at = hxCartAt(z);
   if (r === 'moving' && dist(z.w, z.home) > .6) return; if (r === 'fail' && dist(z.w, z.home) > 1.5 && ftkRetry(z)) return;
   if (ftkHome(z)) { z.hxC = 0; S.ftk.rider = 1; return; } if (S.ftk && S.ftk.job === 'raid' && ['stop', 'go'].includes(S.ftk.leg) && z.ftk) { z.w = { ...z.home }; if (ftkHome(z)) { z.hxC = 0; S.ftk.rider = 1; } return; }
   z.hxC = 0; z.hp = 0; z.escaped = true; hxLost(); }   /* on foot, over the edge of the map */

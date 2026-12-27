@@ -3673,7 +3673,7 @@ function eventSchedule() {   /* called every game hour */
   if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && !quietOn() && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
   if (S.day >= 4 && now >= S.nextRaid) {   /* 3D.64 balance: raiders from day 4 (was 2) */
   if (!raidsOpen()) S.nextRaid = now + 1 + rnd() * .5;   /* 3D.298 (overnight, W183 fix 4): no raiders before level 3, the first sitting; the first comes within 1.5 days of it */
-  else if (graceOn()) S.nextRaid = now + 1; else if (bossNear() || hxToday()) S.nextRaid = Math.floor(now) + 1 + rnd() * .4;   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
+  else if (graceOn()) S.nextRaid = now + 1; else if (bossNear() || hxToday()) S.nextRaid = Math.floor(now) + (hxToday() ? 1.4 : 1) + rnd() * .4;   /* not in the small hours right after Helix */   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
   else { spawnRaid(); S.nextRaid = now + (2 + rnd() * 1.5) * DF().raid; } }
   if (S.day === S.nextBoss && S.hour === 17 && graceOn()) { bossLater();  }
      /* V3D.17: no warning in 3D; the boss card shows when it appears */
@@ -9115,7 +9115,7 @@ function nextEventPopup() {
        words in one bubble, a small line for the cost; round buttons at the bottom, Decline (coral) and the answer (lime); any third choice as a pill.
        Declining a call that has `missed` leaves a "Missed call" row in Needs you with Call back. */
     const C = e.call, yes = bt[0], no = bt[bt.length - 1], mid = bt.slice(1, -1); m.classList.add('clA');
-    const rb = (b, i, cls, svg) => `<div class="clRB"><button data-i="${i}" class="clR ${cls}"${b.disabled ? ' disabled' : ''} aria-label="${esc(b.label)}">${svg}</button><span>${b.label}</span></div>`;
+    const rb = (b, i, cls, svg) => `<div class="clRB"><button data-i="${i}" class="clR ${b.ic ? 'pk' : cls}"${b.disabled ? ' disabled' : ''} aria-label="${esc(b.label)}">${b.ic || svg}</button><span>${b.label}</span></div>`;
     const phone = '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>';
     m.innerHTML = `<div class="clWash"></div><div class="clBox" role="alertdialog"><div class="clVia">${C.via || 'Radio call'}</div><div class="clAv" style="--clc:${C.col || '#7fd35a'}"><i></i><i></i><b>${C.icon || '📻'}</b></div>`
       + `<div class="clWho">${C.who}</div><div class="clFrom">${C.from}</div><div class="clLine">${C.line}</div>${C.sub ? `<div class="clSub">${C.sub}</div>` : ''}`
@@ -14690,7 +14690,7 @@ function ftkRaidTick(T) {
   if (!C.length) { ftkWon(T, true); return; }   /* nobody left to drive it */
   if (T.leg === 'in') { if (!ftkStep(T, FTK.v, FTK.acc, true)) return; T.leg = 'stop'; T.t = 0; T.v = 0;
     C.sort((a, b) => (ftkJob(a) ? 1 : 0) - (ftkJob(b) ? 1 : 0)).forEach((z, i) => {   /* the fighters jump out first and draw the town's people; the Thieves run after them */ const p = ftkSide(T, i); z.ab = 0; z.w = { ...p }; z.home = { ...p }; z.mode = 'appear'; z.stateTicks = 8 + i * 26 + (RK(z).steal ? 90 : 0); z.path = null; }); return; }
-  if (T.leg === 'stop') { if (tick % 20) return; const out = C.filter((z) => !z.ab), thief = out.some((z) => ftkJob(z) && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = !out.some((z) => z.leader) && (T.t > FTK.wait + (out.some((z) => z.hxC) ? 3500 : 0) || T.t > (T.end || 1e9)) || (T.rider && (T.rT = (T.rT || 0) + 20) > 1500) || (T.k === 'helix' && S.hx && S.hx.on && T.t > 6000);   /* the one they came for is aboard: nobody stays to fight. Otherwise a leader stays to fight it out: the truck waits for him */
+  if (T.leg === 'stop') { if (tick % 20) return; const out = C.filter((z) => !z.ab), cart = out.some((z) => z.hxC), thief = cart || out.some((z) => ftkJob(z) && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = !out.some((z) => z.leader) && (T.t > FTK.wait + (cart ? 4500 : 0) || T.t > (T.end || 1e9)) || (T.rider && (T.rT = (T.rT || 0) + 20) > 1500) || (T.k === 'helix' && S.hx && S.hx.on && T.t > 6000 && !cart);   /* the one they came for is aboard: nobody stays to fight. Otherwise a leader stays to fight it out: the truck waits for him */
     if (thief) { T.end = 0; T.th = 1; } else T.end ||= T.t + FTK.last * (T.th ? 1 : 3);   /* it does not wait long for the ones still fighting */
     if ((T.th && !thief) || late) for (const z of late ? out : rest) if (z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* the haul is in, or there is nobody left to steal: everyone back to the truck. A raid that never had a Thief gets its time to fight */
     if (C.some((z) => z.ab) && (late || (!out.length && T.t > 120))) { T.leg = 'go'; T.t = 0; note('important', T.rider ? 'Their truck is leaving! Stop it' : ftkFull(T) ? 'Their truck is leaving with your things' : 'Their truck is leaving', { icon: '🛻', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
@@ -14733,7 +14733,7 @@ const ftkTap = (px, py) => { if (!ftkLive()) return false; const T = S.ftk, p = 
    A column of soldiers walks in behind the truck and spreads over the whole town with flashlights (hxPatrol; Sik Fai, 27 Dec: "add way more helix soldier searching, I would rather the player feel the pressure"):
    they look round the buildings, not in them, and take the one they want if they see them outside. What is searched inside is still the list.
    On raiders: z.hxT soldier, z.hxS retriever (its number), z.hxE escort of that number, z.hxC pushing the cart. On the person: hxc = in the cart or in the truck (mode 'away'). S.ftk.rider = in the truck. ---- */
-const HX = { from: 18, part: .54, min: 3, max: 13, look: 170, cart: 1.1, guards: 4, eye: 4.5, send: 4, hold: 150, leash: 3.5, boss: 12, sent: 2, most: 9, meds: 4, door: 800, end: 5900, over: 8000, men: 4, menMax: 24, stand: 57, menEnd: 5200, least: 3400 };
+const HX = { from: 18, part: .54, min: 3, max: 13, look: 170, cart: 1.1, held: .6, guards: 4, eye: 4.5, send: 4, hold: 150, leash: 3.5, boss: 12, sent: 2, most: 9, meds: 4, door: 800, end: 5900, over: 8000, men: 4, menMax: 24, stand: 57, menEnd: 5200, least: 3400 };
 Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.25, atk: 1, flee: .12, seek: true }, escort: { name: 'Helix guard', icon: '🧬', hp: 1.1, atk: 1, flee: .15, near: true }, sweep: { name: 'Helix soldier', icon: '🧬', hp: .42, atk: .22, flee: .1, near: true } });
 const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) || (moving && hxKey(moving) === k ? moving : null) : null), hxNm = (q) => q.name.split(' ')[0];
 const hxMe = () => (S.hx ? S.sv.find((q) => q.id === S.hx.who) : null);
@@ -14766,7 +14766,7 @@ function hxHour() {   /* every game hour, from facHour */
   if ((H.st === 'set' || S.hour >= 20) && !alerts.has('hx')) hxNote(); }
 let hxUp = false;
 function hxAsk(set) { const q = hxMe(), n = q ? hxNm(q) : ''; return [
-  { label: `Hide ${n}`, fn: () => { hxUp = false; set('hide'); hxPick(); } }, { label: `Guard ${n}`, fn: () => { hxUp = false; set('guard'); } }]; }
+  { label: `Hide ${n}`, ic: '🏠', fn: () => { hxUp = false; set('hide'); hxPick(); } }, { label: `Guard ${n}`, ic: '🛡️', fn: () => { hxUp = false; set('guard'); } }]; }
 const hxSet = (plan) => { const H = S.hx; if (!H || H.on) return; H.st = 'set'; H.plan = plan; H.g = null; if (plan !== 'hide') H.b = null; if (plan === 'hide' && !hxAt(H.b)) H.b = hxBest(); choose('hx', plan); hxNote(); saveGame(); };
 function hxRing() { if (hxUp) return; const q = hxMe(); if (!q) return; hxUp = true; const line = `"Our truck comes tonight. We only want ${hxNm(q)}. Everyone else can stay asleep."`;
   showEventPopup({ title: 'Helix is calling', text: line, call: { who: RADIO_V.helix.who, from: 'Helix Biotech', icon: '🧬', col: RADIO_V.helix.col, via: 'Radio call', line, sub: '' }, valid: () => { if (S.hx && !S.hx.on && hxMe()) return true; hxUp = false; return false; }, buttons: hxAsk(hxSet) }); }
@@ -14871,7 +14871,7 @@ function hxChase(z) {   /* the nearest fit fighters go after the cart by themsel
   const L = S.sv.filter((s) => ftkFit(s) && !cmdLed(s) && s.target !== z).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, HX.send); L.forEach((s, i) => { if (insideBuilding(s)) s.w = { ...Wd.approachPoint(insideBuilding(s)) }; s.sleeping = false; s.skipZ = null; s.sentZ = z; engage(s, z); if (!i) hxSay(s, 'Stop them!', true); }); return L.length; }
 const hxCartAt = (z) => (z.hxD ? { x: z.w.x + z.hxD.x, y: z.w.y + z.hxD.y } : { ...z.w });
 function hxCart(z, q) {
-  if (!q || !q.hxc) { z.hxC = 0; return; } z.target = null; const d = zombieTypes.raider.chase * HX.cart, r = followPath(z, z.home, d); z.moving = r === 'moving'; z.mode = 'rflee'; { const p = z.pv || z.w, l = Math.hypot(z.w.x - p.x, z.w.y - p.y); if (l > .001) z.hxD = { x: (z.w.x - p.x) / l * .5, y: (z.w.y - p.y) / l * .5 }; } q.w = { ...z.w }; S.hx.at = hxCartAt(z);
+  if (!q || !q.hxc) { z.hxC = 0; return; } z.target = null; const held = S.sv.some((s) => s.target === z && s.hp > 0 && ['attack', 'recover'].includes(s.mode) && dist(s.w, z.w) < 1.8), d = zombieTypes.raider.chase * HX.cart * (held ? HX.held : 1),   /* hands on the cart: it crawls, so a swing at him lands (it never slowed, and hardly any did) */ r = followPath(z, z.home, d); z.moving = r === 'moving'; z.mode = 'rflee'; { const p = z.pv || z.w, l = Math.hypot(z.w.x - p.x, z.w.y - p.y); if (l > .001) z.hxD = { x: (z.w.x - p.x) / l * .5, y: (z.w.y - p.y) / l * .5 }; } q.w = { ...z.w }; S.hx.at = hxCartAt(z);
   if (r === 'moving' && dist(z.w, z.home) > .6) return; if (r === 'fail' && dist(z.w, z.home) > 1.5 && ftkRetry(z)) return;
   if (ftkHome(z)) { z.hxC = 0; S.ftk.rider = 1; return; } if (S.ftk && S.ftk.job === 'raid' && ['stop', 'go'].includes(S.ftk.leg) && z.ftk) { z.w = { ...z.home }; if (ftkHome(z)) { z.hxC = 0; S.ftk.rider = 1; } return; }
   z.hxC = 0; z.hp = 0; z.escaped = true; hxLost(); }   /* on foot, over the edge of the map */
