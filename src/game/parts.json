@@ -216,6 +216,10 @@
   "starts": "/* ---------------- 27 Dec: walk the newcomers in, a playable test (Sik Fai, asked for feature reviews and then for work through the night: \"make sure there are stuff running until 7am\"; the second idea of the ranked list) ----------------"
  },
  {
+  "file": "19f-catapult.js",
+  "starts": "/* ---------------- 27 Dec: the catapult, a playable test (third of the ranked list; Sik Fai: \"make sure there are stuff running until 7am\") ----------------"
+ },
+ {
   "file": "20-raid-camps.js",
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },
