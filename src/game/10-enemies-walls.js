@@ -279,13 +279,14 @@ const RK = (z) => RAIDER_KINDS[z.kind] || RAIDER_KINDS.thief;
 function raidTarget(z) { let best = null, bd = 1e9; for (const b of world.buildings) { if (!RAID_TARGETS.includes(b.type)) continue; const d = dist(z.w, Wd.doorPoint(b)); if (d < bd) { bd = d; best = b; } } return best; }
 function rai(z) {
   const d = zombieTypes.raider; if (z.mode === 'idle' || z.mode === 'zmarch') { z.mode = z.carried > 0 ? 'rflee' : 'rsneak'; z.path = null; }
-  if (z.hp < z.max * ftkFlee(z) && z.mode !== 'rflee') { z.mode = 'rflee'; z.path = null; z.target = null; }
+  if (z.hp < z.max * ftkFlee(z) && z.mode !== 'rflee' && !z.hxC) { z.mode = 'rflee'; z.path = null; z.target = null; }
   if (z.esc && z.mode !== 'rflee') { const L = S.z.find((q) => q.leader && q.hp > 0 && q.fac === z.fac && q !== z); if (!L) z.esc = false; else if (dist(z.w, L.w) > 2.4 && !S.sv.some((q) => q.hp > 0 && q.mode !== 'down' && dist(q.w, z.w) < 1.4)) { const r = followPath(z, L.w, d.chase * 1.2); z.moving = r === 'moving'; z.mode = 'rsneak'; return; } }   /* 3D.144 a bodyguard never strays from the leader */
   if (RK(z).hunt && z.mode !== 'rflee') {   /* Brute: goes straight for the nearest person and fights to the end */
     let t = null, td = 1e9; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && !insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < td) { td = dd; t = s; } }
     if (t && td > 4.4) { const r = followPath(z, t.w, d.chase); z.moving = r === 'moving'; z.mode = 'rsneak'; if (r !== 'fail') return; }   /* 3D.144 fix: a chase gives up past 4.8 tiles, so a far-off Brute stood still; now he walks in first */
     else if (t) { z.target = t; z.mode = 'zchase'; z.path = null; return; }
   }
+  if (z.hxS && hxSeek(z)) return; if (z.hxE && hxEscort(z)) return;   /* 20d-helix-night.js */
   // dodge zombies: step away from any zombie that gets close
   if (z.evadeT > 0) { z.evadeT--; moveSlide(z, z.evadeTo, d.chase * 1.1); return; }
   const zz = (z.gp && RK(z).steal && z.mode !== 'rflee') || (z.ftk && RK(z).steal) || (z.mode === 'rflee' && (z.tk || (z.fleeN = (z.fleeN || 0) + 1) > 900)) ? null   /* on the run to or from their truck: they do not turn back for one at the gate (some never got home) */

@@ -553,7 +553,7 @@ function draw() {
   S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.frnd) S.frnd.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
   S.sv.forEach((s) => { if (!s.pet || s.gtRide || s.gtDrive || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
   if (S.trader) items.push({ ...box(S.trader.w.x, S.trader.w.y, .12), fn: drawTrader });
-  Iso.sortDrawables(items).forEach((o) => o.fn()); ftkDraw();
+  Iso.sortDrawables(items).forEach((o) => o.fn()); ftkDraw(); hxDraw();
   drawCombatFocus(); drawCmd();  drawObjMarks(); drawAlertMarks(); drawOverview();
   for (let i = shots.length - 1; i >= 0; i--) if (--shots[i].t <= 0) shots.splice(i, 1);
   drawSpits(); drawHitFx();
@@ -1095,7 +1095,7 @@ function truckRoute() {   /* from the highway's east end to the Camp (or the mid
   if (!p || !p.length) return null; const all = [end, ...p]; return all.slice(0, Math.max(2, all.length - 2)).map((q) => ({ x: q.x + .5, y: q.y + .5 })); }   /* it parks two tiles short of the Camp's door, not on top of it */
 function truckStart() {
   for (const q of S.sv) if (q.mode === 'down') { q.stable = true; q.why = 'Help is coming: Greenwater is nearly here'; }   /* the bleed stops: their medic talks the town through it on the radio */
-  const path = truckRoute(); if (!path) { (S.help ||= {}).arrived = true; return; }   /* no way in for a truck: the team comes on foot as before */
+  if (S.ftk && S.ftk.leg === 'wreck') S.ftk = null; const path = S.ftk ? null : truckRoute();   /* never through another truck on the same road: then they come on foot (20c-faction-trucks.js) */ if (!path) { (S.help ||= {}).arrived = true; return; }   /* no way in for a truck: the team comes on foot as before */
   S.truck = { path, i: 0, leg: 'in', t: 0 }; SFX('caralarm'); banner('🚚 GREENWATER IS HERE'); }
 function admitRescued(q) { fac('green').aid = 1;   /* June has been here: she never says hello as a stranger after this */ const b = careDest(); q.careAt = b; q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.hp = Math.max(1, q.hp); q.bleed = null; q.rescuer = null; q.stateTicks = careTicks(b); q.careTotal = q.stateTicks; q.why = 'Brought in by the Greenwater medics'; }
 /* 3D.306 (W129): "their medics carry the fallen into care". Two Greenwater medics get out of the parked truck, each walks to someone who is
@@ -2537,6 +2537,7 @@ function repelRaid() {   /* V3D.13: raiders in town → everyone healthy helps: 
   const able = S.sv.filter((q) => q.hp >= q.max * (hasT(q, 'brave') ? .35 : .5) && !(q.fleeT > 0) && !(isFighter(q) && !canFight(q)) && !q.rescuing && !q.carrying && !(q.carriedLoot && q.carryAmt) && !(q.haul && q.purpose === 'haul-put') && !['down', 'away', 'errand', 'hospital', 'rescueTo', 'rescueCarry', 'chase', 'attack', 'recover', 'goFire', 'fightFire'].includes(q.mode));
   let n = 0;
   for (const q of able) {
+    if (S.hx && hxStays(q, raiders)) continue;   /* 20d-helix-night.js */
     const role = hbRaidRole(q, raiders); if (role === 'hide' || role === 'help') { hbRaidHide(q, raiders, role === 'help'); continue; }   /* step 7 */
     const t = role || raiders.slice().sort((a, b) => (a.mode === 'rsmash' ? -9 : 0) - (b.mode === 'rsmash' ? -9 : 0) || dist(a.w, q.w) - dist(b.w, q.w))[0];   /* arsonists first */
     const helpers = S.sv.filter((x) => x.target === t && ['chase', 'attack', 'recover'].includes(x.mode)).length;
@@ -2988,6 +2989,7 @@ function ai(s) {
   if (s.errand && (s.mode === 'errand' || s.mode === 'away')) { errandAi(s); return; }   /* V3D.17 */
   if (s.cmd && cmdAi(s)) return;   /* 3D.449 Take command: a led fighter follows the player's order first */
   if ((s.opOn || (S.posts || []).length) && opAi(s)) return;   /* the Outpost's shooter: going up, watching, picking a target */
+  if (s.hxc || S.hx) if (hxAi(s)) return;   /* 20d-helix-night.js */
   if (s.mode === 'fix') { fixTick(s); return; }
   if (['goFacility', 'useFacility', 'goWork', 'work', 'walk', 'wait', 'free', 'goFire', 'fightFire', 'postCombat', 'loot', 'chat', 'campfire', 'pitch', 'gather', 'hammer', 'clean'].includes(s.mode) && tick % 6 === s.i % 6 && !insideBuilding(s)) { const th = threatOf(s); const busyCarry = (s.carriedLoot && s.carryAmt && s.purpose === 'gath-back') || (s.haul && s.purpose === 'haul-put'); if (th && busyCarry && !(th.target === s && dist(th.w, s.w) < 1.3)) { /* 3D.28: carriers deliver first, fight only when cornered */ } else if (th) { if (s.mode === 'chat') endChat(s); if (s.mode === 'gather') { s.gatherAt = null; s.activity = null; } if (s.mode === 'pitch') endPitch(s); s.fire = null; s.faceW = null; if (isFighter(s) || (th.human && s.hp >= s.max * .5)) { engage(s, th); emote(s, '😤', 70); } else { startHide(s, th); emote(s, '😱', 90, true); } return; } }
   if (s.mode === 'loot') {   /* V3D.12: walking over to a zombie's dropped bag */
@@ -3417,13 +3419,14 @@ const RK = (z) => RAIDER_KINDS[z.kind] || RAIDER_KINDS.thief;
 function raidTarget(z) { let best = null, bd = 1e9; for (const b of world.buildings) { if (!RAID_TARGETS.includes(b.type)) continue; const d = dist(z.w, Wd.doorPoint(b)); if (d < bd) { bd = d; best = b; } } return best; }
 function rai(z) {
   const d = zombieTypes.raider; if (z.mode === 'idle' || z.mode === 'zmarch') { z.mode = z.carried > 0 ? 'rflee' : 'rsneak'; z.path = null; }
-  if (z.hp < z.max * ftkFlee(z) && z.mode !== 'rflee') { z.mode = 'rflee'; z.path = null; z.target = null; }
+  if (z.hp < z.max * ftkFlee(z) && z.mode !== 'rflee' && !z.hxC) { z.mode = 'rflee'; z.path = null; z.target = null; }
   if (z.esc && z.mode !== 'rflee') { const L = S.z.find((q) => q.leader && q.hp > 0 && q.fac === z.fac && q !== z); if (!L) z.esc = false; else if (dist(z.w, L.w) > 2.4 && !S.sv.some((q) => q.hp > 0 && q.mode !== 'down' && dist(q.w, z.w) < 1.4)) { const r = followPath(z, L.w, d.chase * 1.2); z.moving = r === 'moving'; z.mode = 'rsneak'; return; } }   /* 3D.144 a bodyguard never strays from the leader */
   if (RK(z).hunt && z.mode !== 'rflee') {   /* Brute: goes straight for the nearest person and fights to the end */
     let t = null, td = 1e9; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && !insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < td) { td = dd; t = s; } }
     if (t && td > 4.4) { const r = followPath(z, t.w, d.chase); z.moving = r === 'moving'; z.mode = 'rsneak'; if (r !== 'fail') return; }   /* 3D.144 fix: a chase gives up past 4.8 tiles, so a far-off Brute stood still; now he walks in first */
     else if (t) { z.target = t; z.mode = 'zchase'; z.path = null; return; }
   }
+  if (z.hxS && hxSeek(z)) return; if (z.hxE && hxEscort(z)) return;   /* 20d-helix-night.js */
   // dodge zombies: step away from any zombie that gets close
   if (z.evadeT > 0) { z.evadeT--; moveSlide(z, z.evadeTo, d.chase * 1.1); return; }
   const zz = (z.gp && RK(z).steal && z.mode !== 'rflee') || (z.ftk && RK(z).steal) || (z.mode === 'rflee' && (z.tk || (z.fleeN = (z.fleeN || 0) + 1) > 900)) ? null   /* on the run to or from their truck: they do not turn back for one at the gate (some never got home) */
@@ -8661,7 +8664,7 @@ function helixDaily() {
   facBack('helix', -30); const F = facLive('helix'); if (!F) return; const who = helixWho();
   if (F.ally) { if (S.day % 6 === 0) { const id = facGear('helix'); ftkGift({ k: 'helix', line: 'helixGift', key: 'hgift', more: `💊 +2, 🔬 +6 and a ${ITEMS[id].name} for the stash.`, item: id, loot: { meds: 2 }, rp: 6 }); } return; }
   if (F.stalk && S.day >= F.stalk.next && F.stalk.n < 3) { F.stalk.n++; F.stalk.next = S.day + 1; F.stalkAt = S.day; }
-  else if (!F.taken && who && F.att <= -20 && S.day >= (F.teamNext || 0)) { F.teamNext = S.day + 5; F.teams = (F.teams || 0) + 1; F.raidAt = S.day; radio('helix', rLine('helixTeam'), { level: 'important', more: `Tonight at 21:00 a Helix team comes for ${who.name}. If ${who.name} goes down while they are in town, they carry ${who.name} off.` }); if (F.teams === 3 && !F.stalk) F.stalk = { n: 0, next: S.day + 2 }; }
+  else if (!F.taken && who && F.att <= -20 && S.day >= (F.teamNext || 0)) { F.teamNext = S.day + 5; F.teams = (F.teams || 0) + 1; F.raidAt = S.day; hxComes(who); if (F.teams === 3 && !F.stalk) F.stalk = { n: 0, next: S.day + 2 }; }
 }
 function helixTake(q) {   /* carried off: kept (as plain data) until a raid on the field lab brings them home */
   const F = fac('helix'), o = {}; for (const k in q) if (!SKIP.has(k) && typeof q[k] !== 'function') o[k] = q[k]; let c; try { c = JSON.parse(JSON.stringify(o)); } catch (e) { c = { name: q.name, job: q.job, l: q.l, immune: true }; }
@@ -8688,14 +8691,14 @@ function hollowWalkOut(q) {   /* talked round: walks out at night and leaves a g
 /* ---- hourly: raids, teams, the Stalker, the Shepherd's nights ---- */
 function hollowShepherd() { spawnRaid('hollow', true, true); const L = S.z[S.z.length - 1]; if (!L) return; L.shep = true; L.leaderDone = true; for (const z of S.z) if (z.fac === 'hollow' && z !== L) z.hp = 0; S.z = S.z.filter((z) => !(z.fac === 'hollow' && z !== L)); }
 function facHour() {
-  fcHour();   /* 20b-friend-calls.js */
+  fcHour();   /* 20b-friend-calls.js */ hxHour();   /* 20d-helix-night.js */
   const Q = facLive('quar'), X = facLive('helix'), H = facLive('hollow');
   if (Q && Q.raidAt === S.day && bossNear()) Q.raidAt = S.day + 1;
   if (Q && Q.raidAt === S.day && S.hour === 20 && quietOn()) Q.raidAt++;
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
   if (X) { if (X.raidAt === S.day && bossNear()) X.raidAt = S.day + 1;
     if (X.raidAt === S.day && S.hour === 21 && quietOn()) X.raidAt++;
-    if (X.raidAt === S.day && S.hour === 21) { X.raidAt = 0; banner('🧬 HELIX RETRIEVAL TEAM'); spawnRaid('helix', X.teams % 3 === 0); }
+    if (X.raidAt === S.day && S.hour === 21 && !hxNight(X)) X.raidAt++;   /* that person is away: they wait a night */
     if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && (quietOn() || bossTonight())) { X.stalkAt++; X.stalk.next = Math.max(X.stalk.next || 0, X.stalkAt + 1); } if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.lead)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
   if (H) { if (H.walk && S.hour === 3) { const q = S.sv.find((x) => x.id === H.walk); H.walk = 0; if (q && (q.sat || 0) < 25) hollowWalkOut(q); else if (q) q.hollow = 0; }
     if (H.nightAt === S.day && S.hour === 21 && quietOn()) H.nightAt++;
@@ -8704,7 +8707,7 @@ function facHour() {
     if (H.shepOn && S.hour === 6) { H.shepOn = false; for (const z of S.z) if (z.shep) z.mode = 'rflee'; }
     if (H.alphaDay === S.day && S.hour === 21 && (quietOn() || bossTonight())) H.alphaDay++;
     if (H.alphaDay === S.day && S.hour === 21) { radio('hollow', rLine('hollowAlpha'), { level: 'important' }); spawnBoss('butcher', true); const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.alpha && !z.lead); if (b) { b.alpha = true; b.hp = b.max = Math.round(b.max * 1.5); } for (let i = 0, n = Math.min(8 + (S.lvl || 1), mobCap() - activeZ()); i < n; i++) spawn(); } }   /* 3D.290: the alpha's pack too */
-  const X2 = (S.fac || {}).helix; if (X2 && X2.immune && !X2.taken) { const q = S.sv.find((x) => x.immune); if (q && q.mode === 'down' && S.z.some((z) => z.human && z.fac === 'helix' && z.hp > 0 && dist(z.w, q.w) < 6)) helixTake(q); }
+  const X2 = (S.fac || {}).helix; if (X2 && X2.immune && !X2.taken && !(S.hx && S.hx.on)) { const q = S.sv.find((x) => x.immune); if (q && q.mode === 'down' && S.z.some((z) => z.human && z.fac === 'helix' && z.hp > 0 && dist(z.w, q.w) < 6)) helixTake(q); }
 }
 /* story events: one a day at most; some are chains that continue a few days later */
 const pickSv = (f = () => true) => { const c = S.sv.filter((q) => q.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(q.mode) && f(q)); return c.length ? c[Math.floor(rnd() * c.length)] : null; };
@@ -10615,7 +10618,7 @@ function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a bui
     S.z = Array.isArray(d.zs) ? zLoad(d.zs) : []; S.dig = []; S.requests = []; setMap(S.map); S.sv.forEach(relinkSurvivor); kidsRename();   /* a town saved before the babies' names were fixed: anyone called "Kid 3" gets a real name on load */ if (S.ammo === undefined) S.ammo = 24; S.terr = S.terr || 0; if (!S.lvl) S.lvl = 1 + 3 * Math.max(0, (S.rank || 1) - 1); S.banners = S.banners || []; S.terr = Math.max(S.terr, terrOfLvl(S.lvl)); Wd.setTerritory(S.terr); edgesSwitch();   /* 3D.351 */   /* 3D.104 old saves: each old star = 3 levels */ S.inv = S.inv || {}; for (const w of (S.spare || [])) { const id = Object.keys(ITEMS).find((k) => ITEMS[k].name === (w && w[0])); if (id && id !== 'pipe') stashAdd(id); } S.spare = []; if (S.nextRaid === undefined) S.nextRaid = S.day + 1.6; if (S.nextBoss === undefined) S.nextBoss = Math.max(3, Math.ceil(S.day / 3) * 3); S.pets = S.pets || []; S.posts = (S.posts || []).filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)); S.log = S.log || []; S.kids = S.kids || []; if (S.nextTrader === undefined) S.nextTrader = S.day + 1; if (S.trader) { S.trader.path = null; S.trader.ex = S.trader.ex || [0, 0, 0, 0]; } if (S.trip) S.trip.members.forEach((m) => { if (!TRAITS[m.trait]) m.trait = rollTrait(m); });
     for (const b of world.buildings) { if (b._staffId) { const q = S.sv.find((x) => x.id === b._staffId); if (q) { b.staff = q; q.post = b; } } delete b._staffId; }
     for (const q of S.sv) if (q.careB) { const [x, y] = q.careB, b = world.buildings.find((o) => o.x === x && o.y === y); if (b && q.mode === 'hospital') q.careAt = b; delete q.careB; }
-    vehLoad(); ftkLoad();
+    vehLoad(); ftkLoad(); hxLoad();
     if ((S.owed || []).length) setTimeout(owedLoad, 1500); if ((S.obit || []).length) setTimeout(obitLoad, 1500); setTimeout(endingLoad, 1600);
     if (!(d.buildings || []).some((b) => b.res)) fillBeds(null);   /* overnight bug hunt, 20 Dec: a save from before residents were kept (every save up to 3D.585, the test towns) has empty Tents; filled at once, not at the next hour, or everyone who goes to bed before then sleeps rough all night */
     genRun = S.power ? gens().filter((g) => g.gOn !== 0) : [];   /* only the Generators that had fuel this hour run (and smoke) after a load; an older save doesn't say, so all of them do */
@@ -14348,6 +14351,7 @@ function ftkRaid(fk, from, zs) {   /* called by spawnRaid: true if they come by 
   if (!FTK_BY[fk] || S.ftk || S.truck || !zs.length) return false; let T = ftkNew(fk, 'raid', { x: from[0], y: from[1] }, FTK.gap); if (!T) { const e = hwyEnd(); T = ftkNew(fk, 'raid', { x: e[0], y: e[1] }, FTK.gap); } if (!T) return false;   /* started right by the fence: from the end of the road, then */
   T.hp = T.max = Math.round((FTK.hp + FTK.hpL * (S.lvl || 1)) * FTK_BY[fk].hp); S.ftk = T; for (const z of zs) { z.ftk = 1; z.tk = 1; z.ab = 1; z.w = { x: T.w.x, y: T.w.y }; if (RK(z).steal) z.hp = z.max = Math.round(z.max * FTK.tough); } if (fk === 'hollow') ftkPull(T); return true; }
 const ftkGrab = () => (S.ftk && S.ftk.leg === 'stop' ? 2 + Math.floor((S.lvl || 1) / 4) : 1);   /* with a truck to put it in, a Thief grabs two armfuls, bigger in a bigger town */
+const ftkJob = (z) => RK(z).steal || RK(z).seek;   /* the ones the others wait for */
 const ftkRun = (z) => (z.ftk && RK(z).steal && !z.leader ? 1.2 : 1);   /* a Thief with a truck waiting makes a run for it: he does not turn away from every fighter he sees. On foot they did, and hardly ever got to the store */
 const ftkFlee = (z) => (z.ftk && RK(z).steal ? .25 : RK(z).flee);
 const ftkRetry = (z) => { if (!z.ftk || (z.ftkF = (z.ftkF || 0) + 1) > 6) return false; z.path = null; return true; };   /* somebody was in the way: try again */
@@ -14364,6 +14368,7 @@ function ftkHaul(T) { const c = Math.cos(T.yaw), n = Math.sin(T.yaw); T.pull.for
 function ftkLoose(T) { if (!T.pull) return; for (const p of T.pull) { if (S.z.filter((z) => z.hp > 0).length >= 60) break; spawn(null, null, 'walker'); const z = S.z[S.z.length - 1]; if (z && !z.human) { z.w = { ...p.w }; z.mode = 'idle'; z.stateTicks = 20; } } T.pull = null; }
 const ftkForget = (s, T) => { if (s.sentZ === T) s.sentZ = null; if (s.cmd && s.cmd.order === T) s.cmd.order = null; if (s.target === T) s.target = null; };
 function ftkWon(T, left) {   /* stopped, or left standing with nobody to drive it: all of it comes back */
+  if (T.rider) { T.rider = 0; hxFree(ftkSide(T, 3)); }   /* 20d-helix-night.js */
   T.leg = 'wreck'; T.t = 0; T.v = 0; T.bark = null; T.left = left ? 1 : 0; const L = { ...T.load }; let bonus = 6 + 2 * (S.lvl || 1); T.load = {};
   for (const z of S.z) if (z.tk && z.human && z.hp > 0 && !z.escaped && z.loot) { for (const k of ['food', 'water', 'mat']) if (z.loot[k]) { L[k] = (L[k] || 0) + z.loot[k]; z.loot[k] = 0; } z.carried = 0; }   /* the ones still on their way to it drop what they carry */
   for (const [k, n] of Object.entries(L)) if (n) S[k] += n;   /* it was theirs already: no limit */ { const m0 = S.mat; S.mat = Math.max(m0, Math.min(scrapCap(), m0 + bonus)); bonus = Math.round(S.mat - m0); } if (bonus) flow('mat', 'A raider truck', bonus);
@@ -14372,6 +14377,7 @@ function ftkWon(T, left) {   /* stopped, or left standing with nobody to drive i
   ftkLoose(T); for (const s of S.sv) ftkForget(s, T);
   note('important', left ? 'They left their truck' : 'Truck stopped!', { icon: '🛻', at: { ...T.w }, log: `${left ? `${FACTIONS[T.k].name} left their truck behind.` : `You stopped the truck of ${FACTIONS[T.k].name}.`} ${back ? `Back in the store: ${back}. ` : ''}${bonus ? `+${bonus} scrap from the truck.` : ''}` }); ui(); }
 function ftkAway(T) {   /* off the map with what they took */
+  if (T.rider) { T.rider = 0; hxLost(); }
   for (const z of ftkCrew()) if (z.ab) { z.escaped = true; z.hp = 0; } const l = ftkList(T.load); if (l) note('important', `Their truck got away: −${l}`, { icon: '🛻', log: `${FACTIONS[T.k].name} drove off with ${l}.` }); for (const s of S.sv) ftkForget(s, T); S.ftk = null; }
 function ftkSend() {   /* the button over the truck: the nearest fit fighters go for it, shooters first */
   const T = S.ftk; if (!ftkLive()) return 0; const F = S.sv.filter((q) => q.sentZ !== T && ftkFit(q)).sort((a, b) => dist(a.w, T.w) - (weaponOf(a).ranged ? 4 : 0) - dist(b.w, T.w) + (weaponOf(b).ranged ? 4 : 0)).slice(0, Math.max(0, FTK.send - ftkTeam(T).filter((q) => !ftkHelps(q)).length));
@@ -14411,11 +14417,11 @@ function ftkRaidTick(T) {
   const C = ftkCrew(); if (T.hp <= 0) { ftkWon(T, false); return; } if (tick % 20 === 11 && ftkLive()) ftkKeep(T);
   if (!C.length) { ftkWon(T, true); return; }   /* nobody left to drive it */
   if (T.leg === 'in') { if (!ftkStep(T, FTK.v, FTK.acc, true)) return; T.leg = 'stop'; T.t = 0; T.v = 0;
-    C.sort((a, b) => (RK(a).steal ? 1 : 0) - (RK(b).steal ? 1 : 0)).forEach((z, i) => {   /* the fighters jump out first and draw the town's people; the Thieves run after them */ const p = ftkSide(T, i); z.ab = 0; z.w = { ...p }; z.home = { ...p }; z.mode = 'appear'; z.stateTicks = 8 + i * 26 + (RK(z).steal ? 90 : 0); z.path = null; }); return; }
-  if (T.leg === 'stop') { if (tick % 20) return; const out = C.filter((z) => !z.ab), thief = out.some((z) => RK(z).steal && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = !out.some((z) => z.leader) && (T.t > FTK.wait || T.t > (T.end || 1e9));   /* a leader stays to fight it out: the truck waits for him */
+    C.sort((a, b) => (ftkJob(a) ? 1 : 0) - (ftkJob(b) ? 1 : 0)).forEach((z, i) => {   /* the fighters jump out first and draw the town's people; the Thieves run after them */ const p = ftkSide(T, i); z.ab = 0; z.w = { ...p }; z.home = { ...p }; z.mode = 'appear'; z.stateTicks = 8 + i * 26 + (RK(z).steal ? 90 : 0); z.path = null; }); return; }
+  if (T.leg === 'stop') { if (tick % 20) return; const out = C.filter((z) => !z.ab), thief = out.some((z) => ftkJob(z) && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = !out.some((z) => z.leader) && (T.t > FTK.wait + (out.some((z) => z.hxC) ? 3500 : 0) || T.t > (T.end || 1e9));   /* a leader stays to fight it out: the truck waits for him */
     if (thief) { T.end = 0; T.th = 1; } else T.end ||= T.t + FTK.last * (T.th ? 1 : 3);   /* it does not wait long for the ones still fighting */
     if ((T.th && !thief) || late) for (const z of late ? out : rest) if (z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* the haul is in, or there is nobody left to steal: everyone back to the truck. A raid that never had a Thief gets its time to fight */
-    if (C.some((z) => z.ab) && (late || (!out.length && T.t > 120))) { T.leg = 'go'; T.t = 0; note('important', ftkFull(T) ? 'Their truck is leaving with your things' : 'Their truck is leaving', { icon: '🛻', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
+    if (C.some((z) => z.ab) && (late || (!out.length && T.t > 120))) { T.leg = 'go'; T.t = 0; note('important', T.rider ? 'Their truck is leaving! Stop it' : ftkFull(T) ? 'Their truck is leaving with your things' : 'Their truck is leaving', { icon: '🛻', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
   if (T.leg === 'go') { if (T.t > FTK.go) { for (const z of C) if (!z.ab) { z.ftk = 0; z.home = { x: T.tiles[0].x + .5, y: T.tiles[0].y + .5 }; z.path = null; } ftkOut(T); } return; }   /* whoever is not in by now runs for the road, with what he carries */   /* the engine takes a moment to start */
   if (ftkStep(T, FTK.out, FTK.outAcc, false)) ftkAway(T); }
 function ftkVisitTick(T) {
@@ -14445,6 +14451,130 @@ function ftkFrame() {
   if (!ftkBtn) { ftkBtn = document.createElement('button'); ftkBtn.id = 'ftkStop'; ftkBtn.textContent = 'Stop the truck'; ftkBtn.onclick = (e) => { e.stopPropagation(); ftkSend(); }; worldEl.appendChild(ftkBtn); }
   ftkBtn.style.display = ''; ftkBtn.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translateX(-50%)`; }
 const ftkTap = (px, py) => { if (!ftkLive()) return false; const T = S.ftk, p = project(T.w.x, T.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .35)) < Math.max(30, .7 * TWs()); };
+/* ---- Helix comes for one person (Sik Fai, 27 Dec, on the picture: "Yes, build it"; 15-STRONGHOLDS.md section 18).
+   Dr. Voss calls in the day: tonight their truck comes for the one who can't be infected. Hide them in a building you pick, or guard them.
+   Hide: the retrievers search the buildings one by one, from a list made when they arrive (hxOrder: the road side first, where that person sleeps, and where they hid last time).
+   The list has an end; then they go home. Guard: that person stands by the Camp with your best fighters round them, and Helix has to get past those.
+   Found: they wheel that person to the truck in a cart. Beat the one who pushes it, or stop the truck, and they are free. If the truck gets away, they are in the field lab
+   until a raid opens the cages (helixTake / helixFree, 14-missions-events.js).
+   S.hx = { st: 'ring' | 'set', who: id, plan: 'hide' | 'guard', b: 'x,y' of the building, on: 1 while Helix is in town, q: buildings still to search, got: they have them, at, g: guards }.
+   On raiders: z.hxS retriever (its number), z.hxE escort of that number, z.hxC pushing the cart. On the person: hxc = in the cart or in the truck (mode 'away'). S.ftk.rider = in the truck. ---- */
+const HX = { from: 19, part: .52, min: 3, max: 11, look: 170, cart: 1.1, guards: 4, eye: 4.5, send: 4 };
+Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.25, atk: 1, flee: .12, seek: true }, escort: { name: 'Helix guard', icon: '🧬', hp: 1.1, atk: 1, flee: .15, near: true } });
+const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) : null), hxNm = (q) => q.name.split(' ')[0];
+const hxMe = () => (S.hx ? S.sv.find((q) => q.id === S.hx.who) : null);
+const hxDue = () => !!S.hx && (!!S.hx.on || ((S.fac || {}).helix || {}).raidAt === S.day && S.hour >= HX.from);
+const hxCrew = () => S.z.filter((z) => z.hx && z.hp > 0 && !z.escaped);
+const HX_NOT = new Set(['generator', 'pump', 'fuelstill', 'fuelburn', 'watertower', 'floodlight', 'turbine', 'solar']);   /* nobody fits in these */
+const hxSpots = () => world.buildings.filter((b) => ENCLOSED(b) && !b.unpaid && !b.burnt && !HX_NOT.has(b.type));
+const hxBed = (q) => homeOf(q) || housingOf(q) || campB();
+/* how far a building is from where a truck can stop: they may come by any end of the road, and what the page says ("Far from the road") must be what counts at night */
+function hxFar(L) { const E = new Map(); for (let i = 0; i < 12; i++) { const e = hwyEnd(); if (!E.has(e + '')) E.set(e + '', ftkRoad({ x: e[0], y: e[1] }, FTK.gap)); } const P = [...E.entries()].map(([k, r]) => (r ? r[r.length - 1] : { x: +k.split(',')[0], y: +k.split(',')[1] })).map((q) => tc(q.x, q.y)); return L.map((b) => Math.min(...P.map((p) => dist(Wd.doorPoint(b), p)))); }
+function hxOrder(q) {   /* where they look, first to last. They never look everywhere */
+  const L = hxSpots(), D = hxFar(L), m = Math.max(1, ...D), n = Math.min(...D), bed = hxBed(q), last = fac('helix').spot;
+  return L.map((b, i) => ({ k: hxKey(b), s: (D[i] - n) / Math.max(1, m - n) * .6 + rnd() - (b === bed ? .4 : 0) - (last && last === hxKey(b) ? .6 : 0) })).sort((a, b) => a.s - b.s).slice(0, Math.max(HX.min, Math.min(HX.max, Math.round(L.length * HX.part)))).map((o) => o.k); }
+function hxBest() { const q = hxMe(), L = q && hxChoices(q); return L && L.length ? hxKey((L.find((o) => !o.hot) || L[0]).b) : null; }
+function hxChoices(q) {   /* a handful to pick from, the furthest from the road first, one of a kind */
+  const bed = hxBed(q), last = fac('helix').spot, B = hxSpots(), D = hxFar(B), L = B.map((b, i) => ({ b, d: D[i] })).sort((a, b) => b.d - a.d), n = L.length, seen = new Set();
+  L.forEach((o, i) => { const k = hxKey(o.b); o.hot = o.b === bed ? 1 : k === last ? 2 : 0; o.sub = o.hot === 1 ? `${hxNm(q)} sleeps here` : o.hot === 2 ? 'Hid here last time' : i < n / 3 ? 'Far from the road' : i < n * 2 / 3 ? 'Middle of town' : 'Near the road'; });
+const zone = {}; return L.filter((o) => { if (o.hot) return true; const k = DEFS[o.b.type].name + o.sub; if (seen.has(k) || (zone[o.sub] || 0) > 1) return false; seen.add(k); zone[o.sub] = (zone[o.sub] || 0) + 1; return true; }).sort((a, b) => (a.hot ? 1 : 0) - (b.hot ? 1 : 0) || b.d - a.d); }   /* two of each part of town, then the two they know of */
+
+/* ---- the call ---- */
+function hxComes(q) { S.hx = { st: 'ring', who: q.id, plan: 'guard', b: null }; }
+const hxDrop = () => { S.hx = null; alerts.delete('hx'); renderAlerts(); };
+function hxHour() {   /* every game hour, from facHour */
+  const H = S.hx; if (!H || H.on) return; const F = facLive('helix'); if (!F || F.ally || F.taken || !F.raidAt || !fcHxWho()) { hxDrop(); return; }
+  if (H.st === 'ring' && F.raidAt === S.day && S.hour >= 9 && S.hour <= 20 && hxMe() && !S.sh && !GT && !S.cut && !S.finale && !titleOn && !skipping) hxRing();
+  if (H.st === 'set' && !alerts.has('hx')) hxNote(); }
+let hxUp = false;
+function hxAsk(set) { const q = hxMe(), n = q ? hxNm(q) : ''; return [
+  { label: `Hide ${n}`, fn: () => { hxUp = false; set('hide'); hxPick(); } }, { label: `Guard ${n}`, fn: () => { hxUp = false; set('guard'); } }]; }
+const hxSet = (plan) => { const H = S.hx; if (!H) return; H.st = 'set'; H.plan = plan; H.g = null; if (plan === 'hide' && !hxAt(H.b)) H.b = hxBest(); choose('hx', plan); hxNote(); saveGame(); };
+function hxRing() { if (hxUp) return; const q = hxMe(); if (!q) return; hxUp = true; const line = `"Our truck comes tonight. We only want ${hxNm(q)}. Everyone else can stay asleep."`;
+  showEventPopup({ title: 'Helix is calling', text: line, call: { who: RADIO_V.helix.who, from: 'Helix Biotech', icon: '🧬', col: RADIO_V.helix.col, via: 'Radio call', line, sub: '' }, valid: () => { if (S.hx && hxMe()) return true; hxUp = false; return false; }, buttons: hxAsk(hxSet) }); }
+function hxNote() { const q = fcHxWho(); if (!q || !S.hx) return; const n = hxNm(q); alerts.delete('hx');
+  note('critical', `Helix comes for ${n} at 21:00`, { key: 'hx', icon: '🧬', log: `🧬 Helix comes for ${n} tonight at 21:00.`, live: () => !!S.hx && S.hx.st === 'set' && !S.hx.on, acts: [{ label: 'Change', ok: () => !!hxMe(), fn: () => showEventPopup({ title: `🧬 ${n.toUpperCase()} TONIGHT`, text: S.hx.plan === 'hide' && hxAt(S.hx.b) ? `Hiding in: ${DEFS[hxAt(S.hx.b).type].name}` : 'Guarded by your best fighters', buttons: hxAsk(hxSet) }) }] }); }
+const bldPic = (b) => { const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(b.type, 208, 156); return u ? `<img src="${u}" alt="">` : DEFS[b.type].icon || ''; };
+function hxPick() {   /* where: one is already ticked, so closing the page is fine */
+  const H = S.hx, q = hxMe(); if (!H || !q || H.on) return; const L = hxPick.L && hxPick.h === H && $('ib').querySelector('.hxP') ? hxPick.L : hxChoices(q); hxPick.L = L; hxPick.h = H; if (!L.some((o) => hxKey(o.b) === H.b) && L.length) H.b = hxKey((L.find((o) => !o.hot) || L[0]).b);
+  $('ib').innerHTML = `<div class="phSet fcP hxP"><div class="phCard">${L.map((o) => { const k = hxKey(o.b), on = k === H.b; return `<div class="phR tall fcR${on ? ' on' : ''}" data-k="${k}" role="button"><span class="th">${bldPic(o.b)}</span><span class="tx"><b>${esc(DEFS[o.b.type].name)}</b><small>${esc(o.sub)}</small></span><i class="fcT">${on ? '✓' : ''}</i></div>`; }).join('')}</div><button class="act go phWide" id="hxOk">Hide here</button></div>`;
+  const y = $('ib').scrollTop; showPanel(`Hide ${hxNm(q)} where?`); $('ib').dataset.pg = 'hx'; $('ib').scrollTop = y;
+  $('ib').querySelectorAll('[data-k]').forEach((el) => { el.onclick = () => { if (S.hx !== H) return; H.b = el.dataset.k; const s = $('ib').scrollTop; hxPick(); $('ib').scrollTop = s; }; }); $('hxOk').onclick = () => { closeP(); hxNote(); saveGame(); }; }
+
+/* ---- the night ---- */
+function hxNight(X) {   /* 21:00, from facHour. false: that person is not at home, so not tonight */
+  const q = helixWho(); if (!q || ['away', 'errand'].includes(q.mode)) return false; X.raidAt = 0; const H = S.hx ||= { st: 'set', who: q.id, plan: 'guard', b: null }; H.who = q.id; H.st = 'set';
+  const n0 = S.z.length; banner(`🧬 HELIX IS HERE FOR ${hxNm(q).toUpperCase()}`); spawnRaid('helix', X.teams % 3 === 0); const Z = S.z.slice(n0), L = Z.filter((z) => !z.leader && !z.esc), k = L.length > 4 ? 3 : Math.min(2, L.length);
+  Z.forEach((z) => { z.hx = 1; }); L.forEach((z, i) => { const was = RK(z).hp; z.kind = i < k ? 'seeker' : 'escort'; if (i < k) z.hxS = i + 1; else z.hxE = (i - k) % k + 1; z.hp = z.max = Math.round(z.max / was * RK(z).hp); z.wpn = raiderWeapon('thief'); });
+  if (H.plan === 'hide' && !hxAt(H.b)) H.b = hxBest(); H.on = 1; H.t = 0; H.q = H.plan === 'hide' ? hxOrder(q) : []; H.got = 0; alerts.delete('hx'); alerts.delete('raid'); hxCard(q); hxHold(q); return true; }
+function hxCard(q) { const n = hxNm(q), one = () => hxCrew().find((z) => z.hxC) || hxCrew().find((z) => !z.ab) || S.ftk;
+  note('critical', S.hx.got ? `Helix has ${n}!` : `Helix is looking for ${n}`, { key: 'raid', icon: '🧬', log: S.hx.got ? `🧬 Helix found ${n}. Stop them before their truck leaves.` : `🧬 Helix is in town, looking for ${n}.`, at: () => { const o = one(); return o ? o.w : null; }, live: () => !!S.hx && !!S.hx.on, dyn: () => (S.hx && S.hx.got ? `Helix has ${n}! Stop them` : `Helix is looking for ${n}`) }); }
+const hxOut = (s) => !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'fieldAid'].includes(s.mode) && !s.carrying && !s.rescuing && !(s.para > 0);
+function hxHold(s) { s.facility = null; s.activity = null; s.dest = null; s.path = null; s.purpose = null; s.target = null; s.sleeping = false; if (s.mode === 'chat') endChat(s); if (s.mode === 'pitch') endPitch(s); }
+const hxStand = () => { const c = campB(), p = c && Wd.approachTile(c); return p ? tc(p.x, p.y) : tc(...Object.values(tileOf(townCentre())).slice(0, 2)); };
+function hxGuards() { const H = S.hx; if (!H.g || (tick % 300 === 0 && H.g.length < HX.guards)) { const L = S.sv.filter((q) => q.id !== H.who && isFighter(q) && canFight(q) && hxOut(q) && !(H.g || []).includes(q.id)).sort((a, b) => shPower([b]) - shPower([a])); H.g = [...(H.g || []).filter((id) => S.sv.some((q) => q.id === id && q.hp > 0 && q.mode !== 'down')), ...L.map((q) => q.id)].slice(0, HX.guards); } return H.g; }
+const hxStays = (q, L) => hxDue() && !S.hx.got && S.hx.plan !== 'free' && (q.id === S.hx.who || (S.hx.plan === 'guard' && (S.hx.g || []).includes(q.id) && !L.some((z) => dist(z.w, q.w) < 5)));   /* the one they want does not run out to fight, and the guards wait for them */
+function hxGo(s, to, sp) { const r = followPath(s, to, sp); s.moving = r === 'moving'; return r; }
+function hxAi(s) {   /* from ai(): the one they want, and those who guard them. true: nothing else to do this tick */
+  const H = S.hx; if (s.hxc) { s.moving = false; return true; } if (!H || !hxDue()) return false; const me = s.id === H.who; if (!me && (H.plan !== 'guard' || !hxGuards().includes(s.id))) return false; if (!hxOut(s) || H.got) return false;
+  if (me && H.plan === 'hide') { const b = hxAt(H.b); if (!b || b.burnt || (H.bad || 0) > 4) { const o = s.hideAt && bHere(s.hideAt) ? s.hideAt : hxAt(hxBest()); if (!o) return false; H.b = hxKey(o); H.bad = 0; return false; }
+    if (s.mode === 'hiding' && s.hideAt === b) { s.stateTicks = 200; s.moving = false; s.why = `Hiding from Helix in the ${DEFS[b.type].name}`; if (tick % 90 === 0) { s.thirst = Math.max(0, s.thirst - .5); s.hunger = Math.max(0, s.hunger - .4); s.fatigue = Math.max(0, s.fatigue - 1); } return true; }
+    if (s.mode === 'hide' && s.hideAt === b) { if (s.hxP) { s.hxP = 0; return false; } return false; } if (s.mode === 'hide' || s.mode === 'free') H.bad = (H.bad || 0) + (H.went ? 1 : 0); H.went = 1; hxHold(s); s.mode = 'hide'; s.hideAt = b; s.stateTicks = 9999; s.why = `Going to hide in the ${DEFS[b.type].name}`; return true; }
+  if (me && s.mode === 'chase' && s.target && s.target.human) { hxHold(s); s.mode = 'wait'; }
+  if (['chase', 'attack', 'recover'].includes(s.mode) || s.fleeT > 0 || s.mode === 'hide' || s.mode === 'hiding') return false; { const th = threatOf(s); if (th && !(me && th.human)) return false; }   /* the one they want stays put when Helix comes near: that is what the guards are for */
+  const c = hxStand(), i = me ? 0 : H.g.indexOf(s.id) + 1, a = i * 1.57, to = me ? c : { x: c.x + Math.cos(a) * .8, y: c.y + Math.sin(a) * .8 }, at = me || vehFree(to) ? to : c; if (s.purpose !== 'hx') { hxHold(s); s.purpose = 'hx'; s.mode = 'wait'; } s.stateTicks = 60; s.why = me ? 'Staying close to the guards' : `Guarding ${hxNm(hxMe() || s)}`;
+  if (dist(s.w, at) > (me ? .35 : .5)) { hxGo(s, at, CHASE); return true; } s.moving = false; return true; }
+const hxFit = (s) => s.hp > s.max * .25 && isFighter(s) && !['down', 'hospital', 'away', 'errand', 'hide', 'hiding'].includes(s.mode) && !(s.fleeT > 0);
+const hxSay = (o, t, shout) => { o.bark = { t, st: shout ? 'shout' : 'talk', f: 200, f0: 200, pri: 2, k: 'hx' }; };
+const hxInB = (q) => insideBuilding(q) || (q.mode === 'hiding' ? q.hideAt : null);
+function hxSeek(z) {   /* from rai(): a retriever's turn. false: the ordinary raider goes on (running home) */
+  const H = S.hx, q = hxMe(), d = zombieTypes.raider.chase; if (z.hxC) { hxCart(z, q); return true; } if (z.mode === 'rflee') return false; if (!H || !H.on || !q || H.got) { z.mode = 'rflee'; z.path = null; return false; }
+  const inB = hxInB(q), out = !inB && !['away', 'errand'].includes(q.mode), sees = out && (H.plan === 'guard' || dist(q.w, z.w) < HX.eye);
+  if (sees) { const g = S.sv.filter((s) => s !== q && hxFit(s) && dist(s.w, q.w) < 2.6 && !insideBuilding(s)).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0], by = q.rescuer && q.rescuer.carrying === q ? q.rescuer : null, e = by || (dist(z.w, q.w) < 3 && g) || null;
+    if (e && !e.medic) { z.target = e; z.mode = 'zchase'; z.path = null; return true; } z.mode = 'rsneak'; if (dist(z.w, q.w) < .95) { hxGrab(z, q); return true; } const r = hxGo(z, q.w, d * 1.25); if (r === 'fail' && (z.hxF = (z.hxF || 0) + 1) > 8) { z.mode = 'rflee'; z.path = null; } return true; }
+  if (H.plan === 'guard' && !inB) { z.mode = 'rflee'; z.path = null; return false; }   /* they are not in town any more */
+  if (!z.hxB || !hxAt(z.hxB)) { if (H.plan === 'guard') { z.hxB = inB && (z.hxTry || 0) < 6 ? hxKey(inB) : null; z.hxTry = (z.hxTry || 0) + 1; } else { const L = (H.q || []).slice(0, 2).map(hxAt).filter(Boolean).sort((a, b) => dist(Wd.doorPoint(a), z.w) - dist(Wd.doorPoint(b), z.w)); H.q = (H.q || []).filter((k) => hxAt(k)); z.hxB = L[0] ? hxKey(L[0]) : null; if (z.hxB) H.q.splice(H.q.indexOf(z.hxB), 1); }
+    z.hxF = 0; z.path = null; if (!z.hxB) { z.mode = 'rflee'; if (!H.done) { H.done = 1; hxSay(z, 'Not here. Let\'s go.'); } return false; } }
+  const b = hxAt(z.hxB); z.goalB = b;
+  if (z.mode === 'rsteal') { z.moving = false; if (z.stateTicks > 0) { z.stateTicks--; const p = q.mode === 'hiding' && inB; if (p && z.stateTicks === 90 && b !== p && dist(Wd.doorPoint(p), z.w) < 7) H.bark = { ...hxWord('Don\'t sneeze...'), k: hxKey(p) }; return true; }
+    z.mode = 'rsneak'; z.hxB = null; if (inB === b) { hxGrab(z, q); return true; } hxSay(z, ['Not in this one.', 'Empty.', 'Nobody here.', 'Next one.'][Math.floor(rnd() * 4)]); return true; }
+  z.mode = 'rsneak'; const r = hxGo(z, Wd.doorPoint(b), d * 1.2); if (r === 'arrived') { z.mode = 'rsteal'; z.stateTicks = HX.look; z.path = null; } else if (r === 'fail' && ++z.hxF > 3) z.hxB = null; return true; }
+const hxWord = (t) => ({ bark: { t, st: 'talk', f: 220, f0: 220 } });
+function hxEscort(z) {   /* a guard of theirs keeps by his retriever, and by the cart once they have it */
+  if (z.mode === 'rflee') return false; const C = hxCrew().filter((o) => !o.ab), L = C.find((o) => o.hxC) || C.find((o) => o.hxS === z.hxE && o.mode !== 'rflee') || C.find((o) => o.hxS && o.mode !== 'rflee'); if (!L) { if (hxCrew().some((o) => o.hxS && o.ab) && S.ftk && S.ftk.leg !== 'out' && S.ftk.t < 300 && !(S.hx || {}).done) { z.moving = false; z.mode = 'rsneak'; return true; } z.mode = 'rflee'; z.path = null; return false; }
+  if (S.sv.some((s) => s.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && !insideBuilding(s) && dist(s.w, z.w) < 2.2) && dist(z.w, L.w) < 5) return false; z.mode = 'rsneak'; if (dist(z.w, L.w) > 1.5) { hxGo(z, L.w, zombieTypes.raider.chase * 1.3); return true; } z.moving = false; return true; }
+
+/* ---- found: the cart, the truck ---- */
+function hxGrab(z, q) {
+  const H = S.hx, r = q.rescuer; if (r && !r.medic) { if (r.rescuing === q) r.rescuing = null; if (r.carrying === q) r.carrying = null; enterPost(r); } if (q.cmd) q.cmd = null; enterFree(q); hxHold(q); q.rescuer = null; q.hideAt = null; q.careAt = null; q.bleed = null; q.hp = Math.max(1, q.hp); q.mode = 'away'; q.hxc = 1; q.why = 'Helix has them!'; q.w = { ...z.w };
+  for (const s of S.sv) if (s.aidTo === q) { s.aidTo = null; enterPost(s); } for (const o of S.z) if (o.target === q) { o.target = null; if (['zchase', 'zattack', 'zrecover'].includes(o.mode)) o.mode = o.human ? 'rsneak' : 'idle'; }
+  H.got = 1; H.at = { ...z.w }; H.q = []; z.hxC = 1; z.mode = 'rflee'; z.path = null; z.target = null; for (const o of hxCrew()) if (o.hxS && o !== z) { o.mode = 'rflee'; o.path = null; o.target = null; }
+  hxSay(z, 'Got them!', true); H.bark = { ...hxWord('A little help?!'), at: 1, wait: 90 }; SFX('alarm'); S.alert = Math.max(S.alert || 0, 1200); hxCard(q); hxChase(z); saveGame(); }
+function hxChase(z) {   /* the nearest fit fighters go after the cart by themselves */
+  const L = S.sv.filter((s) => ftkFit(s) && !cmdLed(s) && s.target !== z).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, HX.send); L.forEach((s, i) => { if (insideBuilding(s)) s.w = { ...Wd.approachPoint(insideBuilding(s)) }; s.sleeping = false; s.skipZ = null; s.sentZ = z; engage(s, z); if (!i) hxSay(s, 'Stop them!', true); }); return L.length; }
+const hxCartAt = (z) => (z.hxD ? { x: z.w.x + z.hxD.x, y: z.w.y + z.hxD.y } : { ...z.w });
+function hxCart(z, q) {
+  if (!q || !q.hxc) { z.hxC = 0; return; } z.target = null; const d = zombieTypes.raider.chase * HX.cart, r = followPath(z, z.home, d); z.moving = r === 'moving'; z.mode = 'rflee'; { const p = z.pv || z.w, l = Math.hypot(z.w.x - p.x, z.w.y - p.y); if (l > .001) z.hxD = { x: (z.w.x - p.x) / l * .5, y: (z.w.y - p.y) / l * .5 }; } q.w = { ...z.w }; S.hx.at = hxCartAt(z);
+  if (r === 'moving' && dist(z.w, z.home) > .6) return; if (r === 'fail' && dist(z.w, z.home) > 1.5 && ftkRetry(z)) return;
+  if (ftkHome(z)) { z.hxC = 0; S.ftk.rider = 1; return; } if (S.ftk && S.ftk.job === 'raid' && ['stop', 'go'].includes(S.ftk.leg) && z.ftk) { z.w = { ...z.home }; if (ftkHome(z)) { z.hxC = 0; S.ftk.rider = 1; } return; }
+  z.hxC = 0; z.hp = 0; z.escaped = true; hxLost(); }   /* on foot, over the edge of the map */
+function hxFree(at) {   /* out of the cart, or out of the stopped truck */
+  const H = S.hx, q = S.sv.find((s) => s.hxc); if (!q) return; q.hxc = 0; delete q.hxc; const t = Wd.nearestWalkable(world, Math.floor(at.x), Math.floor(at.y)); q.w = Wd.walkable(world, Math.floor(at.x), Math.floor(at.y)) || !t ? { ...at } : tc(t.x, t.y); q.pv = { ...q.w }; enterFree(q, 60); q.why = 'Free again'; for (const z of S.z) z.hxC = 0; if (S.ftk) S.ftk.rider = 0;
+  if (H) { H.got = 0; H.back = 1; H.bark = null; H.plan = 'free'; } bark(q, 'happy', {}, { pri: 2, line: 'My hero! All of you!' }); SFX('rescued'); note('important', `${q.name} is free!`, { icon: '🧬', at: { ...q.w }, log: `You got ${q.name} back from Helix.` }); for (const z of hxCrew()) if (!z.leader && !z.esc && !z.ab && z.mode !== 'rflee') { z.mode = 'rflee'; z.path = null; z.target = null; } }
+function hxLost() { const q = S.sv.find((s) => s.hxc); if (!q) return; delete q.hxc; if (S.hx) S.hx.lost = 1; helixTake(q); }
+function hxTick() {   /* every tick, after the trucks */
+  const H = S.hx; if (!H || !H.on) return; H.t++; const q = S.sv.find((s) => s.hxc); if (H.bark && !(H.bark.wait-- > 0) && --H.bark.bark.f <= 0) H.bark = null;
+  if (q) { const z = S.z.find((o) => o.hxC && o.hp > 0 && !o.escaped), T = S.ftk; if (z) H.at = hxCartAt(z); else if (T && T.rider && T.leg !== 'wreck') { H.at = { ...T.w }; q.w = { ...T.w }; } else hxFree(H.at || q.w); }
+  if (tick % 60 === 17 && H.got) { const z = S.z.find((o) => o.hxC && o.hp > 0); if (z && !S.sv.some((s) => s.target === z)) hxChase(z); }
+  if (tick % 30 === 23 && !hxCrew().length && !(S.ftk && S.ftk.k === 'helix' && S.ftk.job === 'raid' && S.ftk.leg !== 'wreck')) hxEnd(); }
+function hxEnd() {
+  const H = S.hx, F = fac('helix'), q = hxMe(); if (S.sv.some((s) => s.hxc)) hxFree(H.at); if (H.plan === 'hide' || H.b) F.spot = H.b; S.hx = null; alerts.delete('raid'); renderAlerts(); if (!q || F.taken || H.lost) { saveGame(); return; }
+  if (q.mode === 'hiding' || q.mode === 'hide') { q.hideAt = null; enterFree(q, 60); } if (q.purpose === 'hx') enterFree(q, 60); renownGain(8, `Kept ${hxNm(q)} from Helix`); q.sat = Math.min(100, (q.sat || 0) + 6);
+  note('important', `Helix left without ${hxNm(q)}`, { icon: '🧬', log: `🧬 Helix left without ${q.name}.` }); if (!H.back) setTimeout(() => bark(q, 'happy', {}, { pri: 2, line: H.plan === 'hide' ? 'I sneezed twice.' : 'Same time next week?' }), 900); saveGame(); }
+function hxLoad() {   /* after a load: whoever was in the cart or the truck still is, if that is still there */
+  const q = S.sv.find((s) => s.hxc); if (S.hx && !hxMe() && !fcHxWho()) S.hx = null; if (!q) return; const ok = S.hx && S.hx.on && (S.z.some((z) => z.hxC && z.hp > 0) || (S.ftk && S.ftk.rider)); if (ok) { q.mode = 'away'; return; } delete q.hxc; enterFree(q, 60); }
+function hxDraw() {   /* the words of someone who is not drawn: hidden in a building, in the cart or in the truck */
+  const H = S.hx, B = H && H.bark; if (!B || B.wait > 0 || !B.bark || ftkSh() || S.cut) return; const b = B.k ? hxAt(B.k) : null, w = b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : H.at; if (!w) return; const p = project(w.x, w.y); drawBark(B, p, p.y - CHAR_H * TWs() * (b ? .9 : 1.05)); }
 /* ---- UI ---- */
 let expOpen = false; const expSel = { dest: 'houses', risk: 'low', ids: null };
 const mmss = (ms) => { { const gm = Math.max(0, Math.ceil(ms / EXP_HMS * 60)); return (gm >= 60 ? Math.floor(gm / 60) + 'h ' + String(gm % 60).padStart(2, '0') : gm) + 'm'; }  };
@@ -17053,7 +17183,7 @@ function simTick() { Wd.touch(); if (gtCtl()) { if (!GT.real) { gtTick(); return
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!shStopped()) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): Pause stops the stronghold's clock, and so does an open "which one?" list */ if (S.sh && S.sh.practice) { if (shStopped()) shCam(S.sh); return; } if (S.sh && S.sh.view && shStopped()) { shCam(S.sh); return; }   /* 25 Dec: PAUSED is everything: the town waits too while the player looks at a paused squad (back in the town it runs on) */ S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
-  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); ftkTick(); frndTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); abilTick(); repAllTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(); if (tick % 60 === 50 || lqDue) lqTick(); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); trapBossDown(); for (const z of S.z) if (z.hp <= 0) { nurseFall(z); bodyAdd(z); }   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
+  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); ftkTick(); hxTick(); frndTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); abilTick(); repAllTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(); if (tick % 60 === 50 || lqDue) lqTick(); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); trapBossDown(); for (const z of S.z) if (z.hp <= 0) { nurseFall(z); bodyAdd(z); }   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) { repelRaid(); askTick(); } if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); townEventTick(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
   if (GT && GT.real) trkTick();   /* 18c-truck.js */ edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   gateTick();   /* 10l-gates.js */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
