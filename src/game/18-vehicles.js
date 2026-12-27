@@ -119,10 +119,9 @@ function driveEnd() { const d = S.drive; for (const q of vehCrew()) { delete q.g
 function vehClimb(s) {   /* whoever rode home climbs out beside the bay */
   S.sv.filter((q) => q.rideIn).forEach((q, i) => { delete q.rideIn; delete q.gtRide; delete q.gtDrive; delete q.gtAim; const p = s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : q.w; q.w = { ...p }; if (q.hp > 0 && q.mode === 'away') enterFree(q, 0); }); }
 function vehLoad() { for (const q of S.sv) { delete q.gtRide; delete q.gtDrive; } if (!S.drive && !S.sv.some((q) => q.rideIn)) return; const d = S.drive; for (const q of (S.trip && S.trip.members) || []) { delete q.gtRide; delete q.gtDrive; } S.drive = null; vehClimb(d && d.back && VEH[d.k] ? vehSpot(d.k) : null); }   /* a town closed in the middle of a drive opens with it done: home and out of the vehicle, or on the road */
-const vehLow = (d) => !!d && (d.back ? d.path.length - 1 - d.i : d.on ? 9 : d.i) < 8;   /* under the roof of its Garage: who stands in the back sits down */
 const vehSeen = () => {   /* for the renderer: every motor vehicle that is in town, and where */
   const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && GT.k === k) continue; const t = S.trip; if (t && t.veh === k && !(D && D.next && D.next.k === k)) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
-  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v, low: vehLow(D) }); return out; };
+  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v }); return out; };
 function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build the cart, repair */
   const d = EXP_DEFS[expSel.dest] || {}; if (d.stronghold) return '';
   const own = Object.keys(VEH).filter((k) => vehOf(k)); if (expSel.veh && !vehReady(expSel.veh)) expSel.veh = null;

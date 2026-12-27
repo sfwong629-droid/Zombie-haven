@@ -399,6 +399,15 @@ Greenwater, when they are friends, calls for help. The player picks a team, and 
 - The call waits while the truck is out, and comes back after a load.
 - Code `src/game/20b-friend-calls.js` (numbers in `FC`), check `tools/qa/friend_call_check.js`.
 
+## 17. The factions' own trucks (3D.714, live 26 Dec, version 545)
+Each of the six factions has a truck of its own look (the Hollow a hearse pulled by two dead). It stands in their camp, comes along on a raid, and brings a friend's gift.
+- **Raid:** the truck stops outside the fence, the Thieves carry what they take to it, and it drives off with the load. Left alone a raid costs about 8 to 85 things, more in a bigger town. "Stop the truck" sends up to four fighters; a stopped truck gives everything back, also what a Thief still carries, with some scrap, and the raiders run. A leader stays to fight, and the truck waits for him. Bombs hurt it too.
+- On foot (Drifters, or when another truck is on the road) raiders also get in through a gate now and take up to about 16 things. Before this build no raider on foot got in.
+- Raiders sitting in the truck (`z.ab`) are not there for anybody: any new code that looks for raiders near a spot must skip them.
+- **Visit:** a friend's gift comes on their truck in the daytime; on a busy day it is in the store by the evening all the same. If the friendship ends, nothing comes.
+- **Camps:** one truck in every camp at every size, on tiles where nothing tall stands in front of it (`park` in `src/game/20-raid-camps.js`).
+- Code `src/game/20c-faction-trucks.js` (numbers in `FTK`), looks `facVeh` in `js/render3d.js`, check `tools/qa/faction_truck_check.js` (raid, stop, visit, camps, more).
+
 ## Strongholds in reach (25 Dec; longer game, step 2, build 1; built, not live)
 Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Code: `src/game/19c-stronghold-visits.js`.
 - **The count.** In a sealed place (Clinic, Prison, Lab 7, Records Office, Mast) the top pill shows "☠ 6 of 58": the dead put down, of all that were there, over every visit. It is read from `S.shMem`, nothing new is saved. The plant's three parts remember too, so they show it as well. The total is the dead that were in the place; any that arrive later in waves are not in it. Ready for the map build on `claude/project-thread-a5wz45`, which gives plans a layout number (`P.layout`) and drops a visit remembered from an older layout: such a visit is not counted (`shLayoutOf`); until that build is in, every layout is 1.

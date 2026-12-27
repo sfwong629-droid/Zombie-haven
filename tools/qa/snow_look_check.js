@@ -1,0 +1,25 @@
+// tools/qa/snow_look_check.js — the five quick fixes of the art review (26 Dec): in snow the top of the screen can be read and the highway still shows as a road, solar panels
+// stay dark, the Library has no loose roof piece, and with the phone look off every bottom button has one icon.
+// Three phone sizes. Pictures: OUT/snow_<w>.png and OUT/old_look.png. Run: ZH_NOSERVER=1 node tools/qa/snow_look_check.js [OUT] [w]   (w: one size only)
+const Q = require('./lib'), fs = require('fs'), OUT = process.argv[2] || 'runs/snow_look', ONE = +process.argv[3] || 0; fs.mkdirSync(OUT, { recursive: true });
+let bad = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad++; };
+const lum = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+(async () => { const b = await Q.launch();
+  for (const [w, h] of [[360, 740], [390, 844], [430, 932]].filter((s) => !ONE || s[0] === ONE)) { const errs = []; const p = await Q.page(b, { w, h, dsf: 2, expose: 'centerOn, cam, OPTS, applyLook, Wd' }); p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { timeout: 60000 }); await p.click('#tTT'); await p.waitForTimeout(1000); await p.click('[data-tt="5"]', { noWaitAfter: true });
+    await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length, null, { timeout: 90000 }); await p.waitForFunction(() => { const e = document.getElementById('worldLoad'); return !e || getComputedStyle(e).display === 'none'; }, null, { timeout: 60000 }); await p.waitForTimeout(1500); await Q.clearCards(p);
+    /* the old look first (this library starts there): one icon to a button */
+    const n = await p.evaluate(() => [...document.querySelectorAll('#lmenu .lm')].map((e) => [...e.querySelectorAll('.dkI, i')].filter((x) => x.offsetParent && !x.closest('.dkI i')).length)); ok(n.length === 5 && n.every((k) => k === 1), `${w}: old look, icons on each button ${n.join()}`);
+    if (w === 390) await Q.shot(p, OUT + '/old_look.png');
+    await p.evaluate(() => { ZH.OPTS.look = 'phone'; ZH.applyLook(); }); await p.waitForTimeout(1200);
+    const icons = await p.evaluate(() => [...document.querySelectorAll('#lmenu .lm .dkI')].filter((x) => x.offsetParent).length); ok(icons === 5, `${w}: phone look, ${icons} app icons`);
+    const look = async (snow) => { await p.evaluate((k) => { const S = ZH.S; S.hour = 12; S.day = k ? 11 : 4; S.snowK = k; S.weather = null; S.z.length = 0; ZH.ui(); }, snow); await p.evaluate(() => { const Y = ZH.Wd.HWY_Y; ZH.centerOn(ZH.world.buildings[0].x, Y + 6); }); await p.waitForTimeout(snow ? 7000 : 2500); await Q.clearCards(p); await p.evaluate(() => { const Y = ZH.Wd.HWY_Y; ZH.centerOn(ZH.world.buildings[0].x, Y + 6); }); await p.waitForTimeout(700); };
+    await look(0); await Q.shot(p, `${OUT}/dry_${w}.png`); await look(1); await Q.shot(p, `${OUT}/snow_${w}.png`);
+    await p.evaluate(() => { let e = document.querySelector('.nfH'); while (e && e.parentElement && getComputedStyle(e).position !== 'absolute' && getComputedStyle(e).position !== 'fixed') e = e.parentElement; if (e) e.style.display = 'none'; }); await p.addStyleTag({ content: '.nfH, .nfC, #nfBox { visibility: hidden !important; }' }); await p.waitForTimeout(300);   /* a passing notice covers the supplies */
+    /* contrast of white on what lies behind the words: the mission box, its right edge (no letters there) */
+    for (const [name, sel, dx] of [['mission', '#qt', .5], ['supplies', '#plaque .res', .5]]) { const r = await p.evaluate((s) => { const q = document.querySelector(s).getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height }; }, sel);
+      const top = await p.evaluate(([s, r]) => { const e = document.elementFromPoint(r.x + r.w / 2, r.y + r.h / 2); return !!(e && e.closest(s)); }, [sel, r]); ok(top, `${w}: nothing lies over the ${name}`);
+      const buf = await p.screenshot({ clip: { x: Math.max(0, r.x) + r.w * dx * .2 + 8, y: r.y + 4, width: Math.max(8, Math.min(w, r.w) * .5), height: 3 } }); const px = await p.evaluate(async (d) => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const a = g.getImageData(0, 0, c.width, c.height).data; let m = [0, 0, 0], k = 0; for (let j = 0; j < a.length; j += 4) { m[0] += a[j]; m[1] += a[j + 1]; m[2] += a[j + 2]; k++; } return m.map((v) => v / k); }, buf.toString('base64'));
+      const con = 1.05 / (lum(px) + .05); ok(con >= 4.5, `${w}: ${name} in snow, white on ${px.map(Math.round)}: contrast ${con.toFixed(1)}`); }
+    ok(!errs.length, `${w}: no page errors ${errs.slice(0, 2)}`); await p.close(); }
+  await b.close(); process.exit(bad ? 1 : 0); })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });
