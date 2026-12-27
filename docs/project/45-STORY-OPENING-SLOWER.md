@@ -207,10 +207,11 @@ Amy cannot stop a bite. She does what she can in the time.
 
 **22 Dec, 3D.611 (W327):** most of the spoken lines and texts of the opening were written again in plain, whole sentences. The words now in the build are in `56-DIALOGUE-CHECK-22-DEC.md` (first tables); where they differ from the lines quoted above, that page wins.
 
-## 11. The camp overrun, and the talk through your own eyes (27 Dec, built, waiting for the owner)
+## 11. The camp overrun, and the talk through your own eyes (27 Dec, 3D.731, live as version 557)
 > Owner, 27 Dec: "At the beginning cut scene the camp should be shown more people and the 4 of them get away while the other are running too and some being attacked." and "Maybe we will zoom in or more of a pov view for the beginning cut scene so it looks like the character to talking to the player?"
 
 - **The camp has twelve more people** (`SC_FOLK` in `25b-scenes.js`): round a second fire, talking, walking about. They live only in the scene, never in the town's list.
 - **After the bell everybody runs.** Two new shots open Act 3 (about 14 s): the four run right through the camp while the others scatter and four are pulled down; then the way out up the road, where two more are caught and the rest leave the road; Lou at the fence is the seventh. No blood, no new words.
 - **The talk is seen through the player's eyes** (`scEye`; the camera is in `placeCamera`, `js/render3d.js`): both fires and the talk before the choice. You sit in the fifth place; whoever speaks is looked at and looks back. The other way tried is close-ups from the usual side (`ZHCUT.talk('close')`; `'far'` is the old view).
+- **From one picture to the next:** the caught lie where they fell with the dead over them (`scStay`); the talk on the road starts further up it. The two wordless shots play out (`still`): taps left over from the fight do not end them, Skip does.
 - Check: `tools/qa/overrun_check.js` (three sizes).
