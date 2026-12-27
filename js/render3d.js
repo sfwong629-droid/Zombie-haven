@@ -994,7 +994,7 @@ function farmUnder(Wd, W, B) {   /* the field tiles a building stands on: all th
 function buildFarm() {
   const Wd = G.Wd, on = Wd.farmIsOn(), W = G.world, B = Wd.BUILD, hq = W.buildings.some((b) => b.type === 'hq' && !b.cut);
   const cutPit = !!(G.S.cut && G.S.cut.props && G.S.cut.props.pit);   /* 16 Dec: while the opening shows its own fire pit there, the farm's cold one stays hidden */
-  const key = on ? [B.x0, B.y0, B.x1, B.y1, hq ? 1 : 0, season(), cutPit ? 1 : 0, farmUnder(Wd, W, B)].join(',') : 'off';
+  const key = on ? [B.x0, B.y0, B.x1, B.y1, hq ? 1 : 0, cutPit ? 1 : 0, farmUnder(Wd, W, B)].join(',') : 'off';   /* (not the season: nothing below looks at it, and the snow is laid on by the materials) */
   if (key === farmKey) return false; farmKey = key;
   if (farmGroup) { scene.remove(farmGroup); freeTree(farmGroup); farmGroup = null; }
   if (!on) return true;
@@ -1238,12 +1238,15 @@ function linePanel(P, e) {
   for (let k = 0; k < 8; k++) { if (dmg && (k === 2 || k === 5)) continue; const u = -L / 2 + (k + .5) * L / 8, h = 1.0 + hash(k * 5 + e.x, e.y * 3 + (v ? 7 : 0)) * .16 - (dmg && k === 6 ? .35 : 0);
     put(box(.25, h, .045), k % 2 ? '#8a6038' : '#7e5634', u, h / 2, .05, 0, (hash(k, e.x + e.y) - .5) * .06); }
 }
-function lineWalls(P, elist) {
-  const vx = new Map(), add = (x, y, e) => { const k = x + ',' + y, o = vx.get(k); if (!o) vx.set(k, { x, y, best: e.broken ? null : e.type, any: true }); else if (!e.broken && o.best !== 'gate' && (e.type === 'gate' || !o.best || LINE_RANK[e.type] > LINE_RANK[o.best])) o.best = e.type; if (e.type === 'gate' && !e.broken) { const q = vx.get(k); q.up = Math.max(q.up || 0, gateLift(e)); } };
-  for (const e of elist) { linePanel(P, e); if (e.s === 'v') { add(e.x, e.y, e); add(e.x, e.y + 1, e); } else { add(e.x, e.y, e); add(e.x + 1, e.y, e); } }
-  for (const o of vx.values()) { const x = o.x * T, z = o.y * T, sd = hash(o.x * 13, o.y * 7);
-    if (o.best === 'gate') gatePost(P, x, z, sd, o.up); else if (o.best) linePost(P, o.best, x, z, sd); else P.put(cyl(.08, .1, .35, 6), '#5e3e24', M4(x, .17, z, sd * 6)); }   /* a stump where only broken pieces meet */
+/* Every panel and post of a fence on the lines, with a key that holds all its look depends on and the middle it stands round */
+function lineItems(elist) {
+  const out = [], vx = new Map(), add = (x, y, e) => { const k = x + ',' + y, o = vx.get(k); if (!o) vx.set(k, { x, y, best: e.broken ? null : e.type, any: true }); else if (!e.broken && o.best !== 'gate' && (e.type === 'gate' || !o.best || LINE_RANK[e.type] > LINE_RANK[o.best])) o.best = e.type; if (e.type === 'gate' && !e.broken) { const q = vx.get(k); q.up = Math.max(q.up || 0, gateLift(e)); } };
+  for (const e of elist) { const v = e.s === 'v', B = e.spk && !e.broken && G.Wd && G.Wd.BUILD; out.push({ x: v ? e.x : e.x + .5, y: v ? e.y + .5 : e.y, k: [e.s, e.x, e.y, e.type, e.broken ? 1 : 0, e.hp < e.max * .6 ? 1 : 0, e.spk ? 'k' + (e.side || '') : '', B ? [B.x0, B.y0, B.x1, B.y1] : '', e.type === 'gate' && !e.broken ? gateLift(e) : ''].join(), put: (P) => linePanel(P, e) }); if (v) { add(e.x, e.y, e); add(e.x, e.y + 1, e); } else { add(e.x, e.y, e); add(e.x + 1, e.y, e); } }
+  for (const o of vx.values()) out.push({ x: o.x, y: o.y, k: ['post', o.x, o.y, o.best, o.up].join(), put: (P) => { const x = o.x * T, z = o.y * T, sd = hash(o.x * 13, o.y * 7);
+    if (o.best === 'gate') gatePost(P, x, z, sd, o.up); else if (o.best) linePost(P, o.best, x, z, sd); else P.put(cyl(.08, .1, .35, 6), '#5e3e24', M4(x, .17, z, sd * 6)); } });   /* a stump where only broken pieces meet */
+  return out;
 }
+function lineWalls(P, elist) { for (const o of lineItems(elist)) o.put(P); }
 /* Gates that swing (owner, 23 Dec: "gate type building should swing open when someone is going through it. The swing will depend on the direction
    of the survivior going through it"). Each gate has two plank leaves hinged at its posts. They open away from whoever is about to walk through,
    stay open while anyone is in the way, and close behind them. Only the look: the town's rules still count a gate as open to people and shut to
@@ -1276,12 +1279,12 @@ function gateTracks(e) {
   for (const s of [-.47, .47]) { const g = new THREE.PlaneGeometry(.34, len, 2, 48).rotateX(-Math.PI / 2); if (v) g.rotateY(Math.PI / 2); g.translate(v ? n0 : u0 + s, 0, v ? u0 + s : n0); const a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, groundH(a.getX(i), a.getZ(i)) + .03); L.push(g); }
   const m = new THREE.Mesh(mergeGeometries(L), trackM()); m.receiveShadow = true; m.renderOrder = 1; m.userData.noInk = true; return m;
 }
-function buildGates(elist) {   /* into wallGroup, each time the walls are redrawn */
+function buildGates(elist) {   /* into gateG, each time the walls are redrawn */
   const list = elist.filter((e) => e.type === 'gate' && !e.broken), keep = new Set(); gateList = [];
-  for (const e of list) { const m = gateTracks(e); if (m) wallGroup.add(m); }
+  for (const e of list) { const m = gateTracks(e); if (m) gateG.add(m); }
   if (list.length) { const L = leafGeo(-1), R = leafGeo(1);
     for (const e of list) { const v = e.s === 'v', key = e.s + e.x + ',' + e.y, m = gateMem.get(key) || { a: 0, f: 0, q: 0, dir: 1, hold: 0, rest: true }; gateMem.set(key, m); keep.add(key);
-      const leaves = [-1, 1].map((k) => { const g = (k < 0 ? L : R).clone(), u = ((v ? e.y : e.x) + .5) * T + k * GATE.hinge, n = (v ? e.x : e.y) * T; g.position.set(v ? n : u, 0, v ? u : n); wallGroup.add(g); return { g, k }; });
+      const leaves = [-1, 1].map((k) => { const g = (k < 0 ? L : R).clone(), u = ((v ? e.y : e.x) + .5) * T + k * GATE.hinge, n = (v ? e.x : e.y) * T; g.position.set(v ? n : u, 0, v ? u : n); gateG.add(g); return { g, k }; });
       const o = { e, v, x: e.x, y: e.y, n: v ? e.x : e.y, u: v ? e.y : e.x, m, leaves }; gateList.push(o); poseGate(o); } }
   for (const k of gateMem.keys()) if (!keep.has(k)) gateMem.delete(k);
 }
@@ -1376,19 +1379,25 @@ function syncEfence(dt) {
   for (const p of efPcs) { const n = p.o.zapN || 0; if (n === p.n) continue; p.n = n; for (let i = 0; i < 8; i++) A.array[p.at + i] = EF_U.uT.value; ch = true; }   /* the wires and the ground light of the piece that shocked a zombie */
   if (ch) A.needsUpdate = true;
 }
+const WALL_CELL = 10, wallCells = new Map(); let gateG = null;   /* the fence in stretches of 10 tiles, each with the key it was made from; the gates' leaves and tracks */
 let wallGroup = null, wallKey = '', roomKey = '', roomVer = '';
 function buildWalls() {
   const W = G.world, list = [...W.walls.values()], elist = W.edges ? [...W.edges.values()] : [];
   const key = list.map((w) => `${w.x},${w.y},${w.type},${w.broken ? 1 : 0},${w.hp < w.max * .6 ? 1 : 0}`).join(';') + '|' + elist.map((e) => `${e.s}${e.x},${e.y},${e.type}${e.spk ? '+' : ''},${e.broken ? 1 : 0},${e.hp < e.max * .6 ? 1 : 0}`).join(';');
   const gv = W.ver + '|' + groundKey; if (roomVer !== gv) { roomVer = gv; roomKey = elist.filter((e) => e.type === 'gate' && !e.broken).map((e) => gateRoom(e).join('') + gateGround(e)).join(); }   /* a building near a gate moves the ground under it, and takes room from its tracks */
   if (key + roomKey === wallKey) return false; wallKey = key + roomKey;
-  if (wallGroup) { scene.remove(wallGroup); freeTree(wallGroup); }
-  wallGroup = new THREE.Group(); scene.add(wallGroup);
-  const P = new Parts(), F = P.fine = new Parts();
-  const has = (x, y) => { const o = G.Wd.wallAt(W, x, y); return !!o && !o.broken; };
-  for (const w of list) wallPiece(P, w, has, (w.x + .5) * T, (w.y + .5) * T);
-  lineWalls(P, elist);   /* 3D.375 W269 step 4: walls on the lines, posts at the corners */
-  P.build(wallGroup, .03, true, 24); if (Object.keys(F.p).length) { const g = new THREE.Group(); F.build(g, 0, false, 24); g.traverse((o) => { if (o.isMesh) o.userData.noInk = true; }); wallGroup.add(g); } buildGates(elist); buildEfLive(elist, list);
+  /* 27 Dec: only the stretch of fence that changed is made again (one piece breaking used to make the whole fence again, a freeze in every fight at the fence) */
+  if (!wallGroup) { wallGroup = new THREE.Group(); scene.add(wallGroup); }
+  const has = (x, y) => { const o = G.Wd.wallAt(W, x, y); return !!o && !o.broken; }, now = new Map(), into = (c, k, put) => { let q = now.get(c); if (!q) now.set(c, q = { k: '', L: [] }); q.k += k + ';'; q.L.push(put); };
+  if (list.length) for (const w of list) into('old', [w.x, w.y, w.type, w.broken ? 1 : 0, w.hp < w.max * .6 ? 1 : 0].join(), (P) => wallPiece(P, w, has, (w.x + .5) * T, (w.y + .5) * T));   /* a town still on the old tile walls: all of them together */
+  for (const o of lineItems(elist)) into(Math.floor(o.x / WALL_CELL) + ',' + Math.floor(o.y / WALL_CELL), o.k, o.put);   /* 3D.375 W269 step 4: walls on the lines, posts at the corners */
+  const drop = (g) => { wallGroup.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); };   /* (the materials are the town's shared ones) */
+  for (const [c, o] of wallCells) { const q = now.get(c); if (!q || q.k !== o.k) { drop(o.g); wallCells.delete(c); } }
+  for (const [c, q] of now) { if (wallCells.has(c)) continue; const g = new THREE.Group(), P = new Parts(), F = P.fine = new Parts(), fb = fastBox;
+    fastBox = true; try { for (const put of q.L) put(P); } finally { fastBox = fb; }   /* the same rounded boxes, made faster */
+    P.build(g, .03, true, 24); if (Object.keys(F.p).length) { const f = new THREE.Group(); F.build(f, 0, false, 24); f.traverse((o) => { if (o.isMesh) o.userData.noInk = true; }); g.add(f); }
+    wallGroup.add(g); wallCells.set(c, { k: q.k, g }); }
+  if (gateG) drop(gateG); gateG = new THREE.Group(); wallGroup.add(gateG); buildGates(elist); buildEfLive(elist, list);
   return true;
 }
 
@@ -2914,6 +2923,11 @@ function skipHidden(o) { o.traverse((n) => { if (!n.umw0) { n.umw0 = n.updateMat
 /* ---------------------------------------------------------------- how bodies move (24 Dec, owner: "Build all six"; docs/project/14-ZOMBIE-MOVES.md)
    A jolt when hit, five ways to fall, each zombie's own approved attack, crowds out of step, softer changes of move, and each job its own move.
    The clips are in the model files (tools/art/b3d/moves24.py and zmove_*.py, put in by tools/art/add_moves.mjs). Looks only: no rule of the game changes. */
+/* 27 Dec: three.js works out a new body's bounds by moving every one of its corners by its bones, some 10 ms for each zombie that comes into view (and again for its
+   outline). The bounds are only used to leave out what is off the screen, so the first body of a kind works them out for all, with room to spare for another pose. */
+if (SPEED.on) { const kind = new WeakMap(), own = THREE.SkinnedMesh.prototype.computeBoundingSphere; THREE.SkinnedMesh.prototype.computeBoundingSphere = function () {
+  let k = kind.get(this.geometry); if (!k) { own.call(this); const b = this.boundingSphere; if (!(b.radius > 0 && b.radius < 1e4)) return; k = b.clone(); k.radius *= 1.35; kind.set(this.geometry, k); }
+  if (!this.boundingSphere) this.boundingSphere = new THREE.Sphere(); this.boundingSphere.copy(k); }; }
 const FALLS = ['collapse', 'fall_front', 'fall_side', 'fall_spin', 'fall_back'], DOWNED = /^(fall_|collapse|crawl_die|knockdown)/;
 const LAYBONES = ['pelvis', 'chest', 'neck', 'head', 'upperarmL', 'upperarmR', 'forearmL', 'forearmR'], AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), AXZ = new THREE.Vector3(0, 0, 1);
 const _mq = Array.from({ length: 8 }, () => new THREE.Quaternion()), _mv = new THREE.Vector3(), _mw = new THREE.Vector3(), QID = new THREE.Quaternion(), _mr = new THREE.Quaternion();
@@ -4170,11 +4184,11 @@ function syncZombies(dt, vis) {
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
   for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' ? !(z.hp <= 0) : !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); layOff(a); a.flinch = null; a.hb = 0; a.hbO = null; if (a.hbP) a.hbP.visible = false; if (a.held) heldOff(a); if (a.fe) a.fe = null; if (a.beam) { scene.remove(a.beam); a.beam = null; } a.play(a.gtFall || fallOf(a, z.bid ?? z.cv ?? zCount + dead.size), true, true); if (a.gtFall && a.cur) a.cur.time = a.cur.getClip().duration; /* it fell while the truck threw it */ bloodGone(z); }
   for (const c of G.corpses) c.__3d = true;
-  lieMade = 0;   /* at most two new lying shapes a frame: a whole crowd falling at once does not stop the picture */
+  lieMade = 0;   /* at most one new lying shape a frame: a whole crowd falling at once does not stop the picture */
   for (const [a, t0] of dead) {   // fall, lie still, then sink away (the 2D corpse fades over the same time)
     const t = t0 + dt; dead.set(a, t); tickMixer(a, dt, vis);
     if (a.gtFall && t < 1) a.o.position.y += (groundH(a.o.position.x, a.o.position.z) - a.o.position.y) * Math.min(1, dt * 22);   /* thrown by the gun truck: down to the grass it lands on */
-    if (a.stay && t > LIE.still && lieMade < 2) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
+    if (a.stay && t > LIE.still && lieMade < 1) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
     if (t < 3 && !a.dog) { const h = layBones(a).pelvis; if (h) { h.n.getWorldPosition(_mv); a.sh.position.x = _mv.x; a.sh.position.z = _mv.z; } if (a.o.rotation.x || a.o.rotation.z) level(a, dt); }   /* the shadow goes down with the body, not left where it stood */
     if (a.stay) continue;   /* waiting its turn to be made a lying shape: it stays on the ground */
     if (t > 3) a.o.position.y = -(t - 3) * .4; if (t > 4.2) { a.dispose(); dead.delete(a); }
@@ -4238,13 +4252,14 @@ function bodyFell(z, a) { a.stay = z.bid != null; a.bid = z.bid; a.sc0 = a.o.sca
 const lieShapes = new Map(), lieIds = new WeakMap(), lieSets = new Map(); let lieIdN = 0, lieDirty = false;
 const lieId = (o) => { let n = lieIds.get(o); if (!n) lieIds.set(o, n = ++lieIdN); return n; };
 const _lv = new THREE.Vector3(), _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _le = new THREE.Euler(), _ls = new THREE.Vector3();
+const lieKey = (a, b, c) => ((a + 32768) * 65536 + b + 32768) * 65536 + c + 32768;   /* three whole numbers as one (words here took most of the time) */
 function lieLighter(n, inv, sc) {   /* one mesh of a posed body, as a plain shape with fewer corners */
   const g = n.geometry, P = g.attributes.position, U = g.attributes.uv, CN = g.attributes.color ? 'color' : 'kitC', C = g.attributes[CN], ix = g.index, N = ix ? ix.count : P.count, at = (i) => (ix ? ix.getX(i) : i), c = LIE.cell * (g.userData.fine || 1) / sc, cellOf = new Int32Array(P.count), rep = new Int32Array(P.count), cells = new Map(), reps = new Map(), sum = [], uv = [], col = [], own = [], rest = [], SI = n.isSkinnedMesh && g.attributes.skinIndex, SW = SI && g.attributes.skinWeight, bone = (i) => { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const q = SW.getComponent(i, k); if (q > w) { w = q; b = SI.getComponent(i, k); } } return b; };
   _lm.multiplyMatrices(inv, n.matrixWorld);
   for (let i = 0; i < P.count; i++) { _lv.fromBufferAttribute(P, i); if (n.isSkinnedMesh) n.applyBoneTransform(i, _lv); _lv.applyMatrix4(_lm);
-    const k = Math.round(_lv.x / c) + ',' + Math.round(_lv.y / c) + ',' + Math.round(_lv.z / c); let q = cells.get(k); if (q === undefined) { cells.set(k, q = sum.length); sum.push([0, 0, 0, 0]); } const s = sum[q]; s[0] += _lv.x; s[1] += _lv.y; s[2] += _lv.z; s[3]++; cellOf[i] = q;
-    const u = U ? U.getX(i) : 0, v = U ? U.getY(i) : 0, k2 = q + '|' + Math.round(u * 24) + ',' + Math.round(v * 24); let r = reps.get(k2); if (r === undefined) { reps.set(k2, r = own.length); own.push(q); uv.push(u, v); if (SI) rest.push(P.getX(i), P.getY(i), P.getZ(i), bone(i)); if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); } rep[i] = r; }
-  const idx = [], done = new Set(); for (let i = 0; i + 2 < N; i += 3) { const a = at(i), b = at(i + 1), d = at(i + 2), x = cellOf[a], y = cellOf[b], z = cellOf[d]; if (x === y || y === z || x === z) continue; const m = Math.min(x, y, z), k = m === x ? x + ',' + y + ',' + z : m === y ? y + ',' + z + ',' + x : z + ',' + x + ',' + y; if (done.has(k)) continue; done.add(k); idx.push(rep[a], rep[b], rep[d]); }
+    const k = lieKey(Math.round(_lv.x / c), Math.round(_lv.y / c), Math.round(_lv.z / c)); let q = cells.get(k); if (q === undefined) { cells.set(k, q = sum.length); sum.push([0, 0, 0, 0]); } const s = sum[q]; s[0] += _lv.x; s[1] += _lv.y; s[2] += _lv.z; s[3]++; cellOf[i] = q;
+    const u = U ? U.getX(i) : 0, v = U ? U.getY(i) : 0, k2 = lieKey(q - 32768, Math.round(u * 24), Math.round(v * 24)); let r = reps.get(k2); if (r === undefined) { reps.set(k2, r = own.length); own.push(q); uv.push(u, v); if (SI) rest.push(P.getX(i), P.getY(i), P.getZ(i), bone(i)); if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); } rep[i] = r; }
+  const M = sum.length, idx = [], done = new Set(); for (let i = 0; i + 2 < N; i += 3) { const a = at(i), b = at(i + 1), d = at(i + 2), x = cellOf[a], y = cellOf[b], z = cellOf[d]; if (x === y || y === z || x === z) continue; const m = Math.min(x, y, z), k = m === x ? (x * M + y) * M + z : m === y ? (y * M + z) * M + x : (z * M + x) * M + y; if (done.has(k)) continue; done.add(k); idx.push(rep[a], rep[b], rep[d]); }
   /* smooth normals from the joined corners, so a seam in the picture does not show as an edge */
   const nr = new Float32Array(sum.length * 3), mid = sum.map((s) => [s[0] / s[3], s[1] / s[3], s[2] / s[3]]); for (let i = 0; i < idx.length; i += 3) { const a = own[idx[i]], b = own[idx[i + 1]], d = own[idx[i + 2]], A = mid[a], B = mid[b], D = mid[d], e = B[0] - A[0], f = B[1] - A[1], h = B[2] - A[2], p = D[0] - A[0], q = D[1] - A[1], r = D[2] - A[2], nx = f * r - h * q, ny = h * p - e * r, nz = e * q - f * p; for (const k of [a, b, d]) { nr[k * 3] += nx; nr[k * 3 + 1] += ny; nr[k * 3 + 2] += nz; } }
   const o = new THREE.BufferGeometry(), pos = new Float32Array(own.length * 3), nor = new Float32Array(own.length * 3); own.forEach((q, i) => { pos.set(mid[q], i * 3); const l = Math.hypot(nr[q * 3], nr[q * 3 + 1], nr[q * 3 + 2]) || 1; for (let k = 0; k < 3; k++) nor[i * 3 + k] = nr[q * 3 + k] / l; });
@@ -4546,6 +4561,24 @@ function tickFire2(dt) {
     for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(U.smk || .3, lvl) * (G.S.cut && G.S.cut.eye ? .35 : 1); }
     if (U.light) U.light.intensity = 13 * s * s * lvl * fk * U.lk;
   }
+}
+
+/* A freeze in big fights (27 Dec): three.js makes every material's shader again whenever the number of lights in the scene changes, and each building that
+   caught fire or was wrecked brought one: over half a second each time on a computer without a graphics card. So the scene always holds the same lamps, and
+   each frame the fires that shine lend them their light, first lamp first. The shader stops at the first dark lamp, so a town without a fire pays next to
+   nothing. Only a 13th fire at once adds lamps (and the freeze). Check: tools/perf/fire_freeze.js */
+const FIRE_LAMPS = [12, 24, 48], lamps = [], lampAt = new THREE.Vector3();
+{ const C = THREE.ShaderChunk, k = 'lights_fragment_begin', a = C[k].indexOf('#pragma unroll_loop_start', C[k].indexOf('PointLight pointLight;')), b = C[k].indexOf('#pragma unroll_loop_end', a);   /* a real loop in place of one copy a light (no point light here casts a shadow) */
+  if (a > 0 && b > 0) C[k] = C[k].slice(0, a) + `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+		pointLight = pointLights[ i ];
+		if ( pointLight.color.r + pointLight.color.g + pointLight.color.b <= 0.0 ) break;
+		getPointLightInfo( pointLight, geometryPosition, directLight );
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+	}` + C[k].slice(b + 23); }
+function steadyLights() {   /* after every fire and the opening have set their light for this frame */
+  const lit = []; for (const g of fire2List) { const L = g.userData.f2.light; if (!L) continue; let r = g, on = L.intensity > 0; while (r.parent) { on = on && r.visible; r = r.parent; } if (r !== scene) { L.visible = true; continue; } L.visible = false; if (on) lit.push(L); }
+  const want = FIRE_LAMPS.find((k) => k >= lit.length) || lit.length; while (lamps.length < want) { const P = new THREE.PointLight(0x000000, 0, 1); lamps.push(P); scene.add(P); }
+  lamps.forEach((P, i) => { const L = lit[i]; if (!L) { P.intensity = 0; return; } P.color.copy(L.color); P.intensity = L.intensity; P.distance = L.distance; P.decay = L.decay; P.position.copy(L.getWorldPosition(lampAt)); });
 }
 
 /* LOOK STUDY (17 Dec): a shaped car in place of the stacked boxes: a rounded body from a side profile (wheel arches cut in, a sloped
@@ -5203,9 +5236,10 @@ function nightFig() { if ((G.S.sh && G.S.sh.view && !G.S.sh.camp) || (G.S.cut &&
   const z = size[1] / (cam.top - cam.bottom) / (G.BASE_TW / 2 / (T / SQ2)), c = Math.max(0, Math.min(1, (z - 1.3) / 1.3)); return NFIG.k * (1 - .67 * c) * (1 - .67 * Math.min(1, SNOW.uSnow.value)); }
 const _db = new THREE.Vector2();
 let hullsShown = true, nrmSkip = [], nrmSkipT = 0;
-function showHulls(v, force) { if (hullsShown === v && !force) return; hullsShown = v; scene.traverse((o) => { if (o.userData.hull) o.visible = v; }); }
+function showHulls(v) { if (hullsShown === v) return; hullsShown = v; scene.traverse((o) => { if (o.userData.hull) o.visible = v; }); }
 function nrmSkipList() {   LOD.geos.clear();   // things that must not go into the normals pass: sprites, particles, lines, see-through and cut-out leaves
-  const l = []; scene.traverse((o) => { if (!o.visible) return; if (o.isSkinnedMesh) lodSee(o); const m = o.material; if (o.userData.noInk || o.isSprite || o.isPoints || o.isLine || (m && (m.transparent || m.alphaTest > 0 || (Array.isArray(m) && m.some((x) => x.transparent))))) l.push(o); }); return l;
+  /* one walk over the scene, which also puts new hulls out of sight (27 Dec: it was two walks, together a stutter every 20 frames in a crowd) */
+  const l = [], st = [scene]; while (st.length) { const o = st.pop(), C = o.children, d = o.userData; for (let i = C.length - 1; i >= 0; i--) st.push(C[i]); if (d.hull) { o.visible = false; continue; } if (!o.visible) continue; if (o.isSkinnedMesh) lodSee(o); const m = o.material; if (d.noInk || o.isSprite || o.isPoints || o.isLine || (m && (m.transparent || m.alphaTest > 0 || (Array.isArray(m) && m.some((x) => x.transparent))))) l.push(o); } return l;
 }
 /* speed study: a horde is mostly off the screen, and three.js still re-derived every off-screen walker's ~100 bone and part matrices each pass
    (its outfit parts are never culled, so they were drawn too). For the frame's render only, a walker whose whole body (it reaches at most
@@ -5291,7 +5325,7 @@ function renderInk() {
      date, so they skip the scene-wide matrix update and (same render.frame) three.js's once-a-frame skeleton and geometry uploads */
   const mwa = scene.matrixWorldAutoUpdate, rf = renderer.info.render.frame - 1; if (SPEED.on) scene.matrixWorldAutoUpdate = false;
   // normals pass: same camera, no shadows, background black
-  if ((nrmSkipT -= 1) <= 0) { showHulls(false, true); for (const o of offHid) o.visible = true; nrmSkip = nrmSkipList(); for (const o of offHid) o.visible = false; nrmSkipT = 20; }   /* speed study: the list sees the hidden walkers as they are */   // new buildings and actors appear all the time
+  if ((nrmSkipT -= 1) <= 0) { for (const o of offHid) o.visible = true; nrmSkip = nrmSkipList(); for (const o of offHid) o.visible = false; nrmSkipT = 20; }   /* speed study: the list sees the hidden walkers as they are */   // new buildings and actors appear all the time
   const bg = scene.background, fog = scene.fog, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), su = renderer.shadowMap.needsUpdate; scene.background = null; scene.fog = null; renderer.shadowMap.needsUpdate = false;
   for (const o of nrmSkip) o.visible = false;
   scene.overrideMaterial = nrmMat; renderer.setRenderTarget(nrmRT); renderer.setClearColor(0x000000, 1); renderer.clear(); if (SPEED.on) renderer.info.render.frame = rf; renderer.render(scene, cam);
@@ -6707,7 +6741,7 @@ function frame() {
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); syncFx(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); syncFx(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) { tickFire2(dt); steadyLights(); } syncRain(dt); syncSnow(dt);
   { const bg0 = shFloorClip(H_view()); hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); drawFx(null); } } finally { lodOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } showOff(); } quietWork(now);
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
