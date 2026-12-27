@@ -7,7 +7,7 @@ const Q = require('./sh_lib'); const fs = require('fs'); const path = require('p
   for (const d of maps) for (const lv of [3, 9, 20]) { const r = await p.evaluate(([d, lv]) => { const P = ZH.shMakePlan(d, lv); return { deco: P.deco, W: P.W, H: P.H, start: P.start, exit: P.exit, look: Object.keys(P.look || {}), solids: (P.solids || []).length, solidT: Object.keys(P.solidT || {}).length }; }, [d, lv]);
     if (r.deco.length < 20) bad.push(`${d} at level ${lv}: only ${r.deco.length} pieces of set dressing`);
     for (const t of r.deco) { if (!kinds.has(t.k)) bad.push(`${d}: the 3D view has no "${t.k}"`); if (t.x < -20 || t.y < -20 || t.x > r.W + 20 || t.y > r.H + 20) bad.push(`${d} at level ${lv}: ${t.k} is far off the map (${t.x}, ${t.y})`);
-      for (const q of [r.start, r.exit]) if (q && Math.hypot(t.x - q.x, t.y - q.y) < .9 && !['pad', 'blood', 'smear', 'papers'].includes(t.k)) bad.push(`${d} at level ${lv}: ${t.k} stands on the start or the way out`); }
+      for (const q of [r.start, r.exit]) if (q && Math.hypot(t.x - q.x, t.y - q.y) < .9 && !['pad', 'blood', 'smear', 'papers', 'ruts'].includes(t.k)) bad.push(`${d} at level ${lv}: ${t.k} stands on the start or the way out`); }
     if (lv === 9) console.log(`${d}: ${r.solids} solid pieces fill ${r.solidT} tiles;`), console.log(`${d}: ${r.deco.length} pieces, ${new Set(r.deco.map((t) => t.k)).size} kinds; look: ${r.look.join(', ')}`); }
   for (const d of maps) { await Q.clearCards(p); const r = await Q.practice(p, d, 9, 4, true); if (!r.ok) { bad.push(`${d}: could not start`); continue; } await p.waitForTimeout(2500);
     /* 3D.321 set dressing is solid: someone put in the middle of a solid piece is outside it a moment later, and its filled tiles are shut to walkers */

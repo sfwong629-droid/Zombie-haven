@@ -98,9 +98,9 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
   let pic = '';   /* 3D.102: a new zombie gets its picture, seen from the game's iso angle, in the middle of the card */
   if (key.startsWith('z:') || key.startsWith('boss:')) { try { const zi = window.ZH3D && ZH3D.zombieIso, bk = key.startsWith('boss:') && (BOSS_KINDS[key.slice(5)] || BOSS_KINDS.mutant), mk = bk ? (ZH3D.bossModel ? ZH3D.bossModel(key.slice(5)) : bk.look) : key.slice(2) /* 3D.571 owner, 17 Dec: the Mutant's card showed the old zombie (bk.look 'boss' has no model of its own): a boss kind is drawn with its own model */, u = key === 'z:raider' ? (window.ZH3D && ZH3D.raiderIso ? ZH3D.raiderIso((S.z.find((z) => z.type === 'raider' && z.hp > 0 && z.wpn) || {}).wpn) : null) /* 3D.178 bug A5: a raider is a person, not a walker; 3D.187: holding the weapon of the raider that came */ : zi && zi(mk); if (u || (zi && key !== 'z:raider')) { pic = `<div style="text-align:center;margin:-4px 0 6px"><img src="${u || ZPIC_NONE}" data-zpic="${key === 'z:raider' ? '' : mk}" alt="" style="width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 6px 4px rgba(0,0,0,.35))"></div>`; if (!u) zPicLater(mk, () => ZH3D.zombieIso(mk)); } } catch (e) { pic = ''; } }
   if (phoneOn()) {   /* 3D.372 (W249, W270 rule 6): the tip card says one line; what it is and the rest behind More */
-    const one = String(d[3]).split(/(?<=\.)\s/)[0], kind = key.startsWith('boss:') ? 'New boss' : key === 'z:raider' ? 'New enemy' : 'New zombie';
+    const one = String(d[3]).split(/(?<=\.)\s/)[0], rest = String(d[3]).slice(one.length).trim(), kind = key.startsWith('boss:') ? 'New boss' : key === 'z:raider' ? 'New enemy' : 'New zombie';
     showEventPopup({ title: '', text: `<div class="tipP">${pic || `<div class="tipEm">${d[0]}</div>`}<small class="tipK">${kind}</small><b class="tipN">${esc(d[1])}</b><div class="tipL">${one}</div>`
-      + `<div class="tipMore"><button class="tipMb" type="button" onclick="this.parentNode.classList.toggle('open')">More <i>›</i></button><div class="tipF"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div></div></div>`,
+      + `<div class="tipMore"><button class="tipMb" type="button" onclick="this.parentNode.classList.toggle('open')">More <i>›</i></button><div class="tipF"><b>What it is</b><br>${d[2]}${rest ? `<br><br><b>What to do</b><br>${rest}` : ''}</div></div></div>`,
       buttons: [{ label: 'Got it', rec: true }, { label: 'No more tips', fn: () => { S.notesOff = true; say('Tips are off. Turn them back on in More, Guide, Field Notes.', true); } }] });
     return true;
   }
@@ -215,7 +215,7 @@ const GUIDE_TXT = [
   ['Professions', 'Guards hold the line (+20% HP, 20% less damage). Police shoot further and hit raiders harder. Scavengers fetch wood and scrap. Medics patch people up (to 75%). Engineers build fastest. Cooks stretch rations. Farmers grow food and water. Mechanics run the machines. Civilians fill any job and carry twice the load. The wrong job works at 75%. Everyone is good at something.'],
   ['Gear', 'Tap a survivor → Gear to equip weapons, clothes and accessories from the stash. The Armory, crafting, the trader and expeditions bring new gear. Dress for the apocalypse you want.'],
   ['Explore', 'Send a squad from the Explore button; trips run in real time, even with the game closed. Losses are permanent. The world outside is big and rude.'],
-  ['Renown and levels', 'Building, goals and victories earn Renown. The Haven grows through 20 levels in four eras (the City from level 16). Each level has a renown bar that starts empty: everyday renown fills part of it, the must-do goals and two or three deeds of your choice fill the rest, then you level up at once. A third and two thirds of the way there is a gift to pick. Renown is never spent. Levels 5→6, 10→11 and 15→16 also need a Banner: clear a stronghold, beat or ally with a faction, or finish a civic project. Fame, apocalypse edition.'],
+  ['Renown and levels', 'Building, goals and victories earn Renown. The Haven grows through 20 levels in four eras (the City from level 16). The bar under your level, top right, fills with renown and starts empty each time: everyday renown fills part of it, the must-do goals and two or three deeds of your choice fill the rest, then you level up at once. A third and two thirds of the way there is a gift to pick. Renown is never spent. Levels 5→6, 10→11 and 15→16 also need a Banner: clear a stronghold, beat or ally with a faction, or finish a civic project. Fame, apocalypse edition.'],
   ['The threat follows your level', 'The dead grow with your Haven level: each level brings slightly bigger nights, and new kinds turn up as you climb. Waiting never makes them stronger. Level up when you are ready for it.'],
   ['Power', 'Generators burn fuel (a quarter less when a Mechanic checks them) for 4 power each. Electric buildings need one check a day, half an hour each; without it they make half. Water gets power first, the Ammo Factory last. Food and water never depend on it: a pump without power works by hand. Electricity: the luxury of kings.'],
   ['Ammo', 'They use rounds from the town stock (🔸); crossbows and melee never do. Out of ammo, a gunner clubs with the empty gun. An Ammo Bench with a Mechanic makes about 16 a day, a powered Ammo Factory with its daily check about 64. Raiders and the Military Checkpoint drop rounds. Guns are hungry.'],
@@ -274,7 +274,7 @@ function tabBar(list, cur) { return `<div class="tabs">${list.map(([k, l, ic]) =
 function staffNote(b) {   // explicit staffing wording, from the real rule: only the listed professions can staff it; without one it runs at base output
   const d = DEFS[b.type], jobs = STAFF_JOBS[d.fam] || []; if (!d.slot || b.staff) return '';
   const have = S.sv.filter((q) => jobs.includes(q.job)), free = have.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(q.mode));
-  if (!have.length) return `No ${jobs.join(' or ')} in town. It runs at base output; change a survivor's profession (People → survivor → Profession) to staff it.`;
+  if (!have.length) return `No ${jobs.join(' or ')} in town. Tap People, a person, then Job.`;
   if (!free.length) return `No ${jobs.join(' or ')} free: ${have.map((q) => esc(q.name) + (q.post ? ' works at the ' + DEFS[q.post.type].name : q.mode === 'away' ? ' is on an expedition' : ' is recovering')).join(', ')}.`;
   return `${esc(free[0].name)} (${free[0].job}) will take it shortly.`;
 }
@@ -307,7 +307,7 @@ function bStatus(b) {
   if (isDaily(b)) return { c: 'var(--good)', t: 'Full output: ' + checkNote(b) };
   return { c: 'var(--good)', t: 'Open' };
 }
-function nextTier(b) { const d = DEFS[b.type]; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
+function nextTier(b) { const d = DEFS[b.type]; if (!d.fam) return null; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
 let bTab = 'overview', bTabRef = null;
 /* 3D.377 (W249, W270): a placed building's Details, Research and Craft tabs in the phone look: grouped rows, one line each, the price on a button
    (lime when it can be paid), what a thing does on a tap, the descriptions and tips behind How it works. Same data-res / data-craft as the old tabs. */

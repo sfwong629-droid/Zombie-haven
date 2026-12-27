@@ -17,13 +17,23 @@ const TUNE = { move: .6, work: 1.4, nfDmg: .5, eat: 1.5 };   /* 3D.49 eat: how m
 /* V3D.21 people walk in soft curves: they turn gradually toward the next point (a turning circle that tightens near the
    point), cut corners by moving on to the next point early, and each trip's waypoints are nudged a little off the tile
    centres, so nobody walks the same ruler-straight grid line. Zombies keep the plain stepping. */
+/* 26 Dec (the geometry test, about 1 town in 25; owner's rule V2.34: in and out only at the door): when the curve is shut the step goes straight for the next point,
+   and only a fence stopped it, so somebody in a hurry clipped a building's corner, or went in by the wall beside the door. Now they slide along the building:
+   to the door when they are going in, else round the corner. True when it moved them. */
+function roundCorner(o, p, fx, fy, sp) {
+  const at = (x, y) => Wd.buildingAt(world, Math.floor(x), Math.floor(y)), b = at(fx, fy); if (!b || at(o.w.x, o.w.y)) return false;
+  let to = p; if (at(p.x, p.y) === b) { const d = Wd.doorPoint(b); if (doorShut(b) || Math.hypot(fx - d.x, fy - d.y) < .45) return false; to = d; }
+  const cx = o.w.x - b.x - b.w / 2, cy = o.w.y - b.y - b.h / 2, ax = to.x - o.w.x, ay = to.y - o.w.y;
+  const go = (x, y) => { const nx = o.w.x + x, ny = o.w.y + y; if (Math.abs(x) + Math.abs(y) < sp * .3 || !Wd.walkable(world, Math.floor(nx), Math.floor(ny)) || solidWall(nx, ny)) return false; o.w.x = nx; o.w.y = ny; return true; };
+  return go(Math.sign(ax) * Math.min(sp, Math.abs(ax)), 0) || go(0, Math.sign(ay) * Math.min(sp, Math.abs(ay))) || (Math.abs(ax) < Math.abs(ay) ? go(Math.sign(cx || 1) * sp, 0) : go(0, Math.sign(cy || 1) * sp));
+}
 function steer(o, p, sp) {
   const dx = p.x - o.w.x, dy = p.y - o.w.y, d = Math.hypot(dx, dy); o.moving = d > .02;
   if (d <= sp) { o.w.x = p.x; o.w.y = p.y; return true; }
   const a = Math.atan2(dy, dx), wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v)); if (o.hd == null || o.hdT !== tick - 1) o.hd = a; o.hdT = tick;
   const R = Math.max(.12, Math.min(.55, d * .45)), mt = sp / R, df = wrap(a - o.hd); o.hd += Math.max(-mt, Math.min(mt, df)); if (Math.abs(wrap(a - o.hd)) > 1.7) o.hd = a;
   const nx = o.w.x + Math.cos(o.hd) * sp, ny = o.w.y + Math.sin(o.hd) * sp;
-  if ((Wd.walkable(world, Math.floor(nx), Math.floor(ny)) || Wd.buildingAt(world, Math.floor(o.w.x), Math.floor(o.w.y))) && !(solidWall(nx, ny) && !solidWall(o.w.x, o.w.y))) { o.w.x = nx; o.w.y = ny; } else { o.hd = a; const fx = o.w.x + dx / d * sp, fy = o.w.y + dy / d * sp; if (!solidWall(fx, fy) || solidWall(o.w.x, o.w.y)) { o.w.x = fx; o.w.y = fy; } else if (!solidWall(fx, o.w.y)) o.w.x = fx; else if (!solidWall(o.w.x, fy)) o.w.y = fy; }
+  if ((Wd.walkable(world, Math.floor(nx), Math.floor(ny)) || Wd.buildingAt(world, Math.floor(o.w.x), Math.floor(o.w.y))) && !(solidWall(nx, ny) && !solidWall(o.w.x, o.w.y))) { o.w.x = nx; o.w.y = ny; } else { o.hd = a; const fx = o.w.x + dx / d * sp, fy = o.w.y + dy / d * sp; if (roundCorner(o, p, fx, fy, sp)) return false; if (!solidWall(fx, fy) || solidWall(o.w.x, o.w.y)) { o.w.x = fx; o.w.y = fy; } else if (!solidWall(fx, o.w.y)) o.w.x = fx; else if (!solidWall(o.w.x, fy)) o.w.y = fy; }
   return false;
 }
 let litCache = { t: -1, L: [] };

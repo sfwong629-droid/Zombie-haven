@@ -32,6 +32,7 @@ To move a cut or add an area: edit `parts.json` (`starts` is the exact first lin
 | `09-posts-survivor-ai.js` | Guard posts and the survivors' minute-to-minute behaviour | 72 KB |
 | `10-enemies-walls.js` | Zombies, difficulty and endings, raiders, bosses, wall breaking and repair | 60 KB |
 | `10i-chase.js` | Zombies go after people behind a wall, not after walls; the smarter kinds break in | 13 KB |
+| `21b-squad-screen.js` | The squad screen: roles, what is missing, Pick for me, saved squads | 9 KB |
 | `11-town.js` | Supplies, upkeep, neighbour bonuses, research and crafting, economy, weekly review, incidents, pets, trader | 53 KB |
 | `11b-trained.js` | What a trained person can do (Patch up, Brace, stars) and Repair all | 9 KB |
 | `12-people.js` | Bonds, couples and children, skill study, time away, daily and weekly goals | 42 KB |

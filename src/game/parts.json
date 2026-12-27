@@ -196,14 +196,6 @@
   "starts": "/* ---------------- 26 Dec: the Pickup Truck in a real attack (Sik Fai: \"Just for the survivor with gun or cross bow etc range weapon to shoot while the truck is driving\") ----------------"
  },
  {
-  "file": "18d-moto.js",
-  "starts": "/* ---------------- 26 Dec: the motorcycle, a small playable test (Sik Fai: \"What about motorcycle and bikes?\", and \"Ok\" to: \"Motorcycle: the bait rider ... shall I start the motorcycle test?\") ----------------"
- },
- {
-  "file": "18e-moto-controls.js",
-  "starts": "/* ---------------- 26 Dec: ways to steer the motorcycle test (Sik Fai: \"I think we need to fix the control. Maybe do like a joy stick area for the direction control. Because we can't zoom in and out with the current control. And what about getting on and off the motor cycle or trucks?. We can add a button to rev if anything ... Don't just say yes and see if it if better that way\") ----------------"
- },
- {
   "file": "19-strongholds.js",
   "starts": "/* ---- 3D.108 Strongholds as their own map (owner 11 Nov: \"Yes build them\"). The squad of up to 4 leaves the town and fights"
  },
@@ -220,8 +212,20 @@
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },
  {
+  "file": "20b-friend-calls.js",
+  "starts": "/* ---- A friend calls for help (Sik Fai, 25 Dec: \"sending squad to help greenwater if they are in needed\", picture approved the same day; W234, 15-STRONGHOLDS.md 10.9)."
+ },
+ {
+  "file": "20c-faction-trucks.js",
+  "starts": "/* ---- The factions' own trucks (Sik Fai, 26 Dec: \"Other faction should also have trucks and vehicle\", pictures approved the same day: \"they stand in the camps, friends drive in"
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
+ },
+ {
+  "file": "21b-squad-screen.js",
+  "starts": "/* ---------------- 26 Dec: the squad screen (Sik Fai, on the card \"Pick a squad screen to build\": \"A: faces in a row\") ----------------"
  },
  {
   "file": "22-field-aid.js",
