@@ -166,7 +166,7 @@ const gtGone = (x, y) => GT.trees.has(x + ',' + y) || (gtCtl() && (x < GT.box.x0
 const gtSum = () => `${GT.ran} run over, ${GT.shot} shot.`, gtNm = (s) => esc(s.name.split(' ')[0]), gtAll = (L) => (L.length > 1 ? L.slice(0, -1).map(gtNm).join(', ') + ' and ' + gtNm(L[L.length - 1]) + ' are' : gtNm(L[0]) + ' is');
 const GT_CARDS = {
   start: () => ['Truck', `Keep them off the fence.<br>Drag anywhere to drive. Run them over.<br>Tap a zombie to aim. Repair at a gate.`, 'Drive'],
-  crew: () => mtOn() ? ['Ride out', 'Drag to ride. Zombies follow the noise.<br>Lead them over your traps. Once a night.', `Go · ${VEH.moto.fuel} fuel`] : ['Drive out', `Drag anywhere to drive. Run them over.<br>Tap a zombie to aim. Once a night.`, `Go · ${VEH[GT.k].fuel} fuel`],
+  crew: () => mtOn() ? ['Ride out', 'Drag to ride. Zombies follow the noise.<br>Lead them over traps, or far away. Once a night.', `Go · ${VEH.moto.fuel} fuel`] : ['Drive out', `Drag anywhere to drive. Run them over.<br>Tap a zombie to aim. Once a night.`, `Go · ${VEH[GT.k].fuel} fuel`],
   pause: () => ['Paused', '', 'Go on'],
   won: () => ['The town is safe', `${gtSum()}${GT.best > 2 ? ` Best run: ${GT.best} in a row.` : ''}`, 'Play again'],
   fence: () => ['The fence fell', `They are in the town. ${gtSum()}`, 'Try again'],
