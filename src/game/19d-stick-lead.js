@@ -34,12 +34,13 @@ function slWalk(H, s, v, sp) {
   let n = to(s.w.x + dx, s.w.y + dy); const d = H.slDoor;
   if (d && !d.locked && !d.sealed) { if (d.slAt !== H.t - 1) d.slN = 0; d.slAt = H.t; if (++d.slN >= SLC.door) { d.slN = 0; shDoorOpen(d); } }   /* a door opens for somebody who means it, not for a shoulder in passing */
   if (!n) { const X = Math.abs(dx) > .2 * sp && to(s.w.x + dx, s.w.y), Y = Math.abs(dy) > .2 * sp && to(s.w.x, s.w.y + dy); n = X && Y ? (Math.abs(dx) > Math.abs(dy) ? X : Y) : X || Y || null; }
+  const at = { x: s.w.x + dx, y: s.w.y + dy }; if (!n && shSolidOut(at, dx, dy) !== at) { const clear = (x, y) => { const o = shSolidOut({ x, y }, dx, dy); return Math.abs(o.x - x) + Math.abs(o.y - y) < .001 && slFree(H, x, y, .02); }; let m = null; for (let k = .1; k < 1.3 && !m; k += .1) for (const e of [1, -1]) { const px = -v.y * e, py = v.x * e; if (!m && clear(s.w.x + px * k, s.w.y + py * k) && clear(s.w.x + px * k + v.x * .3, s.w.y + py * k + v.y * .3)) m = to(s.w.x + px * sp, s.w.y + py * sp); } n = m; }   /* straight against a bench or a car: along it, the short way round */
   if (!n) for (const k of [.3, .6, .9]) { for (const e of [1, -1]) { const px = -v.y * e, py = v.x * e; if (!n && slFree(H, s.w.x + px * k + v.x * .3, s.w.y + py * k + v.y * .3, SLC.body)) n = to(s.w.x + px * sp, s.w.y + py * sp); } }   /* just beside a doorway: into it */
   if (n) { s.w = n; return true; } return false; }
 /* ---- the leader's whole turn. false: the ordinary turn after all (down, working on something, or the blow itself) ---- */
 const slSees = (H, s, z) => z.hp > 0 && !z.hid && !z.frozen && !z.friend && z.mode !== 'sleep' && shSee(s.w, z.w);
 function slLeader(s, zs) {
-  const H = S.sh; if (s.hp <= 0) return false; const w = weaponOf(s), gun = !!w.ranged, reach = gun ? Math.min(4.5, rangeOf(s)) : SLC.start, v = slPush(H, s);
+  const H = S.sh; if (s.hp <= 0) return false; if (slClimb(H, s)) return true; const w = weaponOf(s), gun = !!w.ranged, reach = gun ? Math.min(4.5, rangeOf(s)) : SLC.start, v = slPush(H, s);
   if (s.mode === 'recover') { if (!s.slRest) { s.slCd = H.t + Math.round(s.stateTicks / (s.slRun ? SLC.run : 1)); s.slSoft = H.t + s.stateTicks / 2; } s.slRun = s.slRest = 0; s.mode = 'free'; }   /* a shot on the run: 70% of the pace */
   if (v && !((s.use != null || s.pick != null) && s.slHeld && H.slBot === undefined)) { s.use = null; s.pick = null; } if (!v) s.slHeld = 0;
   if (s.use != null || s.pick != null) { s.slAt = { ...s.w }; return false; }
