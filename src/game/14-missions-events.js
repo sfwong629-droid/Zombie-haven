@@ -553,7 +553,7 @@ function owedLoad() { if (titleOn) return; for (const o of [...(S.owed || [])]) 
 /* the first Trading Post and the first Radio Tower raise a Banner; another of the same does not (24 Dec, Claude's playthrough: each extra one gave one more) */
 function civicNew(b) { S.civ = S.civ || {}; const had = S.civ[b.type] || world.buildings.some((x) => x !== b && x.type === b.type); S.civ[b.type] = 1; return !had; }
 function earnBanner(route, why) {   /* a Banner raised over the Haven; one is spent on each era gate */
-  S.banners = S.banners || []; if (S.banners.some((b) => b.route === route && !b.used && route !== 'stronghold' && route !== 'civic')) return false;   /* a second civic project gives its own */ const R = BANNER_ROUTES[route];
+  if (TRAIN) return false; S.banners = S.banners || []; if (S.banners.some((b) => b.route === route && !b.used && route !== 'stronghold' && route !== 'civic')) return false;   /* a second civic project gives its own */ const R = BANNER_ROUTES[route];
   S.banners.push({ route, day: S.day, used: false }); SFX('rankup'); renownGain(8, R.name); memAdd(route === 'ally' ? 'ally' : 'banner', route === 'ally' ? 'New friends' : R.name, why);
   showEventPopup({ stage: { scene: 'party', head: 'A Banner for the Haven!', icon: R.icon, badge: 'Banner', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `${R.name} raised: ${why}`, title: R.icon + ' ' + R.name.toUpperCase(), text: why + '<br>A Banner opens the next era of the Haven (level 5 → 6, 10 → 11 and 15 → 16).' });
   checkRank(); return true;

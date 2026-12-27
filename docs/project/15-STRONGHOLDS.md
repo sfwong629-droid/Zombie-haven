@@ -421,3 +421,15 @@ Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Co
 - **First measurement** (`tools/balance/sh_visits_probe.js`, one run each, a squad of four left to itself that never pulls back, healed between visits; project files `balance/strongholds-in-reach-dec25/`): a normal squad (job levels P, .8P, .6P, .6P for a place built for level P) secured the Clinic, the Prison and Lab 7 in 2 visits, at 0.66 to 0.77 of the recommended power. A weak squad (half those levels, about half the recommended power) did not secure the Clinic in 8 visits alone and did in 2 with friends; the Prison took it 4 visits alone and 3 with friends; Lab 7 2 either way. One run each: a direction, not a rate.
 - Checks: `tools/qa/sh_visits_check.js`. Audit of 3D.691 fixed: the two fighters start where the squad stands; a medkit goes to a friend only when no townsperson is picked.
 
+## 19. The Last Train (27 Dec, a test page only, not in the game)
+
+Owner, 27 Dec, on the list for the night: "Ok run them" (item 10: "New stronghold: design one and build a test you can play"). The coordinator chose nothing else; the idea is Claude's.
+
+- **The place**: seven train cars in one line, stopped in a tunnel (Last Coach, Sleeper, Dining, Mail, Hospital, Guards, Engine). You start at the back and work forward to the engine.
+- **What is new**: the place gets shorter behind you. The dead keep climbing in at the tail, more each time. A red lever at the back of each car lets go of everything behind it, with the dead in it. It works only once everybody standing is through.
+- **The choice**: goods grabbed on the way pay half; the other half pays if that car is still coupled at the end. So every lever costs something.
+- **The boss**: the Conductor climbs in at the tail once the Mail Car is open. Fight him, or leave him behind with a car.
+- **The end**: start the engine, keep someone in the ring for 40 seconds, then clear the train as it rolls out of the tunnel into the morning.
+- **Files**: rules `src/game/19e-train.js`, drawing `js/train3d.js` (fetched only on the test page), page `python3 tools/publish/train_page.py OUT TAG`. Everything is behind `?train=1` / `ZH_TRAIN`; without it `SH_DEFS` has no such place.
+- **Checks**: `tools/qa/train_check.js` (played with taps, closed and opened again, won, lost, left), `tools/balance/train_bot.js` (four ways to play). Bots, 10 runs each: Normal 6 to 10 of 10, Hard 0 (running straight for the engine) to 8, Easy 9 to 10. A bot is quicker than a thumb.
+- **To bring it into the game, if the owner says yes**: a place on the map and a level for it, a story reason, its own name in the place memory (`sh_` names are left out of it), and its Banner and trophy (both off on the test page).

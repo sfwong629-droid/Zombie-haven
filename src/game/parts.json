@@ -212,6 +212,10 @@
   "starts": "/* ---------------- a fight inside is kept when the page closes (27 Dec) ----------------"
  },
  {
+  "file": "19e-train.js",
+  "starts": "/* ---------------- The Last Train: a new stronghold, only on its own test page (27 Dec) ----------------"
+ },
+ {
   "file": "20-raid-camps.js",
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },

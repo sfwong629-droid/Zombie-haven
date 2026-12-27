@@ -1,7 +1,7 @@
 // tools/qa/sh_lib.js — 3D.276 (Strongholds chat): start-up for the stronghold map checks.
 // Serves the repo from disk inside the browser (no web server needed), starts a new game, and exposes the map code on window.ZH.
 const Q = require('./lib'); const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..'), HOST = 'http://zh.test';
+const ROOT = process.env.ZH_ROOT || path.join(__dirname, '..', '..'), HOST = 'http://zh.test';
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const EXPOSE = 'shTeams, shTeamPick, shMoveTo, shCall, shSolidPush, SH_SOLID, shOpen, shStoryLocks, shCardLine, shThrow, shDoorW, shAct, shEnd, expLocked, shMemSave, shSecured, shMakePlan, shPlanCheck, SH_PLANS, shTaskState, shThingSpot, shRoomAt, shWorld, shUseAI, campBuild, CAMP_PLAN, campSize, campCheck, campFall, campAlarm';
 async function open(b, { w = 390, h = 844, expose = '', look = 'glass' } = {}) {
