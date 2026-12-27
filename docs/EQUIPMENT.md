@@ -48,9 +48,9 @@ Fifteen items that play differently instead of having bigger numbers (sets of fo
 | Defib Vest | armor | DEF 4 | 10 | Whoever goes down in it gets up after 1.5 s with 30% health, once a day (Wounded, like after field aid), and the ordinary dead around them are dazed for 2 s. The last one standing in a visit gets up at once |
 | Sheriff's Coat | armor | DEF 4, CHA +1 | 9 | Everyone else within 3 tiles hits 15% harder. Two coats count as one |
 | Bandolier Vest | armor | DEF 5 | 8 | Any gun, bow or crossbow is loaded again in half the time |
-| Chainsaw | weapon, blade | ATK 10, rate .75, AGI -1 | 14 | Every hit in a row on the same target adds 30%, up to 2.8 times. Another target or a pause of 2.5 s starts it over. Needs no fuel |
+| Chainsaw | weapon, blade | ATK 10, rate .75, AGI -1 | 14 | Every hit in a row on the same target adds 30%, up to 2.8 times. Another target or a pause of 7 s starts it over; two people sawing the same target each have their own row. Needs no fuel |
 | Ice Axe | weapon, blade | ATK 5, rate 1.1 | 9 | The first Ice Axe hit on each zombie does three times the harm, twice on a boss |
-| Pitchfork | weapon, blade | ATK 16, rate 1.1, reach 1.1 | 9 | Reaches more than twice as far as other hand weapons, over fences and town walls, not through buildings |
+| Pitchfork | weapon, blade | ATK 16, rate 1.1, reach 1.1 | 9 | Reaches more than twice as far as other hand weapons, over fences and walls in town and in camps, not through buildings |
 | Flare Gun | weapon, range 3.6 | ATK 4, rate 1.6, 1 round, 3 s reload | 11 | No ammo. Sets the target on fire: ten small burns over 5 s, each 16% of the shot. The fire jumps to ordinary zombies within .9 tile, at most twice removed. Each one catches fire at most once in 8 s |
 
 A boss, Brute, Alpha or Digger is never pushed, drawn, held or stunned. The rules work the same in town, strongholds and camps.
