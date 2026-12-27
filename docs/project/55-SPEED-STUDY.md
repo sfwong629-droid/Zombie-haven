@@ -80,3 +80,22 @@ Measured on a test machine without a graphics card, at phone size, so read the n
 - Gameplay is unchanged: `sim_hash_det.js` gives the same fingerprints, day and night. Pictures of the same moment match except where a figure stands a step elsewhere (dice drawn while dressing).
 - Long play: memory grows in the first days as new kinds of zombies are seen. What is still not freed is small (about 30 tiny shapes a game day).
 - `tools/perf/phone_load.js` measures loading and memory.
+
+# Big fights, 27 December 2026 (freezes)
+Measured on a test machine without a graphics card, against 3D.721: only the shares count. Not measured on a phone: the graphics chip's own work, heat, and a real phone's frame rate.
+
+| | Before | After |
+|---|---|---|
+| A building catches fire: shaders made, slowest frame | 32, 660 ms | 2, 55 ms |
+| A second is wrecked | 26, 549 ms | 0, 46 ms |
+| A third is wrecked | 27, 618 ms | 0, 106 ms |
+| Two more catch fire | 29, 591 ms | 0, 29 ms |
+| 300 zombies at level 20, 600 frames: over 33 ms / over 100 ms / worst | 71 / 4 / 899 ms | 44 / 1 / 254 ms |
+| Ordinary boss nights at levels 9 and 15 | no freezes | the same |
+
+- **Fires keep the number of lights steady** (`steadyLights`): three.js makes every shader again when that number changes. Dark lights fill it up to 3, 6, 12 or 24. The price: three dark lights are always worked out, 2 to 6% of the
+  main picture's drawing time on the test machine.
+- **The fence is remade by stretches of 10 tiles** (`WALL_CELL`), not whole, when a piece is hurt, breaks or is mended.
+- **The farm** is no longer rebuilt at each change of season. **Bodies**: cheaper keys in `lieLighter`, and one new lying shape a frame at most. **Outlines**: the skip list and the hulls are one walk. **Bounds** of a body are worked out once per kind.
+- Not done: the first snow of winter changes every material at once; the first use of a headpiece's picture; soft shadows on building badges (`drawBonus`); `endOfDay`; the zombies' own thinking with 300 of them.
+- Tools: `tools/perf/fight.js` (frame times of a real fight), `fire_freeze.js` (shaders made when buildings burn), `same_look.js` (old and new build compared pixel by pixel).
