@@ -31,6 +31,27 @@ Hats and accessories are small bonuses, so a second test smooths out "lucky hit"
   - Zombie hits use fair rounding, so every point of armour counts.
   - Every weapon is within ±10% of the curve.
 
+## Gear with its own rule (27 Dec 2026)
+
+Seven items that play differently instead of having bigger numbers (two sets: four, then three). Code: `src/game/03b-new-gear.js` (all numbers in `NEWFX`). Check: `tools/qa/new_gear_check.js`. Balance: `tools/balance/new_gear_dec27/results.md`.
+
+| Item | Slot | Stats | Cost | Rule |
+|---|---|---|---|---|
+| Riot Shield | weapon, blunt | ATK 9, rate 1.1 | 8 | Holder takes half of every hit (not on top of Taunt). Every half second, up to 4 ordinary zombies within 1.8 tiles turn on the holder |
+| Scythe | weapon, blade | ATK 18, rate 1.35 | 9 | A swing also cuts up to 3 more near the target, at 70% |
+| Fire Extinguisher | weapon | ATK 0, rate 1.3, reach .9 | 6 | Pushes ordinary zombies in front back .7 tile and dazes them for 1.25 s, each at most once in 5 s. Fires go out 2.5 times faster |
+| Spiked Jacket | armor | DEF 4 | 7 | Whatever bites the wearer loses 3 health |
+| Nail Gun | weapon, range 2.8 | ATK 3, rate 1.1, 12 rounds, 2 s reload | 10 | No ammo. A hit holds an ordinary zombie on the spot for 3 s, each at most once in 8 s; the shooter then turns to one that still walks |
+| Harpoon Gun | weapon, range 4.2 | ATK 22, rate 2.4, 1 round, 3 s reload | 13 | No ammo. Goes on through up to 2 more in the same line, at 80% |
+| Air Horn | accessory | | 5 | With 3 ordinary zombies on the wearer it goes off by itself and stuns all of them for about 2 s, once a minute |
+
+A boss, Brute, Alpha or Digger is never pushed, drawn, held or stunned. The rules work the same in town, strongholds and camps.
+
+Where they come from:
+- **Crafting:** Blades (scythe), Body Armor (shield, jacket), Firearms (harpoon), Gadgets (extinguisher, nail gun, air horn).
+- **Places:** houses (scythe), pharmacy, gas station and warehouse (extinguisher), gas station (jacket), military (shield), lumberyard, quarry and warehouse (nail gun), warehouse and mall (harpoon), gas station and mall (air horn).
+- **Factions:** each of the seven is a gift or good of one of them.
+
 ## Weapons
 
 `rate` is time between attacks: lower means faster (1.0 = normal).
