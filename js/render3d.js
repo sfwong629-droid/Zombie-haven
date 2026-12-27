@@ -4278,14 +4278,21 @@ function tickFire2(dt) {
 }
 
 /* A freeze in big fights (27 Dec): three.js makes every material's shader again whenever the number of lights in the scene changes, and each building that
-   caught fire or was wrecked brought one (a wrecked one an unlit light): over half a second each time on a computer without a graphics card. So only fires that
-   shine count, and dark lights fill the number up to the next step: up to three fires at once change nothing. A dark light adds nothing to the picture.
-   Check: tools/perf/fire_freeze.js */
-const FIRE_STEPS = [3, 6, 12, 24], darkLights = [];
+   caught fire or was wrecked brought one: over half a second each time on a computer without a graphics card. So the scene always holds the same lamps, and
+   each frame the fires that shine lend them their light, first lamp first. The shader stops at the first dark lamp, so a town without a fire pays next to
+   nothing. Only a 13th fire at once adds lamps (and the freeze). Check: tools/perf/fire_freeze.js */
+const FIRE_LAMPS = [12, 24, 48], lamps = [], lampAt = new THREE.Vector3();
+{ const C = THREE.ShaderChunk, k = 'lights_fragment_begin', a = C[k].indexOf('#pragma unroll_loop_start', C[k].indexOf('PointLight pointLight;')), b = C[k].indexOf('#pragma unroll_loop_end', a);   /* a real loop in place of one copy a light (no point light here casts a shadow) */
+  if (a > 0 && b > 0) C[k] = C[k].slice(0, a) + `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+		pointLight = pointLights[ i ];
+		if ( pointLight.color.r + pointLight.color.g + pointLight.color.b <= 0.0 ) break;
+		getPointLightInfo( pointLight, geometryPosition, directLight );
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+	}` + C[k].slice(b + 23); }
 function steadyLights() {   /* after every fire and the opening have set their light for this frame */
-  let n = 0; for (const g of fire2List) { const L = g.userData.f2.light; if (!L) continue; L.visible = L.intensity > 0; if (!L.visible) continue; let r = g; while (r.visible && r.parent) r = r.parent; if (r === scene) n++; }
-  const fill = (FIRE_STEPS.find((k) => k >= n) || n) - n; while (darkLights.length < fill) { const L = new THREE.PointLight(0x000000, 0, 1); darkLights.push(L); scene.add(L); }
-  for (let i = 0; i < darkLights.length; i++) darkLights[i].visible = i < fill;
+  const lit = []; for (const g of fire2List) { const L = g.userData.f2.light; if (!L) continue; let r = g, on = L.intensity > 0; while (r.parent) { on = on && r.visible; r = r.parent; } if (r !== scene) { L.visible = true; continue; } L.visible = false; if (on) lit.push(L); }
+  const want = FIRE_LAMPS.find((k) => k >= lit.length) || lit.length; while (lamps.length < want) { const P = new THREE.PointLight(0x000000, 0, 1); lamps.push(P); scene.add(P); }
+  lamps.forEach((P, i) => { const L = lit[i]; if (!L) { P.intensity = 0; return; } P.color.copy(L.color); P.intensity = L.intensity; P.distance = L.distance; P.decay = L.decay; P.position.copy(L.getWorldPosition(lampAt)); });
 }
 
 /* LOOK STUDY (17 Dec): a shaped car in place of the stacked boxes: a rounded body from a side profile (wheel arches cut in, a sloped

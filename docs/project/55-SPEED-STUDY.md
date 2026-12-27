@@ -86,15 +86,15 @@ Measured on a test machine without a graphics card, against 3D.721: only the sha
 
 | | Before | After |
 |---|---|---|
-| A building catches fire: shaders made, slowest frame | 32, 660 ms | 2, 55 ms |
-| A second is wrecked | 26, 549 ms | 0, 46 ms |
-| A third is wrecked | 27, 618 ms | 0, 106 ms |
-| Two more catch fire | 29, 591 ms | 0, 29 ms |
+| A building catches fire: shaders made, slowest frame | 32, 660 ms | 2, 69 ms |
+| A second is wrecked | 26, 549 ms | 0, 49 ms |
+| A third is wrecked | 27, 618 ms | 0, 51 ms |
+| Two more catch fire (after: four, then four more) | 29, 591 ms | 0, 24 ms |
 | 300 zombies at level 20, 600 frames: over 33 ms / over 100 ms / worst | 71 / 4 / 899 ms | 44 / 1 / 254 ms |
 | Ordinary boss nights at levels 9 and 15 | no freezes | the same |
 
-- **Fires keep the number of lights steady** (`steadyLights`): three.js makes every shader again when that number changes. Dark lights fill it up to 3, 6, 12 or 24. The price: three dark lights are always worked out, 2 to 8% of the
-  main picture's drawing time on the test machine (try it on a real phone). A freeze is left when the 4th, 7th or 13th fire burns at once; a lit bonfire counts as one.
+- **Fires keep the number of lights steady** (`steadyLights`): three.js makes every shader again when that number changes. The scene now always holds 12 lamps, the fires that shine lend them their light, and the shader's loop
+  (patched in `THREE.ShaderChunk.lights_fragment_begin`) stops at the first dark one, so a town without a fire pays nothing that could be measured. A freeze is left only at a 13th and a 25th fire at once. If three.js is updated, check that the patch still takes.
 - **The fence is remade by stretches of 10 tiles** (`WALL_CELL`), not whole, when a piece is hurt, breaks or is mended.
 - **The farm** is no longer rebuilt at each change of season. **Bodies**: cheaper keys in `lieLighter`, and one new lying shape a frame at most. **Outlines**: the skip list and the hulls are one walk. **Bounds** of a body are worked out once per kind.
 - Not done: the first snow of winter changes every material at once; the first use of a headpiece's picture; soft shadows on building badges (`drawBonus`); `endOfDay`; the zombies' own thinking with 300 of them.
