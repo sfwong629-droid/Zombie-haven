@@ -179,12 +179,12 @@ function expBlock(s) {   // why a survivor can't go on an expedition (null = fre
   if (s.hp <= 0 || ['down', 'hospital'].includes(s.mode)) return 'hurt'; if (s.hp < s.max * .6) return 'hurt';
   if (s.rescuing || s.carrying || ['rescueTo', 'rescueCarry'].includes(s.mode)) return 'rescuing';
   if (['chase', 'attack', 'recover'].includes(s.mode)) return 'fighting';
-  if (['hide', 'hiding'].includes(s.mode)) return 'hiding';
+  if (hxKept(s) || ['hide', 'hiding'].includes(s.mode)) return 'hiding';
   if (s.hunger >= 75) return 'hungry'; if (s.thirst >= 75) return 'thirsty';
   if (!['free', 'wait', 'postCombat', 'work', 'goWork', 'walk', 'goFacility', 'useFacility', 'clean'].includes(s.mode)) return 'busy';
   return null;
 }
-const expEligible = (s) => s.hp > 0 && s.hp >= s.max * .6 && s.hunger < 75 && s.thirst < 75 && !s.rescuing && !s.carrying && ['free', 'wait', 'postCombat', 'work', 'goWork', 'walk', 'goFacility', 'useFacility', 'clean'].includes(s.mode);
+const expEligible = (s) => s.hp > 0 && !hxKept(s) && s.hp >= s.max * .6 && s.hunger < 75 && s.thirst < 75 && !s.rescuing && !s.carrying && ['free', 'wait', 'postCombat', 'work', 'goWork', 'walk', 'goFacility', 'useFacility', 'clean'].includes(s.mode);
 const expFit = (s) => (s.hp / s.max) * (1 - Math.max(s.hunger, s.thirst) / 200) * (1 + .1 * (s.l || 1));
 const expKey = (q) => world.buildings.some((b) => b.staff === q && DEFS[b.type] && (DEFS[b.type].fam === 'water' || DEFS[b.type].fam === 'farm')) || (expKind(q) === 'medic' && S.sv.filter((v) => expKind(v) === 'medic' && v.hp > 0).length < 2);   /* keeps the town fed or watered, or is its only medic */
 function expAutoSquad(size = 3) {   // a balanced squad of healthy, fed, idle people: one guard, one medic, one scavenger, then the fittest

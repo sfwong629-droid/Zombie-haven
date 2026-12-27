@@ -8,7 +8,7 @@
    On raiders: z.hxS retriever (its number), z.hxE escort of that number, z.hxC pushing the cart. On the person: hxc = in the cart or in the truck (mode 'away'). S.ftk.rider = in the truck. ---- */
 const HX = { from: 18, part: .52, min: 3, max: 11, look: 170, cart: 1.1, guards: 4, eye: 4.5, send: 4, hold: 150, leash: 3.5, boss: 12, sent: 2 };
 Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.25, atk: 1, flee: .12, seek: true }, escort: { name: 'Helix guard', icon: '🧬', hp: 1.1, atk: 1, flee: .15, near: true } });
-const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) : null), hxNm = (q) => q.name.split(' ')[0];
+const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) || (moving && hxKey(moving) === k ? moving : null) : null), hxNm = (q) => q.name.split(' ')[0];
 const hxMe = () => (S.hx ? S.sv.find((q) => q.id === S.hx.who) : null);
 const hxDue = () => !!S.hx && (!!S.hx.on || ((S.fac || {}).helix || {}).raidAt === S.day && S.hour >= HX.from);
 const hxCrew = () => S.z.filter((z) => z.hx && z.hp > 0 && !z.escaped);
@@ -33,7 +33,7 @@ const hxDrop = () => { hxBedBack(); S.hx = null; fac('helix').raidAt = 0; alerts
 function hxHour() {   /* every game hour, from facHour */
   const H = S.hx; if (!H || H.on) return; const F = facLive('helix'); if (!F || F.ally || F.taken || !F.raidAt || !fcHxWho()) { hxDrop(); return; }
   if (H.st === 'ring' && F.raidAt === S.day && S.hour >= 9 && S.hour <= 20 && hxMe() && !S.sh && !GT && !S.cut && !S.finale && !titleOn && !skipping) hxRing();
-  if (H.st === 'set' && !alerts.has('hx')) hxNote(); }
+  if ((H.st === 'set' || S.hour >= 20) && !alerts.has('hx')) hxNote(); }
 let hxUp = false;
 function hxAsk(set) { const q = hxMe(), n = q ? hxNm(q) : ''; return [
   { label: `Hide ${n}`, fn: () => { hxUp = false; set('hide'); hxPick(); } }, { label: `Guard ${n}`, fn: () => { hxUp = false; set('guard'); } }]; }
@@ -43,7 +43,7 @@ function hxRing() { if (hxUp) return; const q = hxMe(); if (!q) return; hxUp = t
 function hxPlanText() { const H = S.hx; if (H.plan !== 'hide') return 'Guarded by your best fighters'; if (!hxAt(H.b)) H.b = hxBest(); const b = hxAt(H.b); return b ? `Hiding in: ${DEFS[b.type].name}` : 'Nowhere to hide'; }
 function hxMoved(a, b) { const o = hxKey(a), n = hxKey(b), H = S.hx, F = (S.fac || {}).helix; if (F && F.spot === o) F.spot = n; if (!H || o === n) return; if (H.b === o) H.b = n; if (H.care && H.care.b === o) H.care.b = n; if (H.q) H.q = H.q.map((k) => (k === o ? n : k)); }   /* a building was moved: the plan goes with it */
 function hxNote() { const q = fcHxWho(); if (!q || !S.hx) return; const n = hxNm(q); alerts.delete('hx'); const t = () => `Helix comes for ${n} ${fac('helix').raidAt > S.day ? 'tomorrow' : 'at 21:00'}`;
-  note('critical', t(), { key: 'hx', icon: '🧬', dyn: t, log: fac('helix').raidAt > S.day ? null : `🧬 Helix comes for ${n} tonight at 21:00.`, live: () => !!S.hx && S.hx.st === 'set' && !S.hx.on, acts: [{ label: 'Change', ok: () => !!hxMe(), fn: () => showEventPopup({ title: `🧬 ${n.toUpperCase()} TONIGHT`, text: hxPlanText(), buttons: hxAsk(hxSet) }) }] }); }
+  note('critical', t(), { key: 'hx', icon: '🧬', dyn: t, log: fac('helix').raidAt > S.day ? null : `🧬 Helix comes for ${n} tonight at 21:00.`, live: () => !!S.hx && !S.hx.on, acts: [{ label: 'Change', ok: () => !!hxMe(), fn: () => showEventPopup({ title: `🧬 ${n.toUpperCase()} TONIGHT`, text: hxPlanText(), buttons: hxAsk(hxSet) }) }] }); }
 const bldPic = (b) => { const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(b.type, 208, 156); return u ? `<img src="${u}" alt="">` : DEFS[b.type].icon || ''; };
 function hxPick() {   /* where: one is already ticked, so closing the page is fine */
   const H = S.hx, q = hxMe(); if (!H || !q || H.on) return; const L = hxPick.L && hxPick.h === H && $('ib').querySelector('.hxP') ? hxPick.L : hxChoices(q); hxPick.L = L; hxPick.h = H; if (!L.some((o) => hxKey(o.b) === H.b) && L.length) H.b = hxKey((L.find((o) => !o.hot) || L[0]).b);
@@ -68,6 +68,7 @@ const hxGone = (id) => { const q = S.sv.find((s) => s.id === id); return !q || q
 const hxN = () => HX.guards + (S.z.some((z) => z.hx && z.leader && z.hp > 0) ? 3 : 0);   /* their leader is along: more stand guard */
 function hxGuards() { const H = S.hx; if (!H.g || (tick % 60 === 0 && H.gT !== tick && (H.gT = tick) && (H.g.length < hxN() || H.g.some(hxGone)))) { const L = S.sv.filter((q) => q.id !== H.who && isFighter(q) && canFight(q) && hxOut(q) && !(H.g || []).includes(q.id)).sort((a, b) => shPower([b]) - shPower([a])); H.g = [...(H.g || []).filter((id) => !hxGone(id)), ...L.map((q) => q.id)].slice(0, hxN()); } return H.g; }
 const hxKept = (q) => hxDue() && !S.hx.got && S.hx.plan !== 'free' && q.id === S.hx.who;   /* the one they want: not sent to rescue, to fight or to a building under attack while Helix looks for them */
+const hxQuiet = (b) => !!S.hx && S.hx.plan === 'hide' && hxKey(b) === S.hx.b && hxDue() && !S.hx.got && !S.sv.some((q) => !hxKept(q) && (insideBuilding(q) === b || (q.mode === 'hiding' && q.hideAt === b)));   /* only the hidden one is in there, quiet as a mouse: zombies pass it by */
 const hxStays = (q, L) => hxDue() && !S.hx.got && S.hx.plan !== 'free' && (hxKept(q) || (S.hx.plan === 'guard' && (S.hx.g || []).includes(q.id) && !L.some((z) => dist(z.w, q.w) < 5)));   /* the one they want does not run out to fight, and the guards wait for them */
 function hxGo(s, to, sp) { const r = followPath(s, to, sp); s.moving = r === 'moving'; return r; }
 function hxAi(s) {   /* from ai(): the one they want, and those who guard them. true: nothing else to do this tick */
