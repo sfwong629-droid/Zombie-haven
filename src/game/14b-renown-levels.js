@@ -112,7 +112,7 @@ function lqTick() {   /* pays the must-do goals and the deeds that are done, and
   const s = lqSum(); while (q.gifts < 2 && s.tot >= Math.ceil(s.bar * (q.gifts + 1) / 3)) { q.gifts++; giftGive(q.to); }
 }
 /* ---- the gifts ---- */
-const GIFT_WPN = [['bat', 'crowbar', 'nailbat', 'machete', 'bow'], ['spear', 'axe', 'sledge', 'scythe', 'shield', 'revolver', 'shotgun'], ['rifle', 'shotgun', 'crossbow', 'nailgun', 'harpoon', 'katana', 'smg'], ['katana', 'assault', 'rifle', 'crossbow']];
+const GIFT_WPN = [['bat', 'crowbar', 'nailbat', 'machete', 'bow'], ['spear', 'axe', 'sledge', 'revolver', 'shotgun'], ['rifle', 'shotgun', 'crossbow', 'nailgun', 'harpoon', 'katana', 'smg'], ['katana', 'assault', 'rifle', 'crossbow']];
 const GIFT_JOBS = ['Guard', 'Medic', 'Farmer', 'Engineer', 'Scavenger', 'Cook', 'Mechanic', 'Police Officer'];
 const giftBox = (l) => ({ food: 5 + l, water: 5 + l, wood: 5 + l, mat: 4 + Math.ceil(l / 2), meds: 1 + Math.floor(l / 5) });
 function giftGive(to) {

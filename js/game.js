@@ -835,10 +835,6 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   spiked: { name: "Spiked Club", slot: "weapon", kind: "blunt", atk: 36, rate: 1.15, cost: 13 },
   magnum: { name: "Magnum", slot: "weapon", kind: "gun", atk: 27, rate: 1.4, range: 3.8, mag: 6, reload: 3.2, cost: 14, ranged: true },
   // ---- 27 Dec: gear with a rule of its own (03b-new-gear.js); plus: what that rule is worth to the automatic pickers (itemScore)
-  shield: { name: "Riot Shield", slot: "weapon", kind: "blunt", atk: 9, rate: 1.1, cost: 8, fx: "shield", plus: 10 },
-  scythe: { name: "Scythe", slot: "weapon", kind: "blade", atk: 18, rate: 1.35, cost: 9, fx: "sweep", plus: 9 },
-  exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 0.9, cost: 6, fx: "spray", plus: 8 },
-  thorns: { name: "Spiked Jacket", slot: "armor", def: 4, cost: 7, fx: "thorns", plus: 4 },
   nailgun: { name: "Nail Gun", slot: "weapon", kind: "nail", atk: 3, rate: 1.1, range: 2.8, mag: 12, reload: 2.0, cost: 10, ranged: true, fx: "pin", plus: 6 },
   harpoon: { name: "Harpoon Gun", slot: "weapon", kind: "bow", atk: 22, rate: 2.4, range: 4.2, mag: 1, reload: 3.0, cost: 13, ranged: true, fx: "pierce", plus: 6 },
   airhorn: { name: "Air Horn", slot: "acc", cost: 5, fx: "horn", plus: 6 },
@@ -5828,7 +5824,7 @@ const RESEARCH = {
   bodyArmor: { name: 'Body Armor', rp: 35, mat: 10, desc: 'Craft the Riot Gear and Scrap Plate. Wear the scrap.' },
   gadgets: { name: 'Gadgets', rp: 30, mat: 8, desc: 'Craft stat accessories. Gizmos with stats.' },
 };
-const RECIPES = { blades: ['machete', 'nailbat', 'spear', 'shovel', 'axe', 'roadsign', 'sledge', 'scythe', 'spiked', 'katana'], firearms: ['pistol', 'revolver', 'rifle', 'shotgun', 'crossbow', 'smg', 'harpoon', 'magnum'], bodyArmor: ['biker', 'thorns', 'riot', 'shield', 'firecoat', 'hazmat', 'ghillie', 'kevlar', 'plate', 'tactical', 'military', 'swatarmor', 'football', 'army', 'riothelm', 'gasmask', 'swathelm'], gadgets: ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie', 'exting', 'airhorn', 'nailgun'] };
+const RECIPES = { blades: ['machete', 'nailbat', 'spear', 'shovel', 'axe', 'roadsign', 'sledge', 'spiked', 'katana'], firearms: ['pistol', 'revolver', 'rifle', 'shotgun', 'crossbow', 'smg', 'harpoon', 'magnum'], bodyArmor: ['biker', 'riot', 'firecoat', 'hazmat', 'ghillie', 'kevlar', 'plate', 'tactical', 'military', 'swatarmor', 'football', 'army', 'riothelm', 'gasmask', 'swathelm'], gadgets: ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie', 'airhorn', 'nailgun'] };
 const researched = (k) => !k || !!(S.res && S.res[k]);
 /* 3D.300 (overnight, W183 first-30-minute fix 6): a guided first research. The first project costs no scrap (the research points are
    enough), and the first Workshop's starter notes cover the cheapest project (12-people.js rpStarter), so it can start the moment it is built. */
@@ -8714,10 +8710,10 @@ const FAC_RAID = { foundry: { hp: 1.35, lead: 'The Forgemaster' }, quar: { hp: 1
 const FAC_GEAR = { foundry: FOUNDRY_GEAR, quar: ['military', 'army', 'assault', 'rifle', 'tactical', 'swatarmor', 'kneepads', 'walkie'], helix: ['hazmat', 'gasmask', 'swatarmor', 'smg', 'assault', 'headlamp', 'medpouch', 'goggles'], hollow: ['ghillie', 'machete', 'cleaver', 'bandana', 'charm', 'spiked', 'hatchet'] };
 /* 3D.147 faction gear tiers: beat a faction's leader (or become allies) and their better kit starts turning up, in their camps, their gifts and their trades */
 const FAC_TIER = {
-  toll: [['roadsign', 'spiked', 'biker', 'bikehelm'], ['riot', 'thorns', 'airhorn', 'revolver', 'football', 'kevlar'], ['magnum', 'riothelm', 'plate', 'shotgun', 'harpoon']],
-  green: [['bow', 'raincoat', 'hoodie', 'strawhat', 'shovel'], ['crossbow', 'scythe', 'leather', 'hikerpack', 'medpouch'], ['crossbow', 'ghillie', 'toolbelt', 'dogtags']],
-  foundry: [['hardhat', 'hatchet', 'kneepads', 'leather', 'toolbelt'], ['sledge', 'exting', 'nailgun', 'riot', 'shotgun', 'riothelm', 'kevlar'], ['plate', 'military', 'katana', 'rifle']],
-  quar: [['army', 'kneepads', 'walkie', 'rifle'], ['kevlar', 'shield', 'tactical', 'military', 'revolver'], ['assault', 'swatarmor', 'swathelm']],
+  toll: [['roadsign', 'spiked', 'biker', 'bikehelm'], ['riot', 'airhorn', 'revolver', 'football', 'kevlar'], ['magnum', 'riothelm', 'plate', 'shotgun', 'harpoon']],
+  green: [['bow', 'raincoat', 'hoodie', 'strawhat', 'shovel'], ['crossbow', 'leather', 'hikerpack', 'medpouch'], ['crossbow', 'ghillie', 'toolbelt', 'dogtags']],
+  foundry: [['hardhat', 'hatchet', 'kneepads', 'leather', 'toolbelt'], ['sledge', 'nailgun', 'riot', 'shotgun', 'riothelm', 'kevlar'], ['plate', 'military', 'katana', 'rifle']],
+  quar: [['army', 'kneepads', 'walkie', 'rifle'], ['kevlar', 'tactical', 'military', 'revolver'], ['assault', 'swatarmor', 'swathelm']],
   helix: [['headlamp', 'medpouch', 'gasmask', 'goggles'], ['hazmat', 'smg', 'tactcap'], ['swatarmor', 'assault', 'swathelm']],
   hollow: [['bandana', 'cleaver', 'hatchet', 'charm'], ['machete', 'ghillie', 'spiked'], ['axe', 'katana', 'dogtags']],
 };
@@ -9803,7 +9799,7 @@ function lqTick() {   /* pays the must-do goals and the deeds that are done, and
   const s = lqSum(); while (q.gifts < 2 && s.tot >= Math.ceil(s.bar * (q.gifts + 1) / 3)) { q.gifts++; giftGive(q.to); }
 }
 /* ---- the gifts ---- */
-const GIFT_WPN = [['bat', 'crowbar', 'nailbat', 'machete', 'bow'], ['spear', 'axe', 'sledge', 'scythe', 'shield', 'revolver', 'shotgun'], ['rifle', 'shotgun', 'crossbow', 'nailgun', 'harpoon', 'katana', 'smg'], ['katana', 'assault', 'rifle', 'crossbow']];
+const GIFT_WPN = [['bat', 'crowbar', 'nailbat', 'machete', 'bow'], ['spear', 'axe', 'sledge', 'revolver', 'shotgun'], ['rifle', 'shotgun', 'crossbow', 'nailgun', 'harpoon', 'katana', 'smg'], ['katana', 'assault', 'rifle', 'crossbow']];
 const GIFT_JOBS = ['Guard', 'Medic', 'Farmer', 'Engineer', 'Scavenger', 'Cook', 'Mechanic', 'Police Officer'];
 const giftBox = (l) => ({ food: 5 + l, water: 5 + l, wood: 5 + l, mat: 4 + Math.ceil(l / 2), meds: 1 + Math.floor(l / 5) });
 function giftGive(to) {
@@ -10778,7 +10774,7 @@ function lootReveal(o) { if ((document.getElementById('eventModal') || {}).inner
    Story tabs come in later builds (one tab per build). Pictures come from each item's own 3D model (ZH3D.snapItem). */
 let invTab = 'gear', invFilt = 'all';
 const ITEM_ART = Object.fromEntries(['crowbar', 'riot', 'pipe', 'knife', 'bat', 'golf', 'hatchet', 'cleaver', 'machete', 'pistol', 'jacket', 'hoodie', 'leather', 'hockey', 'bandana', 'beanie', 'cap', 'hardhat', 'gloves', 'belt', 'shoes', 'charm',
-  'nailbat', 'spear', 'axe', 'sledge', 'katana', 'shovel', 'roadsign', 'spiked', 'revolver', 'magnum', 'shotgun', 'smg', 'rifle', 'assault', 'bow', 'crossbow', 'biker', 'kevlar', 'military', 'plate', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'skisuit', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactical', 'swatarmor', 'knight', 'samurai', 'strawhat', 'bikehelm', 'football', 'army', 'riothelm', 'headlamp', 'gasmask', 'tactcap', 'swathelm', 'goggles', 'glasses', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie', 'shield', 'scythe', 'exting', 'thorns', 'nailgun', 'harpoon', 'airhorn'].map((k) => [k, k + '.webp']));   /* 25 Dec (owner: "Make it looks a little more 3d"): all of them but the shotgun, whose look they follow, are solids drawn after the 3D models by tools/art/item_iso.py */   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
+  'nailbat', 'spear', 'axe', 'sledge', 'katana', 'shovel', 'roadsign', 'spiked', 'revolver', 'magnum', 'shotgun', 'smg', 'rifle', 'assault', 'bow', 'crossbow', 'biker', 'kevlar', 'military', 'plate', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'skisuit', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactical', 'swatarmor', 'knight', 'samurai', 'strawhat', 'bikehelm', 'football', 'army', 'riothelm', 'headlamp', 'gasmask', 'tactcap', 'swathelm', 'goggles', 'glasses', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie', 'nailgun', 'harpoon', 'airhorn'].map((k) => [k, k + '.webp']));   /* 25 Dec (owner: "Make it looks a little more 3d"): all of them but the shotgun, whose look they follow, are solids drawn after the 3D models by tools/art/item_iso.py */   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
 const INV_FILT = [['all', 'All'], ['weapon', 'Weapons'], ['armor', 'Clothing'], ['head', 'Hats'], ['acc', 'Extras']];
 const supPic = (k) => `<img class="supI" src="assets/items/art/sup_${k}.webp" alt="" draggable="false">`;   /* 25 Dec: the supplies' own pictures (tools/art/item_iso.py), in the Inventory only; prices and bubbles keep the small signs */
 const invPic = (id, W, yaw) => { try { return window.ZH3D && ZH3D.snapItem ? ZH3D.snapItem(id, { W, H: W, yaw }) : null; } catch (e) { return null; } };
@@ -11263,19 +11259,19 @@ const PZ_SPOT = {
 /* what a place can hold (owner, 25 Dec: "Shopping mall with riot gear is kind of weird. Just make sure the reward make sense"): prizes, finds on the
    way and the choice cards all draw from it. Police and army things only at the checkpoint; hunting and sports things at the mall; tools where people worked */
 const PLACE_GEAR = {
-  houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'scythe', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
-  pharmacy: ['exting', 'medic', 'hazmat', 'gasmask', 'medpouch', 'glasses', 'gloves', 'watch'],
+  houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
+  pharmacy: ['medic', 'hazmat', 'gasmask', 'medpouch', 'glasses', 'gloves', 'watch'],
   lumberyard: ['nailgun', 'hatchet', 'crowbar', 'spear', 'axe', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'toolbelt'],
-  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'exting', 'airhorn', 'mechanic', 'biker', 'thorns', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
-  military: ['shield', 'pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
+  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'airhorn', 'mechanic', 'biker', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
+  military: ['pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
   quarrysite: ['nailgun', 'crowbar', 'shovel', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'kneepads', 'toolbelt'],
   mall: ['harpoon', 'airhorn', 'bat', 'golf', 'machete', 'bow', 'crossbow', 'rifle', 'katana', 'hockey', 'football', 'bikehelm', 'biker', 'skisuit', 'leather', 'hikerpack', 'shoes', 'watch', 'goggles', 'kneepads'],
-  warehouse: ['exting', 'nailgun', 'harpoon', 'crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
+  warehouse: ['nailgun', 'harpoon', 'crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
 };
 const pzHas = (dest, id) => !PLACE_GEAR[dest] || PLACE_GEAR[dest].includes(id);   /* a place without a list (a stronghold, a season's place) keeps the old finds */
 const PZ_FIND = { low: 5, medium: 8, high: 18 };
 function placeFind(dest, risk) { const L = (PLACE_GEAR[dest] || []).filter((id) => ITEMS[id] && ITEMS[id].cost <= PZ_FIND[risk]); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
-const pzRaider = (risk) => { const L = ['crowbar', 'machete', 'nailbat', 'leather', 'biker', 'thorns', 'spiked', 'revolver', 'shotgun'].filter((id) => ITEMS[id].cost <= PZ_FIND[risk]); return L[Math.floor(Math.random() * L.length)]; };   /* what raiders carry: no police or army gear */
+const pzRaider = (risk) => { const L = ['crowbar', 'machete', 'nailbat', 'leather', 'biker', 'spiked', 'revolver', 'shotgun'].filter((id) => ITEMS[id].cost <= PZ_FIND[risk]); return L[Math.floor(Math.random() * L.length)]; };   /* what raiders carry: no police or army gear */
 const pzSeen = (t) => !!t.prize && (t.prize.spot !== undefined || !!t.prize.again);   /* the squad only knows what it is once they stand in front of it */
 const pzPlace = (dest) => !!PZ_SPOT[dest] && !!EXP_DEFS[dest];
 const pzPeople = () => S.sv.concat(S.trip ? S.trip.members : []).filter((q) => q.hp > 0 && !q.dummy);
