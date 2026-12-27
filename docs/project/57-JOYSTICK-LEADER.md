@@ -149,4 +149,4 @@ So a led night is not easier than with taps, and somebody who only steers and ne
 
 - The stick starts only in the lowest 36% of the screen (`SLC.top` .64) and the left 56% of its width. Above that one finger looks around and never steers.
 - Two fingers zoom wherever they come down, also with one of them in the stick's corner (`slZone`, `slPinch`, `tkBoth`). Only a thumb on the ring itself, or one that already steers, stays the stick.
-- The same line for the truck and the motorcycle: `STK.top` in `18d-stick.js` (the motorcycle thread). Check: `fingers()` in `tools/qa/squads_real_check.js`.
+- The same line for the truck and the motorcycle: `STK.top` in `18d-stick.js` (the motorcycle thread). Check: `fingers()` in `tools/qa/squads_real_check.js`. A truck that drives itself keeps its button while you lead, and a breakdown makes you one of the crew: `tools/qa/stick_truck_check.js`.
