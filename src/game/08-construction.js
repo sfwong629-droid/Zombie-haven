@@ -184,6 +184,7 @@ function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; the
   let best = null, bs = 1e9;
   for (const z of S.z) {
     if (z.hp <= 0 || z.mode === 'appear' || z.zoo || zGone(z) || z.hold) continue;   /* hold: the boss out on the road is the player's to go for (10n-boss-night.js) */ if (s.skipZ && s.skipZ.z === z && s.skipZ.t > tick && !(z.target === s && dist(s.w, z.w) < 1.5)) continue; const d = dist(s.w, z.w); if (fenceOn() ? !mayChase(s, z) : !z.human && !(sweep ? nearTown(z.w, SWEEP_EDGE) : nearTown(z.w)) && !(z.target && S.sv.includes(z.target) && d < 3)) continue;   /* 3D.64: they hold the town; zombies out past the edge or walking away are left alone */
+    if (mtLed(z) && d > rangeOf(s) + .6) continue;   /* running after the motorcycle: hit what comes past, don't run after it (18e-bait.js) */
     const onPerson = z.target && z.target !== s && z.target.job !== undefined && ['zchase', 'zattack', 'zrecover'].includes(z.mode);
     const sneaking = z.human && z.mode === 'rsneak' && !z.carried && !(S.alert > 0);
     if (sneaking && d > (2.5 + (stat(s, 'per') - 5) * .15 + traitSpot(s) + (atPost(s) ? 1.5 : 0)) * (s.job === 'Police Officer' ? 2 : 1)) continue;   /* 3D.67: Police spot sneaking raiders twice as far */   /* raiders sneaking in are hard to spot */
