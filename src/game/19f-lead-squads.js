@@ -34,6 +34,7 @@ function qdGo(H, k, at, skip) {   /* to a spot, and hold it. Never into a room n
 function qdSend(H, c, at, off) {   /* the tap after picking a squad */
   const k = H.qdPick, free = H.free, hit = (t, R) => c.find((q) => q.k === t && q.d < R), z = hit('z', 34), M = qdUp(H, k); qdPick(H, null); if (!M.length) return; SFX('click');
   if (z) { H.qdGone[k] = true; for (const q of M) { qdFree(q); q.use = q.pick = null; q.order = z.o; } H.qdZ[k] = z.o; shFx(z.o.w, '🎯', QD.col[k]); return; }
+  { const g = hit('d', 28); if (g && slShut(H, g.o.i)) { shFx(g.o.w, 'Too heavy', '#ffb060'); return; } }
   const w = [hit('t', 28), hit('d', 28)].find((q) => q && (q.k === 't' ? !q.o.t.carry && shThingReady(q.o.t) : q.o.d.locked && !q.o.d.open && !q.o.d.sealed && SH_DOORS[q.o.i][7] !== 'heavy'));   /* a switch, or a lock: the best of them works on it, the rest guard. Carrying is for the squad you lead */
   if (w) { const go = w.k === 't' ? qdGo(H, k, w.o.w) : true; if (go === 'door') qdAgain(H, k, free); if (go === true) { if (w.k === 'd') qdHold(H, k); const sel = H.sel, own = M.map((q) => q.shPost); H.sel = M.map((q) => q.id); shAct(w); H.sel = sel; M.forEach((q, i) => { if (q.use == null && q.pick == null) q.shPost = own[i] || { ...q.w }; }); } else if (!go) shFx(w.o.w, 'No way', '#ffb060'); return; }
   const r = at && !off && qdGo(H, k, at); if (r === 'door') qdAgain(H, k, free); else if (!r) shFx(at || M[0].w, 'No way', '#ffb060'); }

@@ -136,3 +136,11 @@ Town, one night in each of 28 towns from level 1 to 20 (the boss-night kit of 27
 | Taps, a perfect commander | 0.7 | 0.8, 50% | 0.2, 100% |
 
 So a led night is not easier than with taps, and somebody who only steers and never heals does no better on a boss night than a town left alone. The change: whoever runs with you falls back at 15 points more health (`TKC.early`).
+
+### What the auditors found in the real build (27 Dec) and what was done
+
+- **Sideways, the stick in town did nothing** (the ring lies beside the picture): the page takes that touch too now (`26-input-loop-init.js`). `squads_real_check.js` drags on the ring itself.
+- **A gate too heavy to force** (Blackgate Prison) gave no button and no words, and the arrow led to it. Now: with a bomb a "Blow up" button with two seconds to step back; without one "Locked", and the arrow leads to the lever that opens it (`slHeavy`, `slKey`, `slGoal0`). A squad sent there says "Too heavy". Check: `tools/qa/stick_gate_check.js`. The test player follows the arrow too: level 12, normal squad, played well: won 3 of 3 (it stood at the gate for good before).
+- Floor buttons stand on the left under the faces while leading, and are away in Pause. A place's advice goes to the Log. Heal counts whole medkits. Messages stay under the faces on small phones too (`--u`).
+- A fight you lead is kept when the page closes (3D.725's save) and opens with the same leader and squads: `tools/qa/stick_resume_check.js`.
+- Known, on purpose: in stronghold visits led by hand the dead hit 1.75 times as hard (`SLC.bite`), so that every visit isn't won.

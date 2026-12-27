@@ -164,7 +164,7 @@ function shFloorShow(i) { const H = S.sh, f = H && H.plan && H.plan.flrs && H.pl
 function shStairTap(H, at) { const P = H && H.plan; if (!P || !P.stairs || !at) return at; const x = at.x - SH_AX, y = at.y - SH_AY, s = P.stairs.find((q) => Math.abs(q.x + .5 - x) < .75 && Math.abs(q.y + .5 - y) < .75); if (!s) return at; if (s.lift && !H.lit) { say('The lift is dead. It needs the power on.'); return at; }
   const [bx, by] = P.stairT[s.x + ',' + s.y]; for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]]) if (shOpen(bx + dx, by + dy, 'u') === true) return shWorld(bx + dx, by + dy); return shWorld(bx, by); }
 /* the floor buttons: one for each floor, highest on top, with a dot for each of the squad on it */
-function shFloorBar(H) { let el = $('shFlr'); const P = H && H.plan; if (!P || !P.flrs || !H.view || H.phase === 'done' || H.list) { if (el) el.remove(); return; }
+function shFloorBar(H) { let el = $('shFlr'); const P = H && H.plan; if (!P || !P.flrs || !H.view || H.phase === 'done' || H.list || (H.lead != null && H.paused)) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'shFlr'; el.className = 'shFlr'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); shFloorShow(+b.dataset.f); }); }
   /* between the pill at the top and the squad's bar, which grows when a team is picked. No room there for all of them (a short phone): the next floor up and the next one down, with
      this one between them if it fits, never a block over the squad */
