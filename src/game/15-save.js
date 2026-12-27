@@ -656,6 +656,7 @@ function saveGame(force) {
   S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { try { data = packSafe(); } catch (x) { saveFail('the town could not be packed (' + e.message + ')'); return false; } }
   let r = writeKey(SAVE_KEY, data); if (r !== true) { dropShots(); r = writeKey(SAVE_KEY, data); }   /* the menu pictures go first */
   if (r !== true) { const bak = readKey(BAK(SAVE_KEY)); try { localStorage.removeItem(BAD(SAVE_KEY)); localStorage.removeItem(BAK(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); if (r !== true && bak) writeKey(BAK(SAVE_KEY), bak); }   /* no room even so: the day backup goes back, it can be the only good copy */
+  if (r !== true && S.sh && !S.sh.practice) { try { const d = JSON.parse(data); if (d.S.shSnap) { delete d.S.shSnap; const small = JSON.stringify(d); r = writeKey(SAVE_KEY, small); if (r === true) data = small; } } catch (e) { /* the message below */ } }   /* 27 Dec: no room for the fight itself: the town is saved without it, and after a load the squad is home */
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
