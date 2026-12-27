@@ -94,12 +94,13 @@ const ORIGIN_Y = 14;
 function project(wx, wy) { return { x: VW / 2 + cam.x + (wx - wy) * BASE_TW / 2 * cam.z, y: ORIGIN_Y + cam.y + (wx + wy) * BASE_TH / 2 * cam.z }; }
 function unproject(px, py) { const a = (px - VW / 2 - cam.x) / (BASE_TW / 2 * cam.z), b = (py - ORIGIN_Y - cam.y) / (BASE_TH / 2 * cam.z); return { x: (a + b) / 2, y: (b - a) / 2 }; }
 const TWs = () => BASE_TW * cam.z;
+const NEAR_Z = 4.2, tapTW = () => BASE_TW * Math.min(cam.z, NEAR_Z);   /* 27 Dec: the player may zoom in to 6; past 4.2 a person's tap area stops growing (it left no ground to tap), and a jump to a place steps back to 4.2 (a full screen hides less of what it shows) */
 function clampCam() {
   const z = cam.z, left = (0 - ROWS) * BASE_TW / 2 * z, right = COLS * BASE_TW / 2 * z, bottom = (COLS + ROWS) * BASE_TH / 2 * z;
   const minX = VW * 0.28 - right, maxX = VW * 0.72 - left; cam.x = Math.max(minX, Math.min(maxX, cam.x));
   const minY = VH * 0.35 - bottom, maxY = VH * 0.55; cam.y = Math.max(minY, Math.min(maxY, cam.y));
 }
-function centerOn(wx, wy, z) { if (z) cam.z = z; const p = { x: (wx - wy) * BASE_TW / 2 * cam.z, y: (wx + wy) * BASE_TH / 2 * cam.z }; cam.x = -p.x; cam.y = VH * 0.46 - ORIGIN_Y - p.y; clampCam(); updateZoomLabel(); }
+function centerOn(wx, wy, z) { cam.z = z || Math.min(cam.z, NEAR_Z); const p = { x: (wx - wy) * BASE_TW / 2 * cam.z, y: (wx + wy) * BASE_TH / 2 * cam.z }; cam.x = -p.x; cam.y = VH * 0.46 - ORIGIN_Y - p.y; clampCam(); updateZoomLabel(); }
 function updateZoomLabel() { $('zv').textContent = Math.round(cam.z * 100) + '%'; }
 function resize() {
   const r = worldEl.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2); VW = Math.max(50, r.width); VH = Math.max(50, r.height);
@@ -4596,7 +4597,7 @@ let cmdPanT = 0; const cmdPanned = () => { if (!CMD) return; CMD.panAt = perform
 function cmdSeen(q) { const p = project(q.w.x, q.w.y), r0 = cv.getBoundingClientRect(), el = $('cmdPanel'), y1 = el ? el.getBoundingClientRect().top - r0.top : VH; return p.x > 0 && p.x < VW && p.y > 70 && p.y < y1 + 10; }
 function cmdShow(now) { if (!CMD) return; const L = cmdSel(); if (!L.length || L.some(cmdSeen) || (!now && performance.now() - (CMD.panAt || -1e9) < 20000)) return; const q = L.slice().sort((a, b) => cmdFit(b) - cmdFit(a))[0]; centerOn(q.w.x, q.w.y); CMD.panAt = 0; }
 function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter picks, a zombie is attacked, the ground is walked to */
-  cmdJoinAll(); const r = Math.max(26, .45 * TWs()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
+  cmdJoinAll(); const r = Math.max(26, .45 * tapTW()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
   const near = (L) => L.map((o) => [o, body(o)]).filter(([, d]) => d < r).sort((a, b) => a[1] - b[1]).map(([o]) => o)[0];
   if (CMD.throwMode) { cmdThrow(unproject(px, py)); cmdPanel(); return true; }   /* 3D.452: the tap is where the throw lands */
   if (CMD.holdMode && cmdSel().length) { cmdSend(unproject(px, py), true); cmdPanel(); return true; }   /* 25 Dec: the tap is the spot to hold, whoever stands on it */
@@ -4776,7 +4777,7 @@ var LD = null, LT = null, ldArm = !!window.ZH_LEAD;
 const LT_WAVES = [{ n: 14, kinds: ['walker'] }, { n: 22, kinds: ['walker', 'walker', 'runner'] }, { n: 30, kinds: ['walker', 'runner', 'burnt', 'walker'], big: 3 }];
 const testHas = () => gtHas() || !!LT || (ldArm && testTown());   /* a playable test runs, or is about to: no lessons, cards, hours away or saving */
 const ldOn = () => !!(LT && CMD && !CMD.paused && !CMD.holdMode && !CMD.throwMode);
-const ldBody = (L, p) => { const r = Math.max(26, .45 * TWs()); let b = null, bd = r; for (const o of L) { const q = project(o.w.x, o.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; b = o; } } return b; };
+const ldBody = (L, p) => { const r = Math.max(26, .45 * tapTW()); let b = null, bd = r; for (const o of L) { const q = project(o.w.x, o.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; b = o; } } return b; };
 const ldFoe = (p) => ldBody(S.z.filter((z) => z.hp > 0 && !z.zoo), p);
 /* ---- the finger ---- */
 function ldDown(p, id, ts) {   /* true: this finger is the lead's */
@@ -6237,7 +6238,7 @@ function drawTrader() {
   const T = S.trader, p = project(T.w.x, T.w.y); if (!T.look) T.look = { sex: 'm', skin: 1, hair: 5 }; T.job = 'Trader';
   { const u = hudU(), y = p.y - CHAR_H * TWs() * 1.05; if (T.mode === 'stay') bubble({ x: p.x, y: y - 6 * u }, '🛒'); return; }   /* V3D.17: the 3D renderer draws the trader */
 }
-function hitTrader(px, py) { const T = S.trader; if (!T) return false; const p = project(T.w.x, T.w.y), d = Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); return d < Math.max(24, .45 * TWs()); }
+function hitTrader(px, py) { const T = S.trader; if (!T) return false; const p = project(T.w.x, T.w.y), d = Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); return d < Math.max(24, .45 * tapTW()); }
 
 /* ---------------- 24 Dec (the longer game, step 1): what a trained person can do, and Repair all ----------------
    A person at job level 5 gets an ability, stronger at job level 10 (their skills from job levels 3, 5 and 10 stay as they were).
@@ -6767,7 +6768,7 @@ const HELP_FOOD = 3;
    while until you see that person at the gate". A newcomer takes a tap from the moment they are on the road (hitGuest), and a small button under the
    Mission row says who is coming until they are answered; it also shows while a building is being placed, when the card itself has to wait. */
 function guestOpen() { const v = guest; if (!v || v.mode === 'leave') return; if (sel) endBuildMode(true); closeP(); if (v.asked) { nextEventPopup(); return; } v.mode = 'greet'; v.path = null; v.moving = false; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); }
-function hitGuest(px, py) { const v = guest; if (!v || !v.w || v.mode === 'leave') return false; const p = project(v.w.x, v.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(26, .45 * TWs()); }
+function hitGuest(px, py) { const v = guest; if (!v || !v.w || v.mode === 'leave') return false; const p = project(v.w.x, v.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(26, .45 * tapTW()); }
 function guestPill() {
   if (typeof document === 'undefined') return; const v = guest, on = !!v && v.mode !== 'leave' && !S.cut && !$('eventModal').classList.contains('live'); let b = $('guestPill');
   if (!on) { if (b) b.remove(); return; }
@@ -8121,9 +8122,9 @@ function lesGearGift() { S.gifts = S.gifts || {}; S.gifts.walkers = 1; stashAdd(
 function lesGearRest() {   /* the other fighter takes the second bat and jacket, if they are better than what they have */
   for (const q of cmdFighters()) for (const id of ['bat', 'jacket']) if ((S.inv || {})[id] && itemScore(ITEMS[id]) > itemScore(itemOf(q, ITEMS[id].slot))) equip(q, id);
 }
-function lesBody(o) { const p = project(o.w.x, o.w.y), c = cv.getBoundingClientRect(), r = Math.max(26, .45 * TWs()); return { x: c.left + p.x - r, y: c.top + p.y - CHAR_H * TWs() * .5 - r, w: r * 2, h: r * 2 }; }   /* what a tap on a person or a zombie reaches (cmdTap) */
+function lesBody(o) { const p = project(o.w.x, o.w.y), c = cv.getBoundingClientRect(), r = Math.max(26, .45 * tapTW()); return { x: c.left + p.x - r, y: c.top + p.y - CHAR_H * TWs() * .5 - r, w: r * 2, h: r * 2 }; }   /* what a tap on a person or a zombie reaches (cmdTap) */
 function lesTapUnit(px, py) {   /* the gear lesson's first tap: only the ringed fighter, never the chooser */
-  const u = LES.tb, p = project(u.w.x, u.w.y); if (Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(34, .6 * TWs())) unitPanel(u);
+  const u = LES.tb, p = project(u.w.x, u.w.y); if (Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(34, .6 * tapTW())) unitPanel(u);
 }
 function lesGearStep() {   /* the fighter, Gear, Weapon, the bat, Clothing, the jacket */
   const u = LES.tb, nm = u.name.split(' ')[0], on = (k) => u.eq && u.eq[k] === (k === 'weapon' ? 'bat' : 'jacket'), q = (x) => $('ib').querySelector(x);
@@ -17074,7 +17075,7 @@ function showPick(px, py, c) {
   d.querySelectorAll('button').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const o = c[+el.dataset.k]; closePick(); if (o.kind === 'unit') unitPanel(o.ref); else if (o.kind === 'trader') showTrader(); else showBuildingInfo(o.ref); }; });
 }
 function hitUnit(px, py) {
-  let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * TWs()) && d < bd) { bd = d; best = s; } } return best;
+  let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * tapTW()) && d < bd) { bd = d; best = s; } } return best;
 }
 function tapAt(px, py) {
   if (S.sh && S.sh.view && S.sh.phase !== 'done') { selected = null; closeP(); return; }   /* 27 Dec: a tap beside a menu over a stronghold closes the menu; it never reaches the town underneath */
@@ -17099,7 +17100,7 @@ function tapAt(px, py) {
   { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }
   if (hitPile(px, py)) { pileCard(); return; }   /* idea 1: tap a dropped bag to pick it up */
   {   /* V3D.17: people and a building under the same tap → a small chooser instead of guessing */
-    const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * TWs())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
+    const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * tapTW())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
     const c = []; if (hitTrader(px, py)) c.push({ kind: 'trader' }); for (const s of us.slice(0, 4)) c.push({ kind: 'unit', ref: s });
     const bb = hitBuilding(px, py); if (bb) c.push({ kind: 'building', ref: bb });
     if (c.length > 1) { showPick(px, py, c); return; }

@@ -31,7 +31,7 @@ function showPick(px, py, c) {
   d.querySelectorAll('button').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const o = c[+el.dataset.k]; closePick(); if (o.kind === 'unit') unitPanel(o.ref); else if (o.kind === 'trader') showTrader(); else showBuildingInfo(o.ref); }; });
 }
 function hitUnit(px, py) {
-  let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * TWs()) && d < bd) { bd = d; best = s; } } return best;
+  let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * tapTW()) && d < bd) { bd = d; best = s; } } return best;
 }
 function tapAt(px, py) {
   if (S.sh && S.sh.view && S.sh.phase !== 'done') { selected = null; closeP(); return; }   /* 27 Dec: a tap beside a menu over a stronghold closes the menu; it never reaches the town underneath */
@@ -56,7 +56,7 @@ function tapAt(px, py) {
   { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }
   if (hitPile(px, py)) { pileCard(); return; }   /* idea 1: tap a dropped bag to pick it up */
   {   /* V3D.17: people and a building under the same tap → a small chooser instead of guessing */
-    const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * TWs())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
+    const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * tapTW())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
     const c = []; if (hitTrader(px, py)) c.push({ kind: 'trader' }); for (const s of us.slice(0, 4)) c.push({ kind: 'unit', ref: s });
     const bb = hitBuilding(px, py); if (bb) c.push({ kind: 'building', ref: bb });
     if (c.length > 1) { showPick(px, py, c); return; }

@@ -1,6 +1,6 @@
 // tools/qa/sign_zoom_check.js (owner, 23 Dec: "Can you make this automatically be smaller when you zoom in? Same for the floating status of the building")
 // The level 3 test town: a collect bubble, a damaged building and an upgrade under way, at five zoom steps. The bubble must never grow past the
-// normal view and must be smaller close up; a tap 18 px off its middle still collects at the closest zoom, and a tap well outside it does not.
+// normal view and must be smaller close up; a tap 18 px off its middle still collects after a jump to it from the closest zoom, and a tap well outside it does not.
 // Run: ZH_NOSERVER=1 node tools/qa/sign_zoom_check.js [size 0-2]  -> runs/sign_zoom/*.png   (SHOTS=old saves the pictures under that name, no checks)
 const Q = require('./lib'), path = require('path'), fs = require('fs'); const OUT = path.join(__dirname, '../../runs/sign_zoom'); fs.mkdirSync(OUT, { recursive: true });
 const SIZES = [[390, 844], [375, 667], [430, 932]], ZOOMS = [.6, 1.1, 1.55, 2.4, 6], TAG = process.env.SHOTS || '';
@@ -22,6 +22,7 @@ const SIZES = [[390, 844], [375, 667], [430, 932]], ZOOMS = [.6, 1.1, 1.55, 2.4,
     console.log(`${w}x${h} ${spot.type}, damaged ${spot.near}, upgrading ${spot.up}: bubble radius at zoom ${ZOOMS.join(' / ')} = ${r.join(' / ')} px`);
     if (!TAG) {
       if (Math.max(...r) > r[1] + .1) fail('the bubble is bigger somewhere than in the normal view'); if (!(r[2] < r[1] && r[3] < r[2] && r[4] <= r[3])) fail('it does not get smaller when zooming in');
+      await p.evaluate((s) => ZH.centerOn(s.x, s.y), spot); await p.waitForTimeout(900);   /* a jump to the building, as Collect does it from the closest zoom */
       const t = await p.evaluate(() => { const c = __b._cb; return { near: ZH.hitBonus(c.x + 18, c.y) === __b, far: ZH.hitBonus(c.x + 40, c.y) === __b, x: c.x, y: c.y }; });
       if (!t.near) fail('a tap 18 px off the middle misses'); if (t.far) fail('a tap 40 px off still collects');
       const box = await p.evaluate(() => { const q = document.querySelector('canvas').getBoundingClientRect(); return { x: q.left, y: q.top }; });

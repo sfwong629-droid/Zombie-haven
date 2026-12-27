@@ -850,9 +850,9 @@ function lesGearGift() { S.gifts = S.gifts || {}; S.gifts.walkers = 1; stashAdd(
 function lesGearRest() {   /* the other fighter takes the second bat and jacket, if they are better than what they have */
   for (const q of cmdFighters()) for (const id of ['bat', 'jacket']) if ((S.inv || {})[id] && itemScore(ITEMS[id]) > itemScore(itemOf(q, ITEMS[id].slot))) equip(q, id);
 }
-function lesBody(o) { const p = project(o.w.x, o.w.y), c = cv.getBoundingClientRect(), r = Math.max(26, .45 * TWs()); return { x: c.left + p.x - r, y: c.top + p.y - CHAR_H * TWs() * .5 - r, w: r * 2, h: r * 2 }; }   /* what a tap on a person or a zombie reaches (cmdTap) */
+function lesBody(o) { const p = project(o.w.x, o.w.y), c = cv.getBoundingClientRect(), r = Math.max(26, .45 * tapTW()); return { x: c.left + p.x - r, y: c.top + p.y - CHAR_H * TWs() * .5 - r, w: r * 2, h: r * 2 }; }   /* what a tap on a person or a zombie reaches (cmdTap) */
 function lesTapUnit(px, py) {   /* the gear lesson's first tap: only the ringed fighter, never the chooser */
-  const u = LES.tb, p = project(u.w.x, u.w.y); if (Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(34, .6 * TWs())) unitPanel(u);
+  const u = LES.tb, p = project(u.w.x, u.w.y); if (Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(34, .6 * tapTW())) unitPanel(u);
 }
 function lesGearStep() {   /* the fighter, Gear, Weapon, the bat, Clothing, the jacket */
   const u = LES.tb, nm = u.name.split(' ')[0], on = (k) => u.eq && u.eq[k] === (k === 'weapon' ? 'bat' : 'jacket'), q = (x) => $('ib').querySelector(x);
