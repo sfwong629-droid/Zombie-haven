@@ -378,7 +378,7 @@ function firstGift(k) { const g = FIRST_GIFTS[k]; S.gifts = S.gifts || {}; if (!
 function guideProgress() {
   const g = GUIDE[S.guide || 0]; if (!g || !g.done()) return;
   S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); if (phoneOn() && S.hv) hvDone(g.name, gift, !!S.guideW || (g.name === LES_FENCE && !!(S.tut && S.tut.fence) && !lesFenceUp() && 'skip'));   /* met before it was asked for: no thanks for it in the chat */ banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
-  S.guide = (S.guide || 0) + 1; if (S.guide < GUIDE.length && !GUIDE[S.guide].done()) guideIntro(); else if (S.guide >= GUIDE.length) { say('All guide goals done — missions from here on.'); beginMission(); }
+  S.guide = (S.guide || 0) + 1; if (S.guide < GUIDE.length && !GUIDE[S.guide].done()) guideIntro(); else if (S.guide >= GUIDE.length) { say('All guide goals done — missions from here on.'); missionNext(); }   /* a mission under way keeps its count */
   ui();
 }
 function guideSkipDone() { if (S.guide === undefined) S.guide = 0; while (S.stage >= 2 && S.guide < GUIDE.length && GUIDE[S.guide].done()) S.guide++; }   /* old saves: no rewards for goals already met */

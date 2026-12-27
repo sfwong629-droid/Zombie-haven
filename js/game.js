@@ -7,7 +7,7 @@ if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'session
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.715', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.716', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -369,7 +369,7 @@ function drawHuman(s) {
   if (s.dummy && s.tag) { const u = hudU(), fs = Math.round(9 * u), y = top - 9 * u; ctx.save(); ctx.font = `800 ${fs}px Manrope, sans-serif`; const w = ctx.measureText(s.tag).width + 9 * u, h = 13 * u; ctx.fillStyle = 'rgba(16,22,28,.82)'; ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.tag, p.x, y + .5); ctx.restore(); }   /* 3D.152 gear test: the item's name over each dummy */
   if (s.mode === 'down' && s.bleed != null) bleedRing(s, p);
   const ic = s.activity ? EMOJI[s.activity] : (s.mode === 'chase' || s.mode === 'attack' ? '⚔️' : s.mode === 'rescueTo' || s.mode === 'rescueCarry' ? '🚑' : s.mode === 'down' ? '💀' : s.mode === 'hospital' ? '💊' : s.purpose === 'patrol' ? '🛡️' : (s.purpose || '').startsWith('scav') ? '🔍' : s.mode === 'wait' && s.idleBubble && (tick + s.phase) % 600 < 130 ? s.idleBubble : '');
-  let tagT = s.mode === 'down' ? '' : s.activity ? (TAGTXT[s.activity] || s.activity) : s.mode === 'chase' || s.mode === 'attack' || s.mode === 'recover' ? 'Fighting' : s.mode === 'rescueTo' || s.mode === 'rescueCarry' ? 'Rescue' : s.mode === 'hospital' ? 'In care' : s.mode === 'goFire' ? 'Fire!' : s.purpose === 'patrol' ? 'Patrol' : (s.purpose || '').startsWith('scav') ? 'Scavenging' : '';
+  let tagT = s.mode === 'down' ? '' : s.activity ? (TAGTXT[s.activity] || s.activity) : s.mode === 'chase' || s.mode === 'attack' || s.mode === 'recover' ? 'Fighting' : s.mode === 'rescueTo' || s.mode === 'rescueCarry' ? 'Rescue' : s.mode === 'hospital' ? (s.fever ? 'Bite fever' : 'In care') : s.mode === 'goFire' ? 'Fire!' : s.purpose === 'patrol' ? 'Patrol' : (s.purpose || '').startsWith('scav') ? 'Scavenging' : '';
   if (S.cut || (!(selU || near || s.mode === 'goFire'))) tagT = '';   /* 3D.134 the opening is staged: no health bars or status tags */
   if ((s.reloadT > 0)) { const u = hudU(), w = weaponOf(s), k = 1 - s.reloadT / Math.max(1, (w.reload || 1) * 60), cx = p.x - 16 * u, cy = (tagT ? tagY - 16 * u * HUD_SMALL : tagY) - 12 * u;   /* V3D.16 reload timer */
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 11 * u, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
@@ -7649,7 +7649,7 @@ function firstGift(k) { const g = FIRST_GIFTS[k]; S.gifts = S.gifts || {}; if (!
 function guideProgress() {
   const g = GUIDE[S.guide || 0]; if (!g || !g.done()) return;
   S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); if (phoneOn() && S.hv) hvDone(g.name, gift, !!S.guideW || (g.name === LES_FENCE && !!(S.tut && S.tut.fence) && !lesFenceUp() && 'skip'));   /* met before it was asked for: no thanks for it in the chat */ banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
-  S.guide = (S.guide || 0) + 1; if (S.guide < GUIDE.length && !GUIDE[S.guide].done()) guideIntro(); else if (S.guide >= GUIDE.length) { say('All guide goals done — missions from here on.'); beginMission(); }
+  S.guide = (S.guide || 0) + 1; if (S.guide < GUIDE.length && !GUIDE[S.guide].done()) guideIntro(); else if (S.guide >= GUIDE.length) { say('All guide goals done — missions from here on.'); missionNext(); }   /* a mission under way keeps its count */
   ui();
 }
 function guideSkipDone() { if (S.guide === undefined) S.guide = 0; while (S.stage >= 2 && S.guide < GUIDE.length && GUIDE[S.guide].done()) S.guide++; }   /* old saves: no rewards for goals already met */
@@ -8548,13 +8548,19 @@ function beginMission(id = null) {
   S.mission = { id: d.id, name: d.name, desc: d.desc(goal), goal, rewardParts: Math.round(d.parts * rs), rewardRen: Math.round(d.ren * rs), progress: 0, start: d.count ? d.count() : 0 };
   S.lastMission = d.id; if (!QS.has('shlab')) say('Mission: ' + d.name + ' — ' + S.mission.desc, true); ui();   /* overnight 20 Dec: no town mission toast over the Stronghold test */
 }
+const missionNext = () => { if (!S.mission && !guideActive()) beginMission(); };
 function missionProgress() {
   stageCheck(); if (S.stage < 2) return;
-  if (guideActive()) { guideProgress(); return; }
+  const inGuide = guideActive(); if (inGuide) guideProgress();
+  if (inGuide && !S.mission) return;   /* the day 1 mission counts and pays during the guide (27 Dec, playtest: it stood at 0/6); the next one comes when the guide is done */
   if (!S.mission || !MISSION_DEFS.some((d) => d.id === S.mission.id)) { beginMission(); return; }
   const m = S.mission, d = MISSION_DEFS.find((q) => q.id === m.id); if (m.start === undefined) m.start = d.count ? d.count() : 0;   /* old saves */
   m.progress = Math.max(0, Math.min(m.goal, d.state ? d.state() : d.count() - m.start));
-  if (m.progress >= m.goal) { S.mat += m.rewardParts; S.wood = Math.min(matCap(), (S.wood || 0) + m.rewardParts); flow('mat', 'Mission rewards', m.rewardParts); flow('wood', 'Mission rewards', m.rewardParts); screenToast('+' + m.rewardParts + ' SCRAP · mission reward'); renownGain(m.rewardRen, m.name); screenToast('MISSION COMPLETE · ' + m.name); questFlash(); SFX('reward'); S.mission = null; setTimeout(() => { if (!S.mission) beginMission(); }, 1200); }
+  if (m.progress >= m.goal) { S.mat += m.rewardParts; S.wood = Math.min(matCap(), (S.wood || 0) + m.rewardParts); flow('mat', 'Mission rewards', m.rewardParts); flow('wood', 'Mission rewards', m.rewardParts); screenToast('+' + m.rewardParts + ' SCRAP · mission reward'); renownGain(m.rewardRen, m.name); screenToast('MISSION COMPLETE · ' + m.name); questFlash(); SFX('reward'); S.mission = null; setTimeout(missionNext, 1200); }
+}
+function medicTreats(k) {   /* 27 Dec (playtest: "everyone is treated", and the fever stayed): health, field wounds, and medicine for a fever, which it does not break (22-field-aid.js). Returns who still has one */
+  for (const q of S.sv) { if (q.mode === 'down') continue; q.wounded = false; q.hp = Math.min(q.max, q.hp + q.max * k); if (q.fever && !q.fever.pick) q.fever.med = true; }
+  return S.sv.filter((q) => q.fever && !q.fever.pick);
 }
 /* 3D.104 factions */
 const FACTIONS = { toll: { name: 'The Toll Kings', icon: '👑', desc: 'A warlord gang that taxes the highway. Mostly melee.' }, green: { name: 'Greenwater Commune', icon: '🌿', desc: 'Farmers by the river. Friendly; they trade and ask for help.' },
@@ -8894,8 +8900,8 @@ const STORY = {
     { label: canPay({ food: 2 }) ? 'Adopt (2 food)' : `Adopt · short ${missText({ food: 2 })}`, disabled: !canPay({ food: 2 }), fn: () => { if (!pay({ food: 2 })) return; const p = newPet('dog'); (S.pets = S.pets || []).push(p); result('🐕 ' + p.name.toUpperCase(), `${p.name} has a home. Give the dog to a survivor from their Gear tab.`); } },
     { label: 'Shoo it away', fn: () => {} }] }) },
   medic: { cond: () => S.day >= 4, w: .8, run: () => showEventPopup({ title: '🩺 A WANDERING MEDIC', text: 'A travelling medic asks for shelter for the night.', buttons: [
-    { label: newRoom() <= 0 ? `Ask them to stay · no room (${popText('/')})` : 'Ask them to stay', disabled: newRoom() <= 0, fn: () => { const v = newcomer('Medic', 2); result('🩺 ' + (v ? v.name.toUpperCase() + ' STAYS' : 'NO ROOM'), v ? `${v.name} (Medic Lv.2) joins the Haven.` : 'There\'s no room — they treat everyone before leaving.'); if (!v) for (const q of S.sv) q.hp = Math.min(q.max, q.hp + q.max * .3); } },
-    { label: 'Ask for treatment', fn: () => { for (const q of S.sv) q.hp = Math.min(q.max, q.hp + q.max * .4); result('🩺 PATCHED UP', 'Everyone is treated before the medic moves on.'); } }] }) },
+    { label: newRoom() <= 0 ? `Ask them to stay · no room (${popText('/')})` : 'Ask them to stay', disabled: newRoom() <= 0, fn: () => { const v = newcomer('Medic', 2); result('🩺 ' + (v ? v.name.toUpperCase() + ' STAYS' : 'NO ROOM'), v ? `${v.name} (Medic Lv.2) joins the Haven.` : 'There\'s no room — they treat everyone before leaving.'); if (!v) medicTreats(.3); } },
+    { label: 'Ask for treatment', fn: () => { const F = medicTreats(.4).map((q) => esc(q.name.split(' ')[0])); result('🩺 PATCHED UP', F.length ? `Everyone is patched up. ${F.join(', ')} still ${F.length > 1 ? 'have' : 'has'} bite fever: medicine helps, only pickles cure it.` : 'Everyone is treated before the medic moves on.'); } }] }) },
   storm: { cond: () => S.day >= 3 && !seasonOf().snow, w: .5, run: () => { S.water = keepCap(supplyCap(), S.water, 8, 'water'); let t = 'Heavy rain fills every barrel.'; if (rnd() < .35) { const c = world.buildings.filter((b) => !OPEN_AIR.has(b.type) && !b.burnt); if (c.length && startFire(c[Math.floor(rnd() * c.length)], 25, 'Lightning')) t += ' Lightning struck a building!'; } ui(); result('⛈ STORM', t, '+8 water'); } },
   feast: { cond: () => S.sv.length >= 5 && S.food >= 12 && S.water >= 12 && S.sv.reduce((a, q) => a + (q.sat || 0), 0) / S.sv.length < 50,   /* 24 Dec: "Spirits are low", hours after a feast */ w: .9, run: () => showEventPopup({ title: '🎉 A FEAST?', text: 'Spirits are low. Someone suggests a feast to bring everyone together.', buttons: [
     { label: canPay({ food: 6, water: 6 }) ? 'Hold a feast (6 food, 6 water)' : `Hold a feast · short ${missText({ food: 6, water: 6 })}`, disabled: !canPay({ food: 6, water: 6 }), fn: () => { if (!pay({ food: 6, water: 6 })) return; for (const a of S.sv) { a.sat = Math.min(100, (a.sat || 0) + 15); moodAdd(a, 15, 'the feast'); for (const b of S.sv) if (a.id < b.id) addBond(a, b, 6); } SFX('reward'); result('🎉 WHAT A NIGHT', 'Everyone feels closer.', '+15 ♥ for everyone · bonds grow'); } },
@@ -11444,7 +11450,7 @@ function applyLegacy() {
 const CRISIS_LVL = 15, CRISIS_EVERY = 7;
 const CRISES = {
   siege: { icon: '👑', name: 'The Toll Kings ride in force', fits: () => facOk('toll'), desc: 'Three raid waves tomorrow night, the Toll Collector in the last one. Hold until dawn.',
-    start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && S.hour === 21 && quietOn()) { c.night++; if (S.nextBoss - c.night < 2 && S.nextBoss >= c.night) S.nextBoss = c.night + 2; } if (S.day === c.night && [21, 22, 23].includes(S.hour)) { spawnRaid('toll', S.hour === 23); c.waves = (c.waves || 0) + 1; } if (S.day === c.night + 1 && S.hour === 6) crisisEnd(S.z.filter((z) => z.human && z.hp > 0 && !z.escaped).length === 0 && (c.lost || 0) === 0 ? 'won' : 'held'); } },
+    start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && S.hour === 21 && quietOn()) { c.night++; if (S.nextBoss - c.night < 2 && S.nextBoss >= c.night) S.nextBoss = c.night + 2; } if (S.day === c.night && [21, 22, 23].includes(S.hour)) { spawnRaid('toll', S.hour === 23); c.waves = (c.waves || 0) + 1; } if (S.day === c.night + 1 && S.hour === 6) crisisEnd((c.lost || 0) === 0 ? 'won' : 'held'); } },   /* 27 Dec (playtest): a raider still about at dawn read as "people were lost"; now as the Tide: hold until dawn, nobody lost */
   blight: { icon: '🌿', name: 'Blight at Greenwater', fits: () => { const g = (S.fac || {}).green; return !!(g && g.met && g.att > -20); }, desc: "Greenwater's fields have rotted. They ask for 25 food and 6 medicine within 3 days.",
     start: (c) => { c.until = S.day + 3; c.need = { food: 25, meds: 6 }; }, act: () => { const c = S.crisis; if (S.food < c.need.food || (S.meds || 0) < c.need.meds) { say(`Greenwater needs ${c.need.food} food and ${c.need.meds} medicine.`); return false; } S.food -= c.need.food; S.meds -= c.need.meds; fac('green').att = Math.min(100, fac('green').att + 20); S.seedUntil = S.day + 7; crisisEnd('won'); return true; },
     actNeed: () => S.crisis.need, actLabel: 'Send the aid', day: (c) => { if (S.day >= c.until) { fac('green').att -= 15; crisisEnd('lost'); } } },
@@ -14658,13 +14664,15 @@ function showExpedition() {
     ttMove($('ib'), t); const rb = $('expRecall'); if (rb) rb.onclick = () => { if (expRecall()) showExpedition(); };
     $('ib').querySelectorAll('[data-enc]').forEach((b) => { const en = t.enc; b.onclick = () => encChoose(en, +b.dataset.enc); });
   } else {
-    if (expSel.force && EXP_DEFS[expSel.force] && !expLocked(expSel.force)) { expSel.dest = expSel.force; expSel.risk = 'high'; }   /* 3D.114 a raid picked from the Factions card */
+    /* 27 Dec (playtest): a picked place that is shut, or whose lead ran out, says so; the squad was sent to the Abandoned Houses, or to another lead, without a word */
+    leadsTidy(); const pick = expSel.force ? { dest: expSel.force } : (S.leads || []).find((l) => l.id === expSel.lead), shut = pick ? (EXP_DEFS[pick.dest] ? expLocked(pick.dest) : 'Closed') : '', gone = !pick && expSel.plan;
+    if (shut || gone) { say(shut ? `${((EXP_DEFS[pick.dest] || {}).name || 'That place').replace('Raid: ', '')}: ${shut}` : 'That lead has gone cold.', true); expSel.force = expSel.lead = null; expSel.plan = false; if (phoneOn()) return showValley(); }
+    if (expSel.force) { expSel.dest = expSel.force; expSel.risk = 'high'; }   /* 3D.114 a raid picked from the Factions card */
     else {   /* V3D.18: you can only go where a lead points */
-      leadsTidy(); const L = S.leads || [];
+      const L = (S.leads || []).filter((l) => EXP_DEFS[l.dest] && !expLocked(l.dest));
       if (!L.length) { $('ib').innerHTML = `<div class="card leadNone"><div class="lnIc">${window.ZHIcons ? ZHIcons.svg('radio', 44) : '📻'}</div><div><b>No leads right now</b><div class="sm">Scouts and the radio bring new places to search in the morning and the afternoon. Each lead lasts about 10 hours.</div></div></div>${S.lastTrip ? `<div class="sm">Last trip: ${EXP_DEFS[S.lastTrip.dest].name}${S.lastTrip.lost.length ? ' · lost ' + S.lastTrip.lost.join(', ') : ''}</div>` : ''}`; showPanel(); return; }
       if (!L.some((l) => l.id === expSel.lead)) expSel.lead = L[0].id; const ld = L.find((l) => l.id === expSel.lead); expSel.dest = ld.dest; expSel.risk = ld.risk;
     }
-    if (!EXP_DEFS[expSel.dest] || expLocked(expSel.dest)) expSel.dest = 'houses';
     const d = EXP_DEFS[expSel.dest]; if (!d.risks.includes(expSel.risk)) expSel.risk = d.risks[0];
     let ids = (expSel.ids || []).filter((id) => S.sv.some((q) => q.id === id && expEligible(q))); if (!ids.length && !(phoneOn() && expSel.ids && !(expSel.ids || []).length)) ids = phoneOn() ? sqPick(expSel.dest) : expAutoSquad().map((q) => q.id); ids = ids.slice(0, expMax());   /* 24 Dec bug hunt: a raid's squad of 8 stayed picked for a trip of 4 */ expSel.ids = ids;
     const members = ids.map((id) => S.sv.find((q) => q.id === id)).filter(Boolean), pv = expPreview(expSel.dest, expSel.risk, members), rk = EXP_RISK[expSel.risk];
@@ -14682,7 +14690,7 @@ function showExpedition() {
     $('ib').querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const id = +b.dataset.s, q = S.sv.find((x) => x.id === id); if (ids.includes(id)) expSel.ids = ids.filter((x) => x !== id); else if (q && expEligible(q) && ids.length < expMax()) expSel.ids = [...ids, id]; else expMsg(q && !expEligible(q) ? `${q.name} can’t go: ${expBlock(q) || 'busy right now'}` : ids.length >= expMax() ? `A squad is at most ${expMax()}` :   /* 3D.473 bug B38: quoted the ordinary trip's 4 for a raid of 6 */ 'That survivor can’t go right now'); if (expSel.ids !== ids) expMsg.t = ''; if (phoneOn()) sqAgain(expSel.ids !== ids); else showExpedition(); }; });
     const redo = () => (phoneOn() ? sqAgain(true) : showExpedition());
     $('ib').querySelectorAll('[data-goal]').forEach((b) => { b.onclick = () => { expSel.goal = b.dataset.goal; showExpedition(); }; }); $('ib').querySelectorAll('[data-veh]').forEach((b) => { b.onclick = () => { expSel.veh = b.dataset.veh || null; redo(); }; }); $('ib').querySelectorAll('[data-vbuild]').forEach((b) => { b.onclick = () => { vehBuildCart(); redo(); }; }); $('ib').querySelectorAll('[data-vfix]').forEach((b) => { b.onclick = () => { vehRepair(b.dataset.vfix); redo(); }; });   /* 3D.109 */
-    $('expGo').onclick = () => { if (!expSel.force && !(S.leads || []).some((l) => l.id === expSel.lead)) { showExpedition(); say('That lead has gone cold.'); return; }   /* it ran out while the planner was open */ { const g = $('expGo'), w = tripWarn(expSel.dest, members, pv); if (w && (g.dataset.sure !== w || performance.now() < g.sureAt)) { if (g.dataset.sure !== w) g.sureAt = performance.now() + 800;   /* the second half of a double tap is no answer */ g.dataset.sure = w; g.textContent = w + ' · send anyway?'; g.style.background = '#E5483A'; g.style.color = '#fff'; return; } } const was = S.shOrder; if (phoneOn() && SH_DEFS[expSel.dest] && expSel.ids.length) sqTeams(expSel.ids); const r = startExpedition(expSel.dest, expSel.risk, expSel.ids); if (!r.ok) { S.shOrder = was; expMsg(r.why); return; } if (!expSel.force) { S.leads = (S.leads || []).filter((l) => l.id !== expSel.lead); saveGame(); } closeP(); expSel.ids = null; expSel.force = null; expSel.plan = false; if (lesExp()) lesPlaced(); };
+    $('expGo').onclick = () => { if (!expSel.force && !(S.leads || []).some((l) => l.id === expSel.lead)) { expSel.plan = true; showExpedition(); return; }   /* it ran out while the planner was open */ { const g = $('expGo'), w = tripWarn(expSel.dest, members, pv); if (w && (g.dataset.sure !== w || performance.now() < g.sureAt)) { if (g.dataset.sure !== w) g.sureAt = performance.now() + 800;   /* the second half of a double tap is no answer */ g.dataset.sure = w; g.textContent = w + ' · send anyway?'; g.style.background = '#E5483A'; g.style.color = '#fff'; return; } } const was = S.shOrder; if (phoneOn() && SH_DEFS[expSel.dest] && expSel.ids.length) sqTeams(expSel.ids); const r = startExpedition(expSel.dest, expSel.risk, expSel.ids); if (!r.ok) { S.shOrder = was; expMsg(r.why); return; } if (!expSel.force) { S.leads = (S.leads || []).filter((l) => l.id !== expSel.lead); saveGame(); } closeP(); expSel.ids = null; expSel.force = null; expSel.plan = false; if (lesExp()) lesPlaced(); };
   }
   showPanel();
   if (phoneOn()) { panelBack = () => { expSel.plan = false; expSel.force = null; expSel.tripView = false; showValley(); }; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Map'; }   /* the planner and the trip go back to the map */   /* 3D.362: the planner goes back to the map */
@@ -15474,7 +15482,7 @@ function defPlanConfirm() {
     if (defWhy(p.kind === 'outpost' ? { ...p, op: p.wall } : p, false)) { defPlan.delete(k); continue; }   /* something moved in meanwhile */
     const c = defCost(p); if (!canPay(c)) continue; payCost(c); if (p.kind === 'post') flow('mat', 'Guard posts', -POST_COST);
     if (p.kind === 'outpost') opBuild({ x: p.x, y: p.y, op: p.wall });
-    else if (p.kind === 'trap') trapMap().set(p.x + ',' + p.y, { x: p.x, y: p.y, type: p.type, ch: TRAP_DEFS[p.type].ch });
+    else if (p.kind === 'trap') { trapMap().set(p.x + ',' + p.y, { x: p.x, y: p.y, type: p.type, ch: TRAP_DEFS[p.type].ch }); deed(p.type); }   /* 27 Dec (playtest): "Set 2 Spike Strips" never counted */
     else { S.posts = S.posts || []; S.posts.push({ x: p.x, y: p.y, holder: 'auto', sched: 'night', cur: null }); }
     defPlan.delete(k); built++; }
   if (built && sel.kind === 'outpost') lesKnow('outpost'); if (built) { postsAssign(); SFX('build'); } if (built || down) { Wd.bump(world); saveGame(); ui(); }
@@ -15681,7 +15689,7 @@ function unitNow(u) {
   else if (m === 'walk' && u.dest) dest = u.purpose === 'patrol' ? 'the north road' : u.purpose && u.purpose.startsWith('scav') ? 'outside the walls' : 'the road';
   return { prio, dest, destB };
 }
-function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? 'In care' : u.mode === 'away' ? (u.rideIn ? u.why : 'On expedition') : u.why || u.mode; }
+function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? (u.fever ? 'Bite fever' : 'In care') : u.mode === 'away' ? (u.rideIn ? u.why : 'On expedition') : u.why || u.mode; }
 const bar = (f, col) => `<div style="height:7px;background:#1d242b;border-radius:4px;margin:3px 0;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(100 * Math.max(0, Math.min(1, f)))}%;background:${col};border-radius:4px"></i></div>`;
 function careLine(u) {   /* V2.36: rescue and treatment progress, from the real timers */
   if (u.fever) return `<div class="fvWrap">${feverLine(u)}</div>`;   /* story job 3 */
@@ -15693,8 +15701,8 @@ function careLine(u) {   /* V2.36: rescue and treatment progress, from the real 
 }
 function patientsHtml(b) {   // medical building: who is in care here and how far along
   const P = S.sv.filter((q) => (q.mode === 'hospital' && (q.careAt === b || (!q.careAt && medSite() === b))) || (q.facility === b && q.mode === 'useFacility')); if (!P.length) return '';
-  return `<div class="card"><b>Patients (${P.length})</b>${P.map((q) => { const tot = q.mode === 'hospital' ? (q.careTotal || careTicks()) : 0, f = tot ? 1 - (q.stateTicks || 0) / tot : null;
-    return `<div data-u="${S.sv.indexOf(q)}" style="cursor:pointer"><div class="row"><span class="sp">${esc(q.name)} <span class="sm">${q.mode === 'hospital' ? 'recovering after a collapse' : 'patching up'}</span></span><span class="sm">${f != null ? Math.round(f * 100) + '%' : ''} ›</span></div>${f != null ? bar(f, '#7fd35a') : ''}</div>`; }).join('')}</div>`;
+  return `<div class="card"><b>Patients (${P.length})</b>${P.map((q) => { const tot = q.mode === 'hospital' && !q.fever ? (q.careTotal || careTicks()) : 0, f = tot ? 1 - (q.stateTicks || 0) / tot : null;
+    return `<div data-u="${S.sv.indexOf(q)}" style="cursor:pointer"><div class="row"><span class="sp">${esc(q.name)} <span class="sm">${q.fever ? 'bite fever' : q.mode === 'hospital' ? 'recovering after a collapse' : 'patching up'}</span></span><span class="sm">${f != null ? Math.round(f * 100) + '%' : ''} ›</span></div>${f != null ? bar(f, '#7fd35a') : ''}</div>`; }).join('')}</div>`;
 }
 function nowCard(u) {   /* V2.36: the "Now" card: priority, destination, reason, workplace + shift, needs, gear */
   const n = unitNow(u), [pl, pc] = PRIO[n.prio], need = (k, v) => `<span class="need" style="flex:1">${SI(k)}<b style="color:${v >= 75 ? 'var(--bad)' : v >= 50 ? '#ffb36b' : 'var(--good)'}">${Math.round(v)}</b><span class="nbar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${v >= 75 ? 'var(--bad)' : v >= 50 ? '#ffb36b' : 'var(--good)'}"></i></span></span>`, why = u.why || activityText(u);
@@ -15885,7 +15893,7 @@ function pfWire(root, again) { root.querySelectorAll('[data-pff]').forEach((b) =
    with counts, and the people grouped by what they are doing; each row a round picture (or the first letter, Settings -> Survivor pictures),
    the name, job and what they are doing, a small health bar and a chevron. The Glass look keeps the old list below. */
 const PPL_GROUPS = [['help', 'Needs help'], ['fight', 'In a fight'], ['duty', 'On duty'], ['trip', 'Out on a trip'], ['rest', 'Resting']];
-function pplGroup(s) { if (s.mode === 'down' || s.mode === 'hospital' || s.hp < s.max * .5 || (s.thirst || 0) >= 100 || (s.hunger || 0) >= 100) return 'help';   /* 3D.618: "Dying of thirst" was listed under Resting */ if (s.mode === 'away') return 'trip'; const pr = unitNow(s).prio; return pr === 'emergency' || pr === 'care' ? 'help' : pr === 'fight' ? 'fight' : pr === 'sleep' || pr === 'free' ? 'rest' : pr === 'away' ? 'trip' : 'duty'; }
+function pplGroup(s) { if (s.mode === 'down' || s.mode === 'hospital' || s.fever || s.hp < s.max * .5 || (s.thirst || 0) >= 100 || (s.hunger || 0) >= 100) return 'help';   /* 3D.618: "Dying of thirst" was listed under Resting */ if (s.mode === 'away') return 'trip'; const pr = unitNow(s).prio; return pr === 'emergency' || pr === 'care' ? 'help' : pr === 'fight' ? 'fight' : pr === 'sleep' || pr === 'free' ? 'rest' : pr === 'away' ? 'trip' : 'duty'; }
 const PPL_COL = ['#f0a24a', '#ff8fb8', '#b79bff', '#7fd6a8', '#4cc3ff', '#ff7a59', '#e6d36a'];
 function pplFace(s, cls) {   /* the person's picture, or their first letter when Survivor pictures is off (owner, 23 Nov: "just have the 'M' for marcus") */
   const c = PPL_COL[(s.id || 0) % PPL_COL.length], u3 = OPTS.pics !== false && window.ZH3D && ZH3D.portrait && ZH3D.portrait(s);
@@ -15895,7 +15903,7 @@ function pplFace(s, cls) {   /* the person's picture, or their first letter when
    down has Rescue and Bandage on the row itself (they were behind a swipe that nobody found: fresh-player check, 20 Dec, no. 8). */
 const PPL_FIND = 12, JOB_BADGE = { Civilian: 'person', Guard: 'shield', 'Police Officer': 'target', Medic: 'medic', Scavenger: 'stash', Engineer: 'wrench', Mechanic: 'parts', Cook: 'meal', Farmer: 'sprout' };
 function pplWord(s) {
-  if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
+  if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.fever) return 'Bite fever';   /* 27 Dec (playtest): a dying patient only read "In care" */ if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
   const g = pplGroup(s); return g === 'help' ? 'Hurt' : g === 'fight' ? 'Fighting' : g === 'trip' ? 'Away' : g === 'duty' ? 'Working' : unitNow(s).prio === 'sleep' ? 'Sleeping' : 'Resting';
 }
 function showPeoplePhone() {
@@ -16360,7 +16368,7 @@ function introTick() {   /* every few seconds: what is new on screen? */
   if (S.day === S.nextBoss && S.hour >= 12 && S.hour < 21 && intro('f:boss')) return;
   if (rankConds() && S.day >= 2 && intro('f:rank')) return;
   if ((S.rank || 1) >= 2 && intro('f:ceiling')) return;
-  if (S.day >= 2 && Object.keys(EXP_DEFS).some((k) => !expLocked(k)) && intro('f:explore')) return;
+  if (S.day >= 2 && hasApp('explore') /* 27 Dec (playtest): not at midnight, six hours before the app is there */ && Object.keys(EXP_DEFS).some((k) => !expLocked(k)) && intro('f:explore')) return;
   if (gens().length && intro('f:power')) return;
   if (gunners().length && intro('f:ammo')) return;
   if ((S.lvl || 1) >= 2 && intro('f:traps')) return;
@@ -16757,7 +16765,7 @@ function sceneEnd(skip) {
   if (C.then && !skip) { const f = C.then; S.cut = null; f(C); return; }   /* the next act, without the bars going away */
   scCalm(C); crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
   S.cut = null; cutUi(false); cam.x = C.cam0.x; cam.y = C.cam0.y; cam.z = C.cam0.z; clampCam(); updateZoomLabel(); if (window.SND) SND.music(false, S.day);
-  if (!S.mission) beginMission(); ui(); if (C.after) C.after(skip);
+  missionNext(); ui(); if (C.after) C.after(skip);
 }
 
 /* ---------------- W321 the new opening (docs/project/45-STORY-OPENING-SLOWER.md; the words are section 8, approved 15 Dec) ----------------
@@ -17147,7 +17155,7 @@ async function init() {
   if (titleOn) { $('loading').style.display = 'none'; showTitle(); if (window.ZH_TRUCK || window.ZH_LEAD) ttIndex().then((x) => ttLoad(12, false, x)); requestAnimationFrame(frame); return; }
   if (!restored) { let nm = null; try { nm = localStorage.getItem('zhNewName'); NEW_KEYS.add('zhNewName'); } catch (e) { /* ignore */ } if (nm) S.townName = nm.slice(0, 22); }
   if (QS.get('shtest')) setTimeout(() => showShPractice(), 1200);   /* 3D.114 the practice page */
-  if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.mission && !S.cut) beginMission(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
+  if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.cut) missionNext(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
   if (QS.has('shlab')) shlabStart(); else if (BLD) bldStart(); else if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
   keepSaves();
   if (loadedFrom === 'bak' && !badHere) note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
