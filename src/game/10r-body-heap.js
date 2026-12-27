@@ -44,13 +44,13 @@ function heapList() {   /* every heap: { key, e, o, m, n }, looked up again when
   if (HEAPS.ver === bodyVer && HEAPS.dead === S.dead && HEAPS.map === world && HEAPS.wv === world.ver) return HEAPS.L;
   HEAPS.ver = bodyVer; HEAPS.dead = S.dead; if (HEAPS.map !== world) HEAPS.st.clear(); HEAPS.map = world; HEAPS.wv = world.ver; const by = new Map();
   for (const b of S.dead || []) if (b.h) { let h = by.get(b.h); if (!h) { const [s, x, y, o] = String(b.h).split(','), e = Wd.edgeAt(world, s, +x, +y); by.set(b.h, h = e && !e.broken && HEAP.need[e.type] ? { key: b.h, e, o: +o < 0 ? -1 : 1, m: wc(e), n: 0, L: [] } : { n: 0, L: [] }); } h.n++; h.L.push(b); }
-  for (const h of by.values()) if (h.e) { h.need = HEAP.need[h.e.type]; h.top = HEAP_TOP[h.e.type]; h.h = h.n < 4 ? 0 : h.top * .85 * Math.min(1, h.n / h.need); }
+  for (const h of by.values()) if (h.e) { h.need = HEAP.need[h.e.type]; h.top = HEAP_TOP[h.e.type]; h.h = h.n < 3 ? 0 : Math.min(h.top * .85, .065 * h.n); }
   HEAPS.L = [...by.values()].filter((h) => h.e); return HEAPS.L;   /* a wall that is down has no heap: its bodies lie on the ground */
 }
 const heapFell = (z) => { if (z.leap && z.leap.heap && z.leap.p) z.w = { ...z.leap.b }; };
 const heapInside = (z) => { const x = Math.floor(z.w.x), y = Math.floor(z.w.y); return !!z.over && Wd.inMap(x, y) && !heapOutMap()[x * ROWS + y]; };   /* it climbed in and is still inside the wall */
 function heapY(x, y, part) {   /* how high somebody stands at x, y because of a heap */
-  let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > .6 || u > .66) continue; v = Math.max(v, h.h * (part ? part(h.key) : 1) * (1 - d / .6) * (1 - u * u / .444));   /* the slope js/render3d.js builds (heapShape) */ } return v;
+  let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > .44 || u > .36) continue; v = Math.max(v, h.h * (part ? part(h.key) : 1) * (1 - d / .44) * (1 - u * u / .13));   /* the slope js/render3d.js builds (heapShape) */ } return v;
 }
 const heapState = (h) => { let q = HEAPS.st.get(h.key); if (!q) HEAPS.st.set(h.key, q = { next: tick + HEAP.gap, fire: 0 }); return q; };
 function heapLand(h) {   /* where they come down: inside, on a free tile */
@@ -64,7 +64,7 @@ function heapClimb(z, h) {
 }
 function heapStep(z) {   /* up the heap, over the top, down on its face inside and back on its feet; z.lift is its height above the ground */
   const L = z.leap, k = HEAP.up + HEAP.over + HEAP.rise - z.stateTicks, mix = (a, b, t) => { z.w.x = a.x + (b.x - a.x) * t; z.w.y = a.y + (b.y - a.y) * t; }; z.moving = false;
-  if (k < HEAP.up) { const t = k / HEAP.up; mix(L.a, L.t, t); const y = Math.max(L.y0 * (1 - t), heapY(z.w.x, z.w.y)), q = Math.max(0, (t - .72) / .28); z.lift = y + (L.y1 - y) * q * q * (3 - 2 * q); L.p = 0;   /* on the slope, then a pull up over the edge */ }
+  if (k < HEAP.up) { const t = k / HEAP.up; mix(L.a, L.t, t); const y = Math.max(L.y0 * (1 - t), heapY(z.w.x, z.w.y)), q = Math.max(0, (t - .6) / .4); z.lift = y + (L.y1 - y) * q * q * (3 - 2 * q); L.p = 0;   /* on the slope, then a pull up over the edge */ }
   else if (k < HEAP.up + HEAP.over) { const t = (k - HEAP.up) / HEAP.over; mix(L.t, L.b, t); z.lift = L.y1 * (1 - t * t); L.p = 1; }
   else { z.w.x = L.b.x; z.w.y = L.b.y; z.lift = 0; L.p = 2; L.k = (k - HEAP.up - HEAP.over) / HEAP.rise; }
   if (z.stateTicks <= 0) { z.leap = null; z.lift = 0; z.faceB = null; z.siege = true; z.over = true; z.mode = 'zmarch'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.prey = null; }
@@ -96,7 +96,7 @@ function heapDemo() {
   const D = HEAPS.demo, h = D.h, V = h.e.s === 'v'; if (D.w !== world || h.e.broken || !heapOn()) { HEAPS.demo = null; return; }
   const L = S.z.filter((z) => z.demo === D.key && z.hp > 0 && !z.leap); if (!L.length) { HEAPS.demo = null; return; }
   L.forEach((z, i) => { const d = .45 + (i / 4 | 0) * .5, u = (i % 4 - 1.5) * .42, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; z.mode = 'zbreak'; z.wallT = h.e; z.target = z.path = z.col = null; z.stateTicks = 30; z.moving = dist(z.w, w) > .15; if (z.moving) zWalk(z, w, zDef(z).chase * .6); });   /* they press forward and never strike the wall */
-  if (tick < D.next || S.dead.filter((b) => b.h === D.key).length >= D.n) return; const F = L.slice(0, 4).filter((z) => heapJoin(z) === D.key); D.next = tick + (F.length ? D.gap : 10); if (F.length) { const z = F[Math.floor(rnd() * F.length)]; z.hitT = 9; z.hp = 0; }
+  if (tick < D.next || S.dead.filter((b) => b.h === D.key).length >= D.n) return; const F = L.slice(0, 4).filter((z) => heapJoin(z) === D.key); D.next = tick + (F.length ? D.gap : 10); if (F.length) { const z = F[Math.floor(rnd() * F.length)]; z.hitT = 9; z.hp = 0; bodyAdd(z);   /* at once: a frame drawn before the next tick would make a second body */ }
 }
 function heapTest() {
   if ((S.lvl || 1) < HEAP.lvl) return `Bodies pile up from level ${HEAP.lvl}: load a bigger test town.`; S.dh = null; S.z = S.z.filter((z) => !z.dh && !z.demo); S.hour = 21; S.heapN = heapNight(); S.heapTold = S.heapOver = null;
