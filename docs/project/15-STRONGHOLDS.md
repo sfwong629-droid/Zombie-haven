@@ -408,7 +408,7 @@ Each of the six factions has a truck of its own look (the Hollow a hearse pulled
 - **Camps:** one truck in every camp at every size, on tiles where nothing tall stands in front of it (`park` in `src/game/20-raid-camps.js`).
 - Code `src/game/20c-faction-trucks.js` (numbers in `FTK`), looks `facVeh` in `js/render3d.js`, check `tools/qa/faction_truck_check.js` (raid, stop, visit, camps, more).
 
-## 18. Walk to a door, and a fight is kept (27 Dec, built, not live yet)
+## 18. Walk to a door, and a fight is kept (3D.725, live 27 Dec, version 554)
 Owner, 27 Dec, on the two rules put to them: "Yes to both".
 - **Doors.** A tap on an unlocked door sends the nearest free one of the picked there (of everyone, when nobody is picked); it opens, or shuts, when they stand at it. Before, a tap opened it from anywhere and the room counted as seen. Any other order takes them off it. Code: `shAct` and `shUnitAI` (`pick` with `pickOp`), `shDoorSides`, in `19-strongholds.js`. Check: `sh_door_walk_check.js`.
 - **A page closed in a fight.** The whole visit is packed into the save (`S.shSnap`, about 20 to 60 KB of text) and opens again as it was, paused: `src/game/19d-fight-save.js`. The plan is not saved, it is built again from the place and the level; if it is no longer the same (a build moved a wall), or the save is older, the squad is home unhurt with nothing found. Practice is never saved. The old rule (3D.125: home on half health, the place shut for the day, a faction angry) is gone. **A new key on `S.sh`, a unit or an enemy must be plain data**, or it is left out of the save; anything a visit changes in its plan must be added to `shSnap` (`dk`, `wv`). Check: `sh_resume_check.js` (the same dice give the same fight with and without the load).
