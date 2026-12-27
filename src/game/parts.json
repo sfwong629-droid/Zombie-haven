@@ -212,6 +212,10 @@
   "starts": "/* ---------------- 27 Dec: search a house yourself, a playable test (Sik Fai, on the card \"Which new idea should I build as a small test for you to play?\": \"Search a house yourself\") ----------------"
  },
  {
+  "file": "19e-walk-in.js",
+  "starts": "/* ---------------- 27 Dec: walk the newcomers in, a playable test (Sik Fai, asked for feature reviews and then for work through the night: \"make sure there are stuff running until 7am\"; the second idea of the ranked list) ----------------"
+ },
+ {
   "file": "20-raid-camps.js",
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },
