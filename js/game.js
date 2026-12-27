@@ -4462,7 +4462,7 @@ const cmdFighters = () => S.sv.filter(cmdAble);
 const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'rsneak', 'rflee'].includes(z.mode) && (z.hold ? S.sv.some((q) => q.cmd && q.cmd.order === z) : nearTown(z.w) || (z.lead && z.loot) || ['zbreak', 'zbash'].includes(z.mode)));
 const cmdCan = () => !S.sh && !S.cut && !titleOn && !ZOO && (cmdFoes().length > 0 || tkOut()) && cmdFighters().length > 0;
 const cmdLed = (q) => !!(CMD && q && q.cmd);
-const cmdBar = (q) => Math.max(5, Math.min(95, retreatPct() + traitRetreat(q))) / 100, cmdFit = (q) => q.hp >= q.max * cmdBar(q);   /* above the bar at which retreatCheck2 sends them to be treated */
+const cmdBar = (q) => Math.max(5, Math.min(95, retreatPct() + traitRetreat(q) + tkEarly(q))) / 100, cmdFit = (q) => q.hp >= q.max * cmdBar(q);   /* above the bar at which retreatCheck2 sends them to be treated */
 const cmdTold = (c) => !!(c.moveTo || c.order || c.at || (c.st && c.st !== 'attack'));
 const cmdSent = (q) => !!(CMD && q.cmd && (q.cmd.moveTo || (q.cmd.order && q.cmd.order === q.target) || (q.mode === 'walk' && q.purpose === 'cmd' && !(TK && tkGoes(q) && tkLead() && !gpOut(tkLead().w)))));   /* on the way where the player sent them */
 const cmdHeld = (q) => !!(CMD && q.cmd && cmdTold(q.cmd));   /* has an order, a stance or a place to stand: not called to a gate */
@@ -4870,7 +4870,7 @@ function ldWait() { if (townIn && worldOK && !titleOn) { ldArm = false; if (test
    Badly hurt people still go to be treated; when that is you, you become the nearest fit fighter. It ends by itself when the attack is over.
    The orders under it are Take command's own (10d): q.cmd exists only for your squad and for squads with a job. The screen is the stronghold's (19e, 19f).
    Only on a page with window.ZH_STICK = 'town'. Three attacks come at the level 12 town; nothing in it is saved. The reviews behind the rules: docs/project/57-JOYSTICK-LEADER.md */
-const TKC = { run: 1.7, body: .16, far: 5, near: 2, gap: .9, row: .55, lim: 4, heal: .5, me: .25, foe: 5, keep: 90, mark: 10, need: [0, 1, 4, 8], faces: 4, zoom: [1.15, 1.35], bomb: 6 };
+const TKC = { run: 1.7, body: .16, far: 5, near: 2, gap: .9, row: .55, lim: 4, heal: .5, me: .25, foe: 5, keep: 90, early: 15, mark: 10, need: [0, 1, 4, 8], faces: 4, zoom: [1.15, 1.35], bomb: 6 };
 /* 27 Dec, later: the real game too (Sik Fai: "The squad control is good"). TK.real: Take command makes it and giving up command takes it away, so nothing of it is ever saved but the number of squads (OPTS.squads).
    Settings > Stick in fights: on for a touch screen unless it is switched off. Without it Take command and the strongholds keep their taps (10d, 10p). */
 var TK = null, tkArm = window.ZH_STICK === 'town';
@@ -4884,6 +4884,7 @@ const tkHas = () => (!!TK && !TK.real) || (tkArm && testTown()), tkOn = () => !!
 const tkNear = (z) => !['appear', 'rsneak'].includes(z.mode) && (z.type === 'boss' || nearTown(z.w, z.horde || z.mob || z.siege || z.human ? 14 : 0) || ['zbreak', 'zbash'].includes(z.mode));   /* the real town: strays far away are nobody's attack */
 const tkFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !z.ab && !zGone(z) && (!TK || !TK.real || tkNear(z))), tkOut = () => !!TK && !TK.card && tkFoes().length > 0;   /* on its way counts: command starts before they are at the walls, and lasts until the last one is down */
 const tkLive = (z) => z.hp > 0 && (S.z.includes(z) || (z === S.ftk && ftkLive()));
+const tkEarly = (q) => (tkOn() && q.cmd && q.id !== TK.lead ? TKC.early : 0);   /* who runs with you, or was sent, has further to go home: they leave sooner. Measured 27 Dec: without it steering alone got more people down than nobody leading */
 const tkLead = () => (tkOn() ? S.sv.find((q) => q.id === TK.lead && cmdAble(q)) || null : null), tkIs = (q) => tkOn() && q.id === TK.lead;
 const tkSq = (q) => TK.sq.get(q.id), tkAll = (k) => S.sv.filter((q) => tkSq(q) === k), tkUp = (k) => cmdFighters().filter((q) => tkSq(q) === k), tkMe = () => TK.sq.get(TK.lead) || 0, tkOthers = () => [0, 1, 2].slice(0, TK.n).filter((k) => k !== tkMe());
 const tkHeld = (q) => !!myPost(q) && postActive(myPost(q)), tkPost = (q) => !!q.opOn || (TK.posts !== false && tkHeld(q)), tkOff = () => cmdFighters().filter((q) => !tkPost(q)), tkMax = () => { const n = tkOff().length; return n >= TKC.need[3] ? 3 : n >= TKC.need[2] ? 2 : 1; };
@@ -15560,7 +15561,7 @@ function retreatCheck(s) {
   return retreatCheck2(s);
 }
 function retreatCheck2(s) {
-  if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; if (s.cmd) s.cmd.force = false; const m = medSite(); if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
+  if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s) + tkEarly(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; if (s.cmd) s.cmd.force = false; const m = medSite(); if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
   return false;
 }
 
