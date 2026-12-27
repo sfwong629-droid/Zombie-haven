@@ -427,6 +427,7 @@ function shEnd(won, fled) {
       S.shCleared = S.shCleared || {}; S.shCleared[H.dest] = (S.shCleared[H.dest] || 0) + 1; oweIn('banner', ['stronghold', `The squad cleared ${d.name}.`], 900); }
     S.mat += loot.mat || 0; addLoot({ wood: loot.wood, stone: loot.stone, cloth: loot.cloth, meds: loot.meds, fuel: loot.fuel, ammo: loot.ammo, food: loot.food, water: loot.water }, d.name); items.filter(Boolean).forEach((id) => stashAdd(id)); renownGain(H.raid ? 15 : 25, d.name);
   } else { if (H.raid && !unseen) { const F = fac(H.raid); F.att = Math.max(-100, (F.att || 0) - 15); } if (H.loot.mat) S.mat += H.loot.mat; if (!fled) S.shTryDay = { ...(S.shTryDay || {}), [H.dest]: S.day }; }
+  if (!H.practice && !H.defend && EXP_DEFS[H.dest]) S.lastTrip = { dest: H.dest, risk: 'high', loot, lost: lost.slice(), recalled: !won, recruit: recruit && recruit.name };   /* 27 Dec (playtest): Explore went on naming the trip before it */
   S.sh = null; shPanel(); autoStaff(); statAdd('exp');
   const bossName = (H.plan && H.plan.boss ? H.plan.boss.name : (D.areas[2].boss || {}).name) || 'the boss', lines = [won ? (H.raid ? `<b>${RAID_GOALS[H.goal].icon} ${RAID_GOALS[H.goal].name}: done.</b>` : H.plan && H.plan.boss && H.bossDown ? `<b>${esc(bossName)} is dead.</b> ${esc(d.name)} is ${shSecured(H.dest) ? 'secured' : 'cleared'}.` : `<b>${esc(d.name)}: ${shSecured(H.dest) ? 'secured' : 'done'}.</b>`) : fled ? (shKeptLine(H).trim() || 'Pulled back.') : 'The squad was overrun.' + shKeptLine(H, true)];
   if (won && H.plan && H.plan.campaign && !H.practice) { S.plant = { ...(S.plant || {}), [H.plan.campaign]: S.day }; lines0.push({ gate: '🏭 The Gate is taken: Sunnyside\'s guards are gone.', line: '🏭 The Line is stopped: no new cans on the road.', tanks: '🏭 The Tanks are sealed. Nobody new will ever get up.' }[H.plan.campaign]); }
@@ -484,7 +485,7 @@ function shBossUp(H) { const z = H.zs.find((q) => q.boss && q.hp > 0); if (!z ||
 function shLine(H, L) {   /* what the picked are doing now, in a few words */
   if (H.back) return 'On the way out';
   const one = (q) => { if (q.carry != null) return 'Carrying it out'; if (q.use != null) return 'Working on it'; if (q.pick != null) return 'Forcing a lock'; if (q.loot != null) return 'Looting'; if (q.shPost) return q.shPostDoor != null ? (q.moveTo ? 'Going to guard the door' : 'Guarding the door') : q.moveTo ? 'Going to hold a spot' : 'Holding this spot'; if (q.moveTo) return 'Going where you sent them';
-    const o = q.order || H.order; if (o && o.hp > 0) return o.bld ? `Breaking the ${o.fence ? 'fence' : o.name}` : `Attacking the ${shFoeName(o)}`; if (H.focus && shBossUp(H)) return 'Everyone on the boss'; if (H.camp && !H.alarm) return 'Quiet until they are seen'; return q.stance === 'back' ? 'Fighting, backs off when badly hurt' : 'Fighting what comes close'; };
+    const o = q.order || H.order; if (o && o.hp > 0) return o.bld ? `Breaking ${shThe(o.fence ? 'fence' : o.name)}` : `Attacking ${shThe(shFoeName(o))}`; if (H.focus && shBossUp(H)) return 'Everyone on the boss'; if (H.camp && !H.alarm) return 'Quiet until they are seen'; return q.stance === 'back' ? 'Fighting, backs off when badly hurt' : 'Fighting what comes close'; };
   const T = [...new Set(L.map(one))]; return T.length === 1 ? T[0] : 'Different orders'; }
 function shBar(H) { const el = $('shPanel'); if (!el || !H) return;   /* 25 Dec: the parts of the one combat menu (10p-combat-bar.js), written again whenever something may have changed */
   if (!H.view) { for (const k of ['top', 'main', 'teams']) cbPut(el, k, ''); cbPut(el, 'bar', `<div class="shBtns cbBar">${cbB('view', '⚔', 'Squad', { n: H.paused ? CB_PAUSE : '' })}</div>`); return; }
@@ -500,7 +501,7 @@ function shBar(H) { const el = $('shPanel'); if (!el || !H) return;   /* 25 Dec:
   cbPut(el, 'main', list || card); cbPut(el, 'teams', chips);
   cbPut(el, 'bar', `<div class="shBtns cbBar">${cbB('list', '👥', 'Squad', { on: !!H.list })}${cbB('med', cbMedIcon(), 'Heal', { n: H.practice ? '∞' : medkits(), dis: no })}${cbB('throw', '💣', 'Bomb', { n: H.practice ? '∞' : exN, dis: !exN && !H.practice, cls: H.throwMode ? 'amber' : '' })}${cbPause(H.paused)}${cbB('view', '🏠', 'Town')}${H.back ? cbB('back', '✋', 'Stay', { cls: 'amber', title: 'Stop leaving' }) : cbB('back', '🏃', out ? 'Get out' : 'Leave', { title: out ? 'Out, with everything they carry' : 'Everyone goes back to the way in' })}</div>`); }
 /* 3D.128 a short coach the first time you lead a squad: three cards that move on as you do each thing */
-const SH_COACH = ['<b>You lead.</b> Tap A or B to pick two people, or tap one survivor.', '<b>Give an order.</b> Tap the ground, an enemy or a door.', '<b>The bar.</b> Heal, Bomb, Pause. Leave gets everyone out.'];
+const SH_COACH = ['<b>You lead.</b> Tap A or B to pick two people, or tap one survivor.', '<b>Give an order.</b> Tap the ground, an enemy or a door.', '<b>The bar.</b> Heal, Bomb, Pause. The runner gets everyone out.'];
 function shCoach() { const H = S.sh; let el = $('shCoach'); const on = H && H.view && !S.shCoached && H.phase !== 'done' && !H.list && !(H.defend && H.sel.length && innerHeight < 640);   /* on a short phone it lay on the second gap of a friend's hedge once a team was picked; the top line says what to do there */
   if (!on) { if (el) el.remove(); return; }
   const st = H.coachSt = Math.min(3, Math.max(H.coachSt || 0, H.coachAct ? 2 : H.sel.length ? 1 : 0));
@@ -611,6 +612,7 @@ function shGuardDoor(i) { const H = S.sh, who = H.units.filter((q) => H.sel.incl
   if (shOpen(nc.x, nc.y, 'u') !== true) { say('Nobody can stand by that door.'); return; }
   who.forEach((q, k) => { const sp = k < 2 ? spots[k] : { x: near.x + (py ? 0 : (near.x - dc.x) * .8), y: near.y + (py ? (near.y - dc.y) * .8 : 0) }; q.moveTo = { ...sp }; q.shPost = { ...sp }; q.shPostDoor = i; q.shAim = Math.atan2(dc.y - sp.y, dc.x - sp.x); q.order = null; q.target = null; q.loot = null; q.pick = null; q.use = null; ordFx(q.w, q.moveTo, SH_TEAM_COL[shTeamOf(H, q) % 4] || SH_TEAM_COL[0], false, true); });
   shFx(dc, '🛡 Guard the door', '#ffe9b8'); shPanel(); }
+const shThe = (n) => (/^the /i.test(n) ? n : 'the ' + n);   /* 27 Dec (playtest): "Attacking the The Warden" */
 const shFoeName = (z) => z.name || (z.worker ? 'Worker' : z.human ? (z.wpn === 'rifle' ? 'Gunman' : z.wpn === 'bow' ? 'Archer' : 'Guard') : (zombieTypes[z.type] || {}).name || 'Zombie');
 function shActLabel(c) { const H = S.sh, o = c.o;
   if (c.k === 'u') return [H.sel.includes(o.id) ? '✋' : '🙂', `${o.name}`, `${o.job} · ${H.sel.includes(o.id) ? 'tap to let go' : 'select'}`];

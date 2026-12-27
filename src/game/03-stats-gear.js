@@ -212,10 +212,13 @@ function supLow(k) {   /* 3D.279: when a supply counts as low (orange in the lis
 }
 function supplyChip(rr) {   /* 3D.279 (owner, 22 Nov, W210: "do C"): the bag shows one total (cloth + medicine + fuel) and a dot when something is low; ammo moved off the bar into the bag's list */
   const sp = rr.parentElement; if (!sp) return; sp.classList.add('bagChip'); sp.title = 'Supplies';
-  const old = document.getElementById('ammoChip'); if (old) old.remove(); if (sp.parentElement) sp.parentElement.classList.remove('tight');
+  const old = document.getElementById('ammoChip'); if (old) old.remove();
   rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0);
   let d = sp.querySelector('.supDot'); if (!d) { d = document.createElement('em'); d.className = 'supDot'; sp.appendChild(d); } d.style.display = SUP_ROWS.some(([k]) => supLow(k)) ? '' : 'none';
   const pop = document.getElementById('supPop'); if (pop) { if (menuOpenNow() || modalOpen || document.documentElement.classList.contains('shView')) supClose(); else supFill(pop); }
+}
+function resFit() {
+  const bar = document.querySelector('#plaque .res'), pl = bar && bar.closest('#plaque'); if (pl && pl.offsetWidth) { const k = bar.textContent.length + '|' + pl.offsetWidth + '|' + [...bar.children].filter((x) => x.style.display !== 'none').length; if (bar.dataset.fit !== k) { bar.dataset.fit = k; const over = () => bar.offsetWidth > pl.offsetWidth - 68; bar.classList.remove('tight', 't2'); if (over()) bar.classList.add('tight'); if (over()) bar.classList.add('t2'); } }   /* 27 Dec (playtest): with all six on the bar the bag's number was cut by the screen's edge; measured only when the length of the numbers changes */
 }
 function supFill(pop) {
   const ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 24) : '');

@@ -253,6 +253,7 @@ html.glass .expTop .etLine { font-size: 14px; margin: 3px 0; } html.glass .expTo
 html.glass #plaque .res.tight { gap: 5px; padding: 4px 9px 4px 6px; }
 html.glass #plaque .res.tight i .zi { width: 22px; height: 22px; }
 html.glass #plaque .res.tight b { font-size: 14px; }
+html.glass #plaque .res.tight.t2 { gap: 3px; } html.glass #plaque .res.t2 > span { gap: 0; } html.glass #plaque .res.t2 i .zi { width: 18px; height: 18px; } html.glass #plaque .res.t2 b { font-size: 12.5px; }
 
 /* ---- 3D.127 squad controls (strongholds and raids) in the same glass as the town ---- */
 html.shView #plaque, html.shView #gauge, html.shView #alertBtn { display: none !important; }   /* the town's resources, mission, clock, renown and alerts step aside while you watch the squad */
@@ -412,7 +413,8 @@ body:has(#infoPanel.show) #alertBtn { z-index: 10; } #alertBtn.under { visibilit
 html.glass #infoPanel.show::after { content: 'PAUSED'; position: absolute; z-index: 2; left: 50%; top: 0; translate: -50% -50%; padding: 5px 10px 5px 25px; white-space: nowrap; border-radius: 14px; background: linear-gradient(#fff, #fff) 10px 50% / 3px 10px no-repeat, linear-gradient(#fff, #fff) 16px 50% / 3px 10px no-repeat, rgb(16, 22, 28);   /* the two bars are drawn, so they look the same on every phone */ border: 1px solid rgba(255, 255, 255, .25); color: #fff; font: 800 11px Manrope, sans-serif; letter-spacing: .06em; pointer-events: none; }
 
 /* a phone on its side (short screen): a slimmer HUD instead of a smaller one; cards scroll and keep their buttons on screen */
-html.shortScr.glass .evBox:not(.liveCard) { top: 8px !important; bottom: auto; max-height: calc(100% - 16px) !important; overflow: auto; }
+html.shortScr.glass .evBox:not(.liveCard) { top: 32px !important; bottom: auto; max-height: calc(100% - 40px) !important; overflow: auto; }   /* 27 Dec (playtest): under the status strip, which covered the card's title */
+html.shortScr.glass .evBox:not(.liveCard):has(> .evText):has(> button:only-of-type) { display: flex; flex-direction: column; } html.shortScr.glass .evBox:not(.liveCard):has(> button:only-of-type) > .evText { flex: 0 1 auto; min-height: 72px; overflow: auto; } html.shortScr.glass .evBox:not(.liveCard):has(> .evText) > button:only-of-type { flex: none; align-self: center; }   /* a long card's one button stays on the screen */
 html.shortScr #nTop { top: calc(env(safe-area-inset-top) + 112px); }
 html.shortScr #nBot { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
 html.shortScr #nBot .radioCard .rcT small { display: none; }
