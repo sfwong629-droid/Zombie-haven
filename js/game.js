@@ -5439,7 +5439,7 @@ function gateCover(s, b) {   /* from startHide: is this building on the far side
    - a set Fire Trench on or next to the heap's tile burns it for one of its uses.
    Drawn by js/render3d.js (syncHeaps). window.ZH_HEAP = 0 switches it off (for studies). Check: tools/qa/body_heap_check.js. */
 const HEAP = { lvl: 6, need: { wood: 8, gate: 8, palisade: 11, metal: 14, efence: 14 }, warn: 2, gap: 240, near: 1.6, burn: 260, up: 96, over: 26, rise: 60, land: .75 };
-const HEAP_TOP = { wood: 1.15, gate: 1.5, palisade: 1.95, metal: 1.8, efence: 1.7 };   /* how high it has to get, in the drawing's units */
+const HEAP_TOP = { wood: 1.15, gate: 1.6, palisade: 1.95, metal: 1.65, efence: 1.5 };   /* how high it has to get, in the drawing's units */
 const HEAP_HEAVY = new Set(['boss', 'alpha', 'brute', 'riot', 'bloated', 'digger', 'dog', 'leaper', 'raider', 'thrower', 'sporehead', 'rotbomb']);
 const HEAPS = { ver: -1, dead: null, map: null, wv: -1, L: [], st: new Map() };   /* st: what is not saved, by heap: { next, fire } */
 const heapNight = () => (S.hour < 12 ? S.day - 1 : S.day);
@@ -5473,14 +5473,13 @@ function heapList() {   /* every heap: { key, e, o, m, n }, looked up again when
   if (HEAPS.ver === bodyVer && HEAPS.dead === S.dead && HEAPS.map === world && HEAPS.wv === world.ver) return HEAPS.L;
   HEAPS.ver = bodyVer; HEAPS.dead = S.dead; if (HEAPS.map !== world) HEAPS.st.clear(); HEAPS.map = world; HEAPS.wv = world.ver; const by = new Map();
   for (const b of S.dead || []) if (b.h) { let h = by.get(b.h); if (!h) { const [s, x, y, o] = String(b.h).split(','), e = Wd.edgeAt(world, s, +x, +y); by.set(b.h, h = e && !e.broken && HEAP.need[e.type] ? { key: b.h, e, o: +o < 0 ? -1 : 1, m: wc(e), n: 0, L: [] } : { n: 0, L: [] }); } h.n++; h.L.push(b); }
-  for (const h of by.values()) if (h.e) h.h = heapHigh(h.n);
+  for (const h of by.values()) if (h.e) { h.need = HEAP.need[h.e.type]; h.top = HEAP_TOP[h.e.type]; h.h = h.n < 4 ? 0 : h.top * .85 * Math.min(1, h.n / h.need); }
   HEAPS.L = [...by.values()].filter((h) => h.e); return HEAPS.L;   /* a wall that is down has no heap: its bodies lie on the ground */
 }
 const heapFell = (z) => { if (z.leap && z.leap.heap && z.leap.p) z.w = { ...z.leap.b }; };
 const heapInside = (z) => { const x = Math.floor(z.w.x), y = Math.floor(z.w.y); return !!z.over && Wd.inMap(x, y) && !heapOutMap()[x * ROWS + y]; };   /* it climbed in and is still inside the wall */
-const heapHigh = (n) => (n < 4 ? 0 : Math.min(1.9, .14 * n));   /* the heap's height against the wall */
 function heapY(x, y) {   /* how high somebody stands at x, y because of a heap */
-  let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > 1.05 || u > .95) continue; v = Math.max(v, h.h * (1 - d / 1.05) * (1 - u * u / .9025)); } return v;
+  let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > .6 || u > .66) continue; v = Math.max(v, h.h * (1 - d / .6) * (1 - u * u / .444));   /* the slope js/render3d.js builds (heapShape) */ } return v;
 }
 const heapState = (h) => { let q = HEAPS.st.get(h.key); if (!q) HEAPS.st.set(h.key, q = { next: tick + HEAP.gap, fire: 0 }); return q; };
 function heapLand(h) {   /* where they come down: inside, on a free tile */
@@ -5494,7 +5493,7 @@ function heapClimb(z, h) {
 }
 function heapStep(z) {   /* up the heap, over the top, down on its face inside and back on its feet; z.lift is its height above the ground */
   const L = z.leap, k = HEAP.up + HEAP.over + HEAP.rise - z.stateTicks, mix = (a, b, t) => { z.w.x = a.x + (b.x - a.x) * t; z.w.y = a.y + (b.y - a.y) * t; }; z.moving = false;
-  if (k < HEAP.up) { const t = k / HEAP.up; mix(L.a, L.t, t); z.lift = L.y0 + (L.y1 - L.y0) * t * t * (3 - 2 * t); L.p = 0; }
+  if (k < HEAP.up) { const t = k / HEAP.up; mix(L.a, L.t, t); const y = Math.max(L.y0 * (1 - t), heapY(z.w.x, z.w.y)), q = Math.max(0, (t - .72) / .28); z.lift = y + (L.y1 - y) * q * q * (3 - 2 * q); L.p = 0;   /* on the slope, then a pull up over the edge */ }
   else if (k < HEAP.up + HEAP.over) { const t = (k - HEAP.up) / HEAP.over; mix(L.t, L.b, t); z.lift = L.y1 * (1 - t * t); L.p = 1; }
   else { z.w.x = L.b.x; z.w.y = L.b.y; z.lift = 0; L.p = 2; L.k = (k - HEAP.up - HEAP.over) / HEAP.rise; }
   if (z.stateTicks <= 0) { z.leap = null; z.lift = 0; z.faceB = null; z.siege = true; z.over = true; z.mode = 'zmarch'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.prey = null; }

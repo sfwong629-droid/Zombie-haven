@@ -3950,13 +3950,14 @@ function lyingTick(dt) { lieClock += dt;
   for (let i = sinking.length - 1; i >= 0; i--) { const a = sinking[i]; a.sinkT += dt; if (a.sinkT <= 0) continue; a.pos.y = a.y0 - a.sinkT * .4; lieMat(a); if (a.sinkT > LIE.sink) sinking.splice(i, 1); }
 }
 function fallOf(a, seed) { if ((a.src && (a.src.crawl || a.src.four))) return 'collapse'; const L = FALLS.filter((c) => a.acts[c]); return L.length ? L[(seedOf(seed * 7 + 3) * L.length) | 0] : 'collapse'; }   /* the same body falls the same way after a reload */
+const _lc = new THREE.Color();
 function lieDraw() {   /* every lying body into its shape's set */
   if (!lieDirty) return; lieDirty = false; for (const q of lieSets.values()) q.n = 0;
-  const L = lying.concat(sinking); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charOf(p.m) : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
+  const L = lying.concat(sinking, [...heapFill]); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charOf(p.m) : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
     if (!pass) { q.need = (q.need || 0) + 1; q.g = p.g; q.m = m; continue; }
     if (!q.im || q.im.instanceMatrix.count < q.need) { if (q.im) { scene.remove(q.im); q.im.dispose(); } q.im = new THREE.InstancedMesh(q.g, q.m, Math.ceil(q.need * 1.5) + 3); q.im.receiveShadow = true; scene.add(q.im); }
-    q.im.setMatrixAt(q.n++, a.m); }
-  for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieSets.delete(k); continue; } q.im.count = q.n; q.im.instanceMatrix.needsUpdate = true; q.im.boundingSphere = null; }
+    if (a.tint || q.im.instanceColor) q.im.setColorAt(q.n, _lc.setScalar(a.tint || 1)); q.im.setMatrixAt(q.n++, a.m); }
+  for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieSets.delete(k); continue; } q.im.count = q.n; q.im.instanceMatrix.needsUpdate = true; if (q.im.instanceColor) q.im.instanceColor.needsUpdate = true; q.im.boundingSphere = null; }
 }
 function bodyMake(b) {   /* a body with no figure yet (after a reload, or one of Lena's): made lying down */
   const z = { type: b.t, mk: b.mk, bk: b.bk, cv: b.cv || 0 }; if (MALE.v2 && zWaiting(z)) return null;
@@ -3985,27 +3986,68 @@ function syncBodies(dt) {
   syncBurn(S.burn && S.burn.st ? S.pile : S.burn); syncOvens();   /* no ring of stones for the furnace, unless a pile still stands outside */
   syncHeaps(dt); syncPile(dt, P, need, missed); lieDraw();
 }
-/* the heaps against the wall (src/game/10r-body-heap.js): each body of a heap slides from where it fell to its place in it; a dark mound fills the middle.
-   Places: tiles out from the wall, tiles along it, layer. */
-const HEAP_AT = [[.24, -.4, 0], [.24, .36, 0], [.55, -.12, 0], [.52, .5, 0], [.24, -.08, 1], [.26, .5, 1], [.48, .12, 1], [.22, -.34, 2], [.24, .22, 2], [.4, -.04, 2], [.22, -.08, 3], [.22, .36, 3], [.36, .1, 3], [.2, .1, 4], [.2, -.3, 4], [.8, -.5, 0], [.82, .6, 0], [.26, .95, 0], [.26, -.95, 0], [.54, -.85, 0], [.5, .95, 0]];
-const heapG = new Map(), heaped = new Set();   /* heaped: the bodies moved off the ground, until they are down again */
-function heapMove(a, key, to, yaw, now) {   /* start a body's slide: to = [x, y, z, tilt, roll] */
-  const c = Math.cos(a.rot[1]) * a.sc, n = Math.sin(a.rot[1]) * a.sc, p = a.hip; let dy = yaw - a.rot[1]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.hk = key; a.hf = [a.pos.x + p.x * c + p.z * n, a.pos.y, a.pos.z - p.x * n + p.z * c, ...a.rot]; a.hg = [to[0], to[1], to[2], to[3], a.rot[1] + dy, to[4]]; a.ht = now ? .999 : 0;
+/* the heaps against the wall (src/game/10r-body-heap.js). Owner, 27 Dec: "It should look a little better". The bodies are laid one by one on a small map of
+   how high the heap already is (heapLay): each goes where the slope is still lowest, leans on what is under it and raises the map, so nothing floats and
+   the slope always runs up to the top of the wall it lies against (h.top). A high wall takes more bodies than fell there, so some lie there twice
+   (heapFill): turned another way, under and between the real ones. The order of a heap never changes, so a new body only adds to it. */
+const HEAP_D = 1.45, HEAP_W = 1.6, HEAP_C = .1, HEAP_NX = 22, HEAP_NU = 48, HEAP_F = 38;   /* how far it reaches out from the wall and along it, the map's cell (units), its size, and the most bodies added to fill it */
+const heapG = new Map(), heaped = new Set(), heapFill = new Set();   /* heaped: the bodies moved off the ground, until they are down again */
+const heapRnd = (s) => { let a = s | 0; return () => { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; };
+const heapShape = (d, u) => Math.max(0, 1 - d / HEAP_D) * Math.max(0, 1 - u * u / (HEAP_W * HEAP_W));
+function lieBox(a) {   /* how a lying shape lies: its middle, the way its body points, half its length and width, its thickness */
+  const k = a.parts[0].g; if (k.userData.lie) return k.userData.lie; let n = 0, x = 0, z = 0, y0 = 1e9; const each = (fn) => { for (const q of a.parts) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i += 2) fn(P.getX(i), P.getY(i), P.getZ(i)); } };
+  each((px, py, pz) => { n++; x += px; z += pz; y0 = Math.min(y0, py); }); x /= n; z /= n; let xx = 0, zz = 0, xz = 0; each((px, py, pz) => { xx += (px - x) ** 2; zz += (pz - z) ** 2; xz += (px - x) * (pz - z); });
+  const an = .5 * Math.atan2(2 * xz, xx - zz), c = Math.cos(an), s = Math.sin(an), L = [], W = [], H = []; each((px, py, pz) => { L.push(Math.abs((px - x) * c + (pz - z) * s)); W.push(Math.abs((pz - z) * c - (px - x) * s)); H.push(py - y0); });
+  const at = (A, f) => A.sort((p, q) => p - q)[(A.length * f) | 0]; return (k.userData.lie = { x, z, y0, an, l: at(L, .95) * a.sc, w: at(W, .8) * a.sc, h: at(H, .8) * a.sc });
 }
-function heapSlide(a, dt) { if (a.ht >= 1) return; a.ht = Math.min(1, a.ht + dt); const t = a.ht * a.ht * (3 - 2 * a.ht), F = a.hf, E = a.hg, m = F.map((v, i) => v + (E[i] - v) * t); bodyPut(a, m[0], m[1], m[2], m[4], m[3], m[5]); }
+/* the places of a heap's bodies: [{ d, u, y, yaw (the way the body points, in the heap's own d and u), n: the slope there }], worked out again only when the heap changes */
+function heapLay(h, lim) {
+  const M = new Float32Array(HEAP_NX * HEAP_NU), get = (d, u) => { const i = (d / HEAP_C) | 0, j = ((u + HEAP_NU * HEAP_C / 2) / HEAP_C) | 0; return i < 0 || i >= HEAP_NX || j < 0 || j >= HEAP_NU ? 0 : M[i * HEAP_NU + j]; }, R = heapRnd(h.e.x * 7919 + h.e.y * 104729 + (h.e.s === 'v' ? 1 : 2) + h.o * 31);
+  const add = (b) => { let best = null; const l = b.l * .82, w = b.w * .7;
+    for (let k = 0; k < 48; k++) { const d0 = .16 + R() * R() * 1.2, u = (R() + R() - 1) * 1.5, near = d0 < .6, yaw = near || R() < .45 ? Math.PI / 2 + (R() - .5) * .9 : (R() - .5) * 1.3, turn = R() < .5 ? Math.PI : 0, r2 = R(), c = Math.cos(yaw), s = Math.sin(yaw), S = [], d = Math.max(d0, Math.abs(c) * b.l * 1.12 + Math.abs(s) * b.w * 1.35 + .12); let out2 = 0;   /* no hand through the wall */
+      for (const p of [-1, -.5, 0, .5, 1]) for (const q of [-1, 0, 1]) { const x = d + p * l * c - q * w * s, y = u + p * l * s + q * w * c; out2 = Math.max(out2, lim[0] - y, y - lim[1]); S.push([p, q, get(x, y)]); }
+      let m = 0, gp = 0, gq = 0; for (const [p, q, v] of S) { m += v; gp += p * v; gq += q * v; } m /= 15; gp /= 7.5; gq /= 10; const pp = Math.max(-.5 * l, Math.min(.5 * l, gp)), qq = Math.max(-.5 * w, Math.min(.5 * w, gq));
+      const O = S.map(([p, q, v]) => v - p * pp - q * qq).sort((x, y) => x - y), y = Math.max(0, O[9], Math.abs(pp) * 1.15 + Math.abs(qq) * .9 - .04), gap = y - O[2], sh = heapShape(d, u) ** 1.25, score = (y + .12) / (sh + .05) + gap * 14 + Math.abs(pp) / l * .5 + out2 * 9 + (sh < .08 ? 2 : 0) + Math.max(0, y + b.h * .6 - h.top) * 14;
+      if (!best || score < best.score) best = { score, d, u, y, yaw, pp, qq, l, w, c, s, turn, r2 }; }
+    const q = best; for (let i = 0; i < HEAP_NX; i++) for (let j = 0; j < HEAP_NU; j++) { const x = (i + .5) * HEAP_C - q.d, y = (j + .5 - HEAP_NU / 2) * HEAP_C - q.u, p = (x * q.c + y * q.s) / q.l, r = (y * q.c - x * q.s) / q.w; if (Math.abs(p) > 1.1 || Math.abs(r) > .95) continue; const v = q.y + p * q.pp + r * q.qq + b.h * .7 * (1 - .4 * r * r) * (1 - .25 * p * p); if (v > M[i * HEAP_NU + j]) M[i * HEAP_NU + j] = v; } return q; };
+  const high = () => { let s = 0; for (let i = 0; i < 9; i++) s += get(.25 + (i % 3) * .15, ((i / 3 | 0) - 1) * .4); return s / 9; }; return { add, high };   /* high: how high it stands at the wall now */
+}
+const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hn = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0), _hc = new THREE.Vector3();
+function heapMid(a) { const L = lieBox(a); return _hc.set(L.x, L.y0, L.z).multiplyScalar(a.sc).applyQuaternion(_hq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ'))); }   /* from a body's own zero point to the middle of its underside */
+function heapMove(a, key, x, y, z, rot, now) {   /* start a body's slide: its middle to x, y, z, turned to rot */
+  const m = heapMid(a), f = [a.pos.x + m.x, a.pos.y + m.y, a.pos.z + m.z, ...a.rot], near = (p, q) => p + Math.atan2(Math.sin(q - p), Math.cos(q - p)); a.hk = key; a.hf = f; a.hg = [x, y, z, near(f[3], rot[0]), near(f[4], rot[1]), near(f[5], rot[2])]; a.ht = now ? .999 : 0;
+}
+function heapSlide(a, dt) { if (a.ht >= 1) return; a.ht = Math.min(1, a.ht + dt); const t = a.ht * a.ht * (3 - 2 * a.ht), m = a.hf.map((v, i) => v + (a.hg[i] - v) * t); a.rot = [m[3], m[4], m[5]]; const c = heapMid(a); a.pos.set(m[0] - c.x, m[1] - c.y, m[2] - c.z); lieMat(a); }
+function heapRot(L, V, o, q, flat) {   /* the turn that lays a body (its own direction L.an) along q.yaw in the heap's d and u, leaning with the slope */
+  const dx = V ? o * q.c : q.s, dz = V ? q.s : o * q.c, sx = V ? -o * q.s : q.c, sz = V ? q.c : -o * q.s, k = flat ? .3 : 1; _hn.set(-(dx * q.pp / q.l + sx * q.qq / q.w) * k, 1, -(dz * q.pp / q.l + sz * q.qq / q.w) * k).normalize();
+  _hq.setFromAxisAngle(_hy, L.an - Math.atan2(dz, dx) + q.turn); _hq2.setFromUnitVectors(_hy, _hn).multiply(_hq); _le.setFromQuaternion(_hq2, 'YXZ'); return [_le.x, _le.y, _le.z];
+}
+let heapSh = null;
+function heapShade(g, w, d) {   /* the dark, wet ground under a heap, laid over the ground's bumps: w and d its size (units) */
+  if (!heapSh) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), G2 = q.createRadialGradient(32, 32, 4, 32, 32, 32); G2.addColorStop(0, 'rgba(20,9,8,.8)'); G2.addColorStop(.6, 'rgba(24,10,9,.55)'); G2.addColorStop(1, 'rgba(26,11,10,0)'); q.fillStyle = G2; q.fillRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; heapSh = new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); }
+  const P = new THREE.PlaneGeometry(w, d, 10, 10).rotateX(-Math.PI / 2), A = P.attributes.position, o = g.position; for (let i = 0; i < A.count; i++) A.setY(i, groundH(o.x + A.getX(i), o.z + A.getZ(i)) - o.y + .015); const m = new THREE.Mesh(P, heapSh); m.renderOrder = 1; m.scale.y = 1; g.add(m); return m;
+}
+function heapLimits(h) {   /* the heap stops at a wall that meets this one at a corner */
+  const V = h.e.s === 'v', x = V ? (h.o > 0 ? h.e.x : h.e.x - 1) : h.e.x, y = V ? h.e.y : (h.o > 0 ? h.e.y : h.e.y - 1), E = (s, a, b) => { const e = G.Wd.edgeAt(G.world, s, a, b); return e && !e.broken; }; return [(V ? E('h', x, y) : E('v', x, y)) ? -T / 2 + .1 : -9, (V ? E('h', x, y + 1) : E('v', x + 1, y)) ? T / 2 - .1 : 9];
+}
 function syncHeaps(dt) {
   if (!G.heaps || (G.S.sh && G.S.sh.view)) { heapN = 0; return; } const H = G.heaps(); heapN = H.length; if (!H.length && !heapG.size && !heaped.size) return; const seen = new Set(), up = new Set();
-  for (const h of H) { seen.add(h.key); const V = h.e.s === 'v', wx = (d, u) => (V ? h.e.x + h.o * d : h.m.x + u) * T, wz = (d, u) => (V ? h.m.y + u : h.e.y + h.o * d) * T;
-    let g = heapG.get(h.key); if (!g) { g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), toon('#7d7a6c')); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.m = m; g.userData.h = 0; scene.add(g); heapG.set(h.key, g); }
-    const U = g.userData, left = h.fire ? Math.max(0, Math.min(1, (h.fire - G.tick()) / 260)) : 1, sink = h.fire ? .25 + .75 * left : 1; U.h += (h.h * .58 * sink - U.h) * Math.min(1, dt * 2); const x0 = wx(.3, .05), z0 = wz(.3, .05), gy = groundH(x0, z0);
-    g.position.set(x0, gy - .02, z0); U.m.scale.set((V ? .25 : .46) * T, Math.max(.01, U.h), (V ? .46 : .25) * T);
+  for (const h of H) { seen.add(h.key); const V = h.e.s === 'v', wx = (d, u) => (V ? h.e.x * T + h.o * d : h.m.x * T + u), wz = (d, u) => (V ? h.m.y * T + u : h.e.y * T + h.o * d);
+    let g = heapG.get(h.key); if (!g) { g = new THREE.Group(); g.userData.F = []; scene.add(g); heapG.set(h.key, g); g.position.set(wx(.7, 0), groundH(wx(.7, 0), wz(.7, 0)), wz(.7, 0)); g.userData.sh = heapShade(g, V ? 2.9 : 4.6, V ? 4.6 : 2.9); }
+    const U = g.userData, left = h.fire ? Math.max(0, Math.min(1, (h.fire - G.tick()) / 260)) : 1, sink = h.fire ? .4 : 1;
     if (h.fire && !U.f) { U.f = [fire2(0, .3, 0, 1.2), fire2(V ? .1 : -.8, .15, V ? -.8 : .1, .8, { light: false }), fire2(V ? .1 : .8, .15, V ? .8 : .1, .8, { light: false })]; for (const q of U.f) { q.userData.f2.lvl = 0; g.add(q); } nrmSkipT = 0; } if (U.f) for (const q of U.f) q.userData.f2.lvl = h.fire ? Math.min(1, (1 - left) * 6, left * 5 + .1) : 0;
-    h.L.forEach((b, j) => { const a = bodyA.get(b.i); if (!a || !a.parts || dead.has(a) || a.at !== 'lie') return; const q = HEAP_AT[j] || [.3 + (j * .37) % .6, ((j * .61) % 1 - .5) * 1.9, 0], r1 = ((b.i * 13) % 11) / 11 - .5, r2 = ((b.i * 7) % 9) / 9 - .5, key = h.key + j + (h.fire ? 'f' : '');
-      up.add(a); heaped.add(a); if (a.hk !== key) { const x = wx(q[0], q[1] + r2 * .12), z = wz(q[0], q[1] + r2 * .12); heapMove(a, key, [x, groundH(x, z) + q[2] * .36 * (h.fire ? .4 : 1) + (q[2] ? .06 : 0), z, r2 * .35, r1 * .35], (V ? 0 : Math.PI / 2) + (j % 2 ? Math.PI : 0) + r1 * 1.3, a.made); a.made = false; if (h.fire && !a.char) { a.char = true; lieDirty = true; } }
-      heapSlide(a, dt / (h.fire ? 3 : .8)); }); }
+    const L = h.L.map((b) => bodyA.get(b.i)).filter((a) => a && a.parts && !dead.has(a) && a.at === 'lie'), key = L.map((a) => a.bid).join() + (h.fire ? 'f' : '') + h.e.type; for (const a of L) { up.add(a); heaped.add(a); }
+    if (U.key !== key && L.length) { U.key = key; const P = heapLay(h, heapLimits(h)), F = [], t0 = performance.now(); let k = 0;
+      const put = (a) => { const q = P.add(lieBox(a)), x = wx(q.d, q.u), z = wz(q.d, q.u); if (h.fire && !a.char) { a.char = true; lieDirty = true; } const e = .5 * q.l, gy = Math.max(groundH(x, z), groundH(wx(q.d + e * q.c, q.u + e * q.s), wz(q.d + e * q.c, q.u + e * q.s)), groundH(wx(q.d - e * q.c, q.u - e * q.s), wz(q.d - e * q.c, q.u - e * q.s))), y = gy + q.y * sink - Math.min(.09, q.y * .25), rot = heapRot(lieBox(a), V, h.o, q, h.fire);
+        a.tint = .42 + .58 * Math.max(0, Math.min(1, (q.y + .25) / Math.max(.4, h.top * heapShape(q.d, q.u)))) ** 1.5;   /* the ones underneath lie in shadow */
+        if (a.new) { a.new = false; a.pos.set(x, y - .5, z); a.rot = rot; const m = heapMid(a); a.pos.x -= m.x; a.pos.z -= m.z; } heapMove(a, h.key, x, y, z, rot, a.made); a.made = false; };
+      L.forEach((a, j) => { put(a); const goal = h.top * .92 * Math.min(1, (j + 1) / h.need); for (let n = 0; n < 3 && k < HEAP_F && heapFill.size < HEAP_F * 3 && j > 1 && P.high() < goal; n++, k++) { const s = L[(k * 5 + 2) % (j + 1)]; let q = U.F[k]; if (!q) { q = { bid: 'h' + h.key + k, at: 'lie', parts: s.parts, sc: s.sc, m: new THREE.Matrix4(), pos: a.pos.clone(), rot: [...a.rot], new: true }; heapFill.add(q); lieMat(q); } q.char = !!h.fire; F.push(q); put(q); } });
+      for (let i = F.length; i < U.F.length; i++) { heapFill.delete(U.F[i]); lieDirty = true; } U.F = F; U.ms = performance.now() - t0; U.high = P.high(); }
+    for (const a of L) if (a.hk === h.key) heapSlide(a, dt / (h.fire ? 3 : .8)); for (const a of U.F) heapSlide(a, dt / (h.fire ? 3 : .8)); }
   for (const a of heaped) { if (up.has(a)) continue; if (!a.parts || a.at !== 'lie' || bodyA.get(a.bid) !== a) { a.hk = null; heaped.delete(a); continue; }   /* its wall is down, or too few are left: back to the ground */
-    if (a.hk !== 'down') { const c = Math.cos(a.rot[1]) * a.sc, n = Math.sin(a.rot[1]) * a.sc, x = a.pos.x + a.hip.x * c + a.hip.z * n, z = a.pos.z - a.hip.x * n + a.hip.z * c; heapMove(a, 'down', [x, groundH(x, z), z, 0, 0], a.rot[1], false); } heapSlide(a, dt / .6); if (a.ht >= 1) { a.hk = null; heaped.delete(a); } }
-  for (const [k, g] of heapG) if (!seen.has(k)) { const U = g.userData; U.h -= dt * .8; if (U.f) for (const q of U.f) q.userData.f2.lvl = Math.max(0, q.userData.f2.lvl - dt); if (U.h > .02) U.m.scale.y = U.h; else { scene.remove(g); U.m.geometry.dispose(); heapG.delete(k); } }
+    if (a.hk !== 'down') { a.tint = 0; const m = heapMid(a), x = a.pos.x + m.x, z = a.pos.z + m.z; heapMove(a, 'down', x, groundH(x, z), z, [0, a.rot[1], 0], false); } heapSlide(a, dt / .6); if (a.ht >= 1) { a.hk = null; heaped.delete(a); } }
+  for (const [k, g] of heapG) if (!seen.has(k)) { const U = g.userData; U.t = (U.t || 0) + dt; if (U.f) for (const q of U.f) q.userData.f2.lvl = Math.max(0, q.userData.f2.lvl - dt); for (const a of U.F) { a.pos.y -= dt * .9; lieMat(a); } if (U.t > 1.4) { for (const a of U.F) heapFill.delete(a); lieDirty = true; scene.remove(g); U.sh.geometry.dispose(); heapG.delete(k); } }
 }
 const cartsG = new Map(); let burnG = null;
 /* the burn spot: a ring of stones round a bare dark patch; it is there from the first clean-up on, with or without a pile on it */
@@ -6632,7 +6674,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); lodOn(); const bg0 = shFloorClip(H_view()); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', w > 600 ? .74 : .62); } catch (e) { return null; }
 }
-window.ZH3D = { lod: LOD, bodyY: (i) => { const a = bodyA.get(i); return a && a.pos && a.parts ? a.pos.y - groundH(a.pos.x, a.pos.z) : null; },   /* tools/qa/body_heap_check.js: how high a lying body is */
+window.ZH3D = { lod: LOD, heapInfo: () => [...heapG.values()].map((g) => ({ fill: g.userData.F.length, ms: g.userData.ms, high: g.userData.high }))   /* tools/qa: bodies added to each heap, how long the layout took, how high it stands */, bodyY: (i) => { const a = bodyA.get(i); return a && a.pos && a.parts ? a.pos.y - groundH(a.pos.x, a.pos.z) : null; },   /* tools/qa/body_heap_check.js: how high a lying body is */
   lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
   roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
