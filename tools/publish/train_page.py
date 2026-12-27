@@ -15,7 +15,7 @@ for f in plain: shutil.copy(R + f, out(f))
 for f in glb: open(out(f + '.txt'), 'w').write(base64.b64encode(open(R + f, 'rb').read()).decode())
 h = open(R + 'index.html').read(); a = '<script src="js/iso.js'
 assert h.count(a) == 1
-h = re.sub(r'<title>.*?</title>', '<title>The Last Train test</title>\n<meta name="claude:search" content="A playable test of a stronghold in a zombie game: lead six survivors through the cars of a dead train in a tunnel, let go of the cars behind you with a lever, and drive the engine out. Phone game with 3D characters.">', h, count=1, flags=re.S)
+h = re.sub(r'<title>.*?</title>', '<title>The Last Train test</title>\n<meta name="claude:search" content="A playable test of a stronghold in a zombie game: lead five survivors through the cars of a dead train in a tunnel, let go of the cars behind you with a lever, and drive the engine out. Phone game with 3D characters.">', h, count=1, flags=re.S)
 h = h.replace('<link rel="manifest" href="manifest.webmanifest">\n', ''); V = sys.argv[2] if len(sys.argv) > 2 else 'tr1'; h = re.sub(r'\?v=[\w.]+', '?v=' + V, h)   # a new tag each time it is published: the phone keeps the old files otherwise
 h = h.replace(a, '''<script>/* the Last Train's test page */
 window.ZH_FORCE3D = true; window.ZH_GLB_TXT = true; window.ZH_TRAIN = true;
