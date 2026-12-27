@@ -107,11 +107,11 @@ const FAC_GEAR = { foundry: FOUNDRY_GEAR, quar: ['military', 'army', 'assault', 
 /* 3D.147 faction gear tiers: beat a faction's leader (or become allies) and their better kit starts turning up, in their camps, their gifts and their trades */
 const FAC_TIER = {
   toll: [['roadsign', 'spiked', 'biker', 'bikehelm'], ['riot', 'thorns', 'airhorn', 'sheriff', 'revolver', 'football', 'kevlar'], ['magnum', 'riothelm', 'plate', 'shotgun', 'harpoon']],
-  green: [['bow', 'raincoat', 'hoodie', 'strawhat', 'shovel'], ['crossbow', 'scythe', 'leather', 'hikerpack', 'medpouch'], ['crossbow', 'ghillie', 'toolbelt', 'dogtags']],
-  foundry: [['hardhat', 'hatchet', 'kneepads', 'leather', 'toolbelt'], ['sledge', 'exting', 'nailgun', 'bandolier', 'riot', 'shotgun', 'riothelm', 'kevlar'], ['plate', 'military', 'katana', 'rifle']],
-  quar: [['army', 'kneepads', 'walkie', 'rifle'], ['kevlar', 'shield', 'tactical', 'military', 'revolver'], ['assault', 'swatarmor', 'bombsuit', 'swathelm']],
+  green: [['bow', 'raincoat', 'hoodie', 'strawhat', 'shovel'], ['crossbow', 'scythe', 'pitchfork', 'leather', 'hikerpack', 'medpouch'], ['crossbow', 'ghillie', 'toolbelt', 'dogtags']],
+  foundry: [['hardhat', 'hatchet', 'kneepads', 'leather', 'toolbelt'], ['sledge', 'exting', 'nailgun', 'chainsaw', 'bandolier', 'riot', 'shotgun', 'riothelm', 'kevlar'], ['plate', 'military', 'katana', 'rifle']],
+  quar: [['army', 'kneepads', 'walkie', 'rifle'], ['kevlar', 'shield', 'flaregun', 'tactical', 'military', 'revolver'], ['assault', 'swatarmor', 'bombsuit', 'swathelm']],
   helix: [['headlamp', 'medpouch', 'gasmask', 'goggles'], ['hazmat', 'defib', 'smg', 'tactcap'], ['swatarmor', 'assault', 'swathelm']],
-  hollow: [['bandana', 'cleaver', 'hatchet', 'charm'], ['machete', 'ghillie', 'spiked'], ['axe', 'katana', 'dogtags']],
+  hollow: [['bandana', 'cleaver', 'hatchet', 'charm'], ['machete', 'iceaxe', 'ghillie', 'spiked'], ['axe', 'katana', 'dogtags']],
 };
 const facTier = (k) => { const F = (S.fac || {})[k] || {}; return Math.min(2, (F.beaten || 0) + (F.ally ? 1 : 0)); };
 const facPool = (k) => { const T = FAC_TIER[k]; if (!T) return (FAC_GEAR[k] || FOUNDRY_GEAR).filter((id) => ITEMS[id]); const t = facTier(k), top = T[t].filter((id) => ITEMS[id]); return rnd() < .6 && top.length ? top : T.slice(0, t + 1).flat().filter((id) => ITEMS[id]); };

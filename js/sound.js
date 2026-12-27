@@ -77,6 +77,8 @@
     spray: (c, o, t) => {   /* a fire extinguisher: a hard burst of powder that hisses out */
       noise(c, o, t, .05, .3, 900, .8, 'lowpass', 300); noise(c, o, t, .42, .26, 3600, .7, 'bandpass', 1500); noise(c, o, t + .05, .5, .1, 6500, .6, 'highpass');
     },
+    saw: (c, o, t) => { tone(c, o, t, 88, .34, 'sawtooth', .10, 150, .03); tone(c, o, t + .02, 176, .30, 'square', .035, 290, .03); noise(c, o, t, .34, .14, 2600, 1.6, 'bandpass', 1500); noise(c, o, t + .03, .26, .10, 700, .9, 'lowpass', 300); },   /* a chainsaw biting: the motor pulled up, the chain on something hard */
+    shot_flare: (c, o, t) => { thud(c, o, t, 150, .30, .09); noise(c, o, t, .03, .26, 1400, .9, 'lowpass', 400); noise(c, o, t + .03, .60, .17, 2900, 1.3, 'bandpass', 5200); tone(c, o, t + .04, 900, .45, 'sine', .035, 1500, .03); },   /* a flare gun: a hollow pop, then the hiss going away */
     shield: (c, o, t) => { thud(c, o, t, 130, .26, .1); noise(c, o, t, .05, .2, 1700, 2.4, 'bandpass', 700); tone(c, o, t, 420, .07, 'triangle', .07, 260, .002); },   /* a baton on something solid */
     zap: (c, o, t) => { tone(c, o, t, 700, .34, 'sine', .10, 1900, .02); thud(c, o, t + .36, 110, .5, .16); noise(c, o, t + .36, .10, .24, 4200, .9, 'highpass'); tone(c, o, t + .58, 980, .09, 'sine', .09, 980, .004); tone(c, o, t + .76, 980, .09, 'sine', .09, 980, .004); },   /* the Defib Vest: it charges, thumps, and the heart beats again */
     shot_nail: (c, o, t) => { noise(c, o, t, .018, .34, 3400, 1.2, 'highpass'); thud(c, o, t, 170, .24, .05); noise(c, o, t + .03, .13, .13, 5200, .8, 'highpass'); tone(c, o, t + .01, 2100, .05, 'triangle', .05, 1500, .002); },   /* a nail gun: a flat snap and a puff of air */

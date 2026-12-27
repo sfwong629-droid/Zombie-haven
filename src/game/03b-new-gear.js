@@ -7,6 +7,10 @@
      pin     (Nail Gun) a hit nails an ordinary zombie to the ground for 3 seconds, the same one at most once in 8; the shooter then turns to one that still walks
      pierce  (Harpoon Gun) the shot goes on through up to 2 more in the same line, at 80%
      horn    (Air Horn) with 3 ordinary zombies on the wearer it goes off and dazes all of them; once a minute
+     ramp    (Chainsaw) every hit in a row on the same one cuts deeper, up to 2.8 times; a pause of 2.5 seconds or another target starts it over
+     first   (Ice Axe) the first hit on each one that no Ice Axe has touched yet does three times the harm (twice on a boss)
+     reach   (Pitchfork) reaches 1.1 tiles instead of .45, over a fence or a town wall too, never through a building
+     flame   (Flare Gun) sets fire to whoever it hits: ten small burns over 5 seconds; the fire jumps to one ordinary zombie close by at a time, twice removed at most
      cap     (Bomb Suit) no single hit takes more than 4 health; 7 in strongholds and camps, where everything hits about three times as hard
      zap     (Defib Vest) someone who goes down gets up again by themselves after a moment, once a day, and the dead around them are dazed
      led     (Sheriff's Coat) everyone else within 3 tiles of the wearer hits harder; two coats count as one
@@ -15,6 +19,7 @@
    Check: tools/qa/new_gear_check.js; numbers: tools/balance/new_gear_dec27/results.md */
 const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 3, share: .7, cone: .7, blow: 1.9, push: .7, daze: 75, slide: 12, again: 300, hold: 4, prick: 3,
   pin: 180, pinAgain: 480, line: .36, beyond: 1.9, through: 2, thruShare: .8, horn: 3, hornNear: 1.2, hornReach: 1.9, hornDaze: 110, hornRest: 3600,
+  ramp: .3, rampMax: 6, rampGap: 150, first: 3, firstBoss: 2, burnN: 10, burn: .16, burnGap: .9, burnAgain: 480, burnGen: 2, reachIn: { town: .45, visit: .8 },
   cap: 4, capH: 7, zapWait: 90, zapHp: .3, zapReach: 1.6, zapDaze: 120, led: 1.15, ledReach: 3, quick: .5 };
 const wFx = (s) => { const w = weaponOf(s); return w && w.fx; };
 const wPower = (w) => (w ? (w.atk || 0) + (w.plus || 0) : 0);   /* trips and squad numbers: the attack, and what its own rule is worth */
@@ -23,20 +28,39 @@ const gearHurt = (t, taunting) => (t && t.job !== undefined && !taunting && wFx(
 const gearFoes = (H) => (H ? H.zs.filter((o) => o.hp > 0 && !o.frozen && !o.passive && !o.worker && !(o.tame && !o.angry)) : S.z.filter((o) => o.hp > 0 && !o.zoo && !o.ab && !o.hold && !zGone(o) && o.mode !== 'appear' && o.mode !== 'zunder'));
 const gearSees = (a, b, H) => { if (!H) return !wallCut(a, b); if (H.plan && H.plan.solids) return shSee(a, b); const n = Math.ceil(dist(a, b) / .2); for (let i = 1; i < n; i++) { const c = shCell({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n }); if (shOpen(c.x, c.y, 'z') !== true) return false; } return true; };   /* a camp has no rooms to look through: only its fence and buildings are in the way */
 const gearFrom = (q, w, H) => (!H && opUp(q) ? true : gearSees(q.w, w, H));   /* from an Outpost's deck they see over the wall */
-function gearExtra(z, s, dmg, H) {   /* second-hand damage: the ones a sweep also cuts, or a zombie that bit into spikes */
+function gearExtra(z, s, dmg, H, col = '#ffffff') {   /* second-hand damage: the ones a sweep also cuts, or a zombie that bit into spikes */
   dmg = Math.max(1, dmg); if (z.boss || z.type === 'boss') dmg = Math.min(dmg, z.hp - 1); if (dmg <= 0) return; z.hp -= dmg; z.hitT = 9; if (z.mode === 'sleep') z.mode = 'idle';
-  if (H) shFx(z.w, '-' + dmg, '#ffffff'); else zNum(z, null, dmg, '', '#ffffff', 45); if (z.hp > 0) return;
+  if (H) shFx(z.w, '-' + dmg, col); else zNum(z, null, dmg, '', col, 45); if (z.hp > 0) return;
   if (H) { H.kills++; if (H.order === z) H.order = null; for (const q of H.units) if (q.order === z) q.order = null; if (!H.practice) { S.kills++; if (z.human && H.camp) S.raiderKills = (S.raiderKills || 0) + 1; gainXp(s, 2); } return; }
   if (GT && GT.real && s.gtRide != null) GT.shot++; S.kills++; if (S.nightLog) { const b = S.nightLog.by || (S.nightLog.by = {}); b[s.id] = (b[s.id] || 0) + 1; } SFX('kill'); gainXp(s, 2); raiderDown(z);   /* the same find and stars as any other kill */
   const pd = PART_DROP[z.type] || PART_DROP.walker, zd = zombieTypes[z.type] || zombieTypes.walker, zx = {}; for (const [ch, k, n] of ZDROP[z.type] || []) if (rnd() < ch) zx[k] = (zx[k] || 0) + n; const parts = rnd() < pd[0] ? pd[1] : 0, more = Object.keys(zx).length; if (parts || more) dropBag(z.w, parts, s, more ? zx : null);
   if (z.human) { renownGain(zd.ren, zd.name + ' defeated'); say(s.name + ' defeated a ' + zd.name + '!'); } else { S.ren += zd.ren; lqEvery(zd.ren); floats.push({ w: { x: z.w.x, y: z.w.y - .3 }, t: '+' + zd.ren + '★', col: '#ffd56b', a: 50 }); }
 }
 function gearHit(s, z, dmg, H) {   /* right after a blow lands: the scythe's sweep, the extinguisher's blast */
-  const fx = wFx(s); if (fx === 'pin') return gearPin(s, z, H); if (fx === 'pierce') return gearPierce(s, z, dmg, H); if (fx !== 'sweep' && fx !== 'spray') return;
+  const fx = wFx(s); if (!fx) return; if (fx === 'ramp') { const now = H ? H.t : tick, k = z.saw && z.saw.by === s.id && now - z.saw.t < NEWFX.rampGap ? z.saw.n + 1 : 1; z.saw = { by: s.id, n: Math.min(NEWFX.rampMax, k), t: now }; s.sawN = (s.sawN || 0) + 1; s.sawK = k; return; }
+  if (fx === 'first') { if (!z.icd) { z.icd = 1; if (z.hp > 0) { if (H) shFx({ x: z.w.x, y: z.w.y - .35 }, '3x', '#9fe0ff'); else floats.push({ w: { x: z.w.x, y: z.w.y - .4 }, t: '3x', col: '#9fe0ff', a: 50 }); } } return; } if (fx === 'flame') return gearLight(z, s, Math.max(2, Math.round(dmg * NEWFX.burn)), H, 0);
+  if (fx === 'pin') return gearPin(s, z, H); if (fx === 'pierce') return gearPierce(s, z, dmg, H); if (fx !== 'sweep' && fx !== 'spray') return;
   if (fx === 'sweep') { const L = gearFoes(H).filter((o) => o !== z && dist(o.w, z.w) < NEWFX.arc && dist(o.w, s.w) < NEWFX.reach && gearSees(s.w, o.w, H)).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, NEWFX.more); for (const o of L) gearExtra(o, s, Math.round(dmg * NEWFX.share * (o.type === 'riot' ? .5 : 1)), H); s.sweepN = (s.sweepN || 0) + 1; return; }
   const a = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); (s.sprayN = (s.sprayN || 0) + 1); s.sprayTo = { ...z.w }; const now = H ? H.t : tick;
   for (const o of gearFoes(H)) { if (gearBig(o) || dist(o.w, s.w) > NEWFX.blow || o.leap || now - (o.blownT ?? -1e9) < NEWFX.again) continue; const b = Math.atan2(o.w.y - s.w.y, o.w.x - s.w.x), off = Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (off > NEWFX.cone || !gearSees(s.w, o.w, H)) continue;
     o.blownT = now; o.shv = { x: Math.cos(b) * NEWFX.push / NEWFX.slide, y: Math.sin(b) * NEWFX.push / NEWFX.slide, n: NEWFX.slide }; o.path = null; gearDaze(o, NEWFX.daze); }
+}
+function gearMult(s, z, H) {   /* what the Chainsaw and the Ice Axe add to a blow that is about to land */
+  const fx = wFx(s); if ((fx !== 'ramp' && fx !== 'first') || z.type === 'bld' || z.bld || z === S.ftk) return 1; if (fx === 'first') return z.icd ? 1 : z.boss || z.type === 'boss' ? NEWFX.firstBoss : NEWFX.first;
+  return z.saw && z.saw.by === s.id && (H ? H.t : tick) - z.saw.t < NEWFX.rampGap ? 1 + NEWFX.ramp * z.saw.n : 1;
+}
+function reachCut(s, z, H) {   /* the Pitchfork reaches over a fence, not through a house or a stronghold's wall */
+  if (wFx(s) !== 'reach' || dist(s.w, z.w) <= (H ? NEWFX.reachIn.visit : NEWFX.reachIn.town)) return false; if (H) return !gearSees(s.w, z.w, H);
+  const n = Math.ceil(dist(s.w, z.w) / .1); for (let i = 1; i < n; i++) { const x = Math.floor(s.w.x + (z.w.x - s.w.x) * i / n), y = Math.floor(s.w.y + (z.w.y - s.w.y) * i / n); if (!Wd.walkable(world, x, y, true) && !Wd.wallAt(world, x, y)) return true; } return false;
+}
+function gearLight(z, s, d, H, g) {   /* the Flare Gun: set alight, once in 8 seconds */
+  const now = H ? H.t : tick; if (z.hp <= 0 || z.bld || z.type === 'burnt' || now - (z.flmAt ?? -1e9) < NEWFX.burnAgain) return; z.flmAt = now; z.flm = { n: NEWFX.burnN, d, by: s.id, g }; if (z.mode === 'sleep') z.mode = 'idle';
+}
+function gearBurn(H, crew) {   /* twice a second: everyone who burns is hurt, and may set fire to one more close by */
+  const L = gearFoes(H).filter((o) => o.flm); if (!L.length) return; const all = gearFoes(H);
+  for (const z of L) { const f = z.flm, s = crew.find((q) => q.id === f.by) || crew[0]; if (!s || --f.n < 0) { z.flm = null; continue; }
+    if (f.g < NEWFX.burnGen && f.n < NEWFX.burnN - 1) { const now = H ? H.t : tick, o = all.find((q) => q !== z && !q.flm && !gearBig(q) && dist(q.w, z.w) < NEWFX.burnGap && !(now - (q.flmAt ?? -1e9) < NEWFX.burnAgain) && gearSees(z.w, q.w, H)); if (o) gearLight(o, s, f.d, H, f.g + 1); }
+    gearExtra(z, s, f.d, H, '#ffb060'); if (z.hp <= 0) z.flm = null; }
 }
 function gearDaze(o, n) { if (o.mode === 'rflee' || o.leap) return;   /* a raider on the run keeps running, a Leaper in the air lands first */ o.hbT = 0;   /* friend calls: its blow at a home is lost */ o.mode = 'zrecover'; o.stateTicks = o.recDur = n; }
 function gearPin(s, z, H) {   /* the Nail Gun: its feet stay where they are (gearShove holds them); it can still bite whoever stands next to it */
@@ -80,7 +104,7 @@ function gearShove(L, H) {   /* those the blast has hit slide back over a few ti
 }
 function gearBitten(t, z, H) { if (z.hp > 0 && z.type !== 'spitter' && z.type !== 'thrower' && !z.ranged && dist(z.w, t.w) < 1.6 && gearFx(t, 'thorns')) gearExtra(z, t, NEWFX.prick, H); }
 function gearTick() {   /* town, every tick */
-  gearShove(S.z, null); gearZap(S.sv, null); if (tick % NEWFX.drawEach) return; gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
+  gearShove(S.z, null); gearZap(S.sv, null); if (tick % NEWFX.drawEach) return; gearBurn(null, GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv); gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
   for (const q of S.sv) { if (q.hp <= 0 || !q.w || !['chase', 'attack', 'recover'].includes(q.mode) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
     L = L || gearFoes(null); let on = L.filter((o) => o.target === q).length;
     for (const o of L) if (on >= NEWFX.hold) break; else if (!o.human && !gearBig(o) && o.mode === 'zchase' && o.target && o.target !== q && o.target.hp > 0 && wFx(o.target) !== 'shield' && dist(o.w, q.w) < NEWFX.draw && !wallCut(o.w, q.w)) { o.target = q; o.path = null; on++; } }

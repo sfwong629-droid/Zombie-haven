@@ -1,4 +1,4 @@
-// node newgear3d.mjs OUT_DIR      the 3D models of the 27 Dec items: gear_new.glb (Riot Shield and its baton, Scythe, Fire Extinguisher) and
+// node newgear3d.mjs OUT_DIR      the 3D models of the 27 Dec items: gear_new.glb (Riot Shield and its baton, Scythe, Fire Extinguisher, Nail Gun, Harpoon Gun, Chainsaw, Ice Axe, Pitchfork, Flare Gun) and
 // outfit_spiked_m3.glb / _f3.glb (the Biker Leathers dyed oxblood, with steel spikes grown out of the leather). All made here in code: no outside art, no generator.
 // Needs what guns3d.mjs needs (npm i @gltf-transform/core @gltf-transform/extensions meshoptimizer earcut sharp, in a folder outside the repo; run copies of both files there,
 // with REPO=<the repo folder>). It borrows guns3d.mjs's drawing kit (the Gun class, the metal, wood and rubber), so the new things match the guns.
@@ -10,7 +10,7 @@ const kitSrc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).p
 fs.writeFileSync(kitF, kitSrc); const { Gun, mat, PIC, nrm, sub, cross } = await import(pathToFileURL(kitF)); fs.unlinkSync(kitF);
 
 const STEEL = mat('metal', '#8b919f', '#dfe2e2'), SMOKE = mat('metal', '#545a69', '#9ca2ac'), DARK = mat('plain', '#2f3542', '#5b6476'), BLACK = mat('plain', '#1b1e25', '#3a404c'), ASH = mat('wood', '#b9813f', '#e6b56d'), OLD = mat('wood', '#8a5a30', '#b98350'),
-  RED = mat('metal', '#d2362b', '#f47a60'), YELLOW = mat('metal', '#e2a622', '#ffd568'), CREAM = mat('plain', '#f0e8d4', '#fffaf0'), BRASS = mat('plain', '#dda83a', '#f4d27a'), GLASS = mat('plain', '#a9d8ea', '#e8f8ff'), GLINT = mat('plain', '#f4fcff', '#ffffff'), NAVY = mat('plain', '#27344f', '#4d608a'), PIN = mat('plain', '#dfe1dc');
+  RED = mat('metal', '#d2362b', '#f47a60'), YELLOW = mat('metal', '#e2a622', '#ffd568'), ORANGE = mat('metal', '#e8661c', '#ffa35e'), PALE = mat('plain', '#dfe4e6', '#ffffff'), CREAM = mat('plain', '#f0e8d4', '#fffaf0'), BRASS = mat('plain', '#dda83a', '#f4d27a'), GLASS = mat('plain', '#a9d8ea', '#e8f8ff'), GLINT = mat('plain', '#f4fcff', '#ffffff'), NAVY = mat('plain', '#27344f', '#4d608a'), PIN = mat('plain', '#dfe1dc');
 
 // ---- the riot shield: a tall curved pane in a dark frame. x to the bearer's left, y up, z outwards; bent round the upright: the sides curl back
 const SW = .150, SH2 = .255, BEND = 1.9, bend = (x) => -BEND * x * x;
@@ -62,9 +62,37 @@ const G = {
     g.rod([.200, -.018, -.030], [.200, -.018, .030], [[0, .038, 1], [.1, .046], [.9, .046], [1, .038, 1]], DARK, { seg: 12 }); for (const z of [-.018, 0, .018]) g.rod([.200, -.018, z - .008], [.200, -.018, z + .008], [[0, .050], [.5, .054], [1, .050]], CREAM, { seg: 12 });
     g.rod([.320, .044, 0], [.470, .044, 0], [[0, .011], [1, .011]], STEEL, { seg: 7 }).plate([[.440, .044], [.462, .084], [.560, .044], [.462, .004]], .018, STEEL, { b: .005 }).plate([[.452, .070], [.420, .092], [.476, .078]], .014, STEEL, { b: .003 }).plate([[.452, .018], [.420, -.004], [.476, .010]], .014, STEEL, { b: .003 });
     g.rod([.300, .078, 0], [.316, .078, 0], [[0, .009], [1, .009]], DARK, { seg: 6 }); },
+  chainsaw(g) {   /* an orange saw: the motor in a square body, a loop handle over it, the long bar with its teeth */
+    g.plate([[-.150, -.040], [.075, -.040], [.095, -.020], [.095, .056], [.070, .086], [-.120, .086], [-.155, .060]], .112, ORANGE, { b: .014 }).plate([[-.120, .080], [.050, .080], [.030, .112], [-.100, .112]], .070, BLACK, { b: .010 });
+    g.plate([[-.150, .052], [-.235, .030], [-.262, -.020], [-.248, -.078], [-.215, -.094], [-.150, -.070], [-.150, -.040], [-.205, -.052], [-.226, -.034], [-.224, -.006], [-.205, .012], [-.150, .024]], .036, BLACK, { b: .008 }).box(-.186, -.030, .020, .034, .020, SMOKE, { b: .003 });   /* the rear handle and its trigger */
+    { const P = [[.040, -.030, -.074], [.028, .080, -.080], [.018, .140, -.056], [.012, .152, 0], [.018, .140, .056], [.028, .080, .080], [.040, -.030, .074]]; for (let i = 0; i < 6; i++) g.rod(P[i], P[i + 1], [[0, .0115], [1, .0115]], DARK, { seg: 7 }); }   /* the loop the left hand holds */
+    g.rod([-.030, .030, .054], [-.030, .030, .066], [[0, .040, 1], [.6, .040], [1, .034, 1]], DARK, { seg: 12 }).rod([-.030, .030, .064], [-.030, .030, .072], [[0, .014], [1, .010, 1]], CREAM, { seg: 8 }).rod([-.105, .082, .020], [-.105, .100, .020], [[0, .017], [1, .017, 1]], DARK, { seg: 9 });
+    g.plate([[.080, .030], [.118, .058], [.108, .110], [.092, .112], [.092, .062], [.074, .046]], .090, BLACK, { b: .006 });   /* the guard in front of the hand */
+    const L = .500, y0 = .010, h = .040, bar = (k) => { const o = [[.080, y0 - k], [L - .03, y0 - k]]; for (let i = 1; i < 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI; o.push([L - .03 + Math.cos(a) * k * .95, y0 + Math.sin(a) * k]); } o.push([L - .03, y0 + k], [.080, y0 + k]); return o; };
+    g.plate(bar(h), .020, SMOKE, { b: .003 }).plate(bar(h - .012), .025, STEEL, { b: .003 });
+    for (let i = 0; i < 12; i++) for (const s of [1, -1]) { const x = .112 + i * .030 + (s > 0 ? 0 : .012); g.plate(s > 0 ? [[x, y0 + h - .004], [x + .018, y0 + h - .004], [x + .015, y0 + h + .012]] : [[x + .003, y0 - h - .012], [x + .018, y0 - h + .004], [x, y0 - h + .004]], .013, PALE, { b: .002 }); }
+    for (const [x, y] of [[L + .004, y0 + .026], [L + .012, y0], [L + .004, y0 - .026]]) g.box(x, y, .014, .012, .013, PALE, { b: .002 }); },
+  iceaxe(g) {   /* a red shaft with a rubber grip and a spike below; the long toothed pick on one side of the head, a flat adze on the other */
+    g.rod([-.115, 0, 0], [.350, 0, 0], [[0, .013], [.05, .0155], [.96, .0145], [1, .013]], RED, { seg: 8 }).rod([-.095, 0, 0], [.075, 0, 0], [[0, .018, 1], [.06, .021], [.94, .0205], [1, .017, 1]], BLACK, { seg: 8 }); for (const x of [-.060, -.025, .010, .045]) g.rod([x - .005, 0, 0], [x + .005, 0, 0], [[0, .0225], [1, .0225]], DARK, { seg: 8 });
+    g.rod([-.175, 0, 0], [-.100, 0, 0], [[0, .002], [.55, .009, 1], [1, .015, 1]], STEEL, { seg: 7 });
+    g.box(.352, 0, .052, .046, .044, SMOKE, { b: .007 }).pin(.352, .002, .044, .008);
+    g.plate([[.374, -.018], [.366, -.090], [.330, -.168], [.272, -.226], [.300, -.166], [.314, -.140], [.306, -.128], [.326, -.108], [.318, -.094], [.334, -.076], [.330, -.018]], .020, STEEL, { b: .004 });
+    g.plate([[.334, .018], [.372, .018], [.378, .060], [.386, .098], [.326, .098], [.332, .060]], .024, STEEL, { b: .004 }).plate([[.386, .096], [.392, .116], [.318, .116], [.326, .096]], .060, STEEL, { b: .004 });
+    for (const x of [.150, .225]) g.rod([x - .012, 0, 0], [x + .012, 0, 0], [[0, .0165], [1, .0165]], YELLOW, { seg: 8 }); },
+  pitchfork(g) {   /* a long ash handle, a steel socket and four curved tines */
+    for (const [a, b, m] of [[-.330, -.02, OLD], [-.02, .29, ASH], [.29, .560, OLD]]) g.rod([a, 0, 0], [b, 0, 0], [[0, .0150], [.05, .0160], [.95, .0160], [1, .0150]], m, { seg: 8 });
+    g.rod([-.345, 0, 0], [-.318, 0, 0], [[0, .012, 1], [.3, .019], [1, .018, 1]], SMOKE, { seg: 8 }).rod([.535, 0, 0], [.640, 0, 0], [[0, .020, 1], [.1, .022], [.8, .016], [1, .012]], SMOKE, { seg: 8 });
+    const T = (y) => { const s = Math.sign(y), P = [[.632, y * .22], [.660, y * .80], [.700, y], [.790, y * 1.02], [.905, y * .98]]; for (let i = 0; i < 4; i++) g.rod([...P[i], Math.sin(i / 4 * Math.PI) * .012], [...P[i + 1], Math.sin((i + 1) / 4 * Math.PI) * .012], i === 3 ? [[0, .0095], [.6, .0075], [1, .0015]] : [[0, .0105], [1, .0100]], STEEL, { seg: 6 }); };
+    for (const y of [-.105, -.036, .036, .105]) T(y); },
+  flaregun(g) {   /* a fat orange pistol with a black grip and a wide mouth, a spare flare strapped on top */
+    g.plate([[-.044, .036], [.030, .036], [.022, -.078], [-.052, -.078]], .038, BLACK, { b: .008 }); for (let i = 0; i < 4; i++) g.box(-.012 - i * .003, .012 - i * .022, .056, .008, .042, DARK, { b: .002, rot: -.05 });
+    g.plate([[-.060, .034], [.060, .034], [.078, .048], [.078, .106], [-.048, .106], [-.070, .086]], .050, ORANGE, { b: .009 }).guard(.040, .034, .030, .036, ORANGE, .018);
+    g.rod([.060, .076, 0], [.215, .076, 0], [[0, .032], [.05, .035, 1], [.80, .035], [.84, .042, 1], [.97, .042], [1, .038, 1]], ORANGE, { seg: 12, end: BLACK, bore: .72 }); for (const x of [.095, .150]) g.rod([x - .006, .076, 0], [x + .006, .076, 0], [[0, .0375], [1, .0375]], BLACK, { seg: 12 });
+    g.plate([[-.066, .092], [-.094, .116], [-.082, .126], [-.050, .106]], .018, SMOKE, { b: .003 });
+    g.rod([-.026, .124, 0], [.060, .124, 0], [[0, .013, 1], [.1, .0165], [.75, .0165], [.76, .018], [1, .016, 1]], RED, { seg: 9 }).rod([-.036, .124, 0], [-.022, .124, 0], [[0, .017, 1], [1, .018, 1]], BRASS, { seg: 9 }); },
 };
-const HELD = { o: [-.206, .430, .0], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, CHEST = { o: [-.0699, .7225, .22], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, OWN = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
-const SEAT = { shield: HELD, scythe: HELD, exting: CHEST, nailgun: CHEST, harpoon: CHEST, shieldB: OWN, shieldpane: OWN };
+const HELD = { o: [-.206, .430, .0], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, CHEST = { o: [-.0699, .7225, .22], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, HAND = { o: [-.206, .4287, .008], x: [-.2255, -.9742, 0], y: [0, 0, 1], z: [-.9742, .2255, 0] }, OWN = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+const SEAT = { shield: HELD, scythe: HELD, exting: CHEST, nailgun: CHEST, harpoon: CHEST, chainsaw: CHEST, iceaxe: HELD, pitchfork: HELD, flaregun: HAND, shieldB: OWN, shieldpane: OWN };
 const io = () => new NodeIO().setVertexLayout(VertexLayout.SEPARATE).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 { const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene('gear'); doc.createExtension(EXTTextureWebP).setRequired(true); const tex = doc.createTexture('guns').setImage(PIC).setMimeType('image/webp'), M = (n) => doc.createMaterial(n).setBaseColorTexture(tex).setRoughnessFactor(.9).setMetallicFactor(0), material = M('g_new'), pane = M('g_pane').setAlphaMode('BLEND');
   const acc = (type, arr, nz) => doc.createAccessor().setType(type).setArray(arr).setNormalized(!!nz).setBuffer(buf);

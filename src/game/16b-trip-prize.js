@@ -19,12 +19,12 @@ const PZ_SPOT = {
 /* what a place can hold (owner, 25 Dec: "Shopping mall with riot gear is kind of weird. Just make sure the reward make sense"): prizes, finds on the
    way and the choice cards all draw from it. Police and army things only at the checkpoint; hunting and sports things at the mall; tools where people worked */
 const PLACE_GEAR = {
-  houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'scythe', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
+  houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'scythe', 'pitchfork', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
   pharmacy: ['defib', 'exting', 'medic', 'hazmat', 'gasmask', 'medpouch', 'glasses', 'gloves', 'watch'],
-  lumberyard: ['nailgun', 'hatchet', 'crowbar', 'spear', 'axe', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'toolbelt'],
-  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'exting', 'airhorn', 'mechanic', 'biker', 'thorns', 'bandolier', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
-  military: ['bombsuit', 'bandolier', 'shield', 'pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
-  quarrysite: ['nailgun', 'crowbar', 'shovel', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'kneepads', 'toolbelt'],
+  lumberyard: ['chainsaw', 'nailgun', 'hatchet', 'crowbar', 'spear', 'axe', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'toolbelt'],
+  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'exting', 'airhorn', 'flaregun', 'mechanic', 'biker', 'thorns', 'bandolier', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
+  military: ['flaregun', 'bombsuit', 'bandolier', 'shield', 'pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
+  quarrysite: ['iceaxe', 'nailgun', 'crowbar', 'shovel', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'kneepads', 'toolbelt'],
   mall: ['sheriff', 'defib', 'harpoon', 'airhorn', 'bat', 'golf', 'machete', 'bow', 'crossbow', 'rifle', 'katana', 'hockey', 'football', 'bikehelm', 'biker', 'skisuit', 'leather', 'hikerpack', 'shoes', 'watch', 'goggles', 'kneepads'],
   warehouse: ['exting', 'nailgun', 'harpoon', 'crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
 };

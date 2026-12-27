@@ -115,3 +115,40 @@ def item_bandolier():
             c = a + (b - a) * (.10 + j * .098); z = s.front(c[0], min(c[1], .5), off + .01); m, e = c - v * .17, c + v * .17; n = c - v * .05
             q += [('br%d%d' % (g, j), '#dca63c', 'metal', (lambda m, n, z: lambda p: rod(p, (*m, z), (*n, z), .062))(m, n, z)), ('sh%d%d' % (g, j), '#b8322a', 'cloth', (lambda n, e, z: lambda p: rod(p, (*n, z), (*e, z), .056))(n, e, z))]
     return q
+
+def item_chainsaw():
+    from iso_weapons import poly, slab; ORG, BLK, Y = '#df651f', '#2a2d33', -.02
+    q = [('body', ORG, 'paint', slab(-1.02, .10, -.40, .42, .40, .14)), ('cap', BLK, 'paint', slab(-.86, -.10, .34, .60, .26, .08)), ('side', '#4a515b', 'metal', lambda p: rod(p, (-.44, .04, .34), (-.44, .04, .47), .27)), ('hub', '#f0ead8', 'paint', lambda p: rod(p, (-.44, .04, .44), (-.44, .04, .53), .085)),
+         ('trig', '#6a7078', 'metal', lambda p: rod(p, (-1.20, .00, 0), (-1.24, -.14, 0), .045)), ('guard', BLK, 'paint', poly([(.06, .30), (.24, .44), (.18, .86), (.06, .86), (.08, .52), (-.04, .42)], .36, .05)), ('dog', '#6a7078', 'metal', poly([(.08, -.34), (.34, -.26), (.14, -.18), (.34, -.10), (.08, -.02)], .12, .02))]
+    H = [(-1.00, .30), (-1.30, .20), (-1.48, -.04), (-1.42, -.32), (-1.20, -.42), (-.98, -.34)]; q += [('h%d' % i, BLK, 'leather', (lambda a, b: lambda p: rod(p, (*a, 0), (*b, 0), .085))(H[i], H[i + 1])) for i in range(5)]
+    L = [(-.22, -.24, .46), (-.28, .46, .50), (-.34, .84, .36), (-.36, .92, 0), (-.34, .84, -.36), (-.28, .46, -.50)]; q += [('l%d' % i, '#33383f', 'leather', (lambda a, b: lambda p: rod(p, a, b, .070))(L[i], L[i + 1])) for i in range(5)]
+    bar = lambda w, h: lambda p: smax(np.sqrt(np.maximum(np.abs(p[0] - .74) - .70, 0) ** 2 + (p[1] - Y) ** 2) - w, np.abs(p[2]) - h, .012)
+    q += [('chain', '#4a515b', 'metal', bar(.245, .045)), ('bar', '#c3c9cb', 'metal', bar(.180, .062))]
+    for i in range(11):
+        x = .16 + i * .125
+        for s in (1, -1): q.append(('t%d%d' % (i, s), '#e3e6e6', 'metal', poly([(x - .045, Y + s * .22), (x + .045, Y + s * .22), (x + .030 * s, Y + s * .325)], .040, .008)))
+    for i, a in enumerate((-60, 0, 60)): c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); q.append(('e%d' % i, '#e3e6e6', 'metal', (lambda c, s: lambda p: box(p, (1.44 + c * .27, Y + s * .27, 0), (.045, .045, .038), .01))(c, s)))
+    q += [('s%d' % i, '#cfd4d5', 'metal', (lambda a, b: lambda p: ell(p, (a, b, .40), (.05, .05, .03)))(a, b)) for i, (a, b) in enumerate([(-.90, .30), (-.90, -.28), (-.02, -.28)])]
+    return posed(q, 24, 16, 20, .84)
+
+def item_iceaxe():
+    from iso_weapons import poly; RED, BLK = '#cf3a2c', '#2a2d33'
+    q = [('shaft', RED, 'paint', lambda p: rod(p, (-1.0, 0, 0), (.96, 0, 0), .082)), ('grip', BLK, 'leather', lambda p: rod(p, (-.98, 0, 0), (-.22, 0, 0), .112)), ('spike', '#c9ced0', 'metal', lambda p: rod(p, (-1.06, 0, 0), (-1.50, 0, 0), .085, .012)), ('sock', '#6a7078', 'metal', lambda p: box(p, (1.02, 0, 0), (.17, .16, .13), .05)),
+         ('pick', '#c3c9cb', 'metal', poly([(1.14, -.10), (1.09, -.48), (.92, -.84), (.60, -1.16), (.76, -.84), (.82, -.70), (.77, -.64), (.88, -.54), (.83, -.46), (.92, -.36), (.88, -.10)], .055, .015, .25)), ('neck', '#c3c9cb', 'metal', poly([(.90, .10), (1.14, .10), (1.20, .60), (.86, .60)], .065, .02)), ('adze', '#d5dadb', 'metal', poly([(.78, .56), (1.27, .56), (1.31, .68), (.74, .68)], .22, .03)), ('riv', '#e8ecec', 'metal', lambda p: ell(p, (1.02, 0, .13), (.055, .055, .035)))]
+    q += [('r%d' % i, '#33383f', 'leather', (lambda a: lambda p: rod(p, (a - .02, 0, 0), (a + .02, 0, 0), .128))(a)) for i, a in enumerate((-.86, -.70, -.54, -.38))] + [('y%d' % i, '#e2ad33', 'paint', (lambda a: lambda p: rod(p, (a - .05, 0, 0), (a + .05, 0, 0), .092))(a)) for i, a in enumerate((.20, .50))]
+    return posed(q, 46, 16, 20, .92)
+
+def item_pitchfork():
+    q = [('pole', '#b8803f', 'wood', lambda p: rod(p, (-1.70, 0, 0), (.62, 0, 0), .072), grain), ('end', '#565d66', 'metal', lambda p: rod(p, (-1.74, 0, 0), (-1.58, 0, 0), .098)), ('sock', '#6a7078', 'metal', lambda p: rod(p, (.42, 0, 0), (.84, 0, 0), .105, .072))]
+    for i, y in enumerate((-.48, -.16, .16, .48)):
+        P = [(.80, y * .15, 0), (.92, y * .82, .02), (1.10, y, .06), (1.45, y * 1.03, .09), (1.86, y * .98, .02)]
+        q.append(('t%d' % i, '#b9c0c3', 'metal', (lambda P: lambda p: np.minimum.reduce([rod(p, P[k], P[k + 1], *((.052, .052) if k < 3 else (.052, .010))) for k in range(4)]))(P)))
+    return posed(q, 45, 12, 22, .84)
+
+def item_flaregun():
+    from iso_weapons import poly, slab; ORG, BLK = '#df651f', '#2a2d33'
+    q = [('grip', BLK, 'leather', poly([(-.34, .06), (.20, .06), (.06, -.98), (-.52, -.98)], .16, .07)), ('body', ORG, 'paint', poly([(-.46, .02), (.42, .02), (.56, .14), (.56, .66), (-.38, .66), (-.56, .48)], .23, .07)), ('tube', ORG, 'paint', tube(.46, 1.34, .38, 0, .29, .03, None, .18)), ('mouth', ORG, 'paint', tube(1.10, 1.40, .38, 0, .36, .04, None, .20)),
+         ('hole', '#17181b', 'cloth', lambda p: rod(p, (1.10, .38, 0), (1.34, .38, 0), .19)), ('gd', ORG, 'paint', lambda p: np.abs(np.sqrt((p[0] - .30) ** 2 + (p[1] + .12) ** 2) - .22) * .8 + np.abs(p[2]) * .5 - .045), ('trig', '#6a7078', 'metal', lambda p: rod(p, (.26, .02, 0), (.20, -.20, 0), .045)), ('hammer', '#4a515b', 'metal', poly([(-.44, .54), (-.70, .76), (-.60, .86), (-.32, .64)], .08, .02)),
+         ('flare', '#cf3a2c', 'paint', lambda p: rod(p, (-.18, .82, 0), (.36, .82, 0), .125)), ('fcap', '#e0b048', 'metal', lambda p: rod(p, (-.30, .82, 0), (-.16, .82, 0), .135)), ('clip', '#4a515b', 'metal', slab(.00, .10, .60, .96, .15, .03))]
+    q += [('b%d' % i, BLK, 'paint', tube(a - .05, a + .05, .38, 0, .315, .02)) for i, a in enumerate((.66, .90))] + [('g%d' % i, '#454b55', 'leather', slab(-.36 - i * .035, .08 - i * .035, -.24 - i * .20, -.17 - i * .20, .178, .02)) for i in range(4)] + [('s%d' % i, '#cfd4d5', 'metal', (lambda a, b: lambda p: ell(p, (a, b, .23), (.05, .05, .03)))(a, b)) for i, (a, b) in enumerate([(-.26, .20), (.36, .20)])]
+    return posed(q, 24, 24, 18, 1.0)
