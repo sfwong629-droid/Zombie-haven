@@ -67,7 +67,7 @@ function nfApp(t, who) {
 function nfCase(x) {   /* SHOUTED news back to a sentence, names kept */
   if (!(x === x.toUpperCase() && /[A-Z]{3}/.test(x))) return x;
   let o = x.charAt(0) + x.slice(1).toLowerCase();
-  const names = S.sv.map((q) => q.name).concat(Object.values(FACTIONS || {}).map((f) => f.name), ['Haven', 'Greenwater', 'Toll Kings', 'Foundry', 'Helix', 'Moth', 'Route 9'], Object.values(DEFS).map((d) => d.name));
+  const names = S.sv.map((q) => q.name).concat(Object.values(FACTIONS || {}).map((f) => f.name), ['Haven', 'Greenwater', 'Toll Kings', 'Foundry', 'Helix', 'Moth', 'Route 9'], Object.values(DEFS).map((d) => d.name), S.sv.map((q) => q.name.split(' ')[0]));
   for (const n of names) if (n && n.length > 2) o = o.replace(new RegExp('\\b' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), n);
   return o.replace(/\bi\b/g, 'I');
 }
