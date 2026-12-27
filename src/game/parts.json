@@ -72,6 +72,10 @@
   "starts": "/* ---------------- 26 Dec: lead a survivor by holding the ground, a playable test (Sik Fai, of the gun truck: \"i like the truck game, does the surivior take command has the same tap movement, it feels good\") ----------------"
  },
  {
+  "file": "10r-town-stick.js",
+  "starts": "/* ---------------- 27 Dec: the stick and the squads on the town map, a playable test (Sik Fai: \"How does this work in regular map also?\", and of the same controls in a stronghold: \"It's not bad\") ----------------"
+ },
+ {
   "file": "10o-fight-tap.js",
   "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },

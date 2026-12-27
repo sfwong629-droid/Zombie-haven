@@ -6,7 +6,7 @@
    With hold and stick one person is the leader (H.lead). What the others do, and the buttons: 19e-lead-squad.js.
    A leader does nothing by themself but fight within reach; walking always wins over fighting. Only on a page with window.ZH_STICK, or ?stick=1. Nothing in it is saved.
    The three reviews behind the rules: docs/project/57-JOYSTICK-LEADER.md. */
-var SLT = null, slArm = !!window.ZH_STICK || QS.has('stick');
+var SLT = null, slArm = (!!window.ZH_STICK && window.ZH_STICK !== 'town') || QS.has('stick');
 const SLC = { r: 48, dead: .18, leash: 80, sp: .024, start: 1.05, step: 1, cone: .766, run: .7, door: 18, body: .2, far: 4.5, near: 2, gap: .95, row: .55, hard: 1.4 };   /* hard: tougher than the Clinic at level 6, or every way of playing wins every time */
 const slHas = () => !!SLT || (slArm && testTown());
 const slLead = (H) => (H && H.lead != null ? H.units.find((q) => q.id === H.lead && q.hp > 0) || null : null);

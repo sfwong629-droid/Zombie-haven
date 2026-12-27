@@ -298,7 +298,7 @@ function chooseLifePurpose(s) {
   }
   if (goCare(s)) return;   /* 3D.285: hurt and the town is quiet → the medical building first */
   if (napNow(s)) return;   /* personality step 2: one short nap by day */
-  if (isNight() && s.fatigue > bedBar(s)) {   /* personality step 2: bedtime by sleep type (bedBar keeps the old rule when clocks are off) */   /* V2.43: Night Owls stay up */   /* V2.36: nights are for sleep: a bed if one is free, otherwise sleep rough (half the rest) */
+  if (isNight() && s.fatigue > bedBar(s) && !(tkOn() && isFighter(s))) {   /* 10r-town-stick.js: no fighter goes to bed while you lead */   /* personality step 2: bedtime by sleep type (bedBar keeps the old rule when clocks are off) */   /* V2.43: Night Owls stay up */   /* V2.36: nights are for sleep: a bed if one is free, otherwise sleep rough (half the rest) */
     { const nd = s.thirst >= 85 && S.water >= 1 ? 'thirst' : s.hunger >= 85 && S.food >= 1 ? 'hunger' : null, fb = nd && chooseFacility(s, false, nd); if (fb) { s.facility = fb; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${nd === 'thirst' ? 'A drink' : 'A bite'} before bed → ${DEFS[fb.type].name}`; return; } }   /* 3D.63: woke up parched → drink first, then back to bed */
     const bed = bedFor(s);
     if (bed) { s.facility = bed; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `Going to bed at the ${DEFS[bed.type].name}`; return; }

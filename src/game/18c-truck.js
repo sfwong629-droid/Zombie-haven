@@ -15,7 +15,7 @@ const trkRide = () => (GT && GT.real && ['out', 'drive', 'in'].includes(GT.ph) ?
 const trkFoes = () => cmdFoes().filter((z) => !z.human && trkSees(z));
 const trkLeft = () => S.z.filter((z) => trkSees(z) && (z.on || z.siege || z.human || nearTown(z.w, 3)));   /* the attack: not every zombie that wanders about far off */
 const trkKinds = () => (Object.values(S.veh || {}).some((v) => v && v.out === trkNight()) ? [] : ['van', 'pickup', 'car'].filter((k) => vehReady(k) && !(S.trip && S.trip.veh === k) && !(S.drive && S.drive.k === k)));   /* the toughest first */
-const trkCan = () => !GT && !LT && !titleOn && trkKinds().length > 0 && !S.sh && !S.cut && trkFoes().length >= TRK.foes && S.sv.filter(trkAble).length >= TRK.stay + 2;
+const trkCan = () => !GT && !LT && !TK && !titleOn && trkKinds().length > 0 && !S.sh && !S.cut && trkFoes().length >= TRK.foes && S.sv.filter(trkAble).length >= TRK.stay + 2;
 const trkBox = () => { const B = fenceBox(), G = gtBox(B).gates.filter((g) => Wd.inMap(Math.floor(g.x), Math.floor(g.y))), x = (B.x0 + B.x1) / 2; return { ...B, gates: G.length ? G : [{ x, y: B.y1 + .95, ix: x, iy: B.y1 - .6 }] }; };   /* a town with no fence yet: in by the south */
 const trkIn = (g) => vehFree({ x: g.ix, y: g.iy }) && !vehShut({ x: g.ix, y: g.iy }, g);   /* nothing stands right behind this gate */
 const trkGap = (g) => { for (let i = 1; i <= 8; i++) if (Wd.buildingAt(world, Math.floor(g.ix + (g.x - g.ix) * i / 8), Math.floor(g.iy + (g.y - g.iy) * i / 8))) return false; return true; };   /* nor just outside it: straight through */
