@@ -12,6 +12,10 @@
   "starts": "/* ---------------- simulation: tuning (tile units; 60 ticks/s fixed step) ---------------- */"
  },
  {
+  "file": "03b-new-gear.js",
+  "starts": "/* ---------------- 27 Dec: gear that plays its own way (Riot Shield, Scythe, Fire Extinguisher, Spiked Jacket) ----------------"
+ },
+ {
   "file": "04-helpers.js",
   "starts": "/* ---------------- helpers ---------------- */"
  },
@@ -202,6 +206,10 @@
  {
   "file": "18d-stick.js",
   "starts": "/* ---------------- 27 Dec: a joystick for the trucks (Sik Fai, after playing the motorcycle test with it: \"Yes same joystick\") ----------------"
+ },
+ {
+  "file": "18e-bait.js",
+  "starts": "/* ---------------- 27 Dec: the motorcycle against a horde (Sik Fai, after playing the test: \"It is fun enough\") ----------------"
  },
  {
   "file": "19-strongholds.js",
