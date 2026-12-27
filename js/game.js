@@ -15018,7 +15018,7 @@ function endBuildMode(restore) {
   moving = null; sel = null; preview = null; if (demoPick) { if (selected && selected.ref === demoPick) selected = null; demoPick = null; }   /* Demolish closed: the picked building's yellow outline goes too */
   edgeDraft = null; roadDraft = roadLast = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('yesBuild').disabled = false; $('yesBuild').style.opacity = 1; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead(); cmdPill(cmdCan());   /* V2.34: pop-ups wait while you are placing something */
 }
-function startTool(tool) {
+function startTool(tool) { if (S.sh && S.sh.view && S.sh.phase !== 'done') { S.sh.view = false; S.sh.list = false; shPanel(); }   /* 27 Dec: building from a menu that opened over a stronghold: the town comes into view first */
   endBuildMode(true); closeP(); sel = tool; preview = null; renderAlerts(); if (typeof hvHead === 'function') hvHead(); cmdPill(false);   /* 24 Dec: with the game paused the red pill stayed, over Turn, Cancel and Build */
   if (tool.kind === 'wall' && edgeOn()) { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; edgePlanBar(); }   /* 3D.361 walls on the lines: plan, then Confirm */
   else if (tool.kind === 'wall') { const wd = Wd.WALL_DEFS[tool.wtype]; $('confirmName').textContent = (edgeOn() ? `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · tap a line, or drag along the lines · two fingers move the view` : `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} per tile · tap to place, tap again to remove`) + (tool.wtype === 'metal' ? ' · tap a wood wall to upgrade' : ''); $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
@@ -16995,6 +16995,7 @@ function hitUnit(px, py) {
   let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * TWs()) && d < bd) { bd = d; best = s; } } return best;
 }
 function tapAt(px, py) {
+  if (S.sh && S.sh.view && S.sh.phase !== 'done') { selected = null; closeP(); return; }   /* 27 Dec: a tap beside a menu over a stronghold closes the menu; it never reaches the town underneath */
   if (LES && LES.b === 'move' && !sel && LES.box) { const c = cv.getBoundingClientRect(), b = LES.box, x = c.left + px, y = c.top + py; if (x >= b.left - 6 && x <= b.left + b.width + 6 && y >= b.top - 6 && y <= b.top + b.height + 6) { showBuildingInfo(LES.tb); return; } }   /* 24 Dec: the ringed barrel, never somebody who stands in front of it */
   if (LES && LES.b === 'gear') { lesTapUnit(px, py); return; }   /* 23 Dec: the combat lesson's first tap */
   if (!sel) { const ab = hitAbil(px, py); if (ab && !(CMD && (CMD.throwMode || CMD.holdMode)) && useAbil(ab)) return; }   /* 11b-trained.js: a trained person's bubble, also under Take command */

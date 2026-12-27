@@ -33,6 +33,7 @@ function hitUnit(px, py) {
   let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * TWs()) && d < bd) { bd = d; best = s; } } return best;
 }
 function tapAt(px, py) {
+  if (S.sh && S.sh.view && S.sh.phase !== 'done') { selected = null; closeP(); return; }   /* 27 Dec: a tap beside a menu over a stronghold closes the menu; it never reaches the town underneath */
   if (LES && LES.b === 'move' && !sel && LES.box) { const c = cv.getBoundingClientRect(), b = LES.box, x = c.left + px, y = c.top + py; if (x >= b.left - 6 && x <= b.left + b.width + 6 && y >= b.top - 6 && y <= b.top + b.height + 6) { showBuildingInfo(LES.tb); return; } }   /* 24 Dec: the ringed barrel, never somebody who stands in front of it */
   if (LES && LES.b === 'gear') { lesTapUnit(px, py); return; }   /* 23 Dec: the combat lesson's first tap */
   if (!sel) { const ab = hitAbil(px, py); if (ab && !(CMD && (CMD.throwMode || CMD.holdMode)) && useAbil(ab)) return; }   /* 11b-trained.js: a trained person's bubble, also under Take command */
