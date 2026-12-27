@@ -11620,10 +11620,9 @@ function driveEnd() { const d = S.drive; for (const q of vehCrew()) { delete q.g
 function vehClimb(s) {   /* whoever rode home climbs out beside the bay */
   S.sv.filter((q) => q.rideIn).forEach((q, i) => { delete q.rideIn; delete q.gtRide; delete q.gtDrive; delete q.gtAim; const p = s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : q.w; q.w = { ...p }; if (q.hp > 0 && q.mode === 'away') enterFree(q, 0); }); }
 function vehLoad() { for (const q of S.sv) { delete q.gtRide; delete q.gtDrive; } if (!S.drive && !S.sv.some((q) => q.rideIn)) return; const d = S.drive; for (const q of (S.trip && S.trip.members) || []) { delete q.gtRide; delete q.gtDrive; } S.drive = null; vehClimb(d && d.back && VEH[d.k] ? vehSpot(d.k) : null); }   /* a town closed in the middle of a drive opens with it done: home and out of the vehicle, or on the road */
-const vehLow = (d) => !!d && (d.back ? d.path.length - 1 - d.i : d.on ? 9 : d.i) < 8;   /* under the roof of its Garage: who stands in the back sits down */
 const vehSeen = () => {   /* for the renderer: every motor vehicle that is in town, and where */
   const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && GT.k === k) continue; const t = S.trip; if (t && t.veh === k && !(D && D.next && D.next.k === k)) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
-  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v, low: vehLow(D) }); return out; };
+  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v }); return out; };
 function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build the cart, repair */
   const d = EXP_DEFS[expSel.dest] || {}; if (d.stronghold) return '';
   const own = Object.keys(VEH).filter((k) => vehOf(k)); if (expSel.veh && !vehReady(expSel.veh)) expSel.veh = null;
@@ -11921,7 +11920,7 @@ function trkTick() {   /* from simTick, after the clock has moved */
 function trkRoll() {   /* between its bay and the gate it drives itself, with everybody in it */
   if (GT.ph === 'out' && GT.way.ver !== world.ver) { GT.box = trkBox(); if (!vehLook(GT.way, GT.box.gates.filter(trkIn).sort((a, b) => dist(a, GT.t.w) - dist(b, GT.t.w)).map(trkVia))) { const p = driveAt(GT.way), w = vehBend(p, (...L) => vehWay(GT.k, true, ...L)); GT.home = GT.box.gates[0]; GT.way = w; if (!w) { trkDone(); return; } w.f = 1.25; GT.ph = 'in'; } }   /* no gate left to leave by: back in */
   else if (GT.ph === 'in' && !vehLook(GT.way)) { trkDone(); return; } if (GT.way.to) GT.gate = GT.way.to.g || GT.way.to;
-  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); GT.low = d.back ? vehLow(d) : d.i < 8 && !d.on; pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
+  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
   if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.way = null; GT.still = 0; GT.free = tick + 240; if (GT.turn) trkTurn(); } } }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
 function trkTurn() { if (!GT.home) GT.homeT = tick; const G = GT.box.gates.filter(trkIn); GT.home = (G.length ? G : GT.box.gates).reduce((a, b) => (dist(b, GT.t.w) < dist(a, GT.t.w) ? b : a)); GT.hold = null; GT.pid = null; }   /* for home, by the nearest gate */
