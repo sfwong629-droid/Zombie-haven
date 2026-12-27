@@ -1393,6 +1393,24 @@ const CAB_K = 1.3, DOOR_H = LOOK2 ? 1.3 : .76, DOOR_W = LOOK2 ? .52 : .4, WIN_Y 
    rest plum. The Mess Hall's steel roof is mustard and the Workshop's flat roof blue in their own models; the Armory and Barracks were green already. */
 const ROOF_OF = {}; for (const [c, l] of [['#94523a', 'cabin stonehouse house inn hq2'], ['#4a817c', 'clinic hospital'], ['#4d5f70', 'storage warehouse hq3'], ['#7a4f72', 'school library lounge']]) for (const k of l.split(' ')) ROOF_OF[k] = c;
 let roofFor = '';   // the building being made (set round every BUILD call below)
+/* the front half of a roof seen from its end, ridge to eave, as [z, height above the wall] corners (27 Dec 2026, "the four houses look the same": a barn's
+   two-angle roof for the Storehouse, a round metal roof for the Warehouse; everything else keeps the plain gable) */
+function roofLine(o, half, rise) {
+  if (o.shape === 'barn') return [[0, rise], [half * .56, rise * .7], [half, -.06]];
+  if (o.shape === 'round') return Array.from({ length: 8 }, (_, i) => { const a = i / 7 * Math.PI / 2; return [half * Math.sin(a), rise * Math.cos(a)]; });
+  return [[0, rise], [half, 0]];
+}
+function shapedRoof(P, w, d, roof, H, half, rise, o, wall) {
+  const L = roofLine(o, half, rise), round = o.shape === 'round', rc = new THREE.Color(roof), dk = '#' + rc.clone().multiplyScalar(.76).getHexString(), lt = '#' + rc.clone().multiplyScalar(1.16).getHexString(), k0 = (d / 2 - .01) / half, gv = [];
+  for (const sx of [w / 2 - .01, .01 - w / 2]) for (const s of [1, -1]) for (let i = 0; i < L.length - 1; i++) { const a = [sx, H - .02 + Math.max(0, L[i][1] - .03), L[i][0] * k0 * s], b = [sx, H - .02 + Math.max(0, L[i + 1][1] - .03), L[i + 1][0] * k0 * s], c = [sx, H - .02, 0]; gv.push(...c, ...a, ...b, ...c, ...b, ...a); }
+  const gable = new THREE.BufferGeometry(); gable.setAttribute('position', new THREE.Float32BufferAttribute(gv, 3)); gable.computeVertexNormals(); P.put(gable, wall[0], M4(0, 0, 0));
+  for (const s of [1, -1]) { let row = 0; for (let i = 0; i < L.length - 1; i++) { const [z0, y0] = L[i], [z1, y1] = L[i + 1], len = Math.hypot(z1 - z0, y1 - y0), a = Math.atan2(y0 - y1, z1 - z0);
+      P.put(box(w + (round ? .24 : .4), .07, len + .03), round && i % 2 ? dk : roof, M4(0, H + (y0 + y1) / 2 + .03, s * (z0 + z1) / 2, 0, s * a));
+      if (!round) { const N = Math.max(2, Math.round(len / .22)); for (let k = 0; k < N; k++) { const u = (k + .55) / N; P.put(box(w + .42, .035, len / N * 1.06), row++ % 2 ? dk : roof, M4(0, H + y0 + (y1 - y0) * u + .03 + .05 * Math.cos(a), s * (z0 + (z1 - z0) * u + .05 * Math.sin(a)), 0, s * (a + .06))); } }
+      else { const n = Math.round(w / .3); for (let k = 0; k <= n; k++) P.put(box(.045, .05, len + .04), lt, M4(-w / 2 + k * w / n, H + (y0 + y1) / 2 + .03 + .045 * Math.cos(a), s * ((z0 + z1) / 2 + .045 * Math.sin(a)), 0, s * a)); }
+      for (const x of [-1, 1]) P.put(box(.06, .13, len + .05), round ? lt : '#e8dcc0', M4(x * (w / 2 + (round ? .13 : .21)), H + (y0 + y1) / 2 + .02, s * (z0 + z1) / 2, 0, s * a)); } }   /* the edge board (barn) or rim (round) that draws the roof's shape on the end wall */
+  if (!round) P.put(box(w + .5, .1, .14), lt, M4(0, H + rise + .08, 0));
+}
 function cabin(P, w, d, roof, o = {}) {
   roof = ROOF_OF[roofFor] || roof; bRoof = roof;
   if (bRuin || bStage >= 0) return cabinShell(P, w, d, roof, o);
@@ -1405,15 +1423,16 @@ function cabin(P, w, d, roof, o = {}) {
   }
   P.put(box(w - .02, H, d - .02), '#5a3b23', M4(0, H / 2, 0));
   const rise = o.rise || .7, half = d / 2 + .22, len = Math.hypot(half, rise), ang = Math.atan2(rise, half);
-  P.put(box(w + .4, .09, len), roof, M4(0, H + rise / 2, half / 2, 0, ang)); P.put(box(w + .4, .09, len), roof, M4(0, H + rise / 2, -half / 2, 0, -ang));
+  if (o.shape) shapedRoof(P, w, d, roof, H, o.shape === 'round' ? d / 2 + .1 : half, rise, o, wall); else { P.put(box(w + .4, .09, len), roof, M4(0, H + rise / 2, half / 2, 0, ang)); P.put(box(w + .4, .09, len), roof, M4(0, H + rise / 2, -half / 2, 0, -ang));
   const gv = [];
   for (const sx of [w / 2, -w / 2]) gv.push(sx, H, -d / 2, sx, H, d / 2, sx, H + rise, 0, sx, H, d / 2, sx, H, -d / 2, sx, H + rise, 0);
   const gable = new THREE.BufferGeometry(); gable.setAttribute('position', new THREE.Float32BufferAttribute(gv, 3)); gable.computeVertexNormals();
-  P.put(gable, o.plank ? wall[0] : wall[1], M4(0, 0, 0));
+  P.put(gable, o.plank ? wall[0] : wall[1], M4(0, 0, 0)); }
   if (P.doorX === undefined) P.doorX = -w * .2;   /* 3D.28: remember where the door is so survivors walk in through it */
   P.put(box(DOOR_W, DOOR_H, .06), '#3d2817', M4(-w * .2, DOOR_H / 2, d / 2 + .08)); P.put(box(DOOR_W + .16, .1, .4), '#6a5a48', M4(-w * .2, .05, d / 2 + .26));
   for (const wx of o.windows || [w * .22]) { P.put(box(.4, .34, .06), '#3b2a1a', M4(wx, WIN_Y, d / 2 + .08)); P.win(box(.3, .24, .04), M4(wx, WIN_Y, d / 2 + .105)); }
-  if (o.chimney) P.put(box(.3, .8, .3), '#8c8478', M4(w * .3, H + .5, -d * .2));
+  const ch = Math.max(0, (o.rise || .7) - .7) * .75;   /* a steeper roof: a taller chimney */
+  if (o.chimney) P.put(box(.3, .8 + ch, .3), '#8c8478', M4(w * .3, H + .5 + ch / 2, -d * .2));
   if (o.sign) P.put(box(.5, .3, .05), o.sign, M4(w * .2, H - .15, d / 2 + .09));
   if (o.cross) { P.put(box(.32, .1, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); P.put(box(.1, .32, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); }
   if (LOOK2) cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall);
@@ -1423,11 +1442,11 @@ function cabin(P, w, d, roof, o = {}) {
    a stone footing, framed windows with sills, shutters and a cross bar, a framed plank door with a handle, corner posts, a chimney cap */
 function cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall) {
   const rc = new THREE.Color(roof), dk = '#' + rc.clone().multiplyScalar(.72).getHexString(), lt = '#' + rc.clone().multiplyScalar(1.1).getHexString(), N = Math.max(4, Math.round(len / .22));
-  for (const sd of [1, -1]) { const dir = new THREE.Vector3(0, -Math.sin(ang), Math.cos(ang) * sd), nrm = new THREE.Vector3(0, Math.cos(ang), Math.sin(ang) * sd), ridge = new THREE.Vector3(0, H + rise / 2, half / 2 * sd).addScaledVector(dir, -len / 2);
+  if (!o.shape) for (const sd of [1, -1]) { const dir = new THREE.Vector3(0, -Math.sin(ang), Math.cos(ang) * sd), nrm = new THREE.Vector3(0, Math.cos(ang), Math.sin(ang) * sd), ridge = new THREE.Vector3(0, H + rise / 2, half / 2 * sd).addScaledVector(dir, -len / 2);
     for (let k = 0; k < N; k++) { const c = ridge.clone().addScaledVector(dir, len * (k + .6) / N).addScaledVector(nrm, .065); P.put(box(w + .42, .035, len / N * 1.05), k % 2 ? dk : roof, M4(c.x, c.y, c.z, 0, sd * (ang + .07))); }
     const e = ridge.clone().addScaledVector(dir, len); P.put(box(w + .46, .12, .05), '#4a3220', M4(0, e.y - .02, e.z + .02 * sd));   // fascia
     if (sd > 0) { P.put(cyl(.05, .05, w + .3, 10), '#7d8388', M4(0, e.y - .08, e.z + .08, 0, 0, Math.PI / 2)); P.put(cyl(.03, .03, e.y - .1, 8), '#7d8388', M4(w / 2 + .1, (e.y - .1) / 2, e.z + .08)); } }
-  P.put(box(w + .5, .1, .14), lt, M4(0, H + rise + .04, 0));   // ridge cap
+  if (!o.shape) P.put(box(w + .5, .1, .14), lt, M4(0, H + rise + .04, 0));   // ridge cap
   for (const [sx, sz, L, rot] of [[0, d / 2, w, 0], [0, -d / 2, w, 0], [w / 2, 0, d, Math.PI / 2], [-w / 2, 0, d, Math.PI / 2]]) { const n = Math.max(2, Math.round(L / .36));
     for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5, hh = hash(i * 3 + sx * 7, sz * 5 + i); P.put(box(L / n * .94, .16 + hh * .05, .16), hh > .5 ? '#8c8478' : '#7c7468', M4(sx + (rot ? 0 : t * L), .07, sz + (rot ? t * L : 0), rot)); } }
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.put(box(.11, H, .11), wall[1] || wall[0], M4(x * (w / 2 + .02), H / 2, z * (d / 2 + .02)));
@@ -1437,7 +1456,7 @@ function cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall) {
     for (const k of [-1, 1]) P.put(box(.17, .42, .04), SH, M4(wx + k * .36, WIN_Y, fz - .01)); }
   const dx0 = -w * .2; for (const [dx, dy, ww, hh] of [[0, DOOR_H / 2 + .02, DOOR_W + .1, .06], [-DOOR_W / 2 - .03, 0, .05, DOOR_H + .04], [DOOR_W / 2 + .03, 0, .05, DOOR_H + .04]]) P.put(box(ww, hh, .05), F, M4(dx0 + dx, DOOR_H / 2 + dy, fz));
   for (const k of [-.1, .1]) P.put(box(.02, DOOR_H - .06, .02), '#2a1b10', M4(dx0 + k, DOOR_H / 2, d / 2 + .115)); P.put(box(.05, .05, .05), '#c9a640', M4(dx0 + DOOR_W / 2 - .07, DOOR_H * .5, d / 2 + .13));
-  if (o.chimney) { P.put(box(.38, .08, .38), '#6a645a', M4(w * .3, H + .92, -d * .2)); for (let i = 0; i < 3; i++) P.put(box(.32, .025, .32), '#7a7268', M4(w * .3, H + .3 + i * .2, -d * .2)); }
+  if (o.chimney) { const ch = Math.max(0, rise - .7) * .75; P.put(box(.38, .08, .38), '#6a645a', M4(w * .3, H + .92 + ch, -d * .2)); for (let i = 0; i < 3; i++) P.put(box(.32, .025, .32), '#7a7268', M4(w * .3, H + ch + .3 + i * .2, -d * .2)); }
 }
 function crates(P, x, z, n = 3) { for (let i = 0; i < n; i++) P.put(box(.3, .3, .3), '#9a6d3e', M4(x + (i % 2) * .34, .15 + (i > 1 ? .3 : 0), z + (i === 1 ? .05 : 0), i * .3)); }
 function beds(P, w, d, rows) {
@@ -1798,13 +1817,15 @@ const BUILD3 = {
     for (let i = 0; i < 4; i++) { bx(P, .035, .62, .04, '#3a3e42', rx - .24 + i * .16, .42, rz + .03, 0, -.12); bx(P, .05, .16, .05, '#7a4f2c', rx - .24 + i * .16, .18, rz + .06, 0, -.12); }
     P.put(dode(.16, 0), '#c8b48a', M4(.8, .88, 1.3)); cy(P, .03, .03, .85, '#5a3b23', .8, .42, 1.3); bx(P, .4, .04, .04, '#5a3b23', .8, .7, 1.3); },
   storage: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
-    cabin(S, cw, cd, '#7a4a2e', { windows: [] }); sideSign(S, cw / 2 + .15, .78, 0, '#5a3b23', 'crate');
+    cabin(S, cw, cd, '#7a4a2e', { windows: [], plank: true, wall: ['#8f4a3a', '#6f382c'], shape: 'barn', rise: 1.05, noVent: true }); sideSign(S, cw / 2 + .1, .72, 0, '#5a3b23', 'crate');
+    { const lx = cw / 2 + .01, ly = 1.2 * CAB_K + .36; bx(S, .04, .56, .5, '#e8dcc0', lx, ly, 0); bx(S, .05, .48, .42, '#6a4528', lx + .01, ly, 0); for (const k of [-1, 1]) bx(S, .03, .04, .6, '#e8dcc0', lx + .035, ly, 0, 0, k * .85); bx(S, .5, .08, .08, '#5a3b23', lx + .2, ly + .4, 0); rodP(S, lx + .38, ly + .4, 0, lx + .38, ly - .1, 0, .012, '#c8b48a'); cy(S, .05, .05, .06, '#3a3e42', lx + .38, ly - .1, 0); }   /* a barn: the hay-loft door and its hoist */
     bx(P, .82, .08, .04, '#6a4528', .35, .9, fz + .1); for (const k of [-1, 1]) { bx(P, .38, .76, .05, '#8a5a32', .35 + k * .2, .42, fz + .08); bx(P, .32, .05, .03, '#5a3b23', .35 + k * .2, .42, fz + .12, 0, 0, k * .9); }
     const hx = .45, hz = fz + .42; bx(P, .5, .06, .34, '#8a6038', hx, .3, hz); for (const k of [-1, 1]) { bx(P, .5, .12, .03, '#7a5232', hx, .38, hz + k * .16); cy(P, .14, .14, .05, '#4a3220', hx + .08, .14, hz + k * .2, 0, Math.PI / 2); rodP(P, hx - .25, .32, hz + k * .12, hx - .6, .15, hz + k * .12, .02, '#5a3b23'); }
     sackP(P, hx - .05, hz, .2); sackP(P, hx + .14, hz - .02, -.3, '#b8a47a');
     for (const [x, z, r] of [[-.95, fz + .3, 0], [-.75, fz + .45, .4], [-.92, fz + .52, -.2]]) sackP(P, x, z, r); crates(P, .95, fz + .52, 1); },
   warehouse: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .8, cd = d * .62, fz = oz + cd / 2;
-    stoneHall(S, cw, cd, '#4e555c', { h: 1.5, windows: [] }); sideSign(S, cw / 2 + .17, .9, 0, '#3a4048', 'crate');
+    stoneHall(S, cw, cd, '#4e555c', { h: 1.25, windows: [], shape: 'round', rise: 1.0, noVent: true }); sideSign(S, cw / 2 + .17, .8, 0, '#3a4048', 'crate');
+    { const lx = cw / 2 + .02, ly = 1.25 * CAB_K + .42; cy(S, .3, .3, .05, '#d8cfbf', lx, ly, 0, 0, 0, Math.PI / 2); cy(S, .25, .25, .06, '#2e3236', lx + .005, ly, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 4; i++) bx(S, .03, .09, .46, '#7d858e', lx + .03, ly, 0, 0, i * Math.PI / 4); }   /* the big fan in the end wall */
     bx(P, .82, .95, .04, '#8a8f86', .38, .5, fz + .08); for (let i = 0; i < 9; i++) bx(P, .82, .012, .05, '#6a6f68', .38, .1 + i * .1, fz + .1); bx(P, .9, .08, .08, '#c8a23a', .38, 1.0, fz + .1);
     for (let i = 0; i < 5; i++) bx(P, .16, .03, .05, i % 2 ? '#2a2a2a' : '#d8b04a', .38 - .32 + i * .16, 1.07, fz + .1);
     bx(P, 1.0, .24, .44, '#9a948a', .38, .12, fz + .24); for (let i = 0; i < 3; i++) bx(P, .3, .05, .12, '#8a847a', -.25, .02 + i * .05, fz + .26 + i * .0, 0, 0, 0);
@@ -1914,8 +1935,13 @@ function leafPlant(P, x, y, z, s = 1, col = '#5f9a3a', o = {}) {
 const BUILD4 = {
   canteen: (P, w, d) => {   // owner 19 Dec: "a cookout area ... an overhanging tent above it ... chairs and tables, and ... a grill": a striped canopy on poles over a barrel grill, a picnic table with benches, camp chairs, a cooler and a menu board
     const cx = 0, cz = -.1, cw = w * .8, cd = d * .7; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cy(P, .04, .04, 1.55, '#6a4528', cx + x * cw / 2, .78, cz + z * cd / 2);
-    for (let i = 0; i < 8; i++) { const x0 = cx - cw / 2 + i * cw / 8; bx(P, cw / 8 + .01, .03, cd + .3, i % 2 ? '#efe6d0' : '#c8603a', x0 + cw / 16, 1.6, cz, 0, .12); }
-    for (const k of [-1, 1]) for (let i = 0; i < 8; i++) P.put(new THREE.ConeGeometry(.08, .12, 3).rotateX(Math.PI), i % 2 ? '#efe6d0' : '#c8603a', M4(cx - cw / 2 + (i + .5) * cw / 8, 1.53 + k * .02, cz + k * (cd / 2 + .12) - k * .02));
+    /* 27 Dec: a pointed party tent in mustard (the Mess Hall's colour), so it is not a second Trading Post: the flat orange stripes are the shop's */
+    if (bRuin) tentDown(P, cw * .95, cd * .95, '#d9a23c', 1.2); else { const X = cw / 2 + .16, Z = cd / 2 + .16, y0 = 1.55, y1 = 2.3, C = ['#d9a23c', '#f1e8d2'], n = 6, V = { [C[0]]: [], [C[1]]: [] }, ring = [[-X, Z], [X, Z], [X, -Z], [-X, -Z], [-X, Z]];
+      for (let s = 0; s < 4; s++) for (let i = 0; i < n; i++) { const at = (u) => [ring[s][0] + (ring[s + 1][0] - ring[s][0]) * u, ring[s][1] + (ring[s + 1][1] - ring[s][1]) * u], [ax, az] = at(i / n), [bx1, bz1] = at((i + 1) / n), pt = (q, r) => [cx + q[0] * r, y0 + (y1 - y0) * Math.pow(1 - r, 1.35), cz + q[1] * r], c = V[C[i % 2]];
+        for (const [r0, r1] of [[.02, .35], [.35, .68], [.68, 1]]) { const a = pt([ax, az], r0), b = pt([bx1, bz1], r0), e = pt([bx1, bz1], r1), g = pt([ax, az], r1); c.push(...a, ...g, ...e, ...a, ...e, ...b, ...a, ...e, ...g, ...a, ...b, ...e); }
+        const m = [(ax + bx1) / 2, (az + bz1) / 2], lo = [cx + m[0], y0 - .16, cz + m[1]], g = [cx + ax, y0, cz + az], e = [cx + bx1, y0, cz + bz1]; c.push(...g, ...lo, ...e, ...g, ...e, ...lo); }
+      for (const c of C) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V[c], 3)); g.computeVertexNormals(); P.put(g, c, M4(0, 0, 0)); }
+      cy(P, .03, .03, .34, '#6a4528', cx, y1 + .08, cz); P.put(new THREE.SphereGeometry(.06, 12, 8), '#c8603a', M4(cx, y1 + .27, cz)); }
     const gx = -cw * .3, gz = cz - cd * .2; for (const k of [-1, 1]) for (const j of [-1, 1]) rodP(P, gx + k * .22, 0, gz + j * .12, gx + k * .18, .42, gz + j * .1, .018, '#2e3236');
     P.put(new THREE.CylinderGeometry(.2, .2, .62, 14, 1, false, 0, Math.PI), '#2e3236', M4(gx, .5, gz, 0, 0, Math.PI / 2)); bx(P, .6, .02, .36, '#4a4e54', gx, .5, gz); for (let i = 0; i < 4; i++) bx(P, .1, .03, .06, '#8a3a24', gx - .2 + i * .13, .53, gz + (i % 2) * .08 - .04);
     P.win(box(.5, .01, .3), M4(gx, .49, gz)); cy(P, .02, .02, .12, '#2e3236', gx + .3, .62, gz); bx(P, .2, .02, .12, '#8a6038', gx + .45, .48, gz);
@@ -1994,12 +2020,18 @@ const BUILD4 = {
     bx(P, .26, .34, .16, '#7a4a3a', .7, .17, .5, .4); bx(P, .2, .14, .06, '#6a3a2e', .73, .14, .6, .4);
     cy(P, .015, .015, 1.1, '#6a4528', .9, .55, -.4, 0, .1); bx(P, .1, .14, .1, '#2e3236', .9, 1.0, -.32); P.win(box(.06, .08, .06), M4(.9, .99, -.32)); },
   stonehouse: (P, w, d) => {   // a stone cottage with a flower box, a woodpile by the side and a bench (owner 19 Dec: less busy in front, no green on the side)
-    const S = shiftP(P, 0, -.18), cw = w * .74, cd = d * .62, fz = -.18 + cd / 2; stoneHall(S, cw, cd, '#6a4a3a', { chimney: true });
-    bx(P, .48, .1, .14, '#6a4528', cw * .22, .5, fz + .16); for (let i = 0; i < 5; i++) P.put(lump(.05, i, .2), ['#c8352c', '#e8c83a', '#e8e2d4', '#c8603a', '#c8352c'][i], M4(cw * .22 - .18 + i * .09, .6, fz + .17));
+    const S = shiftP(P, 0, -.18), cw = w * .74, cd = d * .62, fz = -.18 + cd / 2; stoneHall(S, cw, cd, '#6a4a3a', { chimney: true, windows: [] });
+    if (!bRuin && bStage < 0) { const H = 1.3 * CAB_K, wx = cw * .25, ww = cw * .5, z1 = fz + .3, rs = .52, hw = ww / 2 + .14, ln = Math.hypot(hw, rs), an = Math.atan2(rs, hw), zl = cd * .62 + .3, RF = ROOF_OF.stonehouse, dk = '#' + new THREE.Color(RF).multiplyScalar(.72).getHexString(), F = '#c8b48a';   /* 27 Dec: a front room with its own pointed roof, so it is a cottage and not a stone Cabin */
+      bx(P, ww, H, .5, '#a8a196', wx, H / 2, z1 - .25); bx(P, ww + .12, .22, .5, '#7d776d', wx, .11, z1 - .2); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-ww / 2, 0, 0, ww / 2, 0, 0, 0, rs * ww / 2 / hw, 0], 3)); g.computeVertexNormals(); P.put(g, '#a8a196', M4(wx, H, z1)); }
+      for (const k of [-1, 1]) { for (let i = 0; i < 4; i++) bx(P, .16, .17, .16, i % 2 ? '#b8b2a6' : '#8f8a80', wx + k * (ww / 2 - .03), .32 + i * H * .24, z1 - .04); bx(P, ln, .08, zl, RF, wx + k * hw / 2, H + rs / 2 + .03, z1 + .14 - zl / 2, 0, 0, -k * an); const N = 4; for (let i = 0; i < N; i++) { const u = (i + .6) / N; bx(P, ln / N * 1.05, .035, zl + .02, i % 2 ? dk : RF, wx + k * hw * u, H + rs * (1 - u) + .09, z1 + .15 - zl / 2, 0, 0, -k * (an + .07)); } bx(P, ln + .04, .12, .05, '#5a3b23', wx + k * hw / 2, H + rs / 2, z1 + .15, 0, 0, -k * an); }
+      for (let i = 0; i < 6; i++) bx(P, .2, .1, .03, i % 2 ? '#8a847a' : '#b4aea2', wx + (hash(i, 3) - .5) * ww * .7, .35 + i * .22, z1 + .005);
+      bx(P, .46, .4, .04, '#3b2a1a', wx, WIN_Y, z1 + .02); P.win(box(.36, .3, .03), M4(wx, WIN_Y, z1 + .035)); for (const [a, b, c, e] of [[0, .22, .54, .05], [0, -.22, .6, .05], [-.25, 0, .05, .46], [.25, 0, .05, .46], [0, 0, .03, .36], [0, 0, .42, .03]]) bx(P, c, e, .05, F, wx + a, WIN_Y + b, z1 + .05);
+      cy(P, .11, .11, .04, F, wx, H + .17, z1 + .02, 0, Math.PI / 2); P.win(cyl(.08, .08, .05, 14), M4(wx, H + .17, z1 + .025, 0, Math.PI / 2));
+      bx(P, .5, .1, .14, '#6a4528', wx, .66, z1 + .09); for (let i = 0; i < 5; i++) P.put(lump(.05, i, .2), ['#c8352c', '#e8c83a', '#e8e2d4', '#c8603a', '#c8352c'][i], M4(wx - .18 + i * .09, .75, z1 + .1)); }
     for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) cy(P, .07, .07, .5, i % 2 ? '#8a5a32' : '#7a4f2c', cw / 2 + .2, .07 + r * .13, -.1 + i * .15 + (r % 2) * .07, 0, Math.PI / 2);
     benchP(P, -.6, fz + .45, .6, Math.PI); },
   cabin: (P, w, d) => {   // a log cabin with a porch lantern, a woodpile and chopping block with an axe, a rain barrel (owner 19 Dec: the front in wood too)
-    const S = shiftP(P, 0, -.18), cw = w * .74, cd = d * .62, fz = -.18 + cd / 2; cabin(S, cw, cd, '#7a4a2e', { chimney: true, woodTrim: true });
+    const S = shiftP(P, 0, -.18), cw = w * .74, cd = d * .62, fz = -.18 + cd / 2; cabin(S, cw, cd, '#7a4a2e', { chimney: true, woodTrim: true, rise: 1.3 });   /* 27 Dec: a tall steep roof, so it is not the Stone House in wood */
     lampPost(P, -cw / 2 - .05, fz + .3, 1.0); logPile(P, .55, fz + .45, 2); cy(P, .15, .17, .3, '#8a6038', 1.0, .15, fz + .35); cy(P, .15, .15, .01, '#c8a06a', 1.0, .3, fz + .35);
     rodP(P, .95, .3, fz + .35, 1.05, .62, fz + .3, .015, '#6a4528'); bx(P, .12, .08, .02, '#9aa0a6', .98, .34, fz + .35, 0, 0, .3);
     P.put(cyl(.17, .15, .42, 14), '#7a5232', M4(cw / 2 + .2, .21, -.5)); P.put(cyl(.18, .18, .03, 14), '#4e555c', M4(cw / 2 + .2, .38, -.5)); },
@@ -2284,14 +2316,15 @@ function cabinShell(P, w, d, roof, o) {
       if (o.chimney) { P.put(box(.3, H * .95, .3), '#8c8478', M4(w * .3, H * .47, -d * .3)); P.put(box(.2, .18, .3), '#7a7268', M4(w * .3 + .05, H * .98, -d * .3)); }
       for (let i = 0; i < 9; i++) P.put(lump(.08 + hash(i, 3) * .1, i * 7, .3).scale(1.2, .7, 1), o.plank ? wall[i % 2] : ['#5a4a3e', '#6b5a4a'][i % 2], M4((hash(i, 1) - .5) * w * .8, .12, (hash(i, 5) - .5) * d * .8, i));
     } else {
-      const q = bStage, wood = '#c09a66', post = '#a8794a';
+      const q = bStage, wood = '#c09a66', post = '#a8794a', RL = roofLine(o, half, rise);
       P.put(box(w - .1, .05, d - .1), '#b98a56', M4(0, .16, 0)); for (let i = 1; i < 8; i++) P.put(box(.015, .055, d - .1), '#8a6038', M4(-w / 2 + i * w / 8, .16, 0));
       raggedWalls(P, w, d, H, wall, o.plank, (t, sd) => { if (sd === 0 && Math.abs((t - .5) * w + w * .2) < DOOR_W * .62) return 0; return q === 0 ? .18 : q === 1 ? H * (sd === 2 || sd === 3 ? .62 : .34) : H; });
       const n = Math.max(3, Math.round(w / .5)); if (q < 3) for (const z of [-d / 2, d / 2]) for (let i = 0; i <= n; i++) if (q > 0 || i === 0 || i === n) P.put(box(.08, H, .08), post, M4(-w / 2 + i * w / n, H / 2, z));
       if (q > 0) { for (const z of [-d / 2, d / 2]) P.put(box(w + .1, .08, .1), wood, M4(0, H, z)); for (const x of [-w / 2, w / 2]) P.put(box(.1, .08, d), wood, M4(x, H, 0)); }
-      if (q >= 2) { P.put(box(w + .3, .09, .08), wood, M4(0, H + rise, 0)); for (let i = 0; i <= n; i++) for (const sd of [1, -1]) P.put(box(.06, .08, len), i % 2 ? wood : post, M4(-w / 2 + i * w / n, H + rise / 2, half / 2 * sd, 0, ang * sd)); }
-      if (q === 3) for (const sd of [1, -1]) { const N = Math.max(4, Math.round(len / .22)); for (let k = 0; k < N; k++) { if (sd > 0 && k < N * .5) continue; const u = (k + .5) / N; P.put(box(w + .42, .04, len / N * 1.05), k % 2 ? dk : roof, M4(0, H + rise * (1 - u) + .07, half * u * sd, 0, ang * sd)); } }
-      if (q === 3 && o.chimney) P.put(box(.3, .8, .3), '#8c8478', M4(w * .3, H + .5, -d * .2));
+      if (q >= 2) { P.put(box(w + .3, .09, .08), wood, M4(0, H + rise, 0)); for (let i = 0; i <= n; i++) for (const sd of [1, -1]) for (let j = 0; j < RL.length - 1; j++) { const [z0, y0] = RL[j], [z1, y1] = RL[j + 1]; P.put(box(.06, .08, Math.hypot(z1 - z0, y1 - y0) + .02), i % 2 ? wood : post, M4(-w / 2 + i * w / n, H + (y0 + y1) / 2, (z0 + z1) / 2 * sd, 0, Math.atan2(y0 - y1, z1 - z0) * sd)); } }
+      if (q === 3 && o.shape) for (const sd of [1, -1]) for (let j = 0; j < RL.length - 1; j++) { const [z0, y0] = RL[j], [z1, y1] = RL[j + 1]; if (sd > 0 && z1 < half * .6) continue; P.put(box(w + .3, .05, Math.hypot(z1 - z0, y1 - y0) + .02), j % 2 ? dk : roof, M4(0, H + (y0 + y1) / 2 + .07, (z0 + z1) / 2 * sd, 0, Math.atan2(y0 - y1, z1 - z0) * sd)); }
+      else if (q === 3) for (const sd of [1, -1]) { const N = Math.max(4, Math.round(len / .22)); for (let k = 0; k < N; k++) { if (sd > 0 && k < N * .5) continue; const u = (k + .5) / N; P.put(box(w + .42, .04, len / N * 1.05), k % 2 ? dk : roof, M4(0, H + rise * (1 - u) + .07, half * u * sd, 0, ang * sd)); } }
+      if (q === 3 && o.chimney) { const ch = Math.max(0, rise - .7) * .75; P.put(box(.3, .8 + ch, .3), '#8c8478', M4(w * .3, H + .5 + ch / 2, -d * .2)); }
     }
   } finally { bKeep = was; }
 }
@@ -2367,7 +2400,7 @@ function cabinBack(P, w, d, H, rise, o, wall) {
     const win = (u, y = WIN_Y) => { p(u, y, .02, .42, .36, .04, '#3b2a1a'); P.win(box(.32, .26, .02), M4(fx + Math.cos(ry) * u + Math.sin(ry) * (.045 + out), y, fz - Math.sin(ry) * u + Math.cos(ry) * (.045 + out), ry)); for (const [a, b, c, e] of [[0, .2, .5, .05], [0, -.2, .56, .05], [-.23, 0, .05, .42], [.23, 0, .05, .42], [0, 0, .03, .34], [0, 0, .4, .03]]) p(u + a, y + b, .06, c, e, .05, F); };
     if (n === 0) { const k = Math.max(1, Math.round(w / 1.3)); for (let i = 0; i < k; i++) win(-w / 2 + (i + .5) * w / k);   /* windows only: a building has one entrance, at the front (owner, 24 Dec) */
       if (H > 2.4) for (let i = 0; i < k; i++) win(-w / 2 + (i + .5) * w / k, WIN_Y + 1.05); }
-    else { if (n === 2 && d > 1.2) win(0); if (H > 2.4) for (const u of [-d * .22, d * .22]) win(u, WIN_Y + 1.05); p(0, H + rise * .36, .01, .3, .24, .04, F); for (let i = 0; i < 3; i++) p(0, H + rise * .36 - .07 + i * .07, .03, .22, .03, .03, '#3b2a1a'); } });
+    else { if (n === 2 && d > 1.2) win(0); if (H > 2.4) for (const u of [-d * .22, d * .22]) win(u, WIN_Y + 1.05); if (!o.noVent) p(0, H + rise * .36, .01, .3, .24, .04, F); if (!o.noVent) for (let i = 0; i < 3; i++) p(0, H + rise * .36 - .07 + i * .07, .03, .22, .03, .03, '#3b2a1a'); } });
 }
 /* the flat-walled buildings' backs: windows, pipes and vents, never a door */
 const backWin = (P, x, y, z, w, h, F) => { const m = (a, b, c) => M4(x + a, y + b, z - c); P.put(box(w + .1, h + .1, .04), F, m(0, 0, .01)); P.put(box(w, h, .03), '#3b2a1a', m(0, 0, .03)); P.win(box(w - .06, h - .06, .02), m(0, 0, .045)); P.put(box(.03, h, .03), F, m(0, 0, .055)); };
