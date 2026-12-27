@@ -76,6 +76,9 @@
       noise(c, o, t, .05, .3, 900, .8, 'lowpass', 300); noise(c, o, t, .42, .26, 3600, .7, 'bandpass', 1500); noise(c, o, t + .05, .5, .1, 6500, .6, 'highpass');
     },
     shield: (c, o, t) => { thud(c, o, t, 130, .26, .1); noise(c, o, t, .05, .2, 1700, 2.4, 'bandpass', 700); tone(c, o, t, 420, .07, 'triangle', .07, 260, .002); },   /* a baton on something solid */
+    shot_nail: (c, o, t) => { noise(c, o, t, .018, .34, 3400, 1.2, 'highpass'); thud(c, o, t, 170, .24, .05); noise(c, o, t + .03, .13, .13, 5200, .8, 'highpass'); tone(c, o, t + .01, 2100, .05, 'triangle', .05, 1500, .002); },   /* a nail gun: a flat snap and a puff of air */
+    shot_harpoon: (c, o, t) => { thud(c, o, t, 90, .34, .14); noise(c, o, t, .03, .26, 1500, 1.2, 'bandpass', 600); noise(c, o, t + .03, .34, .16, 1700, 1.1, 'bandpass', 420); tone(c, o, t + .02, 620, .18, 'triangle', .06, 380, .004); },   /* a harpoon gun: a heavy clunk and a long steel hiss */
+    airhorn: (c, o, t) => { for (const [d, n] of [[0, .16], [.22, .62]]) for (const f of [466, 554, 698]) tone(c, o, t + d, f, n, 'sawtooth', .055, f * .985, .012); noise(c, o, t, .84, .05, 2600, .8, 'bandpass'); },   /* two blasts, three reeds a little out of tune */
     shot_arrow: (c, o, t) => {   /* a hunting bow: a soft thwip and a low thrum of the limbs */
       noise(c, o, t, .16, .26, 1900, 2.2, 'bandpass', 380); tone(c, o, t, 105, .08, 'sine', .12, 70, .002); noise(c, o, t, .012, .08, 2600, 2);
     },

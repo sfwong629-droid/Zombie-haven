@@ -2766,7 +2766,7 @@ function zombieMaterial(type, v = 0) {
 }
 const WMODEL = { pipe: 'bat', bat: 'bat', crowbar: 'bat', nailbat: 'bat', sledge: 'bat', spear: 'bat', knife: 'axe', machete: 'axe', axe: 'axe', katana: 'axe',
   pistol: 'pistol', revolver: 'pistol', shotgun: 'rifle', rifle: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47',
-  golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat', hatchet: 'axe', cleaver: 'axe', magnum: 'pistol', shield: 'bat', scythe: 'bat', exting: 'rifle' };   // 3D.28 new gear
+  golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat', hatchet: 'axe', cleaver: 'axe', magnum: 'pistol', shield: 'bat', scythe: 'bat', exting: 'rifle', nailgun: 'ak47', harpoon: 'rifle' };   // 3D.28 new gear
 let WCLASS = { bat: 'melee', axe: 'melee', pistol: 'pistol', rifle: 'gun', ak47: 'gun' };
 /* 3D.207 owner (18 Nov): the big weapons are swung with both hands, copied from real people (a baseball swing, a golf swing, chopping wood), and the spear stabs.
    Before the weapon models have loaded these weapons still borrow the bat, and swing as one-handed weapons. */
@@ -2778,10 +2778,10 @@ const STAND_OF = { walk: 'idle', walk_f: 'idle', jog: 'idle', run: 'idle', carry
 /* 3D.94 own models for the weapons that used to borrow the bat, axe, pistol or rifle (tools/art/b3d/gear3d.py builds them in
    the survivor's rest pose). Each is fitted next to the weapon it borrowed: same bone, same grip, so every clip still lines up. */
 const GEAR_REF = { pipe: 'bat', crowbar: 'bat', nailbat: 'bat', sledge: 'bat', spear: 'bat', golf: 'bat', shovel: 'bat', roadsign: 'bat', spiked: 'bat',
-  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47', shield: 'bat', scythe: 'bat', exting: 'ak47', axe: 'axe', pistol: 'pistol', rifle: 'rifle' };   // 3D.95: axe last, it replaces the old fire axe in place; so do the pistol and the hunting rifle, once the others have been fitted next to them
+  knife: 'axe', machete: 'axe', katana: 'axe', hatchet: 'axe', cleaver: 'axe', revolver: 'pistol', magnum: 'pistol', shotgun: 'rifle', bow: 'rifle', crossbow: 'rifle', smg: 'ak47', assault: 'ak47', shield: 'bat', scythe: 'bat', exting: 'ak47', nailgun: 'ak47', harpoon: 'ak47', axe: 'axe', pistol: 'pistol', rifle: 'rifle' };   // 3D.95: axe last, it replaces the old fire axe in place; so do the pistol and the hunting rifle, once the others have been fitted next to them
 /* the shooting clip turns the 'gun' bone right over (so the left hand holds the gun from below), and every long gun was fired upside down: magazine and
    trigger up, scope below. The gun itself is turned back upright about the line through both fists. Measured from the pose, so it follows a change of clip smoothly. */
-const GUN_UP = new Set(['shotgun', 'rifle', 'smg', 'assault', 'crossbow', 'exting']), GUN_PIN = new THREE.Vector3(-.0699, .6925, .22), gunU = new THREE.Vector3(), gunF = new THREE.Vector3(), gunQ = new THREE.Quaternion(), gunR0 = new THREE.Quaternion(0, Math.SQRT1_2, Math.SQRT1_2, 0).invert(), gunP = new THREE.Vector3();
+const GUN_UP = new Set(['shotgun', 'rifle', 'smg', 'assault', 'crossbow', 'exting', 'nailgun', 'harpoon']), GUN_PIN = new THREE.Vector3(-.0699, .6925, .22), gunU = new THREE.Vector3(), gunF = new THREE.Vector3(), gunQ = new THREE.Quaternion(), gunR0 = new THREE.Quaternion(0, Math.SQRT1_2, Math.SQRT1_2, 0).invert(), gunP = new THREE.Vector3();
 function gunUpright(a) {
   const w = a.weapon && a.w[a.weapon], g = w && w.children[0]; if (!g || g.name !== 'gunUp') return;
   gunQ.copy(gunR0); for (let b = w.parent; b && b !== a.o; b = b.parent) gunQ.premultiply(b.quaternion);   /* how the gun stands, in the figure's own space */
@@ -3197,6 +3197,9 @@ function accFor(a, id) {   // -> [[bone, group], ...]
   if (id === 'kneepads') for (const side of ['L', 'R']) { const k = bonePos(a, 'shin' + side); if (!k) continue; const kf = sliceFit(a, 'knee' + side, (v) => Math.abs(v.y - k.y) < r * .1 && v.distanceTo(k) < r * .6);
     if (kf) { const g = new THREE.Group(); const w = kf.x1 - kf.x0, d = kf.z1 - kf.z0; g.add(mesh(soft(w * .86, r * .5, r * .16, .45), '#4a5058', kf.cx, k.y, kf.z1 + r * .01)); g.add(mesh(soft(w * .56, r * .32, r * .12, .45), '#7f8a94', kf.cx, k.y + r * .02, kf.z1 + r * .08, .004)); for (const dy of [-.16, .16]) { const st = mesh(new THREE.CylinderGeometry(1, 1, r * .07, 16), '#8a5a30', kf.cx, k.y + dy * r, kf.cz, 0); st.scale.set(w * .5, 1, d * .52); g.add(st); } out.push(['shin' + side, g]); } }
   if (id === 'walkie') { const T = torso(); if (T) { const g = new THREE.Group(), x = T.p.x + (T.t.x1 - T.t.x0) * .26, y = T.y + (T.n.y - T.y) * .35, z = T.t.z1 + r * .08; g.add(mesh(soft(r * .28, r * .44, r * .16, .25), '#4a5058', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .03, r * .03, r * .32, 6), '#23272c', x + r * .07, y + r * .36, z, 0)); g.add(mesh(soft(r * .18, r * .1, r * .02), '#9be08a', x, y + r * .11, z + r * .08, 0)); out.push(['chest', g]); } }
+  if (id === 'airhorn') { const P = torso(); if (P) { const g = new THREE.Group(), x = P.p.x + (P.t.x1 - P.t.x0) * .28, y = P.y + (P.n.y - P.y) * .32, z = P.t.z1 + r * .13;   /* 27 Dec: a red can on the chest strap, its horn turned forwards */
+    g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .40, 12), '#d2362b', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .145, r * .145, r * .11, 12), '#f3efe2', x, y - r * .02, z, 0)); g.add(mesh(new THREE.CylinderGeometry(r * .07, r * .12, r * .09, 10), '#dfe2e2', x, y + r * .24, z, 0));
+    g.add(mesh(new THREE.CylinderGeometry(r * .19, r * .05, r * .34, 12).rotateX(Math.PI / 2), '#f0b428', x, y + r * .33, z + r * .13)); g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .02, 12).rotateX(Math.PI / 2), '#5a3a12', x, y + r * .33, z + r * .30, 0)); out.push(['chest', g]); } }
   return out.map(([bn, g]) => [bn, accMerge(g)]);
 }
 /* 3D.560 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
@@ -4661,7 +4664,12 @@ function fxSweep(a) {   /* the Scythe: a pale arc in front, from one side to the
   const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y + .5; if (!fxSees(x, z)) return;
   for (let i = 0; i < 18; i++) { const k = i / 17, w = a.yaw + 1.25 - 2.5 * k, r = .80; fxAdd({ x: x + Math.sin(w) * r, y: y + .06 * Math.sin(k * 3), z: z + Math.cos(w) * r, vx: -Math.cos(w) * .9, vz: Math.sin(w) * .9, vy: 0, dr: 5, dl: k * .10, c: FXC.glow, w: .20, w1: .06, life: .20, col: [.92, .97, 1], a: .75, out: .7 }); }
 }
-function gearShow(a, s) {   /* a blast or a sweep just landed (03b-new-gear.js counts them) */
+function fxHorn(a) {   /* the Air Horn: two rings of pale puffs running outwards along the ground */
+  const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y + .35; if (!fxSees(x, z)) return;
+  for (let i = 0; i < 48; i++) { const w = i / 24 * Math.PI * 2, v = 4.6; fxAdd({ x: x + Math.sin(w) * .3, y, z: z + Math.cos(w) * .3, vx: Math.sin(w) * v, vz: Math.cos(w) * v, vy: 0, dr: 2.2, dl: i < 24 ? 0 : .22, c: FXC.glow, w: .16, w1: .30, life: .42, col: [1, .86, .42], a: .7, out: .6 }); }
+}
+function gearShow(a, s) {   /* also the horn */
+  if (a.hrnN === undefined) a.hrnN = s.hornN || 0; else if ((s.hornN || 0) !== a.hrnN) { a.hrnN = s.hornN || 0; fxHorn(a); }   /* a blast or a sweep just landed (03b-new-gear.js counts them) */
   if (a.sprN === undefined) { a.sprN = s.sprayN || 0; a.swpN = s.sweepN || 0; return; }
   if ((s.sprayN || 0) !== a.sprN) { a.sprN = s.sprayN || 0; if (a.weapon === 'exting') fxSpray(a); } if ((s.sweepN || 0) !== a.swpN) { a.swpN = s.sweepN || 0; if (a.weapon === 'scythe') fxSweep(a); }
 }
@@ -6329,7 +6337,7 @@ function syncShots(dt) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
     const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     { const m = bossMuzzle(sh.a); if (m) a.copy(m).addScaledVector(dir, .1); else a.addScaledVector(dir, .32); }   // from the weapon, not the chest
-    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
+    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(sh.nail ? .7 : 1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
     else fxGun(a, b, dir);
   }
   for (let i = flights.length - 1; i >= 0; i--) { const f = flights[i]; f.t += dt; const u = Math.min(1, f.t / f.dur);

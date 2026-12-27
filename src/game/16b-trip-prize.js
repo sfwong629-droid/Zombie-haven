@@ -21,12 +21,12 @@ const PZ_SPOT = {
 const PLACE_GEAR = {
   houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'scythe', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
   pharmacy: ['exting', 'medic', 'hazmat', 'gasmask', 'medpouch', 'glasses', 'gloves', 'watch'],
-  lumberyard: ['hatchet', 'crowbar', 'spear', 'axe', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'toolbelt'],
-  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'exting', 'mechanic', 'biker', 'thorns', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
+  lumberyard: ['nailgun', 'hatchet', 'crowbar', 'spear', 'axe', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'toolbelt'],
+  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'exting', 'airhorn', 'mechanic', 'biker', 'thorns', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
   military: ['shield', 'pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
-  quarrysite: ['crowbar', 'shovel', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'kneepads', 'toolbelt'],
-  mall: ['bat', 'golf', 'machete', 'bow', 'crossbow', 'rifle', 'katana', 'hockey', 'football', 'bikehelm', 'biker', 'skisuit', 'leather', 'hikerpack', 'shoes', 'watch', 'goggles', 'kneepads'],
-  warehouse: ['exting', 'crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
+  quarrysite: ['nailgun', 'crowbar', 'shovel', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'kneepads', 'toolbelt'],
+  mall: ['harpoon', 'airhorn', 'bat', 'golf', 'machete', 'bow', 'crossbow', 'rifle', 'katana', 'hockey', 'football', 'bikehelm', 'biker', 'skisuit', 'leather', 'hikerpack', 'shoes', 'watch', 'goggles', 'kneepads'],
+  warehouse: ['exting', 'nailgun', 'harpoon', 'crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
 };
 const pzHas = (dest, id) => !PLACE_GEAR[dest] || PLACE_GEAR[dest].includes(id);   /* a place without a list (a stronghold, a season's place) keeps the old finds */
 const PZ_FIND = { low: 5, medium: 8, high: 18 };

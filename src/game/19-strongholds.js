@@ -253,7 +253,7 @@ function shCarryWait(H, live) { const C = live.filter((q) => q.carry != null && 
 function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
   H.t++; const live = H.units.filter((s) => s.hp > 0); if (H.plan && H.plan.solids && H.plan.solids.length) { for (const u of live) shSolidPush(u); for (const z of H.zs) if (z.hp > 0) shSolidPush(z); if (H.allies) for (const a of H.allies) if (a.hp > 0) shSolidPush(a); }
-  gearShove(H.zs, H); for (const f of H.fx) f.a--; H.fx = H.fx.filter((f) => f.a > 0);
+  gearShove(H.zs, H); if (H.t % NEWFX.drawEach === 0) gearHorn(H.units, H); for (const f of H.fx) f.a--; H.fx = H.fx.filter((f) => f.a > 0);
   if (SHLAB) for (const u of H.units) u.downT = u.hp > 0 ? null : u.downT == null ? H.t : u.downT;   /* overnight 20 Dec: when each one fell, for the knockout's "last one standing" */
   if (H.phase === 'done') return; if (!live.length || (H.friends && !live.some((s) => !s.ally))) return shEnd(false);   /* friends who came along (19c) do not carry on alone: with every one of the town's own down, the visit is over */
   /* rooms wake when someone walks in */
@@ -291,7 +291,7 @@ function shUnitAI(s, zs, live) {
   const w = weaponOf(s), reach = (w.ranged ? Math.min(4.5, rangeOf(s)) : Math.max(.8, w.range || 0)) + (s.aimNext ? 1.5 : 0);
   if (s.mode === 'attack') { s.moving = false; if (--s.stateTicks > 0) return; const z = s.target;
     if (z && z.hp > 0 && !z.frozen && dist(s.w, z.w) <= (s.shPost ? shReachTo(s, z, reach) : reach) + .3) { const cr = !!s.critNext || !!s.aimNext, dm = shUnitDmg(s, z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
-      z.hp -= dm; z.hitT = 9; if (z.mode === 'sleep') z.mode = 'idle'; gearHit(s, z, dm, H); if (w.ranged && usesAmmo(w)) H.noise = { w: { ...s.w }, t: H.t }; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow' });
+      z.hp -= dm; z.hitT = 9; if (z.mode === 'sleep') z.mode = 'idle'; gearHit(s, z, dm, H); if (w.ranged && usesAmmo(w)) H.noise = { w: { ...s.w }, t: H.t }; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: shotTo(s, z, w), t: 6, bow: w.kind !== 'gun', nail: w.kind === 'nail' });
       if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
       if (z.hp <= 0) { H.kills++; if (!H.practice) { S.kills++; gainXp(s, z.boss ? 12 : 2); } if (H.order === z) H.order = null; for (const q of H.units) if (q.order === z) q.order = null; } }
     s.mode = 'recover'; s.stateTicks = s.recDur = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); return; }

@@ -106,9 +106,9 @@ const FAC_RAID = { foundry: { hp: 1.35, lead: 'The Forgemaster' }, quar: { hp: 1
 const FAC_GEAR = { foundry: FOUNDRY_GEAR, quar: ['military', 'army', 'assault', 'rifle', 'tactical', 'swatarmor', 'kneepads', 'walkie'], helix: ['hazmat', 'gasmask', 'swatarmor', 'smg', 'assault', 'headlamp', 'medpouch', 'goggles'], hollow: ['ghillie', 'machete', 'cleaver', 'bandana', 'charm', 'spiked', 'hatchet'] };
 /* 3D.147 faction gear tiers: beat a faction's leader (or become allies) and their better kit starts turning up, in their camps, their gifts and their trades */
 const FAC_TIER = {
-  toll: [['roadsign', 'spiked', 'biker', 'bikehelm'], ['riot', 'thorns', 'revolver', 'football', 'kevlar'], ['magnum', 'riothelm', 'plate', 'shotgun']],
+  toll: [['roadsign', 'spiked', 'biker', 'bikehelm'], ['riot', 'thorns', 'airhorn', 'revolver', 'football', 'kevlar'], ['magnum', 'riothelm', 'plate', 'shotgun', 'harpoon']],
   green: [['bow', 'raincoat', 'hoodie', 'strawhat', 'shovel'], ['crossbow', 'scythe', 'leather', 'hikerpack', 'medpouch'], ['crossbow', 'ghillie', 'toolbelt', 'dogtags']],
-  foundry: [['hardhat', 'hatchet', 'kneepads', 'leather', 'toolbelt'], ['sledge', 'exting', 'riot', 'shotgun', 'riothelm', 'kevlar'], ['plate', 'military', 'katana', 'rifle']],
+  foundry: [['hardhat', 'hatchet', 'kneepads', 'leather', 'toolbelt'], ['sledge', 'exting', 'nailgun', 'riot', 'shotgun', 'riothelm', 'kevlar'], ['plate', 'military', 'katana', 'rifle']],
   quar: [['army', 'kneepads', 'walkie', 'rifle'], ['kevlar', 'shield', 'tactical', 'military', 'revolver'], ['assault', 'swatarmor', 'swathelm']],
   helix: [['headlamp', 'medpouch', 'gasmask', 'goggles'], ['hazmat', 'smg', 'tactcap'], ['swatarmor', 'assault', 'swathelm']],
   hollow: [['bandana', 'cleaver', 'hatchet', 'charm'], ['machete', 'ghillie', 'spiked'], ['axe', 'katana', 'dogtags']],

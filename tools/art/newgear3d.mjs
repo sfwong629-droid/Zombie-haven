@@ -10,7 +10,7 @@ const kitSrc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).p
 fs.writeFileSync(kitF, kitSrc); const { Gun, mat, PIC, nrm, sub, cross } = await import(pathToFileURL(kitF)); fs.unlinkSync(kitF);
 
 const STEEL = mat('metal', '#8b919f', '#dfe2e2'), SMOKE = mat('metal', '#545a69', '#9ca2ac'), DARK = mat('plain', '#2f3542', '#5b6476'), BLACK = mat('plain', '#1b1e25', '#3a404c'), ASH = mat('wood', '#b9813f', '#e6b56d'), OLD = mat('wood', '#8a5a30', '#b98350'),
-  RED = mat('metal', '#d2362b', '#f47a60'), CREAM = mat('plain', '#f0e8d4', '#fffaf0'), BRASS = mat('plain', '#dda83a', '#f4d27a'), GLASS = mat('plain', '#a9d8ea', '#e8f8ff'), GLINT = mat('plain', '#f4fcff', '#ffffff'), NAVY = mat('plain', '#27344f', '#4d608a'), PIN = mat('plain', '#dfe1dc');
+  RED = mat('metal', '#d2362b', '#f47a60'), YELLOW = mat('metal', '#e2a622', '#ffd568'), CREAM = mat('plain', '#f0e8d4', '#fffaf0'), BRASS = mat('plain', '#dda83a', '#f4d27a'), GLASS = mat('plain', '#a9d8ea', '#e8f8ff'), GLINT = mat('plain', '#f4fcff', '#ffffff'), NAVY = mat('plain', '#27344f', '#4d608a'), PIN = mat('plain', '#dfe1dc');
 
 // ---- the riot shield: a tall curved pane in a dark frame. x to the bearer's left, y up, z outwards; bent round the upright: the sides curl back
 const SW = .150, SH2 = .255, BEND = 1.9, bend = (x) => -BEND * x * x;
@@ -48,9 +48,23 @@ const G = {
     g.plate([[-.030, -.036], [.020, -.036], [.010, -.100], [-.034, -.100]], .034, BLACK, { b: .007 });   /* a grip where the fist closes */
     g.rod([.165, .024, 0], [.225, .004, 0], [[0, .015], [1, .016]], BLACK, { seg: 8 }).rod([.215, .006, 0], [.290, -.002, 0], [[0, .021, 1], [.1, .023], [.9, .023], [1, .020, 1]], DARK, { seg: 9 });
     g.rod([.285, -.002, 0], [.455, -.006, 0], [[0, .018], [.25, .024], [.94, .046], [1, .049, 1]], BLACK, { seg: 12, end: SMOKE, bore: .84 }); },
+  nailgun(g) {   /* a yellow framing nailer: a fat air bottle on top of the grip, a long black nose, a slanted strip of nails under it */
+    g.plate([[-.120, .010], [.120, .010], [.140, .030], [.140, .080], [.115, .098], [-.110, .098], [-.128, .080]], .076, YELLOW, { b: .010 }).box(-.020, .054, .150, .026, .081, BLACK, { b: .004 });
+    g.rod([-.180, .054, 0], [-.112, .054, 0], [[0, .036, 1], [.2, .050], [1, .050, 1]], BLACK, { seg: 12 }).rod([-.200, .054, 0], [-.178, .054, 0], [[0, .013], [1, .013]], BRASS, { seg: 8 });
+    g.plate([[-.052, .016], [.014, .016], [.000, -.094], [-.062, -.094]], .042, BLACK, { b: .010 }).box(-.034, -.104, .078, .022, .052, YELLOW, { b: .006 }).guard(.054, .010, .036, .040, SMOKE);
+    g.plate([[.138, .024], [.220, .030], [.226, .070], [.138, .084]], .050, SMOKE, { b: .006 }).rod([.215, .050, 0], [.312, .050, 0], [[0, .023, 1], [.7, .021], [1, .014, 1]], BLACK, { seg: 9 }).rod([.310, .050, 0], [.336, .050, 0], [[0, .006], [1, .002, 1]], STEEL, { seg: 5 });
+    g.plate([[.150, .028], [.206, .034], [.090, -.128], [.040, -.110]], .030, SMOKE, { b: .005 }); for (let i = 0; i < 6; i++) g.box(.166 - i * .0195, .004 - i * .0225, .046, .006, .037, BRASS, { b: .001, rot: -.32 });
+    for (const x of [-.090, .100]) g.pin(x, .082, .078, .007, PIN); },
+  harpoon(g) {   /* a wooden stock, a steel tube, a coil of rope under it and a barbed head standing out in front */
+    g.plate([[-.055, .026], [-.055, -.030], [-.105, -.048], [-.236, -.082], [-.244, .012], [-.120, .022]], .048, OLD, { b: .010 }).plate([[-.236, -.086], [-.256, -.088], [-.264, .014], [-.241, .015]], .052, BLACK, { b: .005 });
+    g.plate([[-.066, -.030], [.130, -.030], [.150, -.014], [.150, .020], [-.066, .024]], .050, OLD, { b: .009 }).guard(-.010, -.030, .036, .036, SMOKE);
+    g.rod([-.060, .044, 0], [.330, .044, 0], [[0, .026, 1], [.04, .032], [.96, .032], [1, .028, 1]], SMOKE, { seg: 12, end: BLACK }); for (const x of [-.030, .110, .290]) g.rod([x - .010, .044, 0], [x + .010, .044, 0], [[0, .036], [1, .036]], BRASS, { seg: 12 });
+    g.rod([.200, -.018, -.030], [.200, -.018, .030], [[0, .038, 1], [.1, .046], [.9, .046], [1, .038, 1]], DARK, { seg: 12 }); for (const z of [-.018, 0, .018]) g.rod([.200, -.018, z - .008], [.200, -.018, z + .008], [[0, .050], [.5, .054], [1, .050]], CREAM, { seg: 12 });
+    g.rod([.320, .044, 0], [.470, .044, 0], [[0, .011], [1, .011]], STEEL, { seg: 7 }).plate([[.440, .044], [.462, .084], [.560, .044], [.462, .004]], .018, STEEL, { b: .005 }).plate([[.452, .070], [.420, .092], [.476, .078]], .014, STEEL, { b: .003 }).plate([[.452, .018], [.420, -.004], [.476, .010]], .014, STEEL, { b: .003 });
+    g.rod([.300, .078, 0], [.316, .078, 0], [[0, .009], [1, .009]], DARK, { seg: 6 }); },
 };
 const HELD = { o: [-.206, .430, .0], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, CHEST = { o: [-.0699, .7225, .22], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, OWN = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
-const SEAT = { shield: HELD, scythe: HELD, exting: CHEST, shieldB: OWN, shieldpane: OWN };
+const SEAT = { shield: HELD, scythe: HELD, exting: CHEST, nailgun: CHEST, harpoon: CHEST, shieldB: OWN, shieldpane: OWN };
 const io = () => new NodeIO().setVertexLayout(VertexLayout.SEPARATE).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 { const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene('gear'); doc.createExtension(EXTTextureWebP).setRequired(true); const tex = doc.createTexture('guns').setImage(PIC).setMimeType('image/webp'), M = (n) => doc.createMaterial(n).setBaseColorTexture(tex).setRoughnessFactor(.9).setMetallicFactor(0), material = M('g_new'), pane = M('g_pane').setAlphaMode('BLEND');
   const acc = (type, arr, nz) => doc.createAccessor().setType(type).setArray(arr).setNormalized(!!nz).setBuffer(buf);

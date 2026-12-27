@@ -50,3 +50,30 @@ def item_thorns():
     for i in (-1, 1): S += [((i * 1.10, .74, .05), (i * .55, 1, .1)), ((i * 1.06, .66, .44), (i * .35, .85, .7)), ((i * 1.30, .48, .02), (i, .45, .05)), ((i * 1.26, .30, .26), (i * .9, .15, .5)), ((i * 1.38, -.16, .12), (i, 0, .2)), ((i * 1.42, -.46, .16), (i, -.05, .25))]
     S += [((-.40, .36, .52), (-.15, .15, 1)), ((.46, .36, .50), (.2, .15, 1)), ((-.44, -.10, .56), (-.15, .05, 1)), ((.48, -.12, .54), (.2, .05, 1)), ((-.42, -.52, .56), (-.15, 0, 1)), ((.46, -.54, .54), (.2, 0, 1))]
     return q + [('sp%d' % k, '#c4cacd', 'metal', spike(a, d)) for k, (a, d) in enumerate(S)]
+
+# ---- the second set of 27 Dec: Nail Gun, Harpoon Gun, Air Horn
+def item_nailgun():
+    YEL, BLK = '#dfa528', '#2a2d33'; from iso_weapons import poly, slab
+    q = [('body', YEL, 'paint', slab(-.72, .62, .02, .58, .27, .09)), ('band', BLK, 'paint', slab(-.46, .36, .20, .40, .285, .03)), ('cap', BLK, 'paint', lambda p: rod(p, (-.98, .30, 0), (-.74, .30, 0), .25)), ('nip', '#d3a03a', 'metal', lambda p: rod(p, (-1.22, .30, 0), (-1.0, .30, 0), .065)),
+         ('grip', BLK, 'leather', poly([(-.40, .06), (.06, .06), (-.08, -.86), (-.50, -.86)], .15, .06)), ('foot', YEL, 'paint', slab(-.60, .02, -1.02, -.82, .19, .05)), ('trig', '#6a7078', 'metal', lambda p: rod(p, (.16, .02, 0), (.10, -.20, 0), .045)),
+         ('nose', '#6a7078', 'metal', poly([(.60, .06), (1.02, .12), (1.06, .42), (.60, .54)], .18, .04)), ('tip', BLK, 'paint', lambda p: rod(p, (1.02, .27, 0), (1.42, .27, 0), .115, .085)), ('nail', '#d8dcdc', 'metal', lambda p: rod(p, (1.40, .27, 0), (1.62, .27, 0), .030, .008)),
+         ('mag', '#6a7078', 'metal', poly([(.66, .08), (.96, .12), (.44, -.86), (.16, -.76)], .11, .03))]
+    q += [('n%d' % i, '#e0b048', 'metal', (lambda a, b: lambda p: rod(p, (a - .13, b + .03, .10), (a + .13, b - .03, .10), .028))(.70 - i * .095, -.10 - i * .165)) for i in range(5)]
+    q += [('s%d' % i, '#cfd4d5', 'metal', lambda p, a=a: ell(p, (a, .48, .27), (.05, .05, .03))) for i, a in enumerate((-.60, .50))]
+    return posed(q, 30, 20, 20, .92)
+
+def item_harpoon():
+    from iso_weapons import poly, slab; WAL = '#8a5a30'; T = .24
+    q = [('stock', WAL, 'wood', poly([(-.44, .16), (-.44, -.14), (-.70, -.20), (-1.40, -.46), (-1.46, .04), (-.74, .14)], .12, .06), grain), ('fore', WAL, 'wood', slab(-.50, .52, -.14, .14, .13, .05), grain), ('tube', '#6a7078', 'metal', lambda p: rod(p, (-.46, T, 0), (.98, T, 0), .135)),
+         ('trig', '#4d5156', 'metal', lambda p: np.abs(np.sqrt((p[0] + .16) ** 2 + (p[1] + .20) ** 2) - .12) * .7 + np.abs(p[2]) * .7 - .030), ('drum', '#4d5156', 'metal', lambda p: rod(p, (.62, -.14, -.16), (.62, -.14, .16), .20)),
+         ('shaft', '#c9ced0', 'metal', lambda p: rod(p, (.98, T, 0), (1.36, T, 0), .042)), ('head', '#c9ced0', 'metal', poly([(1.24, T), (1.34, T + .22), (1.80, T), (1.34, T - .22)], .05, .012, .35)), ('b1', '#c9ced0', 'metal', poly([(1.30, T + .12), (1.12, T + .27), (1.44, T + .16)], .04, .01)), ('b2', '#c9ced0', 'metal', poly([(1.30, T - .12), (1.12, T - .27), (1.44, T - .16)], .04, .01))]
+    q += [('h%d' % i, '#d3a03a', 'metal', lambda p, a=a: rod(p, (a - .035, T, 0), (a + .035, T, 0), .155)) for i, a in enumerate((-.32, .24, .84))]
+    q += [('r%d' % i, '#efe4c6', 'cloth', lambda p, z=z: np.sqrt((np.sqrt((p[0] - .62) ** 2 + (p[1] + .14) ** 2) - .22) ** 2 + (p[2] - z) ** 2) - .055) for i, z in enumerate((-.10, 0., .10))]
+    return posed(q, 38, 24, 24, .92)
+
+def item_airhorn():
+    RED = '#cf3a2c'; can = lambda p, r, a, b, k=.05: smax(np.sqrt(p[0] ** 2 + p[2] ** 2) - r, np.abs(p[1] - (a + b) / 2) - (b - a) / 2, k)
+    def cone(p): t = np.clip((p[0] - .10) / 1.05, 0, 1); r = .10 + .40 * t ** 1.6; d = np.sqrt((p[1] - .72) ** 2 + p[2] ** 2); return smax(np.abs(d - r) - .030, np.abs(p[0] - .62) - .52, .02) * .8
+    def label(P, c): m = np.abs(P[1] + .55) < .26; c = np.where(m[:, None], lin('#efe6cf'), c); an = np.arctan2(P[0], P[2]) * .44; w = (np.abs(P[1] + .55) < .045) & (np.abs(an + .02) < .20) | ((an > .04) & (an < .22) & (np.abs(P[1] + .55) < (.22 - an) * .8)); return np.where(w[:, None], lin(RED), c)
+    return [('can', RED, 'paint', lambda p: can(p, .44, -1.25, .12, .09), label), ('neck', '#c9ced0', 'metal', lambda p: can(p, .20, .08, .40, .03)), ('hoop', '#c9ced0', 'metal', lambda p: can(p, .455, -1.28, -1.18, .03)), ('hub', '#2a2d33', 'paint', lambda p: box(p, (-.02, .66, 0), (.24, .27, .21), .07)), ('btn', RED, 'paint', lambda p: ell(p, (-.06, .97, 0), (.15, .10, .13))),
+            ('cone', '#e6ae2c', 'paint', cone), ('lip', '#f2c74e', 'paint', lambda p: np.sqrt((np.sqrt((p[1] - .72) ** 2 + p[2] ** 2) - .50) ** 2 + (p[0] - 1.14) ** 2) - .055), ('in', '#4b2f10', 'cloth', lambda p: smax(np.sqrt((p[1] - .72) ** 2 + p[2] ** 2) - .17, np.abs(p[0] - .55) - .05, .02))]
