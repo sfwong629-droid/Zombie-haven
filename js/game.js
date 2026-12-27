@@ -7,7 +7,7 @@ if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'session
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.715', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.719', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -5503,6 +5503,7 @@ function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it,
   const { x, y } = heapTile(h); for (const t of trapMap().values()) if (t.type === 'trench' && t.ch > 0 && Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: t.x + .5, y: t.y + .5 }) === h.o) return t; return null;
 }
 function heapTick() {   /* four times a second */
+  if (HEAPS.demo) heapDemo();
   if (tick % 15 !== 9 || !(S.dead || []).length || S.sh && S.sh.practice) return; const on = heapOn(), H = heapList(); if (!H.length) return;
   if (H.some((h) => h.e.open)) { for (const h of H) if (h.e.open) { HEAPS.st.delete(h.key); for (const b of h.L) { delete b.h; delete b.f; } } bodyVer++; return; }   /* a gate thrown wide knocks its heap over */
   for (const h of H) { const q = heapState(h), need = HEAP.need[h.e.type], V = h.e.s === 'v';
@@ -5518,17 +5519,21 @@ function heapTick() {   /* four times a second */
     if (best && heapClimb(best, h)) { q.next = tick + HEAP.gap; const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapOver !== d) { S.heapOver = d; note('important', '🧟 They are climbing over'); } } }
 }
 /* for the drawing */
-const heapsSeen = () => (S.dead && S.dead.length ? heapList().filter((h) => h.n > 3).map((h) => { h.fire = (HEAPS.st.get(h.key) || {}).fire || 0; return h; }) : []);
-/* test towns: the moment itself, on the side the player can see best: the heap is high enough and a crowd stands at it */
+const heapsSeen = () => (S.dead && S.dead.length ? heapList().filter((h) => h.n > 0).map((h) => { h.fire = (HEAPS.st.get(h.key) || {}).fire || 0; return h; }) : []);
+/* test towns: a heap from nothing, on the side the player can see best: a crowd at the wall, one of them falls every HEAPS.demo.gap ticks until it is high enough, then they climb */
+function heapDemo() {
+  const D = HEAPS.demo; if (D.w !== world || !heapOn()) { HEAPS.demo = null; return; } if (tick < D.next) return; const n = S.dead.reduce((s, b) => s + (b.h === D.key ? 1 : 0), 0); if (n >= D.n) { HEAPS.demo = null; return; }
+  const L = S.z.filter((z) => z.hp > 0 && !z.leap && heapJoin(z) === D.key); D.next = tick + (L.length ? D.gap : 10); if (L.length) { const z = L[Math.floor(rnd() * L.length)]; z.hitT = 9; z.hp = 0; }
+}
 function heapTest() {
   if ((S.lvl || 1) < HEAP.lvl) return `Bodies pile up from level ${HEAP.lvl}: load a bigger test town.`; S.dh = null; S.z = S.z.filter((z) => !z.dh); S.hour = 21; S.heapN = heapNight(); S.heapTold = S.heapOver = null;
   const shut = (h, t) => { const b = heapLand(h); return chOn() && chLab(chMap(), { x: t.x + .5, y: t.y + .5 }) !== chLab(chMap(), b); };   /* with a gap somewhere they walk round to it */
   const c = townCentre(), H = allWalls().filter((e) => e.edge && !e.broken && !e.open && e.type !== 'gate').map((e) => ({ e, m: wc(e), o: heapOut(e) })).filter((h) => { const t = heapTile(h); return h.o > 0 && heapLand(h) && shut(h, t) && Wd.walkable(world, t.x, t.y, true); }).sort((a, b) => Math.hypot(a.m.x - c.x, a.m.y - c.y) - Math.hypot(b.m.x - c.x, b.m.y - c.y)), h = H[0]; if (!h) return 'The wall has a gap, so they just walk in. Try the level 12 town.';
   const V = h.e.s === 'v', key = heapKey(h.e, h.o), n = HEAP.need[h.e.type] + 1, t = heapTile(h); S.dead = bodies().filter((b) => b.h !== key);
-  for (let i = 0; i < n; i++) S.dead.push({ i: S.bodyN = (S.bodyN || 0) + 1, x: t.x + .5, y: t.y + .5, t: i % 3 ? 'walker' : 'runner', d: S.day, h: key }); bodyVer++; HEAPS.st.set(key, { next: tick + 150, fire: 0 });
+  bodyVer++; HEAPS.st.delete(key); HEAPS.demo = { key, n, w: world, next: tick + 90, gap: 60 };
   for (const e of allWalls()) if (!e.broken && dist(wc(e), h.m) < 3) e.hp = e.max;
-  for (let i = 0; i < 30; i++) { const d = .5 + (i / 6 | 0) * .6, u = (i % 6 - 2.5) * .45, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (!Wd.walkable(world, Math.floor(w.x), Math.floor(w.y), true)) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
-  centerOn(h.m.x, h.m.y); return 'The bodies are piled high. Watch them climb over.';
+  for (let i = 0; i < 36; i++) { const d = .5 + (i / 6 | 0) * .6, u = (i % 6 - 2.5) * .45, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (!Wd.walkable(world, Math.floor(w.x), Math.floor(w.y), true)) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
+  centerOn(h.m.x, h.m.y); return 'Watch the pile grow. Then they climb over.';
 }
 /* ---------------- the clean-up: bodies stay where they fell, a crew carts them out, you light the pile ----------------
    Owner, 23 Dec: "What are we going to do about the bodies of the zombies ... What do you suggest to fill this logic flaw?", "maybe something the
@@ -11732,10 +11737,9 @@ function driveEnd() { const d = S.drive; for (const q of vehCrew()) { delete q.g
 function vehClimb(s) {   /* whoever rode home climbs out beside the bay */
   S.sv.filter((q) => q.rideIn).forEach((q, i) => { delete q.rideIn; delete q.gtRide; delete q.gtDrive; delete q.gtAim; const p = s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : q.w; q.w = { ...p }; if (q.hp > 0 && q.mode === 'away') enterFree(q, 0); }); }
 function vehLoad() { for (const q of S.sv) { delete q.gtRide; delete q.gtDrive; } if (!S.drive && !S.sv.some((q) => q.rideIn)) return; const d = S.drive; for (const q of (S.trip && S.trip.members) || []) { delete q.gtRide; delete q.gtDrive; } S.drive = null; vehClimb(d && d.back && VEH[d.k] ? vehSpot(d.k) : null); }   /* a town closed in the middle of a drive opens with it done: home and out of the vehicle, or on the road */
-const vehLow = (d) => !!d && (d.back ? d.path.length - 1 - d.i : d.on ? 9 : d.i) < 8;   /* under the roof of its Garage: who stands in the back sits down */
 const vehSeen = () => {   /* for the renderer: every motor vehicle that is in town, and where */
   const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && GT.k === k) continue; const t = S.trip; if (t && t.veh === k && !(D && D.next && D.next.k === k)) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
-  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v, low: vehLow(D) }); return out; };
+  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v }); return out; };
 function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build the cart, repair */
   const d = EXP_DEFS[expSel.dest] || {}; if (d.stronghold) return '';
   const own = Object.keys(VEH).filter((k) => vehOf(k)); if (expSel.veh && !vehReady(expSel.veh)) expSel.veh = null;
@@ -11821,7 +11825,7 @@ function gtShoot(s, R, up) {   /* one of them, in the back or on foot: aims, fir
   if (!z) { let bd = 1e9; for (const q of S.z) { if (!ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } }   /* the nearest, but not the one a friend already has */
   s.gtZ = z; if (!z) return null; const to = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); if (up) { s.gtAim += Math.max(-.16, Math.min(.16, gtTurn(s.gtAim, to))); if (Math.abs(gtTurn(s.gtAim, to)) > .2) return z; }
   if (s.gtCd > 0 || s.reloadT > 0) return z; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); s.gtHalt = 20; s.gtN = (s.gtN || 0) + 1; if (w.mag && --s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); SFX(hitSfx(w));
-  if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, h: up ? .88 : 0, bow: w.kind === 'bow' }); if (gtHit(z, gtDmg(s, w) * (.9 + rnd() * .2)) && w.ranged) GT.shot++; return z; }
+  if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, h: up ? .54 : 0, bow: w.kind === 'bow' }); if (gtHit(z, gtDmg(s, w) * (.9 + rnd() * .2)) && w.ranged) GT.shot++; return z; }
 function gtGuns() {   /* everyone in the back */
   const t = GT.t; if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null; gtSeat();
   for (const s of GT.crew.slice(1)) { s.target = null; s.stateTicks = 0; if (!weaponOf(s).ranged || !gtShoot(s, rangeOf(s), true)) s.gtAim += Math.max(-.06, Math.min(.06, gtTurn(s.gtAim, t.yaw + (s.gtRide === 3 ? 2.6 : (s.gtRide === 1 ? -.5 : .5))))); } }   /* nothing in reach: they keep watch, each their own way */
@@ -12033,7 +12037,7 @@ function trkTick() {   /* from simTick, after the clock has moved */
 function trkRoll() {   /* between its bay and the gate it drives itself, with everybody in it */
   if (GT.ph === 'out' && GT.way.ver !== world.ver) { GT.box = trkBox(); if (!vehLook(GT.way, GT.box.gates.filter(trkIn).sort((a, b) => dist(a, GT.t.w) - dist(b, GT.t.w)).map(trkVia))) { const p = driveAt(GT.way), w = vehBend(p, (...L) => vehWay(GT.k, true, ...L)); GT.home = GT.box.gates[0]; GT.way = w; if (!w) { trkDone(); return; } w.f = 1.25; GT.ph = 'in'; } }   /* no gate left to leave by: back in */
   else if (GT.ph === 'in' && !vehLook(GT.way)) { trkDone(); return; } if (GT.way.to) GT.gate = GT.way.to.g || GT.way.to;
-  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); GT.low = d.back ? vehLow(d) : d.i < 8 && !d.on; pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
+  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
   if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.way = null; GT.still = 0; GT.free = tick + 240; if (GT.turn) trkTurn(); } } }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
 function trkTurn() { if (!GT.home) GT.homeT = tick; const G = GT.box.gates.filter(trkIn); GT.home = (G.length ? G : GT.box.gates).reduce((a, b) => (dist(b, GT.t.w) < dist(a, GT.t.w) ? b : a)); GT.hold = null; GT.pid = null; }   /* for home, by the nearest gate */
@@ -12043,7 +12047,7 @@ function trkGuns() {
     let z = null; if (w.ranged) { const R = rangeOf(s), ok = (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= R; if (GT.mark && ok(GT.mark)) z = GT.mark; else if (s.gtZ && S.z.includes(s.gtZ) && ok(s.gtZ)) z = s.gtZ; else { let bd = 1e9; for (const q of S.z) { if (Math.abs(q.w.x - s.w.x) > R || Math.abs(q.w.y - s.w.y) > R || !ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } } }
     s.gtZ = z; const to = z ? Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x) : t.yaw + (s.gtRide === 3 ? 2.6 : s.gtRide === 1 ? -.5 : .5), v = z ? .16 : .06; s.gtAim += Math.max(-v, Math.min(v, gtTurn(s.gtAim, to)));
     if (!z || s.gtCd > 0 || s.reloadT > 0 || Math.abs(gtTurn(s.gtAim, to)) > .2) continue;
-    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: 1.7 }[GT.k] || .88;
+    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: .7 }[GT.k] || .54;
     if (z.hp <= 0) { GT.shot++; s.gtZ = null; } } }
 /* ---- the truck and the dead ---- */
 function trkRam() {
@@ -17298,7 +17302,7 @@ const TT_JUMPS = [
   { k: 'roam', ic: '🧟', t: 'Daytime roamers', s: 'A group comes to the fence', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 10; const n = roamGroup(4); return n ? `${n} zombies are coming to the fence. A banner says which side.` : 'No room for a roaming group right now (too many zombies about).'; } },
   { k: 'dayhorde', ic: '☀️', t: 'Day horde', s: 'Warned now, at the fence in an hour', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 8; S.dh = null; S.z = S.z.filter((z) => !z.dh); dhStart(S.hour + 1); return `Day horde: about ${S.dh.n} from the ${dhSideName[S.dh.side]} at ${String(S.dh.at).padStart(2, '0')}:00.`; } },
   ...[100, 200, 300, 400, 500].map((n) => ({ k: 'h' + n, ic: '🧟', t: 'Horde of ' + n, s: n === 500 ? 'The biggest crowd the game was tested with' : n + ' zombies come at night from every side', go: () => ttHorde(n) })),   /* 3D.594 (owner, 20 Dec: "where can I test the 300 zombie"); 3D.596 100, 200 and 400 too ("Can you generate town with 100, 200, and 400 zombie test also") */
-  { k: 'heap', ic: '🧗', t: 'Body pile', s: 'They climb over the wall', go: () => heapTest() },
+  { k: 'heap', ic: '🧗', t: 'Body pile', s: 'Watch it grow, then they climb', go: () => heapTest() },
   { k: 'fcall', ic: '🌿', t: 'A friend calls', s: 'Greenwater needs a squad tonight', go() { const F = fac('green'); F.met = true; F.ally = true; F.att = Math.max(70, F.att || 0); F.goneUntil = 0; S.fcall = { st: '', next: 0, d: 0 }; fcRing(); return 'Say yes and pick who goes.'; } },
   { k: 'gtruck', ic: '🛻', t: 'Truck', s: 'Drive, shoot and run them over', go: () => gtStart() },   /* 18b-gun-truck.js */
   { k: 'lead', ic: '🏃', t: 'Lead a survivor', s: 'Hold to run, they shoot as they go', go: () => ltStart() },   /* 10q-lead.js */

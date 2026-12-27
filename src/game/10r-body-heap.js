@@ -74,6 +74,7 @@ function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it,
   const { x, y } = heapTile(h); for (const t of trapMap().values()) if (t.type === 'trench' && t.ch > 0 && Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: t.x + .5, y: t.y + .5 }) === h.o) return t; return null;
 }
 function heapTick() {   /* four times a second */
+  if (HEAPS.demo) heapDemo();
   if (tick % 15 !== 9 || !(S.dead || []).length || S.sh && S.sh.practice) return; const on = heapOn(), H = heapList(); if (!H.length) return;
   if (H.some((h) => h.e.open)) { for (const h of H) if (h.e.open) { HEAPS.st.delete(h.key); for (const b of h.L) { delete b.h; delete b.f; } } bodyVer++; return; }   /* a gate thrown wide knocks its heap over */
   for (const h of H) { const q = heapState(h), need = HEAP.need[h.e.type], V = h.e.s === 'v';
@@ -89,15 +90,19 @@ function heapTick() {   /* four times a second */
     if (best && heapClimb(best, h)) { q.next = tick + HEAP.gap; const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapOver !== d) { S.heapOver = d; note('important', '🧟 They are climbing over'); } } }
 }
 /* for the drawing */
-const heapsSeen = () => (S.dead && S.dead.length ? heapList().filter((h) => h.n > 3).map((h) => { h.fire = (HEAPS.st.get(h.key) || {}).fire || 0; return h; }) : []);
-/* test towns: the moment itself, on the side the player can see best: the heap is high enough and a crowd stands at it */
+const heapsSeen = () => (S.dead && S.dead.length ? heapList().filter((h) => h.n > 0).map((h) => { h.fire = (HEAPS.st.get(h.key) || {}).fire || 0; return h; }) : []);
+/* test towns: a heap from nothing, on the side the player can see best: a crowd at the wall, one of them falls every HEAPS.demo.gap ticks until it is high enough, then they climb */
+function heapDemo() {
+  const D = HEAPS.demo; if (D.w !== world || !heapOn()) { HEAPS.demo = null; return; } if (tick < D.next) return; const n = S.dead.reduce((s, b) => s + (b.h === D.key ? 1 : 0), 0); if (n >= D.n) { HEAPS.demo = null; return; }
+  const L = S.z.filter((z) => z.hp > 0 && !z.leap && heapJoin(z) === D.key); D.next = tick + (L.length ? D.gap : 10); if (L.length) { const z = L[Math.floor(rnd() * L.length)]; z.hitT = 9; z.hp = 0; }
+}
 function heapTest() {
   if ((S.lvl || 1) < HEAP.lvl) return `Bodies pile up from level ${HEAP.lvl}: load a bigger test town.`; S.dh = null; S.z = S.z.filter((z) => !z.dh); S.hour = 21; S.heapN = heapNight(); S.heapTold = S.heapOver = null;
   const shut = (h, t) => { const b = heapLand(h); return chOn() && chLab(chMap(), { x: t.x + .5, y: t.y + .5 }) !== chLab(chMap(), b); };   /* with a gap somewhere they walk round to it */
   const c = townCentre(), H = allWalls().filter((e) => e.edge && !e.broken && !e.open && e.type !== 'gate').map((e) => ({ e, m: wc(e), o: heapOut(e) })).filter((h) => { const t = heapTile(h); return h.o > 0 && heapLand(h) && shut(h, t) && Wd.walkable(world, t.x, t.y, true); }).sort((a, b) => Math.hypot(a.m.x - c.x, a.m.y - c.y) - Math.hypot(b.m.x - c.x, b.m.y - c.y)), h = H[0]; if (!h) return 'The wall has a gap, so they just walk in. Try the level 12 town.';
   const V = h.e.s === 'v', key = heapKey(h.e, h.o), n = HEAP.need[h.e.type] + 1, t = heapTile(h); S.dead = bodies().filter((b) => b.h !== key);
-  for (let i = 0; i < n; i++) S.dead.push({ i: S.bodyN = (S.bodyN || 0) + 1, x: t.x + .5, y: t.y + .5, t: i % 3 ? 'walker' : 'runner', d: S.day, h: key }); bodyVer++; HEAPS.st.set(key, { next: tick + 150, fire: 0 });
+  bodyVer++; HEAPS.st.delete(key); HEAPS.demo = { key, n, w: world, next: tick + 90, gap: 60 };
   for (const e of allWalls()) if (!e.broken && dist(wc(e), h.m) < 3) e.hp = e.max;
-  for (let i = 0; i < 30; i++) { const d = .5 + (i / 6 | 0) * .6, u = (i % 6 - 2.5) * .45, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (!Wd.walkable(world, Math.floor(w.x), Math.floor(w.y), true)) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
-  centerOn(h.m.x, h.m.y); return 'The bodies are piled high. Watch them climb over.';
+  for (let i = 0; i < 36; i++) { const d = .5 + (i / 6 | 0) * .6, u = (i % 6 - 2.5) * .45, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (!Wd.walkable(world, Math.floor(w.x), Math.floor(w.y), true)) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
+  centerOn(h.m.x, h.m.y); return 'Watch the pile grow. Then they climb over.';
 }
