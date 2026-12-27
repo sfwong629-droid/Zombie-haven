@@ -283,12 +283,13 @@ function dropBag(w, amt, killer, extra, rar) {   /* tossed a little away from th
 }
 function fetchBag(s) {
   if (isNight()) return false;   /* idea 1 (owner, 19 Dec): at night the bags are left lying for the player to tap */
-  const bag = (S.bags || []).filter((b) => !b.opened && dist(b.w, s.w) < 4 && (!fenceOn() || fenceGap(b.w) <= FENCE.bag)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
+  const bag = (S.bags || []).filter((b) => !b.opened && !bagKeep(b) && dist(b.w, s.w) < 4 && (!fenceOn() || fenceGap(b.w) <= FENCE.bag)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
   if (!bag || threatOf(s) || S.z.some((z) => z.hp > 0 && z.mode !== 'zleave' && dist(z.w, s.w) < 8)) return false;   /* 3D.64 owner: no grabbing bags mid-fight */
   s.mode = 'loot'; s.lootId = bag.id; s.path = null; s.target = null; s.why = 'Grabbing the dropped bag'; return true;
 }
+const bagKeep = (b) => b.rar === 'epic' && tkOn();   /* the boss loot card would stop the clock behind the screen you lead on: that bag waits */
 function openBag(bag, s) {
-  if (bag.opened) return; bag.opened = tick; bag.f = 0; S.mat += bag.amt; if (bag.amt) flow('mat', 'Zombie drops', bag.amt); SFX('reward');
+  if (bag.opened || bagKeep(bag)) return; bag.opened = tick; bag.f = 0; S.mat += bag.amt; if (bag.amt) flow('mat', 'Zombie drops', bag.amt); SFX('reward');
   if (bag.amt) floats.push({ w: { ...bag.w }, t: '+' + bag.amt + ' ⚙', col: '#9fe0ff', a: 80, big: true });
   const ex = { ...(bag.extra || {}) }, item = ex.item; delete ex.item; addLoot(ex, 'Zombie drops'); if (item) stashAdd(item);
   Object.entries(ex).forEach(([k, v], i) => floats.push({ w: { x: bag.w.x, y: bag.w.y - .3 * (i + 1) }, t: '+' + v + ' ' + RES_ICON[k], col: RARITY[RES_RAR[k]].c, a: 90, big: true }));
@@ -308,9 +309,9 @@ function tapBag(bag) {
   S.bagTaps = (S.bagTaps || 0) + 1; return true;
 }
 function bagsTick() {
-  if (tick % 60 === 0 && isNight() && !S.bagHint && (S.bags || []).some((b) => !b.opened)) { S.bagHint = 1; note('important', 'The dead drop bags: tap them to pick them up', { banner: '👆 Tap the dropped bags to pick them up' }); }
+  if (tick % 60 === 0 && isNight() && !S.bagHint && !tkOn() && (S.bags || []).some((b) => !b.opened)) { S.bagHint = 1; note('important', 'The dead drop bags: tap them to pick them up', { banner: '👆 Tap the dropped bags to pick them up' }); }
   if (tick % 60 === 0 && !isNight()) for (const b of S.bags || []) {   /* V3D.17: a bag nobody went for gets fetched by the nearest idle survivor (idea 1: by day only) */
-    if (b.opened || tick - b.t0 < 150 || S.sv.some((q) => q.lootId === b.id && q.mode === 'loot') || zombieNear(b.w, 7)) continue;
+    if (b.opened || bagKeep(b) || tick - b.t0 < 150 || S.sv.some((q) => q.lootId === b.id && q.mode === 'loot') || zombieNear(b.w, 7)) continue;
     const q = S.sv.filter((q) => ['free', 'wait', 'walk', 'postCombat'].includes(q.mode) && !q.sleeping && !zombieNear(q.w, 7) && !insideBuilding(q) && q.hp > q.max * .3 && dist(q.w, b.w) < 14 && !threatOf(q)).sort((x, y) => dist(x.w, b.w) - dist(y.w, b.w))[0];
     if (q) { q.mode = 'loot'; q.lootId = b.id; q.path = null; q.target = null; q.dest = null; q.why = 'Picking up a dropped bag'; }
   }
@@ -319,15 +320,16 @@ function bagsTick() {
   { const waiting = (S.bags || []).filter((b) => !b.opened); if (waiting.length > BAG_MAX) waiting.sort((a, b) => a.t0 - b.t0).slice(0, waiting.length - BAG_MAX).forEach((b) => openBag(b)); } if (S.bags && S.bags.length) S.bags = S.bags.filter((b) => !b.opened || tick - b.opened < 120); }
 let bagTops = null, bagTopT = -1;
 function bagTop(b) {   /* one marker for a heap: a tap on it picks up all within BAG_SCOOP. 27 Dec (Sik Fai: "The amount of loot icon on the screen is too much") */
-  if (bagTopT !== Math.floor(tick / 15) || !bagTops) { bagTopT = Math.floor(tick / 15); bagTops = []; for (const q of S.bags || []) if (!q.opened && !bagTops.some((o) => dist(o.w, q.w) < BAG_SCOOP)) bagTops.push(q); } return bagTops.includes(b); }
+  if (bagTopT !== Math.floor(tick / 15) || !bagTops) { bagTopT = Math.floor(tick / 15); bagTops = new Map(); for (const q of S.bags || []) { if (q.opened) continue; const o = [...bagTops.keys()].find((o) => dist(o.w, q.w) < BAG_SCOOP); if (!o || q.rar !== 'common') bagTops.set(o || q, q.rar); } }   /* its colour says when there is something better in the heap */
+  return bagTops.get(b); }
 function drawBagFx() {   /* glints on waiting bags, a burst of stars when one opens */
   if (tkOn()) return;   /* leading: a tap is an order, so no bag asks for one until it is over */
   for (const b of S.bags || []) {
     const p = project(b.w.x, b.w.y), u = hudU();
-    if (!b.opened && isNight() && window.ZHIcons) { if (!bagTop(b)) continue;   /* idea 1: at night a waiting bag wears a small glowing marker, so it can be found in the dark and tapped */
+    if (!b.opened && isNight() && window.ZHIcons) { const rar = bagTop(b); if (!rar) continue;   /* idea 1: at night a waiting bag wears a small glowing marker, so it can be found in the dark and tapped */
       const im = ZHIcons.img('parts'), y = p.y - 16 * u + Math.sin(tick / 9 + b.t0) * 2 * u, r = 9 * u, gl = ctx.createRadialGradient(p.x, y, 0, p.x, y, r * 2.4);
       ctx.save(); gl.addColorStop(0, 'rgba(255,236,160,.55)'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.fillRect(p.x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
-      ctx.beginPath(); ctx.arc(p.x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = b.rar === 'common' ? '#f2c14e' : '#c77dff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = rar === 'common' ? '#f2c14e' : '#c77dff'; ctx.stroke();
       if (im && im.complete) ctx.drawImage(im, p.x - r * .75, y - r * .75, r * 1.5, r * 1.5); ctx.restore(); continue; }
     if (!b.opened) { const k = ((tick + b.id.length * 13) % 70) / 70; if (k < .35) { ctx.save(); ctx.globalAlpha = Math.sin(k / .35 * Math.PI); ctx.fillStyle = '#fff6c2'; hudStar(p.x + 5 * u, p.y - 13 * u, 3.6 * u, k * 4); ctx.fill(); ctx.restore(); } continue; }
     const t = (b.f = (b.f || 0) + 1) / 60; if (t > 1.2) continue;
@@ -567,7 +569,7 @@ function draw() {
   for (const c of S.crates || []) if (c.grab > 0 && !c.taken) { const p = project(c.w.x, c.w.y), u = hudU(), y = p.y - 40 * u;   /* V3D.17: prying the crate loose */
     ctx.save(); ctx.beginPath(); ctx.arc(p.x, y, 12 * u, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#5a3f31'; ctx.stroke(); ctx.lineWidth = 4 * u; ctx.lineCap = 'round'; ctx.strokeStyle = '#7fbf5a'; ctx.beginPath(); ctx.arc(p.x, y, 12 * u, -Math.PI / 2, -Math.PI / 2 + c.grab * Math.PI * 2); ctx.stroke(); ctx.restore();
     const im = window.ZHIcons && ZHIcons.img && ZHIcons.img('box'); if (im && im.complete) ctx.drawImage(im, p.x - 8 * u, y - 8 * u, 16 * u, 16 * u); }
-  drawSites(); drawBagFx(); drawAbil(); for (const f of floats) { if (!f.a0) { f.a0 = f.a; f.dx = Math.random() < .5 ? -1 : 1; } if (tkOn() && /[⭐⚙]/u.test(f.t)) continue;   /* leading: no gains over the fight */ floatCozy(f, project(f.w.x, f.w.y)); } drawLevelUps();
+  drawSites(); drawBagFx(); drawAbil(); for (const f of floats) { if (!f.a0) { f.a0 = f.a; f.dx = Math.random() < .5 ? -1 : 1; } if (tkOn() && !f.tk && !/^[-+]\d+$/.test(f.t)) continue;   /* leading: only hits, heals and answers to your own orders over the fight */ floatCozy(f, project(f.w.x, f.w.y)); } drawLevelUps();
   if (floats.length > 80) floats.splice(0, floats.length - 80);   /* a burst of numbers can't pile up */
   for (let i = floats.length - 1; i >= 0; i--) if (--floats[i].a <= 0) floats.splice(i, 1);
   if (debug) drawDebug();
@@ -4864,7 +4866,7 @@ const tkLead = () => (tkOn() ? S.sv.find((q) => q.id === TK.lead && cmdAble(q)) 
 const tkSq = (q) => TK.sq.get(q.id), tkAll = (k) => S.sv.filter((q) => tkSq(q) === k), tkUp = (k) => cmdFighters().filter((q) => tkSq(q) === k), tkMe = () => TK.sq.get(TK.lead) || 0, tkOthers = () => [0, 1, 2].slice(0, TK.n).filter((k) => k !== tkMe());
 const tkPost = (q) => !!q.opOn || (!!myPost(q) && postActive(myPost(q))), tkOff = () => cmdFighters().filter((q) => !tkPost(q)), tkMax = () => { const n = tkOff().length; return n >= TKC.need[3] ? 3 : n >= TKC.need[2] ? 2 : 1; };
 const tkGoes = (q) => tkSq(q) === tkMe() ? !TK.alone : TK.job[tkSq(q)] === 'with';   /* runs with you */
-const tkSay = (w, t, col) => floats.push({ w: { ...w }, t, col: col || '#ffe9b8', a: 70 });
+const tkSay = (w, t, col) => floats.push({ w: { ...w }, t, col: col || '#ffe9b8', a: 70, tk: 1 });
 /* ---- squads: even, somebody who hits and somebody who shoots in each, you in the first ---- */
 function tkSplit(n) {
   n = Math.max(1, Math.min(n, tkMax())); const L = tkOff(), l = L.find((q) => q.id === TK.lead), cap = Math.ceil(L.length / n), Q = [[], [], []].slice(0, n), gun = (q) => !!weaponOf(q).ranged; L.sort((a, b) => (b === l) - (a === l) || a.id - b.id); TK.sq = new Map();
@@ -12856,7 +12858,7 @@ function shPauseBadge(y, hint) { const w = 176, h = 46, x = VW / 2 - w / 2; ctx.
   if (hint) { ctx.textAlign = 'center'; ctx.font = '700 15px Fredoka, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(12,24,44,.9)'; ctx.strokeText('Give orders, then tap ▶', VW / 2, y + h + 16); ctx.fillStyle = '#d8f2ff'; ctx.fillText('Give orders, then tap ▶', VW / 2, y + h + 16); } ctx.restore(); }
 function shDraw() {   /* the 2D overlay while watching the squad */
   shTapLayer(); const H = S.sh; if (!H || !H.view || !window.ZH3D || !ZH3D.shProject) return; ctx.save(); ctx.textAlign = 'center'; const HU = Math.max(.72, Math.min(1.5, H.cz * .62));
-  if (H.paused) { ctx.fillStyle = 'rgba(22,44,80,.46)'; ctx.fillRect(0, 0, VW, VH); ctx.strokeStyle = 'rgba(159,224,255,.75)'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, VW - 6, VH - 6); }   /* overnight 20 Dec: paused: a cold tint, so it reads as stopped */   /* overnight 20 Dec (owner: "make the paused state obvious"): the tint twice as strong, and a cold frame round the view */
+  if (H.paused) { ctx.fillStyle = 'rgba(22,44,80,.46)'; ctx.fillRect(0, 0, VW, VH); ctx.strokeStyle = H.lead != null ? 'rgba(255,255,255,.6)' : 'rgba(159,224,255,.75)'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, VW - 6, VH - 6); }   /* overnight 20 Dec: paused: a cold tint, so it reads as stopped */   /* overnight 20 Dec (owner: "make the paused state obvious"): the tint twice as strong, and a cold frame round the view */
   if (SLT) slDraw(H, HU); { shHoldDraw(H, HU); H.folOff = shFollowOff(H); }   /* overnight 20 Dec: the follow offset is measured here, right after the 3D view drew with this camera (in the tick the camera may not have moved yet) */
   const LB = [], foes = SHLAB ? H.zs.filter((z) => z.hp > 0 && !z.hid && !(z.mode === 'sleep' && !H.woke[z.room])) : [];   /* overnight 20 Dec (playtest: in a boss fight letters, levels, bars, ✦ and numbers made one blob): in the Stronghold test a bar that would sit on another moves up, and the team letter and level hide while the dead are close */
   for (const u of H.units) { if (u.hp <= 0) continue; const p = ZH3D.shProject(u.w.x, u.w.y, 1.2), f = ZH3D.shProject(u.w.x, u.w.y, 0); if (!p) continue;
@@ -14120,7 +14122,7 @@ const SL_CSS = `html.slLead #shPanel{display:none!important}html.slLead #shTop :
     #sl .r{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:68px 68px;gap:10px}#sl .r button{position:relative;height:68px;border-radius:22px;background:#161a21d9;border:1.5px solid #ffffff4d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:visible;white-space:nowrap}#sl .r button[data-s=use]{grid-column:2}#sl .r b{font-size:22px;line-height:1}#sl .r :is(button:disabled,.dim) b{opacity:.4}#sl .r :is(button:disabled,.dim){color:#ffffffa0}#sl .r u{font-size:18px;line-height:15px;color:#fff;text-decoration:none}#sl.side .r{grid-template-columns:62px 62px;gap:8px}#sl.side .r button{height:62px}#sl .r .wh{background:#fff;border-color:#fff;color:#14181d}#sl .r button:active{transform:scale(.95)}#sl .r .go{border-color:#fff;background:#fff;color:#14181d}#sl .r small{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#0f1318;color:#fff;font:800 12px/20px Manrope,sans-serif;text-align:center}
     #sl .top{position:absolute;display:flex;align-items:center;justify-content:space-between}#sl .fc{display:flex;align-items:center;gap:0}#sl .fc button{position:relative;width:46px;height:50px;background:none;border:0;display:grid;place-items:center}#sl .fc button>span{grid-area:1/1;width:38px;height:38px;padding:4px;transition:transform .15s;box-sizing:border-box;border-radius:50%;background:conic-gradient(var(--hc) var(--h),#0a0d12c0 0);display:grid}#sl .fc .phFace{width:100%;height:100%;min-width:0;padding:0;box-shadow:none}#sl .fc .phFace img{transform:scale(1.5);transform-origin:50% 22%}#sl .fc .me{z-index:1}#sl .fc .me>span{transform:scale(1.18);box-shadow:0 0 0 3px #fff}#sl .fc .off{opacity:.45;filter:grayscale(1)}#sl .fc .hl>span{animation:slLow .6s infinite alternate}@keyframes slLow{to{box-shadow:0 0 0 5px #fff}}#sl .fc.hi>:not(.me)>span{animation:slHi .5s 4 alternate}@keyframes slHi{to{transform:scale(1.14)}}
     #sl .fc i{display:none;position:absolute;right:-1px;bottom:0;width:18px;height:18px;border-radius:50%;background:#fff}#sl .fc i svg{display:block;width:14px;height:14px;margin:2px}#sl .fc .st i{display:block}#sl .top>button{flex:none;width:44px;height:44px;border-radius:16px;background:#161a21d9;border:1.5px solid #ffffff4d;display:grid;place-items:center}
-    #sl .shPz{display:block;width:14px;height:16px;border:solid;border-width:0 5px;box-sizing:border-box}#sl .ps{display:none}#sl.paused .top>button{visibility:hidden}#sl.paused .ps{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:12px}#sl .ps p{flex:1 0 100%;margin:0;text-align:center;font-size:15px}#sl .ps p:empty{display:none}#sl .ps button{width:132px;height:58px;border-radius:20px;background:#161a21e6;border:1.5px solid #ffffff4d;font-size:16px}#sl .ps [data-s=pause]{background:#c6ff4d;border-color:#c6ff4d;color:#1c2410}
+    #sl .shPz{display:block;width:14px;height:16px;border:solid;border-width:0 5px;box-sizing:border-box}#sl .ps{display:none}#sl.paused .top>button{visibility:hidden}#sl.paused .ps{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:12px}#sl .ps p{flex:1 0 100%;margin:0;text-align:center;font-size:15px}#sl .ps p:empty{display:none}#sl .ps button{width:132px;height:58px;border-radius:20px;background:#161a21e6;border:1.5px solid #ffffff4d;font-size:16px}#sl .ps [data-s=pause]{background:#fff;border-color:#fff;color:#14181d}
     @media (max-width:359px){#sl .fc button{width:42px}#sl .fc button>span{width:36px;height:36px}}@media (max-height:480px){html.slLead #shTop{top:6px!important}}
     #sl .nw{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:16px}#sl .nw span{display:inline-block;padding:10px 22px 12px;border-radius:20px;background:#161a21d9}#sl .nw b{display:block;font-size:30px;color:var(--me)}`;
 /* ---------------- 27 Dec: two or three squads while one survivor is led (19d, 19e). Sik Fai: "What about if I want like 2 or 3 different squads? That is too simple or lack of control." ----------------

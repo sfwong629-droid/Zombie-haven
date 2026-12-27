@@ -14,7 +14,7 @@ const tkLead = () => (tkOn() ? S.sv.find((q) => q.id === TK.lead && cmdAble(q)) 
 const tkSq = (q) => TK.sq.get(q.id), tkAll = (k) => S.sv.filter((q) => tkSq(q) === k), tkUp = (k) => cmdFighters().filter((q) => tkSq(q) === k), tkMe = () => TK.sq.get(TK.lead) || 0, tkOthers = () => [0, 1, 2].slice(0, TK.n).filter((k) => k !== tkMe());
 const tkPost = (q) => !!q.opOn || (!!myPost(q) && postActive(myPost(q))), tkOff = () => cmdFighters().filter((q) => !tkPost(q)), tkMax = () => { const n = tkOff().length; return n >= TKC.need[3] ? 3 : n >= TKC.need[2] ? 2 : 1; };
 const tkGoes = (q) => tkSq(q) === tkMe() ? !TK.alone : TK.job[tkSq(q)] === 'with';   /* runs with you */
-const tkSay = (w, t, col) => floats.push({ w: { ...w }, t, col: col || '#ffe9b8', a: 70 });
+const tkSay = (w, t, col) => floats.push({ w: { ...w }, t, col: col || '#ffe9b8', a: 70, tk: 1 });
 /* ---- squads: even, somebody who hits and somebody who shoots in each, you in the first ---- */
 function tkSplit(n) {
   n = Math.max(1, Math.min(n, tkMax())); const L = tkOff(), l = L.find((q) => q.id === TK.lead), cap = Math.ceil(L.length / n), Q = [[], [], []].slice(0, n), gun = (q) => !!weaponOf(q).ranged; L.sort((a, b) => (b === l) - (a === l) || a.id - b.id); TK.sq = new Map();
