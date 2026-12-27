@@ -133,7 +133,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   // ---- 27 Dec: gear with a rule of its own (03b-new-gear.js); plus: what that rule is worth to the automatic pickers (itemScore)
   shield: { name: "Riot Shield", slot: "weapon", kind: "blunt", atk: 9, rate: 1.1, cost: 8, fx: "shield", plus: 10 },
   scythe: { name: "Scythe", slot: "weapon", kind: "blade", atk: 18, rate: 1.35, cost: 9, fx: "sweep", plus: 9 },
-  exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 1.4, cost: 6, fx: "spray", plus: 8 },
+  exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 0.9, cost: 6, fx: "spray", plus: 8 },
   thorns: { name: "Spiked Jacket", slot: "armor", def: 4, cost: 7, fx: "thorns", plus: 4 },
   hoodie: { name: "Hoodie", slot: "armor", def: 1, cost: 2, st: { end: 1 } },
   // ---- 3D.148 the owner's gear list, batch 1 (Tripo models fitted to the survivor) ----

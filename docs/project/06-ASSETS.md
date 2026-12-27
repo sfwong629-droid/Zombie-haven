@@ -128,6 +128,7 @@ These 14 are in the game and can be found and worn, but have no model of their o
 | File | What | Status | Source |
 |---|---|---|---|
 | `assets/characters/ai3d_v2/gear_weapons.glb` | 27 weapon models in one file | **In game** | Built in Blender by `tools/art/b3d/gear3d.py` (3D.94); the seven guns (pistol, revolver, magnum, shotgun, SMG, hunting rifle, assault rifle) are rebuilt after their menu pictures by `tools/art/guns3d.mjs` (27 Dec 2026), picture for metal and wood drawn there too; no outside model. Check: `tools/qa/guns_check.js` |
+| `assets/characters/ai3d_v2/gear_new.glb`, `outfit_spiked_m3.glb`, `outfit_spiked_f3.glb` | Riot Shield (baton, shield, pane), Scythe, Fire Extinguisher; the Spiked Jacket on both bodies | On the new-items branch, waits for the owner | Made in code by `tools/art/newgear3d.mjs` (27 Dec 2026), the jacket from the Biker Leathers outfit; no outside model. Pictures `assets/items/art/{shield,scythe,exting,thorns}.webp`: `tools/art/iso_new.py`. Check: `tools/qa/new_gear_check.js` |
 
 In it: Lead Pipe, Kitchen Knife, Crowbar, Nail Bat, Machete, Scrap Spear, Fire Axe, Sledgehammer, Katana, Revolver, Shotgun, SMG, Hunting Bow, Crossbow, Golf Club, Hatchet, Cleaver, Shovel, Road Sign, Spiked Club, Magnum, Pistol, Hunting Rifle, Assault Rifle, plus three size references (bat, pistol, rifle).
 

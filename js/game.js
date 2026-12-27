@@ -837,7 +837,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   // ---- 27 Dec: gear with a rule of its own (03b-new-gear.js); plus: what that rule is worth to the automatic pickers (itemScore)
   shield: { name: "Riot Shield", slot: "weapon", kind: "blunt", atk: 9, rate: 1.1, cost: 8, fx: "shield", plus: 10 },
   scythe: { name: "Scythe", slot: "weapon", kind: "blade", atk: 18, rate: 1.35, cost: 9, fx: "sweep", plus: 9 },
-  exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 1.4, cost: 6, fx: "spray", plus: 8 },
+  exting: { name: "Fire Extinguisher", slot: "weapon", kind: "spray", atk: 0, rate: 1.3, range: 0.9, cost: 6, fx: "spray", plus: 8 },
   thorns: { name: "Spiked Jacket", slot: "armor", def: 4, cost: 7, fx: "thorns", plus: 4 },
   hoodie: { name: "Hoodie", slot: "armor", def: 1, cost: 2, st: { end: 1 } },
   // ---- 3D.148 the owner's gear list, batch 1 (Tripo models fitted to the survivor) ----
@@ -1251,13 +1251,13 @@ const rankRules = [{ rank: 1, ren: 0, income: 0, residents: 0, facilities: 0 }, 
 
 /* ---------------- 27 Dec: gear that plays its own way (Riot Shield, Scythe, Fire Extinguisher, Spiked Jacket) ----------------
    Each has one rule (ITEMS[..].fx) that no other item has, the same in town, in strongholds and in camps:
-     shield  the holder takes half of every hit, and the dead near the fight turn on them instead of on a friend
+     shield  the holder takes half of every hit, and the dead near the fight turn on them instead of on a friend, 4 at a time
      sweep   one swing also cuts up to 3 more in front, at 70%
-     spray   a blast pushes back every ordinary zombie in front and leaves it dazed; it also puts fires out faster
+     spray   a blast pushes back every ordinary zombie in front and leaves it dazed, the same one at most once in 5 seconds; it also puts fires out faster
      thorns  whatever bites the wearer is hurt back
    The big ones (a boss, a Brute, an Alpha, a Digger) are not pushed; a boss is never finished off by a second-hand hit, so his own ending always plays.
    Check: tools/qa/new_gear_check.js; numbers: tools/balance/new_gear_dec27/results.md */
-const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 3, share: .7, cone: .7, blow: 1.9, push: .7, daze: 75, slide: 12, prick: 8 };
+const NEWFX = { guard: .5, draw: 1.8, drawEach: 30, arc: .85, reach: 1.3, more: 3, share: .7, cone: .7, blow: 1.9, push: .7, daze: 75, slide: 12, again: 300, hold: 4, prick: 3 };
 const wFx = (s) => { const w = weaponOf(s); return w && w.fx; };
 const gearBig = (z) => !!z.boss || ['boss', 'brute', 'alpha', 'digger'].includes(z.type);
 const gearHurt = (t, taunting) => (t && t.job !== undefined && !taunting && wFx(t) === 'shield' ? NEWFX.guard : 1);   /* a taunting Guard already takes half: the two don't add up */
@@ -1272,9 +1272,9 @@ function gearExtra(z, s, dmg, H) {   /* second-hand damage: the ones a sweep als
 function gearHit(s, z, dmg, H) {   /* right after a blow lands: the scythe's sweep, the extinguisher's blast */
   const fx = wFx(s); if (fx !== 'sweep' && fx !== 'spray') return;
   if (fx === 'sweep') { const L = gearFoes(H).filter((o) => o !== z && dist(o.w, z.w) < NEWFX.arc && dist(o.w, s.w) < NEWFX.reach && gearSees(s.w, o.w, H)).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, NEWFX.more); for (const o of L) gearExtra(o, s, Math.round(dmg * NEWFX.share * (o.type === 'riot' ? .5 : 1)), H); s.sweepT = tick; return; }
-  const a = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); (s.sprayN = (s.sprayN || 0) + 1); s.sprayTo = { ...z.w };
-  for (const o of gearFoes(H)) { if (gearBig(o) || dist(o.w, s.w) > NEWFX.blow) continue; const b = Math.atan2(o.w.y - s.w.y, o.w.x - s.w.x), off = Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (off > NEWFX.cone || !gearSees(s.w, o.w, H)) continue;
-    o.shv = { x: Math.cos(b) * NEWFX.push / NEWFX.slide, y: Math.sin(b) * NEWFX.push / NEWFX.slide, n: NEWFX.slide }; o.path = null; o.mode = 'zrecover'; o.stateTicks = o.recDur = NEWFX.daze; }
+  const a = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); (s.sprayN = (s.sprayN || 0) + 1); s.sprayTo = { ...z.w }; const now = H ? H.t : tick;
+  for (const o of gearFoes(H)) { if (gearBig(o) || dist(o.w, s.w) > NEWFX.blow || now - (o.blownT ?? -1e9) < NEWFX.again) continue; const b = Math.atan2(o.w.y - s.w.y, o.w.x - s.w.x), off = Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (off > NEWFX.cone || !gearSees(s.w, o.w, H)) continue;
+    o.blownT = now; o.shv = { x: Math.cos(b) * NEWFX.push / NEWFX.slide, y: Math.sin(b) * NEWFX.push / NEWFX.slide, n: NEWFX.slide }; o.path = null; o.mode = 'zrecover'; o.stateTicks = o.recDur = NEWFX.daze; }
 }
 function gearShove(L, H) {   /* those the blast has hit slide back over a few ticks, never through a wall */
   for (const o of L) { const v = o.shv; if (!v) continue; const to = { x: o.w.x + v.x, y: o.w.y + v.y }, ok = H ? ((c) => shOpen(c.x, c.y, 'z') === true)(shCell(to)) : Wd.walkable(world, Math.floor(to.x), Math.floor(to.y), true) && !wallCut(o.w, to); if (ok && o.hp > 0) { o.w.x = to.x; o.w.y = to.y; } if (!ok || --v.n <= 0 || o.hp <= 0) delete o.shv; }
@@ -1283,7 +1283,8 @@ function gearBitten(t, z, H) { if (z.hp > 0 && z.type !== 'spitter' && z.type !=
 function gearTick() {   /* town, every tick */
   gearShove(S.z, null); if (tick % NEWFX.drawEach) return; let L = null;
   for (const q of S.sv) { if (q.hp <= 0 || !q.w || !['chase', 'attack', 'recover'].includes(q.mode) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
-    for (const o of L || (L = gearFoes(null))) if (!o.human && !gearBig(o) && o.mode === 'zchase' && o.target && o.target !== q && o.target.hp > 0 && wFx(o.target) !== 'shield' && dist(o.w, q.w) < NEWFX.draw && !wallCut(o.w, q.w)) { o.target = q; o.path = null; } }
+    L = L || gearFoes(null); let on = L.filter((o) => o.target === q).length;
+    for (const o of L) if (on >= NEWFX.hold) break; else if (!o.human && !gearBig(o) && o.mode === 'zchase' && o.target && o.target !== q && o.target.hp > 0 && wFx(o.target) !== 'shield' && dist(o.w, q.w) < NEWFX.draw && !wallCut(o.w, q.w)) { o.target = q; o.path = null; on++; } }
 }
 /* ---------------- helpers ---------------- */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

@@ -31,6 +31,24 @@ Hats and accessories are small bonuses, so a second test smooths out "lucky hit"
   - Zombie hits use fair rounding, so every point of armour counts.
   - Every weapon is within ±10% of the curve.
 
+## Gear with its own rule (27 Dec 2026)
+
+Four items that play differently instead of having bigger numbers. Code: `src/game/03b-new-gear.js` (all numbers in `NEWFX`). Check: `tools/qa/new_gear_check.js`. Balance: `tools/balance/new_gear_dec27/results.md`.
+
+| Item | Slot | Stats | Cost | Rule |
+|---|---|---|---|---|
+| Riot Shield | weapon, blunt | ATK 9, rate 1.1 | 8 | Holder takes half of every hit (not on top of Taunt). Every half second, up to 4 ordinary zombies within 1.8 tiles turn on the holder |
+| Scythe | weapon, blade | ATK 18, rate 1.35 | 9 | A swing also cuts up to 3 more near the target, at 70% |
+| Fire Extinguisher | weapon | ATK 0, rate 1.3, reach .9 | 6 | Pushes ordinary zombies in front back .7 tile and dazes them for 1.25 s, each at most once in 5 s. Fires go out 2.5 times faster |
+| Spiked Jacket | armor | DEF 4 | 7 | Whatever bites the wearer loses 3 health |
+
+A boss, Brute, Alpha or Digger is never pushed or drawn. The rules work the same in town, strongholds and camps.
+
+Where they come from:
+- **Crafting:** Blades (scythe), Body Armor (shield, jacket), Gadgets (extinguisher).
+- **Places:** houses (scythe), pharmacy, gas station and warehouse (extinguisher), gas station (jacket), military (shield).
+- **Factions:** each of the four is a gift or good of one of them.
+
 ## Weapons
 
 `rate` is time between attacks: lower means faster (1.0 = normal).
