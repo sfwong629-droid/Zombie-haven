@@ -43,7 +43,7 @@ function vehStartRestore(k) { const v = vehOf(k); if (!v || !v.waiting) return; 
   const c = VEH[k].restore, miss = Object.entries(c).filter(([r, n]) => (r === 'mat' ? S.mat : S[r] || 0) < n); if (miss.length) { v.need = miss.map(([r, n]) => `${n} ${RES_NAME[r] || r}`).join(', '); return; }
   for (const [r, n] of Object.entries(c)) { if (r === 'mat') S.mat -= n; else S[r] -= n; } v.waiting = false; v.need = ''; v.restoring = VEH[k].days; }
 function vehDaily() { for (const k of Object.keys(VEH)) { const v = vehOf(k); if (!v) continue; if (v.waiting) vehStartRestore(k);
-    else if (v.restoring > 0) { v.restoring -= S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) ? 2 : 1; if (v.restoring <= 0) { v.restoring = 0; note('important', `${VEH[k].icon} The ${VEH[k].name} is restored${VEH[k].bait ? '' : ' and ready for trips'}${VEH[k].hd ? `. When a horde comes, tap ${VEH[k].bait ? 'Ride' : 'Drive'} out` : ''}.`, { icon: VEH[k].icon }); } } } }
+    else if (v.restoring > 0) { v.restoring -= S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) ? 2 : 1; if (v.restoring <= 0) { v.restoring = 0; note('important', `${VEH[k].icon} The ${VEH[k].name} is restored${VEH[k].bait ? '' : ' and ready for trips'}${VEH[k].hd ? `. When a horde comes, tap ${!VEH[k].bait ? 'Drive out' : ['van', 'pickup', 'car'].some(vehReady) ? 'Drive out and pick it' : 'Ride out'}` : ''}.`, { icon: VEH[k].icon }); } } } }
 const vehStand = () => { for (const q of S.sv) if (!q.rideIn) { delete q.gtRide; delete q.gtDrive; } };   /* nobody in town sits in a vehicle, but for those riding in (at a horde the crew is out of S.sv) */
 function vehReturn(t) {
   vehStand();   /* out of the seats they left in, whatever became of the drive */

@@ -39,7 +39,7 @@ function mtHurt(z, n) { const t = GT.t, s = GT.crew[0]; if (t.safe > tick) retur
 function mtDent(z) { const t = GT.t; if (t.dentT > tick) return; t.dentT = tick + 22; t.bk = Math.max(0, t.bk - MTC.dent * Math.sqrt(zPw(z))); t.hitT = 9; if (Math.random() < .3) SFX('hit'); if (t.bk <= 0) trkBroke(); }   /* hands on the parked bike */
 /* ---- shaken off ----
    Left behind far from the fence they lose the town as well, and wander where they are for some hours: they drift back in ones and twos, not in one crowd. Close to the fence it is much shorter (Sik Fai, 19 Nov: zombies don't walk off the map) */
-function mtLose(z) { if (!z.siege) return false; const far = fenceGap(z.w) >= MTC.out; z.lostT = tick + (far ? MTC.lost : 200) + Math.floor(rnd() * MTC.lost); z.lostW = { ...z.w }; z.mode = 'idle'; if (far) GT.lost = (GT.lost || 0) + 1; return far; }
+function mtLose(z) { if (!z.siege) return false; const far = fenceGap(z.w) >= MTC.out; z.lostT = tick + (far ? MTC.lost : 200) + Math.floor(rnd() * MTC.lost); z.lostW = { ...z.w }; z.mode = 'idle'; if (far && z.lostN !== trkNight()) { z.lostN = trkNight(); GT.lost = (GT.lost || 0) + 1; } return far; }
 function mtLost(z) {   /* from zai: true while it wanders */
   const near = (w, r) => w && dist(w, z.w) < r;
   if (tick >= z.lostT || z.mode === 'zleave' || z.hitT > 0 || (GT && GT.ph === 'drive' && mtOn() && near(GT.t.w, GT.t.ear) && GT.led < MTC.cap) || S.sv.some((s) => s.hp > 0 && !svDH(s.mode) && near(s.w, 3))) { z.lostT = 0; z.lostW = z.lostG = null; if (z.mode === 'idle' && z.siege) z.mode = 'zmarch'; return false; }
@@ -48,8 +48,8 @@ function mtLost(z) {   /* from zai: true while it wanders */
 /* ---- the dead (from trkStep: true while this one goes for the bike or its rider) ---- */
 function mtStep(z) {
   const t = GT.t, s = GT.crew[0], big = gtBig(z), d = dist(t.w, z.w); let g = null;
-  if (!big && z.on) { if (d <= Math.max(5.5, t.ear + MTC.give)) z.far = 0; else if ((z.far = (z.far || 0) + 1) > MTC.slow) { z.far = 0; trkLet(z); const k = mtLose(z) ? 'lost' : 'back'; if (!GT.saw[k]) { GT.saw[k] = 1; gtNews(k === 'lost' ? 'You lost them out here.' : 'They turn to the town.'); } return false; } g = t; }
-  else if (!big && d < t.ear && GT.led < MTC.cap) { if (z.mode === 'zattack' && z.target && z.target.hp > 0 && z.target.w && dist(z.target.w, z.w) < 1) return false;   /* busy with somebody */ z.on = 1; z.far = 0; GT.led++; if (!z.ledN) { z.ledN = 1; GT.n++; } GT.best = Math.max(GT.best, GT.led); z.col = z.wallT = z.bldT = z.path = z.target = null; z.bite = 20; g = t; }
+  if (!big && z.on) { if (d <= Math.max(5.5, t.ear + MTC.give)) z.far = 0; else if ((z.far = (z.far || 0) + 1) > MTC.slow) { z.far = 0; trkLet(z); const k = mtLose(z) ? 'lost' : 'back'; if (!GT.saw[k]) { GT.saw[k] = 1; gtNews(k === 'lost' ? 'You lost them out here.' : 'Too fast. They turn to the town.'); } return false; } g = t; }
+  else if (!big && d < t.ear && GT.led < MTC.cap) { if (z.mode === 'zattack' && z.target && z.target.hp > 0 && z.target.w && dist(z.target.w, z.w) < 1) return false;   /* busy with somebody */ z.on = 1; z.far = 0; GT.led++; if (z.ledN !== trkNight()) { z.ledN = trkNight(); GT.n++; } GT.best = Math.max(GT.best, GT.led); z.col = z.wallT = z.bldT = z.path = z.target = null; z.bite = 20; g = t; }
   if (dist(s.w, z.w) < (GT.off ? (big ? 1.8 : MTC.grab) : big ? 1.3 : 0)) g = s;   /* a big one doesn't follow, but it hits who comes near */
   if (!g) { if (big && z.target === s) { z.target = null; if (z.mode === 'zchase' || z.mode === 'zattack') z.mode = z.siege ? 'zmarch' : 'idle'; } return false; }
   if (z.cool > 0) z.cool--; if (z.bite > 0) z.bite--; z.stateTicks = 30; const c = dist(g.w, z.w), def = zDef(z), fast = z.type === 'runner';
@@ -59,7 +59,7 @@ function mtStep(z) {
 function mtTick() {
   const t = GT.t, s = GT.crew[0]; let n = 0; for (const z of S.z) if (z.on && z.hp > 0) n++; GT.led = n; if (GT.off) mtWalk(); else mtRide(); t.cling = 0; if (GT.ph !== 'drive') return; if (!GT.off) { s.w = { ...t.w }; s.moving = false; s.gtDrive = 1; }
   if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null; const c = s.gtCd; if (!GT.off || !s.moving || weaponOf(s).ranged) trkFire(s, GT.off); if (s.gtCd > c) s.gtCd *= GT.off ? (s.moving ? 2 : 1) : t.v > .012 ? 4 : 2; if (GT.off && !s.moving && !s.gtZ) s.mode = 'free';   /* one hand on the bars: few shots */
-  if (tick - GT.freeAt > MTC.long && !GT.saw.long) { GT.saw.long = 1; gtNews('Low on fuel. Heading home.', true); trkTurn(); }
+  if (tick - GT.freeAt > MTC.long + (GT.saw.long || 0) * 600 && !GT.home) { GT.saw.long = (GT.saw.long || 0) + 1;   /* and again every 600 ticks they ride on */ gtNews('Low on fuel. Heading home.', true); trkTurn(); }
   const at = GT.box.gates.find((g) => dist(g, s.w) < 1.7); t.mend = 0; if (at && t.hp < GT.hp0 && t.v < .012 && !GT.hold && !GT.goal && !s.moving) { if (gtPick(s.w, 1.8)) { if (tick % 90 === 0 && tick > (GT.free || 0)) gtNews('Too many here to heal.', true); } else { t.mend = 1; t.hp = Math.min(GT.hp0, t.hp + MTC.mend); mtBody(); } } }
 const mtSum = () => (GT.n ? `${GT.n} followed, ${GT.lost || 0} shaken off.` : 'Nobody followed.');
 /* ---- what the player sees ---- */
