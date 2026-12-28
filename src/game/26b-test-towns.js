@@ -51,12 +51,12 @@ const TT_JUMPS = [
 ];
 /* 3D.594: the speed study's horde (tools/perf/bench.js horde300/horde500) as a test-town jump: it turns 22:00 and n zombies of the common kinds come in from the map's edges, at their normal strength, so it is a real fight as well as a speed test */
 function ttHorde(n) { S.hour = 22; S.heapN = heapNight(); S.heapTold = S.heapOver = null;   /* the dead pile up at the wall as on a boss night (10r-body-heap) */ const kinds = ['walker', 'runner', 'walker', 'burnt']; for (let i = 0; i < n; i++) spawn(null, null, kinds[i % 4]); return `🧟 A horde of ${n}: it is 22:00 and they are coming from every side.`; }
-/* 3D.596: every survivor gets SWAT armour and helmet, dog tags and a top weapon (in turn: assault rifle, katana, shotgun, hunting rifle, magnum, machete), full health and full ammo. Their old gear goes to the stash. */
+/* 3D.596: every survivor gets SWAT armor and helmet, dog tags and a top weapon (in turn: assault rifle, katana, shotgun, hunting rifle, magnum, machete), full health and full ammo. Their old gear goes to the stash. */
 const TT_WPN = ['assault', 'katana', 'shotgun', 'rifle', 'magnum', 'machete'];
 function ttGearUp() { let n = 0; for (const q of S.sv) { if (q.hp <= 0 && q.mode === 'down') continue; q.eq = q.eq || {}; const want = { weapon: TT_WPN[n % TT_WPN.length], armor: 'swatarmor', head: 'swathelm', acc: 'dogtags' };
     for (const [k, id] of Object.entries(want)) { if (!ITEMS[id]) continue; const old = q.eq[k]; if (old && old !== 'pipe' && old !== id) stashAdd(old); q.eq[k] = id; (q.mine = q.mine || {})[k] = id; }   /* mine: the Armory leaves it on */
     const w = ITEMS[q.eq.weapon]; if (w && w.mag) { q.ammo = w.mag; q.dry = false; q.reloadT = 0; }   /* 3D.598 (owner, 20 Dec: "The top gear button should also max out the ammo"): a full magazine each, free; before, each gun was loaded from the town's stock before it was filled, so in a town with little ammo the guns came up empty */ setMaxHp(q); q.hp = q.max; n++; }
-  S.ammo = ammoCap(); S.testTown.freeAmmo = true; return `🛡 ${n} people in SWAT armour and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to.`; }
+  S.ammo = ammoCap(); S.testTown.freeAmmo = true; return `🛡 ${n} people in SWAT armor and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to.`; }
 const ttGuest = () => guest;   /* for the check */
 function ttJump(k) { const j = TT_JUMPS.find((q) => q.k === k); if (!j || !testTown()) return ''; ttSheetClose(); const m = j.go(); say(m, true); ui(); return m; }
 function ttSheetClose() { const o = $('ttSheet'); if (o) o.remove(); }
@@ -80,7 +80,7 @@ const TT_TOOLS = [
   { k: 'day', ic: '⏭', t: 'Skip a day', s: 'The game runs fast for 24 hours', go: () => ttRun(24) },
   { k: 'fill', ic: '📦', t: 'Fill the stock', s: 'Every store up to its cap', go() { S.food = supplyCap(); S.water = supplyCap(); S.wood = matCap(); S.stone = matCap(); S.mat = scrapCap(); S.cloth = rareCap(); S.meds = rareCap(); S.fuel = rareCap(); S.ammo = ammoCap(); return 'The stores are full.'; } },
   { k: 'level', ic: '⬆', t: 'Level up', s: 'The next level now, no conditions', go() { if ((S.lvl || 1) >= LV_MAX) return 'Already at the top level.'; const to = (S.lvUp && S.lvUp.to) || (S.lvl || 1) + 1; S.lvUp = { to, left: 1, total: 1, rt: true, banner: false }; levelUpDone(); return `The Haven is level ${S.lvl}.`; } },
-  { k: 'gear', ic: '🛡', t: 'Gear everyone up', s: 'Top armour, helmet and weapon for all', go: ttGearUp },   /* 3D.596 (owner, 20 Dec: "I also want a town with geared up surivior to see how they handle the zombies horde") */
+  { k: 'gear', ic: '🛡', t: 'Gear everyone up', s: 'Top armor, helmet and weapon for all', go: ttGearUp },   /* 3D.596 (owner, 20 Dec: "I also want a town with geared up surivior to see how they handle the zombies horde") */
   { k: 'spawn', ic: '🧟', t: 'Spawn zombies', s: 'Any kind, just outside the town', sub: true },
 ];
 const ttOne = (k) => k === 'boss' || (zombieTypes[k].hp || 0) >= 200;   /* a boss or an alpha comes alone */
