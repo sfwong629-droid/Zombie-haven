@@ -1319,6 +1319,7 @@ function gateWalkers(dt) {   /* everyone who opens gates, in tiles, with a smoot
   const units = G.S.sh && G.S.sh.units;
   for (const [s, a] of people) if (a.o.visible && !(a.upY > .3) && !(units && units.includes(s))) add(a, a.o.position.x / T, a.o.position.z / T, s, .1);
   for (const a of pets.values()) if (a.o.visible) add(a, a.o.position.x / T, a.o.position.z / T, null, .1);
+  for (const [z, a] of zeds) if (z.gateOut && a.o.visible) add(a, a.o.position.x / T, a.o.position.z / T, z, .1);   /* one that climbed in and leaves at dawn: the town lets it out */
   for (const [k, m] of vehShown) if (k === 'gwtruck' || (G.S.drive && G.S.drive.k === k)) add(m, m.position.x / T, m.position.z / T, null, .6, k === 'gwtruck' ? null : G.S.drive);   /* long: it needs the gate open until its tail is through */
   if (gtG && G.gt() && G.gt().ph !== 'drive') add(gtG, gtG.position.x / T, gtG.position.z / T, null, .6, G.gt().way);
   return out;

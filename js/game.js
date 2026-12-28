@@ -2099,7 +2099,7 @@ function followPath0(o, goal, sp) {
   if (o.job !== undefined && (o.gateW || GPM.held > 0)) { const r = gateLook(o); if (r) return r; }   /* 10l-gates.js: a swarm at a gate */
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
-  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
+  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !o.gateOut && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
   const curvy = o.job !== undefined;   /* speed study: fpGo(o, p, sp, curvy) in place of a closure made per call (it read sp when called, as fpGo is passed it) */
   if (o.job !== undefined) sp *= Math.max(.8, sMod(o, 'agi', .02)) * (hasSkill(o, 'lightFeet') ? 1.15 : 1) * (o.carrying ? (hasSkill(o, 'steadyHands') ? 1.3 : 1) * (hasSkill(o, 'strongBack') ? 1.2 : 1) : 1);   /* survivor skills */
   const gt = tileOf(goal), gk = gt.x + ',' + gt.y;
@@ -2107,7 +2107,7 @@ function followPath0(o, goal, sp) {
     const fresh = o.pathGoal !== gk + (o.wallCost ? '#w' : '');
     const person = o.job !== undefined || o.human, gr = o.job !== undefined && gpHeld() ? gateRoute(o, tileOf(o.w), gt, o.wallCost || 0) : null; if (gr && gr.r) return gr.r;
     const pp = gr ? gr.pp : person ? personPath(tileOf(o.w), gt, o.wallCost || 0) : null;
-    const p = person ? pp.p : Wd.findPath(world, tileOf(o.w), gt, true, o.wallCost || 0); o.pathGoal = gk + (o.wallCost ? '#w' : ''); o.pathVer = world.ver;
+    const p = person ? pp.p : Wd.findPath(world, tileOf(o.w), gt, !o.gateOut, o.wallCost || 0); o.pathGoal = gk + (o.wallCost ? '#w' : ''); o.pathVer = world.ver;
     if (!p) { o.path = null; return 'fail'; }
     if (fresh) { o.tripLen = p.length; o.prog = null; o.reroute = 0; }   /* 3D.260 bug B20 (bug sweep): a new trip starts its own progress check; the last trip's checkpoint, taken before they stood still at work or in bed, made over half of all "Couldn't reach it" give up on the first step */   /* 3D.189 how long this trip was when it began: short trips are walked */
     o.path = p.map((q, i) => curvy && i < p.length - 1 ? { x: q.x + .5 + (rnd() - .5) * .44, y: q.y + .5 + (rnd() - .5) * .44 } : tc(q.x, q.y)); o.stuck = 0; o.lastD = 1e9;
@@ -3762,8 +3762,8 @@ function eventSchedule() {   /* called every game hour */
   if (S.hour === 6) { const n = activeZ(); if (n >= 8) note('important', `☀ DAWN SWEEP: ${n} ZOMBIES LEFT IN TOWN`, { log: `${n} zombies are still about from the night. In daylight they are slow and weak: the fighters go out after them.` }); }   /* 3D.299 A12 tuning */
   /* A12 tuning 3 (owner, 23 Nov: "Keep tuning"; then "Boss should not lose HP"): while a boss from last night still stands, no new ordinary
      night crowd comes: his leftovers are the night. (A first version also wore him down in daylight; taken out on the owner's word.) */
-  if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde)) { const p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; bnLeft(z); z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); n++; }
-    if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); every other zombie stays until killed */
+  if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde || heapInside(z))) { const p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; bnLeft(z); z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); n++; }
+    if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); so does a zombie that climbed in over a pile; every other zombie stays until killed */
 }
 function alertPack(z, target) {   /* V2.12: zombies near one that spots a survivor join the chase */
   for (const o of S.z) if (o !== z && o.hp > 0 && o.mode === 'idle' && dist(o.w, z.w) < 2.5 && dist(o.w, target.w) < 6) { o.target = target; o.mode = 'zchase'; o.path = null; o.blocked = 0; }
@@ -3815,7 +3815,12 @@ function zai0(z) {
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
     if (!z.retreat) for (const s of S.sv) if (!farOff(s.w, z.w, d.aggro * .7) && s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < d.aggro * .7 && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
     if (z.lead && bnWalkOff(z, d)) return;   /* the boss night's boss is seen all the way out */
-    const r = followPath(z, z.leaveTo, d.chase * (z.retreat ? 1 : .6)); if (r !== 'moving' && heapInside(z)) { z.mode = 'zmarch'; z.siege = true; z.retreat = false; z.path = null; z.goalT = 0; z.leaveTo = null; return; }   /* it climbed in and the wall is whole: no way out, so it fights on */ if (r !== 'moving' || dist(z.w, z.leaveTo) < .8) { z.hp = 0; z.escaped = true; if (z.boss) nemAway(z); } return;
+    if (z.retreat && !z.gateOut && heapInside(z)) {   /* it climbed in over a pile: at dawn the town lets it out by a gate, on the near side, at a better pace than the others */
+      z.gateOut = true; z.path = null; z.pathGoal = null; for (let i = 0; i < 8; i++) { const p = spawnPoint(), t = tc(p[0], p[1]); if (dist(t, z.w) < dist(z.leaveTo, z.w)) z.leaveTo = t; } }
+    const r = followPath(z, z.leaveTo, d.chase * (z.gateOut ? 1.6 : z.retreat ? 1 : .6));
+    if (r !== 'moving' && z.gateOut && dist(z.w, z.leaveTo) > .8 && (heapInside(z) || (z.gateTry = (z.gateTry || 0) + 1) < 30)) {   /* held up in the crowd: it tries again; with no gate to reach it fights on */
+      if (!Wd.findPath(world, tileOf(z.w), tileOf(z.leaveTo))) { z.gateOut = false; z.mode = 'zmarch'; z.siege = true; z.retreat = false; z.goalT = 0; z.leaveTo = null; } z.path = null; z.pathGoal = null; return; }
+    if (r !== 'moving' || dist(z.w, z.leaveTo) < .8) { z.hp = 0; z.escaped = true; if (z.boss) nemAway(z); } return;
   }
   if (z.roam) { if (isNight() || z.boss) z.roam = null; else if (roamStep(z, d)) return; }   /* 3D.310 the daytime threat: a roaming group outside the walls */
   if ((z.mode === 'zmarch' || z.mode === 'idle') && z.type !== 'boss' && tick % 30 === 0) {   // nothing to chase for a long while in daylight → leave
@@ -3955,7 +3960,7 @@ function zPushOut(z) {   /* V2.33: zombies keep clear of building footprints so 
    in the boss night's column takes the push into its own place in the line (z.col.j), so the line settles loose instead of shoving back. */
 const ZSEP = { r: .21, step: .012, size: { boss: .36, brute: .27, bloated: .27, thrower: .25, alpha: .3, dog: .17, crawler: .18 } };
 const ZSEP_SKIP = new Set(['appear', 'zleap', 'zdig', 'zsurface', 'zfuse']);
-const zRad = (z) => (ZSEP.size[z.type] || ZSEP.r) * (z.big ? Math.min(2, z.big) : 1);
+const zRad = (z) => (ZSEP.size[z.type] || ZSEP.r) * (z.big ? Math.min(2, z.big) : 1) * (z.gateOut ? .5 : 1);   /* a crowd leaving by one gate at dawn (zai0, zleave) files through closer together: at full width it jammed there till noon */
 function zSpreadOut() {
   const L = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && z.w && !ZSEP_SKIP.has(z.mode) && !(z.fuseT > 0)); if (L.length < 2) return;
   if (ZSG.ok.length < COLS * ROWS) { ZSG.ok = new Uint8Array(COLS * ROWS); ZSG.os = new Int32Array(COLS * ROWS); } if (++ZSG.g > 2e9) { ZSG.g = 1; ZSG.os.fill(0); } const OK = ZSG.ok, OS = ZSG.os, og = ZSG.g;
@@ -4102,7 +4107,7 @@ function edgeGuard() {
     const fx = Math.floor(o.w.x), fy = Math.floor(o.w.y); if (!Wd.stepOk(world, ax, ay, fx, fy, z)) o.w.y = by > ay ? ay + 1 - EDGE_GAP : ay + EDGE_GAP;   /* past a wall's end: back off one axis */
   };
   for (const q of S.sv) if (q.hp > 0 && !insideBuilding(q)) keep(q, false);
-  for (const z of S.z) if (z.hp > 0 && z.mode !== 'zleap') keep(z, !z.gp);   /* gp: raiders (spawnRaid) */   /* 3D.453 a Leaper in its jump goes over */
+  for (const z of S.z) if (z.hp > 0 && z.mode !== 'zleap') keep(z, !z.gp && !z.gateOut);   /* gp: raiders (spawnRaid); gateOut: climbed in, let out at dawn (zai0) */   /* 3D.453 a Leaper in its jump goes over */
 }
 /* ---------------- 3D.359 W269 step 2: placing walls and gates on the lines ----------------
    With the wall tool in a town on lines: a tap puts a piece on the line nearest the finger (tap it again to take it away, half the cost
@@ -5799,7 +5804,7 @@ function gateCover(s, b) {   /* from startHide: is this building on the far side
    - where a big crowd (HEAP.crush) presses against one spot of the wall, those in front go down under it one by one, so the heap grows there without a shot (heapCrush). It is not the town's kill.
    - a warning at HEAP.tell bodies (loud for the first of a night), and nobody climbs that heap for HEAP.hold ticks after it (S.heapWait: { heap: ticks left }, saved); one when the first gets over.
    - a set Fire Trench on or next to the heap's tile burns it for one of its uses, from HEAP.tell bodies on. Beside a heap the last use is kept for that (trapStep).
-   - a heap can be broken apart (pileBreak): the truck does it when it rams one (trkRam, 18c-truck.js; owner, 28 Dec: "truck can ram it and push it apart"), and a catapult's barrel.
+   - a heap can be broken apart (pileBreak): the truck does it when it rams one (trkRam, 18c-truck.js; owner, 28 Dec: "truck can ram it and push it apart"); the catapult that comes next calls it too.
    Drawn by js/render3d.js (syncHeaps). window.ZH_HEAP = 0 switches it off (for studies). Check: tools/qa/body_heap_check.js. */
 const HEAP = { lvl: 7, need: { wood: 16, gate: 16, palisade: 18, metal: 18, efence: 16 }, gap: 30, many: 6, lane: .3, draw: 5, soft: .6, near: 1.6, burn: 260, up: 84, over: 44, rise: 60, lip: .13, shut: 240, throw: [.9, 2.1], land: .46, hold: 720, tell: 3, say: 150, press: 1.2, crush: 10, trample: 60, call: 6, pull: 40, deep: .5, wide: .55 };   /* lvl: when the Fire Trench opens (rank 3). hold: ticks from the warning to the first climb, time to set one. tell: bodies for the warning, and for a Fire Trench to burn them. say: ticks between two warnings about more heaps. crush: so many at one spot and one of them is trampled every trample ticks. press: how far off (tiles) those hitting the wall make for a heap. call: so far from a heap that is high enough they are drawn to it. deep, wide: how far from the wall and from the heap's middle (tiles) a body still belongs to it. pull: tiles farther along the wall the followers go for a heap that is high enough (40: all of them). need: about as many as it takes to come up to the top of that wall (js/render3d.js heapPick; owner, 28 Dec: "The stacked body still looks way too low for the fence"). draw: tiles farther they go for one that is still growing. soft: of the blows on the wall there, how many land. lane: how far from its middle they go over (tiles) */
 const WALL_K = window.ZH_TALL ? {} : { wood: .75, gate: .68, palisade: .62, metal: .72, efence: .72 };   /* how high each wall is drawn against its first height (js/render3d.js wallK). Owner, 27 Dec: "we can make the fence and wall shorter" */
@@ -9240,7 +9245,7 @@ function hollowDaily() {
   else if (F.int >= 45 && S.day >= (F.nightNext || 0)) { F.nightNext = S.day + 4; F.nightAt = S.day; }
 }
 function hollowWalkOut(q) {   /* talked round: walks out at night and leaves a gate section cut open behind them */
-  const ws = allWalls().filter((w) => !w.broken); if (ws.length) { const g = ws.find((w) => w.type === 'gate') || ws[Math.floor(rnd() * ws.length)]; g.hp = 0; g.broken = true; Wd.bump(world); }
+  const ws = allWalls().filter((w) => !w.broken); if (ws.length) { const g = ws.find((w) => w.type === 'gate') || ws[Math.floor(rnd() * ws.length)]; g.hp = 0; g.broken = true; heapDrop(g); Wd.bump(world); }
   S.sv = S.sv.filter((x) => x !== q); goneAdd(q); for (const z of S.z) if (z.target === q) z.target = null; fac('hollow').int = Math.min(100, (fac('hollow').int || 0) + 15); logEvent(`${q.name} walked out to join the Hollow.`, 'important');
   showEventPopup({ title: '🕯 ' + q.name.toUpperCase() + ' IS GONE', text: `${q.name}'s bed is empty, and a section of the wall has been cut open from the inside. The Hollow have one more voice in the choir.`, gains: 'Keep everyone above "unhappy" and the Hollow have nobody to talk to' }); ui();
 }
