@@ -5,6 +5,7 @@
 // Writes OUT/<section>/<number>_<name>[~view].png. Changes nothing in the game.
 const Q = require('./lib'), fs = require('fs'), path = require('path');
 const OUT = path.resolve(process.argv[2] || 'runs/art_review'), WANT = (process.argv[3] || 'buildings,props,vehicles,zombies,people,gear,items').split(',');
+const ONLY = process.env.ONLY ? new RegExp('^(' + process.env.ONLY + ')$') : null;   /* ONLY='bat|axe': just these */
 const KITS = ['toll', 'foundry', 'quar', 'helix', 'hollow', 'green'];
 (async () => {
   const b = await Q.launch(), p = await Q.page(b, { w: 390, h: 844, look: 'phone', expose: 'VEHK: () => Object.keys(VEH)' });
@@ -20,7 +21,7 @@ const KITS = ['toll', 'foundry', 'quar', 'helix', 'hollow', 'green'];
       if (sec === 'zombies') return ['SURVIVOR', ...ZH3D.zKeysAll()].map((k) => [k, k]);
       if (sec === 'people') return [...ZH.S.sv.map((s, i) => ['sv' + i, s.name]), ...Array.from({ length: 16 }, (_, i) => ['new' + i, (i < 8 ? 'man ' : 'woman ') + (i % 8 + 1)]), ...KITS.map((k) => ['kit' + k, 'raider ' + k]), ['raider', 'raider plain']];
       return I.map((k) => [k, ZH.ITEMS[k].name]); }, [sec, KITS]);
-    for (const [k, name] of list) { let got;
+    for (const [k, name] of list) { let got; if (ONLY && !ONLY.test(k)) continue;
       try { got = await p.evaluate(async ([sec, k]) => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms = 15000) => { const t = Date.now(); let v; while (!(v = f()) && Date.now() - t < ms) await wait(120); return v; };
         const real = (u) => u && u.length > 1500 ? u : null, o = {}, eq0 = { weapon: null, armor: null, head: null, acc: null };
         const fig = async (s, opt) => { const key = 'studio' + (window.__k = (window.__k || 0) + 1); let last = null; await until(() => { const u = real(ZH3D.snap(s, { key, W: 300, H: 400, half: .85, dy: .72, t: .3, yaw: -.5, elev: 1.6, ...opt })); const same = u && u === last; last = u; return same; }); return last; };
