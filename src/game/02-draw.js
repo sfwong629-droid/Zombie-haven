@@ -435,7 +435,7 @@ function draw() {
    for a boss, purple for raiders, green dots for people and a pulsing red cross for anyone down; arrows on the screen edge point to threats off screen */
 const OV_Z = .55;
 function drawOverview() {
-  if (cam.z >= OV_Z || titleOn || S.cut) return; const t = performance.now() / 1000, on = (p) => p.x > 8 && p.x < VW - 8 && p.y > 60 && p.y < VH - 90, off = [];
+  if (cam.z >= OV_Z || titleOn || S.cut || ctOn()) return; const t = performance.now() / 1000, on = (p) => p.x > 8 && p.x < VW - 8 && p.y > 60 && p.y < VH - 90, off = [];
   ctx.save(); ctx.lineWidth = 1.5;
   for (const q of S.sv) { if (q.hp <= 0 && q.mode !== 'down') continue; if (q.mode === 'away' || insideBuilding(q)) continue; const p = project(q.w.x, q.w.y);
     if (q.mode === 'down') { const r = 8 + 2 * Math.sin(t * 6); if (!on(p)) { off.push({ p, c: '#ff5a4a', ic: '✚' }); continue; } ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(p.x, p.y - 6, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(p.x - 1.5, p.y - 11, 3, 10); ctx.fillRect(p.x - 5, p.y - 7.5, 10, 3); continue; }

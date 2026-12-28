@@ -577,7 +577,7 @@ function draw() {
    for a boss, purple for raiders, green dots for people and a pulsing red cross for anyone down; arrows on the screen edge point to threats off screen */
 const OV_Z = .55;
 function drawOverview() {
-  if (cam.z >= OV_Z || titleOn || S.cut) return; const t = performance.now() / 1000, on = (p) => p.x > 8 && p.x < VW - 8 && p.y > 60 && p.y < VH - 90, off = [];
+  if (cam.z >= OV_Z || titleOn || S.cut || ctOn()) return; const t = performance.now() / 1000, on = (p) => p.x > 8 && p.x < VW - 8 && p.y > 60 && p.y < VH - 90, off = [];
   ctx.save(); ctx.lineWidth = 1.5;
   for (const q of S.sv) { if (q.hp <= 0 && q.mode !== 'down') continue; if (q.mode === 'away' || insideBuilding(q)) continue; const p = project(q.w.x, q.w.y);
     if (q.mode === 'down') { const r = 8 + 2 * Math.sin(t * 6); if (!on(p)) { off.push({ p, c: '#ff5a4a', ic: '✚' }); continue; } ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(p.x, p.y - 6, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(p.x - 1.5, p.y - 11, 3, 10); ctx.fillRect(p.x - 5, p.y - 7.5, 10, 3); continue; }
@@ -12291,8 +12291,8 @@ function ctTick() {
 function ctView(now) {   /* before the town is drawn: the catapult stands on the far side of the screen from where the throw goes, and the ring stays in sight */
   const C = CT, c = C.c, t = performance.now(), k = now || !C.camT ? 1 : 1 - Math.pow(.02, Math.min(.1, (t - C.camT) / 1000)); C.camT = t; const aim = (C.hold && C.hold.aim) || C.queue, fly = ctAir.length ? ctAir[ctAir.length - 1] : null, g = aim || (C.hold ? null : fly ? (fly.fly ? fly.to : fly.w) : C.look);
   if (g) C.see = { x: g.x, y: g.y }; let z = Math.max(.35, Math.max(.62, Math.min(1.15, Math.min(VW / 455, VH / 720))) * C.zm), X = VW / 2, Y = VH * .52;
-  if (C.see) { const G = C.see, m = 1 + 1.4 / Math.max(3, dist(G, c)), ax = (G.x - c.x) * m, ay = (G.y - c.y) * m, u = (ax - ay) * BASE_TW / 2, v = (ax + ay) * BASE_TH / 2, l = Math.hypot(u, v) || 1, low = Math.min(VH * .25, 110); z = Math.max(Math.min(z, .56), Math.min(z, (VW - 140) / Math.max(1, Math.abs(u)), (VH - 100 - low) / Math.max(1, Math.abs(v))));   /* far off: a step back, so the catapult and the crowd are both there */
-    X -= u / l * VW * .3; Y -= v / l * VH * .27; const px = u * z, py = v * z; X += Math.max(0, 66 - X - px) - Math.max(0, X + px - VW + 66); Y += Math.max(0, 100 - Y - py) - Math.max(0, Y + py - VH + low); }
+  if (C.see) { const G = C.see, m = 1 + 1.4 / Math.max(3, dist(G, c)), ax = (G.x - c.x) * m, ay = (G.y - c.y) * m, u = (ax - ay) * BASE_TW / 2, v = (ax + ay) * BASE_TH / 2, l = Math.hypot(u, v) || 1, low = Math.min(VH * .25, 110); z = Math.max(Math.min(z, .45), Math.min(z, (VW - 140) / Math.max(1, Math.abs(u)), (VH - 100 - low) / Math.max(1, Math.abs(v))));   /* far off: a step back, so the catapult and the crowd are both there */
+    X -= u / l * VW * .3; Y -= v / l * VH * .27; const px = u * z, py = v * z; X += Math.max(0, 66 - X - px) - Math.max(0, X + px - VW + 66); Y += Math.max(0, 100 - Y - py) - Math.max(0, Y + py - VH + low); if (!aim && !fly) { X = Math.max(56, Math.min(VW - 56, X)); Y = Math.max(110, Math.min(VH - 70, Y)); } }   /* nothing thrown or aimed: the catapult is never off the screen */
   const p = C.pos || (C.pos = { X, Y, z }), q = C.hold ? k * .6 : k; p.X += (X - p.X) * q; p.Y += (Y - p.Y) * q; p.z += (z - p.z) * k; cam.z = p.z; cam.x = p.X - VW / 2 - (c.x - c.y) * BASE_TW / 2 * p.z; cam.y = p.Y - ORIGIN_Y - (c.x + c.y) * BASE_TH / 2 * p.z; if (C.hold && !C.pin) C.hold.aim = ctAimAt(C.hold.x, C.hold.y); }
 function ctDraw() {   /* over the town */
   if (!CT && !ctAir.length && !ctTags.length) return; const r = TWs(), P = (w, h = 0) => { const p = project(w.x, w.y); return { x: p.x, y: p.y - h * r * .62 }; }; ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = ctx.lineCap = 'round';
