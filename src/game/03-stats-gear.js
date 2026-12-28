@@ -137,6 +137,10 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   thorns: { name: "Spiked Jacket", slot: "armor", def: 4, cost: 7, fx: "thorns", plus: 4 },
   nailgun: { name: "Nail Gun", slot: "weapon", kind: "nail", atk: 3, rate: 1.1, range: 2.8, mag: 12, reload: 2.0, cost: 10, ranged: true, fx: "pin", plus: 4 },
   harpoon: { name: "Harpoon Gun", slot: "weapon", kind: "bow", atk: 22, rate: 2.4, range: 4.2, mag: 1, reload: 3.0, cost: 13, ranged: true, fx: "pierce", plus: 6 },
+  chainsaw: { name: "Chainsaw", slot: "weapon", kind: "blade", atk: 10, rate: 0.75, cost: 14, st: { agi: -1 }, fx: "ramp", plus: 10 },
+  iceaxe: { name: "Ice Axe", slot: "weapon", kind: "blade", atk: 5, rate: 1.1, cost: 9, fx: "first", plus: 9 },
+  pitchfork: { name: "Pitchfork", slot: "weapon", kind: "blade", atk: 16, rate: 1.1, range: 1.1, cost: 9, fx: "reach", plus: 9 },
+  flaregun: { name: "Flare Gun", slot: "weapon", kind: "flare", atk: 4, rate: 1.6, range: 3.6, mag: 1, reload: 3.0, cost: 11, ranged: true, fx: "flame", plus: 8 },
   airhorn: { name: "Air Horn", slot: "acc", cost: 5, fx: "horn", plus: 6 },
   hoodie: { name: "Hoodie", slot: "armor", def: 1, cost: 2, st: { end: 1 } },
   // ---- 3D.148 the owner's gear list, batch 1 (Tripo models fitted to the survivor) ----
@@ -154,6 +158,10 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   tactical: { name: "Tactical Plate Carrier", slot: "armor", def: 9, cost: 12, st: { per: 1 } },
   swatarmor: { name: "SWAT Armor", slot: "armor", def: 12, cost: 16, st: { agi: -1 } },
   // ---- 3D.505 owner's Tripo models, 13 Dec: three rare armour finds
+  bombsuit: { name: "Bomb Suit", slot: "armor", def: 6, cost: 15, st: { agi: -3 }, fx: "cap", plus: 10 },
+  defib: { name: "Defib Vest", slot: "armor", def: 4, cost: 10, fx: "zap", plus: 5 },
+  sheriff: { name: "Sheriff's Coat", slot: "armor", def: 4, cost: 9, st: { cha: 1 }, fx: "led", plus: 6 },
+  bandolier: { name: "Bandolier Vest", slot: "armor", def: 5, cost: 8, fx: "quick", plus: 4 },
   knight: { name: "Knight Armor", slot: "armor", def: 10, cost: 11, st: { agi: -2 }, fx: "bite" },
   samurai: { name: "Samurai Armor", slot: "armor", def: 9, cost: 11, st: { str: 1, agi: -1 }, fx: "charge" },
   headlamp: { name: "Headlamp", slot: "head", def: 0, cost: 3, fx: "night", shape: "headlamp" },
@@ -184,7 +192,8 @@ const IQUIP = {   /* 3D.146 owner: funny first, facts second. One line of charac
   chef: "Yes, chef.", medic: "Walk it off. No, really, stop walking.", mechanic: "Have you tried turning the apocalypse off and on again?", garden: "Grows on you.", hivis: "Highly visible. To zombies too.",
   skisuit: "Après-ski, après-world.",
   knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with blue cord. The honour is not included, the cord is.",
-  shield: "Personal space, finally enforced.", scythe: "The Reaper would like it back.", exting: "Good for fires. Better for uninvited guests.", thorns: "Free hugs. For free.", nailgun: "Stay. Good zombie.", harpoon: "Call me Ishmael. Or don't.", airhorn: "Football's back. So is your hearing loss.",
+  bombsuit: "Forty kilos of padding. Bend down at your own risk.", defib: "Clear! Again, if you must.", sheriff: "The town is big enough for everyone but the dead.", bandolier: "Fifty shells and nowhere to put a sandwich.",
+  shield: "Personal space, finally enforced.", scythe: "The Reaper would like it back.", exting: "Good for fires. Better for uninvited guests.", thorns: "Free hugs. For free.", nailgun: "Stay. Good zombie.", harpoon: "Call me Ishmael. Or don't.", airhorn: "Football's back. So is your hearing loss.", chainsaw: "Starts on the first pull. Eventually.", iceaxe: "No ice left. Plenty of axe.", pitchfork: "The hay had it coming too.", flaregun: "Help is not coming. Light is.",
   pipe: "Plumbing, repurposed.", knife: "Still smells of onions.", bat: "Batter up.", crowbar: "Opens doors and arguments.", nailbat: "A bat with opinions.", machete: "Gardening, but angrier.", spear: "Pointy stick, version two.", axe: "In case of zombie, break glass.", sledge: "For when subtle has failed.", katana: "Someone's mall-ninja dream came true.", pistol: "Small, loud, hungry for ammo.", revolver: "Six chances to be right.", shotgun: "Aiming is optional.", smg: "Eats ammo like popcorn.", rifle: "For conversations at a distance.", assault: "Very loud. Very thirsty.", bow: "Quiet, reusable, judgemental.", crossbow: "A bow that went to the gym.", jacket: "Pockets for days.", leather: "Cool, and a bit bite-proof.", hockey: "Body-checks the dead.", biker: "Loud fashion.", riot: "Previously owned by the law.", kevlar: "Stops a lot. Not everything.", military: "Heavy, ugly, alive.", plate: "Bin lids, but hopeful.", gloves: "Grip it and rip it.", belt: "Lift with your legs anyway.", shoes: "Not running away. Running towards safety.", goggles: "See them before they see you.", glasses: "Read the manual. Finally.", charm: "Luck you can wear.", dogtags: "Somebody's story. Wear it well.", bandana: "Instant charm, no washing required.", cap: "Shade for the eyes, focus for the aim.", beanie: "Warm head, warm heart.", strawhat: "Farmer chic.", hardhat: "Safety first. Zombies second.", bikehelm: "Brain bucket.", football: "Huddle up.", army: "Standard issue, non-standard times.", riothelm: "A visor between you and drool.", golf: "Fore!", hatchet: "Small axe, big plans.", cleaver: "The butcher's best friend.", shovel: "Digs graves. Fills them too.", roadsign: "STOP. It means it.", spiked: "Medieval, but make it scrap.", magnum: "Six shots of very bad news.", hoodie: "Hood up, problems down.", raincoat: "Dry outside, scared inside.", firecoat: "Hot stuff, handled.", hazmat: "Fashionably airtight.", ghillie: "Is that a bush? Yes. Definitely.", tactical: "So many pouches.", swatarmor: "Kicks in doors for you.", headlamp: "Hands free, nights brighter.", gasmask: "Breathe easy. Look terrifying.", tactcap: "Looks like it knows something.", swathelm: "Built for bad days.", backpack: "Still has a maths book in it.", hikerpack: "The trail is long. The pack is longer.", toolbelt: "A place for every wrench.", medpouch: "Bandages within reach.", watch: "Knows when dinner is.", kneepads: "Crawl with confidence.", walkie: "Over. Over? Hello?" };
 const iQuip = (id) => (IQUIP[id] ? `<br><i style="opacity:.75">${IQUIP[id]}</i>` : '');   /* owner: numbers first, the joke last */
 const SLOTS = ['head', 'acc', 'armor', 'weapon'], SLOT_NAME = { weapon: 'Weapon', armor: 'Clothing', head: 'Hat', acc: 'Accessory' };   /* 3D.28: four gear slots: hat, accessory, clothing (the old armour slot, key kept for saves), weapon; all show on the 3D model */
@@ -196,9 +205,9 @@ const PART_DROP = { walker: [.55, 1], runner: [.55, 1], crawler: [.45, 1], spitt
 const fairRound = (x) => Math.floor(x) + (rnd() < x - Math.floor(x) ? 1 : 0);   /* V3D.16: 3.7 is 4 seven times in ten, so every point of armor counts */
 const FISTS = { name: 'Bare hands', slot: 'weapon', atk: 1, rate: .9, kind: 'blunt', cost: 0 };   /* V3D.15: everyone starts bare-handed in 3D mode */
 const GUN_BUTT = { name: 'Empty gun (swung)', slot: 'weapon', atk: 5, rate: 1.1, kind: 'blunt', cost: 0 };   /* 3D.77: out of ammo, a gunner clubs with the gun */
-const usesAmmo = (w) => !!(w && w.mag && w.kind !== 'bow' && w.kind !== 'nail');   /* crossbows, bows and nails never need ammo */
-const SHOT_SFX = { Pistol: 'shot_pistol', Revolver: 'shot_magnum', Magnum: 'shot_magnum', Shotgun: 'shot_shotgun', 'Hunting Bow': 'shot_arrow', SMG: 'shot_smg', 'Hunting Rifle': 'shot_rifle', 'Assault Rifle': 'shot_auto', Crossbow: 'shot_bow', 'Nail Gun': 'shot_nail', 'Harpoon Gun': 'shot_harpoon' };   /* Music chat (W100): each gun its own shot */
-const hitSfx = (w) => (w && w.fx === 'spray' ? 'spray' : w && w.fx === 'shield' ? 'shield' : w && w.ranged ? SHOT_SFX[w.name] || (w.kind === 'bow' ? 'shot_bow' : 'shot') : 'hit');
+const usesAmmo = (w) => !!(w && w.mag && w.kind !== 'bow' && w.kind !== 'nail' && w.kind !== 'flare');   /* crossbows, bows, nails and flares never need ammo */
+const SHOT_SFX = { Pistol: 'shot_pistol', Revolver: 'shot_magnum', Magnum: 'shot_magnum', Shotgun: 'shot_shotgun', 'Hunting Bow': 'shot_arrow', SMG: 'shot_smg', 'Hunting Rifle': 'shot_rifle', 'Assault Rifle': 'shot_auto', Crossbow: 'shot_bow', 'Nail Gun': 'shot_nail', 'Harpoon Gun': 'shot_harpoon', 'Flare Gun': 'shot_flare' };   /* Music chat (W100): each gun its own shot */
+const hitSfx = (w) => (w && w.fx === 'spray' ? 'spray' : w && w.fx === 'shield' ? 'shield' : w && w.fx === 'ramp' ? 'saw' : w && w.ranged ? SHOT_SFX[w.name] || (w.kind === 'bow' ? 'shot_bow' : 'shot') : 'hit');
 const weaponOf = (s) => { const w = itemOf(s, 'weapon'); if (w && s.dry && usesAmmo(w)) return GUN_BUTT; return w || ((FISTS)); };
 function reloadGun(s, w = itemOf(s, 'weapon')) {   /* 3D.77: limited ammo: refill the magazine from the town's stock (bows refill free) */
   if (!w || !w.mag) return; const cur = Math.max(0, s.ammo == null ? 0 : s.ammo);
@@ -460,7 +469,7 @@ function truckTick() {
 }
 function helpTick() {
   { const h0 = S.help || {};
-    const allDown = !trkRide().length && S.sv.some((q) => q.mode === 'down') && S.sv.every((q) => q.mode === 'down' || q.mode === 'hospital');
+    const allDown = !trkRide().length && S.sv.some((q) => q.mode === 'down') && S.sv.every((q) => (q.mode === 'down' && !gearRises(q)) || q.mode === 'hospital');
     /* 3D.326 (Balance chat; owner, 23 Nov: "The truck also comes when people are bleeding out and no one can reach them"): someone down is in
        the last stretch of bleeding out (the "bleeding out!" warning) and nobody is on the way to them. Still at most once every 3 game days. */
     const unreached = S.sv.filter((q) => q.mode === 'down' && !q.stable && !q.rescuer && q.bleed != null && q.bleed <= BLEED_CALL);
