@@ -206,8 +206,12 @@ const fairRound = (x) => Math.floor(x) + (rnd() < x - Math.floor(x) ? 1 : 0);   
 const FISTS = { name: 'Bare hands', slot: 'weapon', atk: 1, rate: .9, kind: 'blunt', cost: 0 };   /* V3D.15: everyone starts bare-handed in 3D mode */
 const GUN_BUTT = { name: 'Empty gun (swung)', slot: 'weapon', atk: 5, rate: 1.1, kind: 'blunt', cost: 0 };   /* 3D.77: out of ammo, a gunner clubs with the gun */
 const usesAmmo = (w) => !!(w && w.mag && w.kind !== 'bow' && w.kind !== 'nail' && w.kind !== 'flare');   /* crossbows, bows, nails and flares never need ammo */
+const AXE_HIT = new Set(['Fire Axe', 'Hatchet', 'Ice Axe', 'Shovel']), METAL_HIT = new Set(['Lead Pipe', 'Crowbar', 'Golf Club', 'Sledgehammer', 'Road Sign', 'Empty gun (swung)']);
+const meleeSfx = (w) => (!w || w.name === FISTS.name ? 'hit_fist' : AXE_HIT.has(w.name) ? 'hit_axe' : METAL_HIT.has(w.name) ? 'hit_metal' : w.kind === 'blade' ? 'hit_blade' : 'hit_blunt');
+const WALL_SFX = { metal: 'wall_stone', efence: 'wall_metal' }, wallSfx = (wl) => WALL_SFX[wl && wl.type] || 'wall_wood';   /* the Stone Wall's key is still 'metal' */
+const GET_SFX = { food: 'get_food', water: 'get_water', mat: 'get_scrap', stone: 'get_scrap', wood: 'get_wood' }, getSfx = (r) => GET_SFX[r] || 'reward';
 const SHOT_SFX = { Pistol: 'shot_pistol', Revolver: 'shot_magnum', Magnum: 'shot_magnum', Shotgun: 'shot_shotgun', 'Hunting Bow': 'shot_arrow', SMG: 'shot_smg', 'Hunting Rifle': 'shot_rifle', 'Assault Rifle': 'shot_auto', Crossbow: 'shot_bow', 'Nail Gun': 'shot_nail', 'Harpoon Gun': 'shot_harpoon', 'Flare Gun': 'shot_flare' };   /* Music chat (W100): each gun its own shot */
-const hitSfx = (w) => (w && w.fx === 'spray' ? 'spray' : w && w.fx === 'shield' ? 'shield' : w && w.fx === 'ramp' ? 'saw' : w && w.ranged ? SHOT_SFX[w.name] || (w.kind === 'bow' ? 'shot_bow' : 'shot') : 'hit');
+const hitSfx = (w) => (w && w.fx === 'spray' ? 'spray' : w && w.fx === 'shield' ? 'shield' : w && w.fx === 'ramp' ? 'saw' : w && w.ranged ? SHOT_SFX[w.name] || (w.kind === 'bow' ? 'shot_bow' : 'shot') : meleeSfx(w));
 const weaponOf = (s) => { const w = itemOf(s, 'weapon'); if (w && s.dry && usesAmmo(w)) return GUN_BUTT; return w || ((FISTS)); };
 function reloadGun(s, w = itemOf(s, 'weapon')) {   /* 3D.77: limited ammo: refill the magazine from the town's stock (bows refill free) */
   if (!w || !w.mag) return; const cur = Math.max(0, s.ammo == null ? 0 : s.ammo);
@@ -379,7 +383,7 @@ const fixCost = (b) => (b.burnt ? repairCost(b) : repCostFrac(b, (1 - bHp(b) / b
 function repStep(b) {   // the material for the next 12 HP patch: whichever of the building's materials is least used so far
   const m = repMix(b), u = b.repUse || (b.repUse = {}); return Object.keys(m).sort((x, y) => (u[x] || 0) / m[x] - (u[y] || 0) / m[y])[0]; }
 function hitBuilding3(b, dmg, by) {
-  if (!b || b.burnt) return; bHp(b); dmg = Math.max(1, Math.round(dmg)); if (S.nightLog && isNight()) S.nightLog.dmg += Math.min(dmg, b.hp); b.hp = Math.max(0, b.hp - dmg); b.hitT = 12; b.lastHit = tick; wallNum(b, Math.round(dmg)); if (tick % 3 === 0) SFX('hit');
+  if (!b || b.burnt) return; bHp(b); dmg = Math.max(1, Math.round(dmg)); if (S.nightLog && isNight()) S.nightLog.dmg += Math.min(dmg, b.hp); b.hp = Math.max(0, b.hp - dmg); b.hitT = 12; b.lastHit = tick; wallNum(b, Math.round(dmg)); if (tick % 3 === 0) SFX('wall_wood', { x: b.x + b.w / 2, y: b.y + b.h / 2 });
   if (occupied(b) && tick - (b.sosT || -9999) > 900) { b.sosT = tick; const q = S.sv.find((x) => insideBuilding(x) === b); note('critical', `🆘 SOS from the ${DEFS[b.type].name}`, { key: 'sos' + b.x + ',' + b.y, icon: '🆘', log: `${q ? q.name : 'Someone'} is trapped in the ${DEFS[b.type].name} while ${by} breaks in. Fighters are answering.`, at: () => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }), live: () => tick - b.lastHit < 300, threats: true }); }
   if (b.hp < b.max * .3) for (const q of S.sv) if (q.mode === 'hiding' && q.hideAt === b) slipOut(q, b);   /* 3D.48; 3D.64 balance study: a big hit that took a building from above 30% straight to 0 threw the people hiding inside out among the zombies (the commonest way to go down); now they slip out first */
   if (b.hp <= 0) wreck(b, by);

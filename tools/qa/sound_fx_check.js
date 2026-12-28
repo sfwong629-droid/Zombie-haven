@@ -1,0 +1,20 @@
+// tools/qa/sound_fx_check.js: every effect of js/sound.js, rendered through the game's own mixer. Each must be heard (also on a phone's speaker, which plays next to
+// nothing under 300 Hz), must not clip, and nothing may be far louder than the rest. Also: the old sounds still play when the recordings are missing, and the
+// backgrounds (SND.ambient) start, change and stop.   Run: node tools/qa/sound_fx_check.js   (needs playwright)
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..', '..');
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blank.html') { r.setHeader('content-type', 'text/html'); return r.end('<body></body>'); } const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } fs.createReadStream(f).pipe(r); });
+const NEW = ['hit_blunt', 'hit_fist', 'hit_blade', 'hit_axe', 'hit_metal', 'wall_wood', 'wall_metal', 'wall_stone', 'rotburst', 'rotswell', 'trap_log', 'trap_spikes', 'fence_zap', 'gate_open', 'gate_shut', 'gate_push', 'get_food', 'get_water', 'get_scrap', 'get_wood', 'alarm_fire', 'alarm_break', 'alarm_spot'];
+(async () => {
+  await new Promise((ok) => srv.listen(0, ok)); const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let bad = 0; const fail = (m) => { bad++; console.log('FAIL ' + m); };
+  const open = async (bare) => { const p = await b.newPage(); p.on('pageerror', (e) => fail(String(e))); if (bare) await p.route('**/assets/audio/**', (r) => r.fulfill({ status: 404, body: '' })); await p.goto(base + '/blank.html'); await p.addScriptTag({ url: base + '/js/sound.js' }); return p; };
+  const level = (p, names) => p.evaluate(async (names) => { await SND.bank(); const db = (x) => 10 * Math.log10(x + 1e-12); return Promise.all(names.map(async (n) => {
+    const x = await SND.render([[.02, n]], 3), c = new OfflineAudioContext(1, x.length, 44100), s = c.createBufferSource(), bf = c.createBuffer(1, x.length, 44100); bf.copyToChannel(x, 0); s.buffer = bf; let o = s; for (let i = 0; i < 2; i++) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 300; o.connect(f); o = f; } o.connect(c.destination); s.start(); const y = (await c.startRendering()).getChannelData(0);
+    const top = (z) => { let m = 0; for (let i = 0; i + 4410 < z.length; i += 1102) { let e = 0; for (let k = i; k < i + 4410; k++) e += z[k] * z[k]; m = Math.max(m, e / 4410); } return db(m); }; let pk = 0; for (const v of x) pk = Math.max(pk, Math.abs(v)); return [n, +top(x).toFixed(1), +top(y).toFixed(1), +pk.toFixed(2)]; })); }, names);
+  const p = await open(false), all = await p.evaluate(() => SND.names); for (const n of NEW) if (!all.includes(n)) fail(n + ' is not there');
+  const L = (await level(p, all)).sort((x, y) => y[2] - x[2]); console.log('effect, loudness (dB), on a phone, peak\n' + L.map((r) => r.join('  ')).join('\n'));
+  for (const [n, full, phone, pk] of L) { if (pk >= .985) fail(`${n} clips (${pk})`); if (full < -45) fail(`${n} can't be heard (${full})`); if (NEW.includes(n) && (phone < -34 || phone > -9)) fail(`${n} is ${phone} dB on a phone`); }
+  const q = await open(true), O = await level(q, NEW); for (const [n, full] of O) if (full < -45) fail(`${n} is silent without its recordings (${full})`);
+  const amb = await p.evaluate(async () => { SND.unlock(); const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), out = []; for (let i = 0; i < 100 && out.length < 1; i++) { SND.ambient('day'); await wait(100); if (SND.ambientNow === 'day') out.push('day'); } for (const k of ['night', 'hold', 'wind', 'nonsense']) { SND.ambient(k); await wait(60); out.push(SND.ambientNow); } return out; });
+  if (JSON.stringify(amb) !== '["day","night","hold","wind",null]') fail('backgrounds: ' + JSON.stringify(amb));
+  console.log(bad ? bad + ' problem(s)' : `OK, ${all.length} effects`); await b.close(); srv.close(); process.exit(bad ? 1 : 0); })();
