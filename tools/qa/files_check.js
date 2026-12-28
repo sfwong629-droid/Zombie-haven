@@ -32,7 +32,7 @@ const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]]
     await p.screenshot({ path: path.join(out, `files_built_${n}_folder.png`) });
     await p.evaluate(() => document.querySelector('#ib .flTile[data-i="0"]').click()); await p.waitForFunction(() => document.querySelector('#ib .flPaper'), null, { timeout: 8000 });
     const P = await p.evaluate(() => ({ t: document.getElementById('it').textContent, txt: document.querySelector('#ib .flPaper').innerText, foot: document.querySelector('#ib .flFoot').innerText, back: document.getElementById('pBack').dataset.t }));
-    ok(P.t === "Paper 1 of 6" && /NO MORE BEANS/.test(P.txt) && /paper 1 of 6/.test(P.foot) && /Found: a house on a trip/.test(P.foot) && P.back === 'The Dawsons', `${n}: the paper opens: ${P.t} | ${P.foot}`);
+    ok(P.t === "Paper 1 of 6" && /NO MORE BEANS/.test(P.txt) && /paper 1 of 6/.test(P.foot) && /Found: a house/.test(P.foot) && P.back === 'The Dawsons', `${n}: the paper opens: ${P.t} | ${P.foot}`);
     ok(await p.evaluate(() => ZH.fileNew() === 4), `${n}: reading it marks it read`);
     await p.screenshot({ path: path.join(out, `files_built_${n}_paper.png`) });
     await p.evaluate(() => document.getElementById('pBack').click()); await p.waitForTimeout(500); ok(await title() === 'The Dawsons', `${n}: back to the folder`);

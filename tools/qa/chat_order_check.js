@@ -30,7 +30,7 @@ const Q = require('./lib'); const path = require('path'); let bad = 0; const ok 
   await p.waitForTimeout(600); await Q.shot(p, path.join(__dirname, '../../runs/ui_samples/chat_order.png'));
 
   await reset(); await p.evaluate(() => { const S = ZH.S; delete S.sc.done.rot; ZH.scStart('rot'); }); await tickTo('rot', 4);
-  await p.evaluate(() => { ZH.S.hv.sent = {}; ZH.S.hv.asked = {}; ZH.S.hv.doneK = {}; ZH.S.hv.cur = null; ZH.hvSend('Research'); }); await settle(30000); L = await lines(); const iR = L.findIndex((x) => /labelling the jars/.test(x));
+  await p.evaluate(() => { ZH.S.hv.sent = {}; ZH.S.hv.asked = {}; ZH.S.hv.doneK = {}; ZH.S.hv.cur = null; ZH.hvSend('Research'); }); await settle(30000); L = await lines(); const iR = L.findIndex((x) => /labeling the jars/.test(x));
   ok(L.indexOf(rotEnd) > 0 && iR === L.indexOf(rotEnd) + 1, `a goal's ask waits for the scene too: ${JSON.stringify(L.slice(L.indexOf(rotEnd)))}`);
 
   await reset(); await p.evaluate(() => { ZH.hvBurst([['Lena', 'one'], ['Ben', 'two'], ['Amy', 'three']]); delete ZH.S.sc.done.rot; ZH.scStart('rot'); }); await settle(); L = await lines();
