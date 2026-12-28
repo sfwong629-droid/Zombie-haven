@@ -195,7 +195,7 @@ function persSocialHour() {
     if (!s.sulk && rnd() < .25) { const q = freeNow(s) && S.sv.find((x) => x !== s && x.w && x.hp > 0 && freeNow(x) && !x.sulk && dist(x.w, s.w) < 6 && clashOf(s, x)); const k = q && clashOf(s, q);
       if (q && k) { s.argued ||= {}; if ((s.argued[q.id] || -9) <= S.day - 3) { s.argued[q.id] = S.day; (q.argued ||= {})[s.id] = S.day; const L = ARGUE[k], first = { 'neat-messy': 'neat', 'jokes-worry': 'jokes', 'hums-light': 'light' }[k], s1 = persOf(s).habits.includes(first) ? s : q; persSay(s1, s1 === s ? q : s, L[Math.floor(rnd() * L.length)]);   /* the neat one, the joker or the light sleeper starts it */
         s.sulk = { w: q.id, d: S.day, t: tick + 24000 }; q.sulk = { w: s.id, d: S.day, t: tick + 24000 }; emote(q, '😤', 100); const b = bondOf(s, q); s.rel ||= {}; q.rel ||= {}; s.rel[q.id] = q.rel[s.id] = Math.max(0, b - 6);   /* the talk itself gives +3 back */
-        persMood(s, -1, 'a row with ' + q.name); persMood(q, -1, 'a row with ' + s.name); } } }
+        persMood(s, -1, 'a fight with ' + q.name); persMood(q, -1, 'a fight with ' + s.name); } } }
     /* greet a newcomer */
     if (!s.greeted && !s.founder && (s.daysHere || 0) < 1 && S.day > 1) { const g = S.sv.filter((q) => q !== s && q.w && q.hp > 0 && !q.sleeping && (q.daysHere || 0) >= 1 && freeNow(q) && freeNow(s) && ((persOf(q).d.social || 0) > 0 || (persOf(q).d.heart || 0) > 0) && !((S.wary || 0) > S.day && (persOf(q).d.heart || 0) <= 0)).sort((x, y) => dist(x.w, s.w) - dist(y.w, s.w))[0];
       if (g) { s.greeted = 1; emote(g, '👋', 110); addBond(g, s, 6); persMood(s, 2, g.name + ' said hello'); persSay(g, s, [`Welcome. I'm ${g.name}. Shout if you need anything.`, 'Thanks. Really.']); } }
@@ -217,7 +217,7 @@ function persDawn() {   /* 6:00 */
   const fought = S.barkFought === S.day || S.barkFought === S.day - 1;
   for (const s of S.sv) { if (!s.name || s.hp <= 0 || s.mode === 'away') continue; const p = persOf(s);
     if (fought) p.hard = (p.hard || 0) + 1;
-    if (p.d.nerve === -1 && (p.hard || 0) >= 5 && persChg(s, 'hard', 'Hardened: five hard nights')) { p.d.nerve = 0; note('routine', `${s.name} isn't as jumpy any more: five hard nights.`, { at: s.w, float: '🌱 HARDENED', col: '#b6f0ff' }); }
+    if (p.d.nerve === -1 && (p.hard || 0) >= 5 && persChg(s, 'hard', 'Hardened: five hard nights')) { p.d.nerve = 0; note('routine', `${s.name} isn't as jumpy anymore: five hard nights.`, { at: s.w, float: '🌱 HARDENED', col: '#b6f0ff' }); }
     if (p.d.social === -1) { const close = Object.entries(s.rel || {}).filter(([id, v]) => v >= BOND.close && S.sv.some((q) => q.id === +id)).length; if (close >= 3 && persChg(s, 'open', 'Opened up: three close friends')) { p.d.social = 0; note('routine', `${s.name} has opened up: three close friends.`, { at: s.w, float: '🌱 OPENED UP', col: '#b6f0ff' }); } }
     if (p.grief && p.grief.until <= S.day) { const n = p.grief.n; p.grief = null; if (p.d.outlook > 0) note('routine', `${s.name} is smiling again. They still talk about ${n}.`, { at: s.w }); }
   }
