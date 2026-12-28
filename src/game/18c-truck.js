@@ -107,9 +107,9 @@ function trkRam() {
       if (tick - (GT.cT || -999) < 90) GT.combo++; else GT.combo = 1; GT.cT = tick; if (GT.combo > 2) gtFloat(z.w, 'x' + GT.combo, '#ffd66b'); gtHurt(kill ? .5 : .9); if (GT.ph !== 'drive') return; continue; }
     const s = ly >= 0 ? 1 : -1, px = W - Math.abs(ly), qx = L - Math.abs(lx), m = Math.min(px, qx, .06); if (px < qx) moveSlide(z, { x: z.w.x - n * s, y: z.w.y + c * s }, m); else { const e = lx >= 0 ? 1 : -1; moveSlide(z, { x: z.w.x + c * e, y: z.w.y + n * e }, m); } } }
 function trkDead(z) { if (z.hp > 0) return; S.kills++; const d = zDef(z); if (z.type !== 'boss' && !z.human) { S.ren += d.ren || 0; lqEvery(d.ren || 0); } if (GT) { GT.ran++; if (GT.crew[0]) gainXp(GT.crew[0], 2); } stageCheck(); }   /* a boss and raiders: trapBossDown, 10 */
-function trkFly(z) {   /* from zai: thrown aside, whether or not the truck is still there */
+function trkFly(z) {   /* from zai: thrown aside, whether or not the truck is still there. f.lie (the catapult's barrel): it stays down that long, then gets up (render3d.js plays it over z.layT to z.downTo) */
   const f = z.gtF, dx = f.vx, dy = f.vy; f.t++; const L = Math.hypot(dx, dy); if (L > 0) moveSlide(z, { x: z.w.x + dx * 9, y: z.w.y + dy * 9 }, L); const k = Math.min(1, f.t / f.n); z.gtUp = f.h * 4 * k * (1 - k); z.gtRoll = k * f.r; z.moving = false;
-  if (f.t >= f.n) { z.gtUp = 0; z.gtF = null; if (f.kill) { z.hp = 0; if (GT) GT.ran--; trkDead(z); } else { z.gtRoll = 0; z.stunT = tick + 40; } } }
+  if (f.t >= f.n) { z.gtUp = 0; z.gtF = null; if (f.kill) { z.hp = 0; if (GT) GT.ran--; trkDead(z); } else { z.gtRoll = 0; z.stunT = tick + 40; if (f.lie) { z.layT = tick + f.lie; z.stunT = z.downTo = z.layT + 95; z.downT = z.layT - 69; } } } }
 function trkLet(z) {   /* it gives up on the truck: back to whatever it was doing */
   if (!z.on && !(GT && (z.target === GT.t || (mtOn() && z.target === GT.crew[0])))) return; z.on = 0; z.target = null; z.path = null; z.stateTicks = 30; if (z.mode === 'zchase' || z.mode === 'zattack' || z.mode === 'zrecover') z.mode = z.siege ? 'zmarch' : 'idle'; }
 function trkStep(z) {   /* from zai, before anything else it might do out there: true while it goes for the truck */

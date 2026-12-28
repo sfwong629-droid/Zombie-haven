@@ -4083,7 +4083,7 @@ function zombieAnim(a, z, dt = 0) {
   if (a.pin) { if (a.name !== a.pin.c) a.play(a.pin.c, true, true); if (a.cur) { a.cur.paused = false; a.cur.time = a.pin.t; a.cur.paused = true; } a.attacking = false; return; }   /* 3D.548 test hook (ZH3D.zPin): a pose held for a picture */
   if (z.fuseT > 0) { const c = a.acts && (a.acts.fizzbomb_swell ? 'fizzbomb_swell' : a.acts.rot_swell ? 'rot_swell' : ''); if (c && a.name !== c) { a.play(c, true, true); if (c === 'fizzbomb_swell') a.cur.timeScale = Math.max(.7, Math.min(2.5, 1.6 * 60 / z.fuseT)); } return; }   /* 3D.85 */
   { const kd = a.acts && a.acts.knockdown, t = G.tick ? G.tick() : 0;   /* struck by a Swinging Log (z.downT to z.stunT): it falls, lies there and gets up */
-    if (kd && z.downTo > t && z.stunT === z.downTo) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.end * Math.min(1, (t - z.downT) / (z.stunT - z.downT)); a.downed = true; a.attacking = false; return; }
+    if (kd && z.downTo > t && z.stunT === z.downTo) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = z.layT > t ? KD.fl : KD.end * Math.min(1, (t - z.downT) / (z.stunT - z.downT)); a.downed = true; a.attacking = false; return; }
     if (a.downed) { a.downed = false; if (kd) kd.paused = false; } }
   if (z.roarT > (G.tick ? G.tick() : 0) && a.acts && a.acts.scream) { if (!a.roared) { a.roared = true; a.play(a.acts.gatling_roar ? 'gatling_roar' : 'scream', true, true); } a.attacking = false; return; } a.roared = false;   /* the boss sends his horde in, or comes himself (10n-boss-night.js) */
   if (zHab(a, z, dt)) return;
@@ -5582,7 +5582,7 @@ function gtFxRun(dt) {   /* what flies about: puffs, shells, sparks */
   for (const b of gtFx.bits) { if (b.t > b.d) continue; b.t += dt; b.v[1] -= 9 * dt; const o = b.o; o.position.x += b.v[0] * dt; o.position.y += b.v[1] * dt; o.position.z += b.v[2] * dt; o.rotation.x += b.sp * dt; o.rotation.z += b.sp * .7 * dt; if (o.position.y < b.y0) { o.position.y = b.y0; b.v[1] *= -.35; b.v[0] *= .5; b.v[2] *= .5; } if (b.t > b.d) o.scale.setScalar(.001); }
 }
 function gtThrown(a, z) {   /* hit by the truck: up and over, falling as it flies, so it lands lying down */
-  const f = z.gtF, k = Math.min(1, f.t / f.n); a.o.position.y += z.gtUp; a.o.rotation.z = Math.sin(k * Math.PI) * Math.sign(z.gtRoll || 1) * .7; a.o.rotation.x = -Math.sin(k * Math.PI) * .6; if (!f.kill || !a.acts) return;
+  const f = z.gtF, k = Math.min(1, f.t / f.n); a.o.position.y += z.gtUp; a.o.rotation.z = Math.sin(k * Math.PI) * Math.sign(z.gtRoll || 1) * .7; a.o.rotation.x = -Math.sin(k * Math.PI) * .6; if (f.lie && !f.kill && a.acts && a.acts.knockdown) { const c = a.acts.knockdown; if (a.name !== 'knockdown') a.play('knockdown', true, true); c.paused = true; c.time = KD.fl * (.25 + .75 * k); a.downed = true; return; } if (!f.kill || !a.acts) return;
   if (!a.gtFall) { a.gtFall = fallOf(a, seenFalls++); a.play(a.gtFall, true, true); } else if (a.name !== a.gtFall) a.play(a.gtFall, true, true); if (a.cur) a.cur.time = a.cur.getClip().duration * (.12 + .88 * k); }
 let seenFalls = 1;
 /* hands on something: each arm is turned from the hand back (a few passes) until the hand is at its place; undone before the next pose */

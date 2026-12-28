@@ -5,9 +5,11 @@
      let go  it flies over the fence, lands, rolls through whoever is in its line, and goes up where it stops: at a tree, at a big one, or when it runs out
      two fingers zoom; ✕ goes back to the town, and so does the end of the attack or the last barrel
    It never throws inside the fence: pulled short, the barrel lands just outside it. Nobody of the town is hurt by it, and no wall.
+   It knocks the dead down and seldom kills (28 Dec, Sik Fai: "Just lower the damage and make the knocked down on the zombies. It's not intended to 1 shot lots of zombies"):
+   a Walker loses under a third of its health to a hit; they lie CTC.lie ticks and take a second and a half to get up, which is the town's chance.
    Barrels: a rack of CTC.rack, filled up every morning from the stock, two scrap each (not wood: at level 9 and up a town has none to spare). Two people who don't fight run to it and load; alone it loads slowly.
    It takes the whole screen while it is used (html.gtOn, as the truck does), so a finger here is never also a finger on the stick or on the map. */
-const CTC = { rack: 12, cost: 2, keep: 10, load: [230, 180, 140], min: 2.5, max: 18, gain: 2.5, wall: .75, roll: .13, drag: .0171, hit: .58, land: .85, boom: 1.45, dmg: 72, blast: 95, boss: .02, foes: 5, reach: 3, quiet: 420, zmin: .55, zmax: 1.7 };
+const CTC = { rack: 12, cost: 2, keep: 10, load: [230, 180, 140], min: 2.5, max: 18, gain: 2.5, wall: .75, roll: .13, drag: .0171, hit: .58, land: .85, boom: 1.45, dmg: 9, blast: 9, boss: .01, lie: 150, big: 90, foes: 5, reach: 3, quiet: 420, zmin: .55, zmax: 1.7 };
 var CT = null, ctAir = [];   /* ctAir: barrels on their way. They land whether or not the player is still there */
 const ctOn = () => !!CT;
 const ctB = () => (typeof world === 'undefined' ? null : world.buildings.find((b) => b.type === 'catapult' && !b.unpaid && !b.burnt)), ctN = (b) => (b.brl == null ? CTC.rack : b.brl), ctMid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -32,7 +34,7 @@ function ctGo() {
   ctCrewPick(); gtCss(); document.documentElement.classList.add('gtOn'); ctView(true); ctHud(); SFX('click'); const p = $('ctBtn'); if (p) p.remove(); return true; }
 function ctLeave(why) {
   if (!CT) return; const C = CT; CT = null; for (const q of C.crew) if (q.ctAt) { delete q.ctAt; if (['walk', 'hammer', 'wait'].includes(q.mode)) enterFree(q, 0); } if (!C.ready) C.b.ctT = tick + CTC.load[0] - C.load;
-  document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); if (C.was.w === VW && C.was.h === VH) { cam.x = C.was.x; cam.y = C.was.y; cam.z = C.was.z; }   /* back to where the player was looking */ clampCam(); updateZoomLabel(); if (CMD) cmdPanel(); else cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); if (why) banner(`${why} · ${C.down} down`); setTimeout(nextEventPopup, 0); }
+  document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); if (C.was.w === VW && C.was.h === VH) { cam.x = C.was.x; cam.y = C.was.y; cam.z = C.was.z; }   /* back to where the player was looking */ clampCam(); updateZoomLabel(); if (CMD) cmdPanel(); else cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); if (why) banner(`${why} · ${C.down} knocked down`); setTimeout(nextEventPopup, 0); }
 const ctNear = (F) => { if (!F.length) return null; const c = CT.c; let b = null, bs = -1; for (const z of F) { const n = F.filter((q) => dist(q.w, z.w) < 2).length - dist(z.w, c) * .25; if (n > bs || !b) { bs = n; b = z; } } return b.w; };   /* the thickest crowd that is near */
 /* ---- the two who load it ---- */
 function ctCrewPick() {
@@ -58,11 +60,12 @@ const ctZoom = (z) => { CT.zm = Math.max(CTC.zmin, Math.min(CTC.zmax, z)); };
 function ctThrow(aim) {
   const C = CT, b = C.b; if (!C.ready || ctN(b) < 1) return false; const c = C.c, d = dist(c, aim), a = Math.atan2(aim.y - c.y, aim.x - c.x); b.brl = ctN(b) - 1; C.ready = false; C.load = 0; C.arm = 0; C.yaw = C.yawTo = a; C.shots++; C.said.did = 1;
   ctAir.push({ a, from: { x: c.x + Math.cos(a) * .5, y: c.y + Math.sin(a) * .5 }, to: { x: aim.x, y: aim.y }, w: { x: c.x, y: c.y }, t: 0, n1: Math.round(46 + d * 5.2), h: 1.6 + d * .3, up: 1.2, fly: 1, n: 0, v: 0, spin: 0 }); SFX('chop'); SFX('hammer'); return true; }
+const ctGot = (z, b) => { if ((b.got ||= new Set()).has(z)) return; b.got.add(z); b.n++; if (CT) CT.down++; };   /* counted once for each barrel */
 const ctHard = (n) => n * danger() * DF().z;   /* as the dead grow tougher so do the barrels: the same kinds fall to one on every level */
 function ctHit(z, b, vx, vy, h, n, stop) {   /* one body: thrown aside, dead or not. A big one takes the blow, and stops the barrel */
   if (!ctSees(z) || z.hp <= 0) return false; const big = gtBig(z), k = Math.round(z.type === 'boss' ? Math.min(ctHard(n) * .5, z.max * CTC.boss) : ctHard(n)); zNum(z, null, k, '', '#ffcf6a', 45); z.hitT = 9; delete z.pinW; delete z.shv;
-  if (big) { z.hp -= k; if (z.type !== 'boss') z.stunT = tick + 45; if (z.hp <= 0) { b.n++; if (CT) CT.down++; trkDead(z); } if (stop) b.v = 0; return true; }
-  const kill = z.hp <= k; if (kill) { b.n++; if (CT) CT.down++; } else z.hp -= k; z.col = null; z.target = null; z.path = null; if (GT) GT.ran++;   /* trkFly takes it back */ z.gtF = { vx, vy, t: 0, n: 24 + Math.floor(rnd() * 8), h, r: rnd() < .5 ? -1.4 : 1.4, kill: kill ? 1 : 0 }; if (!kill && GT) GT.ran--; return true; }
+  if (big) { z.hp -= k; if (z.type !== 'boss') z.stunT = tick + CTC.big; ctGot(z, b); if (z.hp <= 0) trkDead(z); if (stop) b.v = 0; return true; }
+  const kill = z.hp <= k; ctGot(z, b); if (!kill) z.hp -= k; z.col = null; z.target = null; z.path = null; if (GT) GT.ran++;   /* trkFly takes it back */ z.gtF = { vx, vy, t: 0, n: 24 + Math.floor(rnd() * 8), h, r: rnd() < .5 ? -1.4 : 1.4, kill: kill ? 1 : 0, lie: CTC.lie }; if (!kill && GT) GT.ran--; return true; }
 const ctStop = (w) => { const x = Math.floor(w.x), y = Math.floor(w.y); return !Wd.inMap(x, y) || !Wd.walkable(world, x, y) || fenceGap(w) <= .3; };   /* a tree, a rock, a wreck: here it stays */
 const ctPile = (w, r, a) => { if (typeof pileBreak === 'function') pileBreak(w, r, a); };   /* 28 Dec (Sik Fai: "Maybe catapult can break up stack body parts"): a pile of bodies at the fence flies apart. The piles are 10r-body-heap.js, which may go live after this */
 function ctBarrel(b) {
