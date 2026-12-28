@@ -7751,7 +7751,7 @@ const hvBy = (n) => (!hvGone(n) ? n : ['Marcus', 'Lena', 'Amy', 'Ben'].find((x) 
 const hvVox = (from, by, t) => (typeof t !== 'string' || from === by || (from !== 'Lena' && by !== 'Lena') ? t
   : by === 'Lena' ? t.toLowerCase().replace(/([^.])\.$/, '$1')
   : t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I').replace(/\b(marcus|lena|amy|ben|june|moth|denny|sunnyside|helix)\b/g, (m) => m[0].toUpperCase() + m.slice(1))
-    .replace(/([^.!?]*[a-z\d])$/i, (m) => m + (/^\W*(so |but |and |wait |ben )?(who|what|why|where|when|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(m) ? '?' : '.')));
+    .replace(/([^.!?]*[a-z\d])$/i, (m) => m + (/^\W*(so |but |and |wait |ben |grow )?(doesn't|isn't|aren't|who|what|why|where|when|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(m) ? '?' : '.')));
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
 function hvBurst(items, o) {
   const H = hv(), L = (items || []).map((x) => (Array.isArray(x) ? { w: x[0], t: x[1] } : x)).filter((x) => x && (x.w || x.rx || x.wait));
@@ -8033,7 +8033,7 @@ function gapWhy(x, y) {
   const wl = Wd.wallAt(world, x, y); if (wl && wl.broken) return 'a broken section: a worker repairs it, or rebuild it';
   if (Wd.isRoad(world, x, y)) return 'a road: close it with a Gate';
   const bl = world.buildings.find((b) => { const t = Wd.approachTile(b); return t.x === x && t.y === y; }); if (bl) return `the ${DEFS[bl.type].name}'s doorway: a Gate fits there`;
-  if (postAt(x, y)) return 'a guard post: move it or wall round it';
+  if (postAt(x, y)) return 'a guard post: move it or wall around it';
   const Zn = Wd.WALLZONE; if (x === Zn.x0 || x === Zn.x1 || y === Zn.y0 || y === Zn.y1) return 'an open tile in the outer wall line';
   return Wd.inWallZone(x, y) ? 'an open tile in an inner fence' : 'outside the wall area';
 }
@@ -9922,7 +9922,7 @@ slScene('farmer', [11, 20], () => slFac0('hollow') && fac('hollow').nightAt === 
 function slFac0(k) { const F = (S.fac || {})[k]; return !!(F && F.met && facOk(k)); }
 /* ---- level 12: Ben's loft ---- */
 const SL_LOFT = "It's my uncle's seed, so I can't decide this on my own. What do you think we should do with those beds?", SL_LOFT_DAYS = 7;
-slScene('loft', [12, 20], () => slDay(8, 17), [['say', 'Ben', 'Remember the bags of seed I found in the loft? I planted two beds with them on our second day here.'], ['say', 'Ben', "They're the two beds the crows wouldn't touch."], ['say', 'Ben', 'I picked a bean from them a month ago and left it on the windowsill. It still looks like I picked it today.'], ['say', 'Ben', 'This contract was up there too. My uncle was growing for Sunnyside. He wrote that note on it the week it all started.'], ['say', 'Ben', SL_LOFT]], { key: ['Ben'], said: (i) => { if (i === 2 && fileAdd('deals', 1)) say("In Files: The growing contract."); }, end: () => slAsk('loft') });
+slScene('loft', [12, 20], () => slDay(8, 17), [['say', 'Ben', 'Remember the bags of seed I found in the loft? I planted two beds with them on our second day here.'], ['say', 'Ben', "They're the two beds the crows wouldn't touch."], ['say', 'Ben', 'I picked a bean from them a month ago and left it on the windowsill. It still looks like I picked it today.'], ['say', 'Ben', 'This contract was up there too. My uncle was growing for Sunnyside. He wrote that note on it the week it all started.'], ['say', 'Ben', SL_LOFT]], { key: ['Ben'], said: (i) => { if (i === 3 && fileAdd('deals', 1)) say("In Files: The growing contract."); }, end: () => slAsk('loft') });
 const slSeed = () => 30 + 5 * (S.lvl || 1);
 SL_ASK.loft = () => ({ who: hvBy('Ben'), lines: [["Ben", "They're the two beds the crows wouldn't touch."], ['Ben', SL_LOFT]], opts: [
   { id: 'pull', label: 'Pull them up', gain: 'Clean food', lose: 'People eat more for a week', later: 'A week of low mood', fn: () => { facAdd('green', 14); S.sc.loft = S.day + SL_LOFT_DAYS; } },
@@ -10463,7 +10463,7 @@ const PHONE_KINDS = Object.keys(PHONE_KIND).filter((k) => !PHONE_KIND[k].story),
 const PHONE_ODDS = 1 / 25, PHONE_BOSS = 1 / 2;
 const phoneName = (k) => k === 'denny' ? 'Denny Marsh' : (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.replace(/ Zombie$/, '').replace(/^The /, '');
 const PH_DAYS = ['Monday, October 10', 'Tuesday, October 11', 'Tuesday, October 11', 'Wednesday, October 12', 'Thursday, October 13', 'Friday, October 14', 'Saturday, October 15'];
-function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
+function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[k === 'riot' ? 5 : h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
 const PH_CRACK = '<svg class="fpCr" viewBox="0 0 390 844" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"><path d="M300 120 L250 210 L262 300 L210 420 L230 520 L180 700"/><path d="M250 210 L330 260 L390 250"/><path d="M262 300 L120 330 L0 310"/><path d="M210 420 L320 470 L390 520"/><path d="M230 520 L90 600 L0 640"/><path d="M300 120 L340 40 L360 0"/><path d="M250 210 L200 150 L140 90"/></g></svg>';
 function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail. Review of 13 Dec (U93, W297):
      its photo is the approved picture assets/phone/lock/<kind>.webp; the sign on the colour stays under it, shown only if the file is missing */
@@ -14107,7 +14107,7 @@ function shPlanTanks(lv) { /* 25 Dec, second layout: the tank hall is 14 x 12, a
   P.boss = { room: 'hall', type: 'bloater', name: 'The Head of Taste', hp: 1800, atk: 20, big: 1.55, spd: .009, pat: 'summon', kin: 'bloated', kinN: 2, patGap: 660 };
   P.route = ['pipes', 'hall', 'tunnel', 'pumpA', 'pumpB', 'hall']; P.startRoom = 'pipes'; P.bossRoom = 'hall'; P.start = { x: 1, y: 6 }; P.exit = { x: .6, y: 7 }; P.mystT = ['walker', 'bloated'];
   P.tasks = [{ k: 'flag', id: 'seal', flag: 'sealed', label: 'Seal the tanks' }, { k: 'boss', label: 'Beat the Head of Taste' }, { k: 'carry', id: 'last', opt: true, label: 'Side: a sample from the last tank' }]; P.botOrders = ['seal', 'last']; P.campaign = 'tanks'; P.keyOnWin = ['last_tank'];
-  P.tip = 'Gas leaks round every tank until it is sealed: start its pump, then keep someone by it for 20 seconds. Pumps 3 and 4 are in the tunnels below. The last tank opens when every tank is sealed.';
+  P.tip = 'Gas leaks around every tank until it is sealed: start its pump, then keep someone by it for 20 seconds. Pumps 3 and 4 are in the tunnels below. The last tank opens when every tank is sealed.';
   P.tick = (H) => { if (H.lastOpen) return; const ts = H.things.filter((t) => t.task === 'seal'); if (ts.length && ts.every((t) => t.sealed)) { H.lastOpen = true; const d = H.doors[P.lastDoor]; d.open = true; d.locked = false; shReveal('last'); banner('🛢 EVERY TANK IS SEALED'); say('The last tank\'s door unlocks with a hiss.'); } };
   return P; }
 Object.assign(SH_PLANS, { plant_gate: shPlanGate, plant_line: shPlanLine, plant_tanks: shPlanTanks });

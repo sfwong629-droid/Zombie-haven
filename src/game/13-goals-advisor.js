@@ -119,7 +119,7 @@ const hvBy = (n) => (!hvGone(n) ? n : ['Marcus', 'Lena', 'Amy', 'Ben'].find((x) 
 const hvVox = (from, by, t) => (typeof t !== 'string' || from === by || (from !== 'Lena' && by !== 'Lena') ? t
   : by === 'Lena' ? t.toLowerCase().replace(/([^.])\.$/, '$1')
   : t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I').replace(/\b(marcus|lena|amy|ben|june|moth|denny|sunnyside|helix)\b/g, (m) => m[0].toUpperCase() + m.slice(1))
-    .replace(/([^.!?]*[a-z\d])$/i, (m) => m + (/^\W*(so |but |and |wait |ben )?(who|what|why|where|when|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(m) ? '?' : '.')));
+    .replace(/([^.!?]*[a-z\d])$/i, (m) => m + (/^\W*(so |but |and |wait |ben |grow )?(doesn't|isn't|aren't|who|what|why|where|when|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(m) ? '?' : '.')));
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
 function hvBurst(items, o) {
   const H = hv(), L = (items || []).map((x) => (Array.isArray(x) ? { w: x[0], t: x[1] } : x)).filter((x) => x && (x.w || x.rx || x.wait));
@@ -401,7 +401,7 @@ function gapWhy(x, y) {
   const wl = Wd.wallAt(world, x, y); if (wl && wl.broken) return 'a broken section: a worker repairs it, or rebuild it';
   if (Wd.isRoad(world, x, y)) return 'a road: close it with a Gate';
   const bl = world.buildings.find((b) => { const t = Wd.approachTile(b); return t.x === x && t.y === y; }); if (bl) return `the ${DEFS[bl.type].name}'s doorway: a Gate fits there`;
-  if (postAt(x, y)) return 'a guard post: move it or wall round it';
+  if (postAt(x, y)) return 'a guard post: move it or wall around it';
   const Zn = Wd.WALLZONE; if (x === Zn.x0 || x === Zn.x1 || y === Zn.y0 || y === Zn.y1) return 'an open tile in the outer wall line';
   return Wd.inWallZone(x, y) ? 'an open tile in an inner fence' : 'outside the wall area';
 }

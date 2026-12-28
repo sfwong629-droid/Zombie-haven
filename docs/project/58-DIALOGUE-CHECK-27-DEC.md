@@ -1,8 +1,8 @@
-# Zombie Haven: dialogue check, 27 Dec 2026 (build 3D.728)
+# Zombie Haven: dialogue check, 27 Dec 2026 (build 3D.743)
 
 > Owner, 27 Dec: "Run a review and check on all existing dialogue and text of the survivor. Check to see if they make sense and consistency in style and language. Audit every conservation to make sure they sound human. Do this minimum 3 times and with an auditor"
 
-302 lines changed. Three full passes: (1) sense, facts and grammar; (2) a separate auditor read every conversation and listed 36 points, all fixed; (3) everything read again for style and each survivor's voice. A second, fresh auditor then checked the finished build: two real problems and eleven small ones, all fixed.
+302 lines changed. Three full passes: (1) sense, facts and grammar; (2) a separate auditor read every conversation and listed 36 points, all fixed; (3) everything read again for style and each survivor's voice. A second, fresh auditor then checked the finished build: two real problems and eleven small ones, all fixed. Two more audits followed, each time it was joined with the newer live builds; the last one found nothing that had to be fixed.
 
 **What was wrong**
 1. **Level 6 to 19.** The two earlier checks had polished the first days; many later scenes were still short riddles. They are now whole, ordinary sentences.
@@ -204,12 +204,12 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | Mum | Mom |
 | fire's out. don't think it's out | they say the fire's out. i don't think it is |
 | a mascot changing room | a mascot's locker room |
-| Monday 11 March | Monday, October 11 |
-| Tuesday 12 March | Tuesday, October 12 |
-| Wednesday 13 March | Wednesday, October 13 |
-| Thursday 14 March | Thursday, October 14 |
-| Friday 15 March | Friday, October 15 |
-| Saturday 16 March | Saturday, October 16 |
+| Monday 11 March | Monday, October 10 |
+| Tuesday 12 March | Tuesday, October 11 |
+| Wednesday 13 March | Wednesday, October 12 |
+| Thursday 14 March | Thursday, October 13 |
+| Friday 15 March | Friday, October 14 |
+| Saturday 16 March | Saturday, October 15 |
 | Why, what's wrong with it? | Hasn't anyone told them what's in it? |
 | I'll explain later. Just please don't eat anything from there. | I don't think so. Please don't eat anything while you're there, Marcus. |
 | The new look, built screen by screen. So far: the town screen. Off shows the old look | Off shows the old look |

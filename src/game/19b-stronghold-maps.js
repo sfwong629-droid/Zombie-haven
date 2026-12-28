@@ -871,7 +871,7 @@ function shPlanTanks(lv) { /* 25 Dec, second layout: the tank hall is 14 x 12, a
   P.boss = { room: 'hall', type: 'bloater', name: 'The Head of Taste', hp: 1800, atk: 20, big: 1.55, spd: .009, pat: 'summon', kin: 'bloated', kinN: 2, patGap: 660 };
   P.route = ['pipes', 'hall', 'tunnel', 'pumpA', 'pumpB', 'hall']; P.startRoom = 'pipes'; P.bossRoom = 'hall'; P.start = { x: 1, y: 6 }; P.exit = { x: .6, y: 7 }; P.mystT = ['walker', 'bloated'];
   P.tasks = [{ k: 'flag', id: 'seal', flag: 'sealed', label: 'Seal the tanks' }, { k: 'boss', label: 'Beat the Head of Taste' }, { k: 'carry', id: 'last', opt: true, label: 'Side: a sample from the last tank' }]; P.botOrders = ['seal', 'last']; P.campaign = 'tanks'; P.keyOnWin = ['last_tank'];
-  P.tip = 'Gas leaks round every tank until it is sealed: start its pump, then keep someone by it for 20 seconds. Pumps 3 and 4 are in the tunnels below. The last tank opens when every tank is sealed.';
+  P.tip = 'Gas leaks around every tank until it is sealed: start its pump, then keep someone by it for 20 seconds. Pumps 3 and 4 are in the tunnels below. The last tank opens when every tank is sealed.';
   P.tick = (H) => { if (H.lastOpen) return; const ts = H.things.filter((t) => t.task === 'seal'); if (ts.length && ts.every((t) => t.sealed)) { H.lastOpen = true; const d = H.doors[P.lastDoor]; d.open = true; d.locked = false; shReveal('last'); banner('🛢 EVERY TANK IS SEALED'); say('The last tank\'s door unlocks with a hiss.'); } };
   return P; }
 Object.assign(SH_PLANS, { plant_gate: shPlanGate, plant_line: shPlanLine, plant_tanks: shPlanTanks });
