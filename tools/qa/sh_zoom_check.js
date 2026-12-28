@@ -1,11 +1,11 @@
 // tools/qa/sh_zoom_check.js (owner, 28 Dec: "limit the out zoom for [faction] map and stronghold so that it's more mysterious")
 // The wheel and a two-finger pinch stop at 1.9 in a stronghold and 1.6 in a faction's camp, in and out again; a visit opens no wider than its limit; defending Greenwater keeps .9;
 // someone shooting from outside the view gets a mark at the edge, a tap on it looks there, and there is none once they are in view;
-// a fight saved by an older build, zoomed out further, opens at the limit.   Run: node tools/qa/sh_zoom_check.js [size 0-2] [OUTDIR for pictures]
-const Q = require('./sh_lib'), path = require('path'); const SIZES = [[390, 844], [320, 568], [844, 390]];
+// a fight saved by an older build, zoomed out further, opens at the limit.   Run: node tools/qa/sh_zoom_check.js [size 0-3] [OUTDIR for pictures]
+const Q = require('./sh_lib'), path = require('path'); const SIZES = [[390, 844], [320, 568], [844, 390], [667, 375]];
 (async () => { const b = await Q.launch(); let bad = 0; const T = (c, m) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
   for (const [w, h] of process.argv[2] ? [SIZES[+process.argv[2]]] : SIZES) {
-    const p = await Q.open(b, { w, h, look: 'phone', expose: 'shSnap, shWake, shEdge, shEdgeTap, OPTS, slLead, slt: () => SLT' }), er = []; p.on('pageerror', (e) => er.push(e.message)); await Q.newGame(p); const c = await p.context().newCDPSession(p);
+    const p = await Q.open(b, { w, h, look: 'phone', expose: 'shSnap, shWake, shEdge, shEdgeTap, OPTS, slLead, slRing, slt: () => SLT' }), er = []; p.on('pageerror', (e) => er.push(e.message)); await Q.newGame(p); const c = await p.context().newCDPSession(p);
     const z = () => p.evaluate(() => ZH.S.sh.cz), touch = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }).then(() => p.waitForTimeout(40));
     const wheel = (n, d) => p.evaluate(([n, d]) => { for (let i = 0; i < n; i++) document.getElementById('shTap').dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true })); }, [n, d]);
     for (const [map, lv, lim, ex] of [['clinic', 6, 1.9, {}], ['raid_toll', 10, 1.6, {}], ['raid_helix', 14, 1.6, {}], ['raid_green', 8, .9, { defend: 'green' }]]) { const n = `${w}x${h} ${map}${ex.defend ? ' defended' : ''}`;
@@ -25,7 +25,7 @@ const Q = require('./sh_lib'), path = require('path'); const SIZES = [[390, 844]
     await p.evaluate(() => { ZH.S.shCoached = true; for (const e of document.querySelectorAll('#eventModal')) e.style.display = 'none'; const H = ZH.S.sh; H.paused = false; H.zs.forEach((z) => { z.spd = z.atk = 0; z.hp = z.max = 1e6; }); }); await p.waitForTimeout(2500);
     const st = await p.evaluate(() => { const H = ZH.S.sh, l = ZH.slLead(H), f = H.zs[0], r = document.getElementById('game').getBoundingClientRect(), W = document.getElementById('game').clientWidth, bad = []; let n = 0; Object.assign(f, { hid: false, ranged: true });
       for (let k = 0; k < 16; k++) { f.w = { x: l.w.x + Math.cos(k / 8 * Math.PI) * 4, y: l.w.y + Math.sin(k / 8 * Math.PI) * 4 }; f.firedT = H.t; const m = ZH.shEdge(H)[0]; if (!m) continue; n++; const q = ZH3D.shProject(f.w.x, f.w.y, .6), e = document.elementFromPoint(m.x + r.left, m.y + r.top); window.__k = [f.w, m.x, m.y];
-        if (!e || e.id !== 'shTap' || (q.x > W && m.x < W * .5) || (q.x < 0 && m.x > W * .5)) bad.push([k, Math.round(m.x), Math.round(m.y), e ? e.id || e.className || e.tagName : 'off']); }
+        const c = ZH.slRing(r); if (!e || e.id !== 'shTap' || Math.hypot(m.x - c.x, m.y - c.y) < 60 || (q.x > W && m.x < W * .5) || (q.x < 0 && m.x > W * .5)) bad.push([k, Math.round(m.x), Math.round(m.y), e ? e.id || e.className || e.tagName : 'off']); }
       const c0 = [H.cx, H.cy, !!H.free], T = ZH.slt(), fin = T.fin; T.fin = { on: 1 }; f.w = window.__k[0]; const hit = ZH.shEdgeTap(H, window.__k[1], window.__k[2]), kept = hit && H.cx === c0[0] && !!H.free === c0[2]; T.fin = fin; return { lead: H.lead != null, n, bad, kept }; });
     T(st.lead && st.n > 3 && !st.bad.length, `${w}x${h} stick: ${st.n} marks on the screen, on the right side, clear of the buttons ${JSON.stringify(st.bad)}`); T(st.kept, `${w}x${h} stick: a tap on a mark while steering keeps the view on the leader`); if (process.argv[3]) await Q.shot(p, path.join(process.argv[3], `stick_${w}.png`));
     T(!er.length, `${w}x${h} no page errors ${er.slice(0, 2).join(' | ')}`); await p.close(); }
