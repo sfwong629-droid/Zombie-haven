@@ -1217,3 +1217,6 @@ html.phone .clR.pk { background: #c6ff4d; font-size: 32px; }   /* 3D.736: a choi
 .lnTx { display: flex; flex-direction: column; gap: 8px; flex: 1; } .lnT { background: #1f222b; border-radius: 15px; padding: 9px 14px; font-size: 16px; animation: txIn .3s ease-out; } .lnT b { display: block; color: #9ad0ff; font-size: 13px; }
 .lnGo { border: 0; border-radius: 16px; padding: 15px; font-size: 18px; font-weight: 800; color: #14160c; background: #c8f03c; }
 @media (prefers-reduced-motion: reduce) { .lnBars i { animation: none; } }
+.enSay { margin-top: 10px; font-size: 15px; line-height: 1.5; opacity: .92; } .enSay b { color: #f2b84a; font-weight: 700; margin-right: 6px; }
+.lnT.lena b { color: #f2b84a; }
+#lnPill { position: fixed; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 142px); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(160, 28, 28, .92); color: #fff; font: 800 14px/1 var(--f, system-ui); letter-spacing: .02em; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); pointer-events: none; white-space: nowrap; }

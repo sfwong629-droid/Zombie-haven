@@ -72,6 +72,7 @@ function nfCase(x) {   /* SHOUTED news back to a sentence, names kept */
   return o.replace(/\bi\b/g, 'I');
 }
 function notif(t, who) {
+  if (lnWaveOn()) return;   /* owner, 28 Dec ("a lot of steps and notification going into it"): nothing drops from the top while the Loudest Night is fought; the alerts stay */
   if (typeof t === 'object' && t) { who = t.who; t = t.t; }
   let txt = String(t || '').replace(/^\s*(\p{Extended_Pictographic}️?|[☠★⚠⚙⏸🕯])\s*/u, '').trim(); if (!txt) return;
   const cut = txt.match(/^(.{4,60}?)(?:\s·\s|:\s|!\s)(.+)$/); let title = nfCase(cut ? cut[1] : txt).replace(/!$/, ''), body = cut ? nfCase(cut[2]) : '';
@@ -82,7 +83,7 @@ function notif(t, who) {
 }
 function nfPush(o, tries = 0) {   /* W330: a notification with its own place to go. It waits for an open card, a lesson or a scene to end; o.ok says whether it still matters by then */
   if (typeof document === 'undefined' || titleOn || SVT) return; o.town = o.town || S; if (o.town !== S) return;
-  if ((cardOpen() || LES || S.cut) && tries < 240) return void setTimeout(() => nfPush(o, tries + 1), 700); if (o.ok && !o.ok()) return;
+  if ((cardOpen() || LES || S.cut || lnWaveOn()) && tries < 240) return void setTimeout(() => nfPush(o, tries + 1), 700);   /* 28 Dec: other news waits while the Loudest Night is fought (15e) */ if (o.ok && !o.ok()) return;
   NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
 }

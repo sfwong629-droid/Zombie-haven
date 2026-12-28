@@ -88,6 +88,7 @@ function startFinale() {   /* the ending: hold out for three nights of escalatin
    branch, renumber on merge): the last stand's nights no longer appear in one burst. Each night's horde joins a queue and walks in one by one
    while fewer than mobCap() stand; what has not come by 06:00 is dropped. Before, at level 16 a last-stand night stood up to 105 to 186 at once
    (08-BALANCE, section 12), and its size grew with the game day (S.day / 3: 40 extra zombies a night on day 120). */
+const lastOn = () => !!(S.finale && (isNight() || S.finale.ln));   /* the last stand is being fought: its nights, or the Loudest Night at any hour (15e) */
 function finaleTick() { const f = S.finale; if (!f || !f.q || !f.q.length || tick % 20) return; if (activeZ() >= mobCap()) return;
   const type = f.q.shift(); spawn(null, null, type); const z = S.z[S.z.length - 1]; if (!z || z.human) return; z.siege = true; z.mob = true; const b = f.boost || 1; z.hp = z.max = Math.round(z.hp * b); z.pw = (z.pw || 1) * b; S.nightSpawned = (S.nightSpawned || 0) + 1; }
 function finaleHour() {
@@ -371,6 +372,7 @@ function bossBody(force, lead) {   /* the boss himself, at S.mobAt for a boss ni
   return { z, a };
 }
 function bossShow(z, lines) {   /* the card and the alert when a boss is here; lines: a boss night's leader, who has been on the road until now */
+  if (lnWaveOn()) return;   /* 28 Dec: on the Loudest Night a boss comes with no card and no alert of its own; the wave marker is the one sign (15e) */
   const K = BOSS_KINDS[z.bk], nm = z.nem ? z.nm : K.name, line = z.nem ? `${z.nm} is back.` : K.line, short = lines || line;
   showEventPopup({ stage: { scene: 'boss', boss: z.bk, nem: z.nem || 0, head: 'Boss!' }, short, chips: [...(z.nem ? ['It got away ' + nemTimes(z.nem)] : []), lines ? '☠ Kill the leader and the horde breaks' : '☠ A horde follows'], title: nm.toUpperCase() });
   note('critical', lines ? `${lines} Kill ${z.bk === 'bloater' ? 'her' : 'him'} and the horde breaks.` : `${line} A horde follows it.`, { key: 'boss', icon: '☠', log: lines ? `${bnName(z)} has lost patience and walks up to the fence.` : `${line} It leads a horde against the Haven.`, threats: true, at: () => (z.hp > 0 ? z.w : null), live: () => z.hp > 0 && z.mode !== 'zleave', acts: [{ label: () => (S.focusT > tick ? 'Focusing ⚔' : 'Focus the boss ⚔'), ok: () => !(S.focusT > tick), fn: () => focusBoss() }] }); S.alert = 2400;
