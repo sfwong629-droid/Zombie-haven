@@ -137,11 +137,14 @@ function gatherTick(s) {
    if the way is blocked they try another storage door they can walk to, and otherwise keep hold of it and say why. */
 const depots = () => [...bOf('storage'), ...world.buildings.filter((b) => DEFS[b.type].role === 'hq')].filter((b) => !b.burnt);
 function reachDepot(s, not) { for (const b of depots().sort((a, c) => dist(s.w, Wd.approachPoint(a)) - dist(s.w, Wd.approachPoint(c)))) { const pt = Wd.approachPoint(b); if (not && dist(pt, not) < .6) continue; const t0 = tileOf(s.w), st = Wd.walkable(world, t0.x, t0.y) ? t0 : (Wd.nearestWalkable(world, t0.x, t0.y) || t0); if (Wd.findPath(world, st, tileOf(pt), false, 0)) return pt; } return null; }   /* 3D.169 round 2: someone standing on a workplace footprint (open-air) had no path at all, so every load 'could not get in' */
-function canDeliver(s) { if (s.dest && dist(s.w, s.dest) < 1.4) return true;
+/* 27 Dec playtest: a far wreck or tree is more than 2400 ticks from the door, so one load in eight ran out of time near it and was carried off to another
+   storage ("That door is blocked"). Someone still getting nearer keeps their time; only no way in, or no ground made in 1200 ticks, is a blocked door. */
+function loadOnWay(s) { const n = s.path ? s.path.length : 0, w = s.loadWay, d = s.dest; if (!d || !n || (w && w.x === d.x && w.y === d.y && n > w.n - 2)) return false; s.loadWay = { x: d.x, y: d.y, n }; s.stateTicks = 1200; return true; }
+function canDeliver(s) { s.loadWay = null; if (s.dest && dist(s.w, s.dest) < 1.4) return true;
   const alt = reachDepot(s, s.dest);
   if (s.haul) { const h = s.haul, x = jobById(h.id); if (x) x.j.inb[h.r] = Math.max(0, (x.j.inb[h.r] || 0) - h.n); s.carriedLoot = h.r; s.carryAmt = h.n; s.haul = null; }   /* the site can't be reached: it goes back to storage instead */
   if (s.gjob != null) { const jb = jobById(s.gjob); if (jb) jb.j.inb[s.carriedLoot] = Math.max(0, (jb.j.inb[s.carriedLoot] || 0) - (s.carryAmt || 0)); s.gjob = null; }
-  if (alt) { s.dest = alt; s.path = null; s.stateTicks = 2400; s.mode = 'walk'; s.purpose = 'gath-back'; s.why = 'That door is blocked: taking the load round to another'; return false; }
+  if (alt) { s.dest = alt; s.path = null; s.stateTicks = 2400; s.mode = 'walk'; s.purpose = 'gath-back'; s.why = 'That door is blocked: taking the load around to another'; return false; }
   s.purpose = null; s.path = null; s.mode = 'free'; s.stateTicks = 600; s.dest = null; s.why = "Can't reach a storage door with this load: is the entrance walled in?";
   if (S.noDropDay !== S.day) { S.noDropDay = S.day; note('important', '📦 A LOAD CAN\'T GET IN', { log: `${s.name} can't reach a storage door with their load. Check that storage and HQ entrances aren't walled off and that the fence has a gate.`, at: s.w }); }
   return false; }

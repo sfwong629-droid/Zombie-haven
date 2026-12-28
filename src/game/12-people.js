@@ -52,7 +52,7 @@ function bedFor(s) {
 const RP_STARTER = 20;
 function rpStarter() {   /* V3D.13: the first research is a tutorial: the first Workshop comes with starter notes */
   if (S.rpGift || !bOf('workshop').length) return; S.rpGift = true; S.rp = (S.rp || 0) + RP_STARTER; banner('🔬 Starter notes: your first research is ready');   /* 3D.300: 20 (was 15), enough for the cheapest project, and the first costs no scrap */
-  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', [`A tip for anyone who's just set up a ${wn}: start small.`, "Your first project won't cost you any scrap."], { chat: [['Amy', `There was a box of old research notes in the new ${wn}.`], ['Amy', "Tap it, then Research, and pick a project. The first one won't cost us any scrap."]], key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
+  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', [`A tip for anyone who's just set up a ${wn}: start small.`, "Your first project won't cost you any scrap."], { chat: [['Amy', `I found a box of old research notes in the new ${wn}.`], ['Amy', "Tap it, then Research, and pick a project. The first one won't cost us any scrap."]], key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
@@ -84,8 +84,10 @@ const popText = (sep = ' of ') => (popNow() > popCap() ? `${popNow()}` : `${popN
 const KID_NAMES = ['Ivy', 'Finn', 'Nora', 'Kai', 'Wren', 'Juno', 'Milo', 'Pip', 'Remy', 'Tess', 'Zane', 'Bea', 'Ash', 'Lux', 'Rio', 'Sage', 'Cole', 'Dot', 'Fern', 'Hugo', 'Otis', 'Lark', 'Bram', 'Cleo', 'Dex', 'Elsa', 'Gus', 'Hazel', 'Ike', 'Jade', 'Kit', 'Lola', 'Moss', 'Nell', 'Olive', 'Pax', 'Quinn', 'Rue', 'Sol', 'Tam', 'Uma', 'Vic', 'Wes', 'Yara', 'Zeke', 'Bo', 'Cass', 'Drew', 'Etta', 'Flo'];
 /* long towns ran out of the 20 names (grown children keep theirs) and babies were called "Kid 3", "Kid 4" (long-run finding 14; bug sweep, 8 Dec): 50 names now, and when
    every one is in use a baby takes a name no other child has (a grown-up may share it: they have a last name) */
-const kidName = () => { const kid = (n) => S.kids.some((k) => k.name === n), free = KID_NAMES.filter((n) => !kid(n)), gone = goneFirst(), own = (n) => S.sv.some((q) => q.name === n); return free.find((n) => !own(n) && !gone.has(n)) || free.find((n) => !own(n)) ||   /* 24 Dec: a baby Ivy five days after Ivy died */ free[(S.born || 0) % Math.max(1, free.length)] || KID_NAMES[(S.born || 0) % KID_NAMES.length]; };
-function kidsRename() { if (!Array.isArray(S.kids)) S.kids = []; let n = 0; for (const q of [...S.sv, ...S.kids]) if (/^Kid \d+$/.test(q.name || '')) { q.name = ''; q.name = kidName(); n++; } return n; }
+const kidName = () => { const kid = (n) => S.kids.some((k) => k.name === n), free = KID_NAMES.filter((n) => !kid(n)), gone = goneFirst(), used = takenFirst(), own = (n) => used.has(n);   /* 27 Dec playtest: a baby Maya while Maya was on a trip (S.sv leaves out everyone away) */
+  return free.find((n) => !own(n) && !gone.has(n)) || free.find((n) => !own(n)) ||   /* 24 Dec: a baby Ivy five days after Ivy died */ free[(S.born || 0) % Math.max(1, free.length)] || KID_NAMES[(S.born || 0) % KID_NAMES.length]; };
+function kidsRename() { if (!Array.isArray(S.kids)) S.kids = []; let n = 0; for (const q of townAll()) if (/^(Dr\.|Nurse) /.test(q.name || '')) { const nm = q.name.replace(/^\S+ /, ''); q.name = takenFirst().has(nm) ? nm + ' V.' : nm; n++; }   /* 27 Dec: the game calls people by the first word of their name, so Dr. Ines was "Dr." and Nurse Pat was "Nurse" */
+  for (const q of [...S.sv, ...S.kids]) if (/^Kid \d+$/.test(q.name || '')) { q.name = ''; q.name = kidName(); n++; } return n; }
 /* Claude's playthrough, 24 Dec: couples, babies and grown children came as up to eight cards in a row at midnight, in the middle of a boss attack. They are
    kept (S.famN, in the save) until the town is quiet, and more than one is one card. */
 function famAdd(icon, title, text, gains, who) { (S.famN = S.famN || []).push({ icon, title, text, gains, who }); S.famOwe = S.famOwe || 1; logEvent(`${icon} ${text}`, 'routine'); }
@@ -182,7 +184,7 @@ function focusBoss(quiet) { const b = S.z.find((z) => z.type === 'boss' && z.hp 
 let hiddenAt = 0;
 const AWAY_MIN_PER_H = 10, AWAY_MAX_H = 24;   /* 3D.293 (overnight branch; owner, 21 Nov, W175, rule 1 of 13-LONG-GAME: time away pays up to about a day's production; was 8 game hours, a third of a day). 24 game hours fill after 4 real hours away. */
 function statAdd(k, n = 1) { S.stat = S.stat || {}; S.stat[k] = (S.stat[k] || 0) + n; }
-function awayCredit(ms) { if (testHas() || gtCtl()) return null;   /* the gun truck test, or the player at the wheel: no hours away */
+function awayCredit(ms) { if (testHas() || gtCtl()) return null; if (ctOn() && ms >= 6e4) ctLeave();   /* the gun truck test, or the player at the wheel: no hours away */
   if (titleOn || S.stageOpen || S.finale || !(ms > 0)) return null; if (trkRide().length && ms >= 6e5) { trkTurn(); trkHome(true); }   /* the truck is out on Auto: gone long enough for them to be home */ lvTick(); const built = sitesAway(ms);   /* 3D.305 building carries on while away. 3D.104 a level upgrade keeps going while away; 3D.166 at the away rate, uncapped */ const hours = Math.min(AWAY_MAX_H, Math.floor(ms / 60000 / AWAY_MIN_PER_H)); goalsTick(); const gate = gateAway(hours);
   if (hours < 1 && built && phoneOn()) { lockScreen(ms, 0, {}, built, gate); return { hours: 0, got: {}, built }; }   /* 3D.385; 3D.397 the lock screen */
   if (hours < 1) return built ? (note('important', '🌅 WHILE YOU WERE AWAY', { log: `${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` }), { hours: 0, got: {}, built }) : null; const got = {};
@@ -383,7 +385,7 @@ function upgradeSpots(b, n) {
       if (!any && !other) other = c.why || ''; } }
   const byT = new Map(); for (const [o, k] of hit) { const e = byT.get(o.type) || { k: 0, n: 0 }; e.k += k; e.n++; byT.set(o.type, e); }
   const top = [...byT.entries()].sort((p, q) => q[1].k - p[1].k).slice(0, 2).map(([t, e]) => 'the ' + DEFS[t].name + (e.n > 1 ? 's' : '')), many = top.length > 1 || [...byT.values()].some((e) => e.n > 1);
-  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear round it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
+  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear around it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
 }
 function upgradeBuilding(b, place) {
   const c = upgradeCheck(b); if (!c.ok) { say(c.why); return false; }
@@ -392,7 +394,7 @@ function upgradeBuilding(b, place) {
   b.upg = newJob({ to: n.key, place: place || null }, bCost(n)); SFX('build');
   say(`${DEFS[b.type].name} → ${n.name}: ` + (canPay(bCost(n)) ? 'builders are bringing the materials.' : `still missing ${missText(bCost(n))}; survivors will gather it.`), true); saveGame(); ui(); return true;
 }
-function cancelUpgrade(b) { const u = b.upg; if (!u) return; for (const [k, v] of Object.entries(u.got || {})) S[k] = (S[k] || 0) + v; b.upg = null; say('Upgrade cancelled: delivered materials went back to the stockpile.'); ui(); saveGame(); }
+function cancelUpgrade(b) { const u = b.upg; if (!u) return; for (const [k, v] of Object.entries(u.got || {})) S[k] = (S[k] || 0) + v; b.upg = null; say('Upgrade canceled: delivered materials went back to the stockpile.'); ui(); saveGame(); }
 function queueResidentRequest(s) { S.requests.push({ type: 'resident', s }); showNextRequest(); }
 function showNextRequest() {
   const box = $('requestBox'); if (!box || box.innerHTML || !S.requests.length) return; const q = S.requests[0], s = q.s;

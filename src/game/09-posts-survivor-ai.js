@@ -379,6 +379,7 @@ function strike(s, opU, run) {   /* one hit or shot on s.target (from ai; run: o
 function ai(s) {
   if (s.dummy && !s.go) { s.moving = false; s.mode = 'wait'; s.stateTicks = 99; s.hunger = s.thirst = s.fatigue = 0; return; }   /* 3D.152 gear test: the line-up stands still until released */
   if (s.clP && s.mode !== 'clean') cleanLost(s);   /* the clean-up: a load left behind lies where they stood */
+  if (s.kd && ctLying(s)) return;   /* knocked down by a barrel of the catapult (18f-catapult.js) */
   if (s.para > 0 && s.hp > 0 && !['down', 'hospital', 'away'].includes(s.mode)) { s.para--; s.moving = false; if (s.para % 120 === 0) emote(s, '😵', 60); return; }   /* 3D.83 paralysed by a Lasher: cannot move, shoot or fight */
   if (s.cool > 0) s.cool--; if (s.stateTicks > 0) s.stateTicks--; emoTick(s); if (s.reloadT > 0 && !['attack', 'recover'].includes(s.mode) && --s.reloadT <= 0) reloadGun(s);   /* reloads finish out of combat too */
   if (tick % 90 === (s.i * 17) % 90 && !['down', 'hospital', 'away'].includes(s.mode)) { { const ns = (hasSkill(s, 'ironStomach') ? .8 : 1) * Math.max(.6, 1 - (stat(s, 'end') - 5) * .02); s.hunger = Math.min(100, s.hunger + .3 * ns); s.thirst = Math.min(100, s.thirst + .36 * ns * (gearFx(s, 'warm') ? KIT.warm : 1)); } /* V2.11.1: ~3.3 hunger / ~4 thirst per game hour (was ~17 / ~20, which pinned everyone at 100) */ if (!s.sleeping) s.fatigue = Math.min(100, s.fatigue + .45 * (hasT(s, 'diligent') ? 1.2 : 1) * (gearFx(s, 'warm') ? KIT.warm : 1)); pantry(s); starve(s); }   /* 3D.63 study: fatigue rose ~11/hour (3x hunger), so everyone was 'Exhausted' by 13:00, napped through lunch and skipped the bonfire; now ~5/hour, and it doesn't rise while asleep (rough sleepers woke exhausted) */
@@ -399,6 +400,7 @@ function ai(s) {
   if (s.gatherAt && s.purpose !== 'gath-out' && s.mode !== 'gather') s.gatherAt = null;
   if (s.hammerJob != null && s.purpose !== 'build-go' && s.mode !== 'hammer') endHammer(s);
   if (s.errand && (s.mode === 'errand' || s.mode === 'away')) { errandAi(s); return; }   /* V3D.17 */
+  if (s.ctAt && ctCrew(s)) return;   /* 18f-catapult.js */
   if (s.cmd && cmdAi(s)) return;   /* 3D.449 Take command: a led fighter follows the player's order first */
   if ((s.opOn || (S.posts || []).length) && opAi(s)) return;   /* the Outpost's shooter: going up, watching, picking a target */
   if (s.hxc || S.hx) if (hxAi(s)) return;   /* 20d-helix-night.js */
@@ -526,7 +528,7 @@ function ai(s) {
   if (s.mode === 'walk') {
     if (acquireEnemy(s)) return;
     const r = s.dest ? followPath(s, s.dest, s.purpose === 'clean-in' ? WALK * CLEAN.walk : WALK) : 'arrived';
-    if (r === 'moving' && s.stateTicks > 0) return;
+    if (r === 'moving' && (s.stateTicks > 0 || (['gath-back', 'haul-put'].includes(s.purpose) && loadOnWay(s)))) return;
     if (s.purpose === 'post' && (r === 'arrived' || dist(s.w, s.dest || s.w) < .5)) { s.mode = 'wait'; s.purpose = 'post-hold'; s.stateTicks = 360; s.dest = null; s.path = null; s.idleBubble = '🛡️'; const gp = myPost(s); s.why = gp ? `On guard at the ${postName(gp)}` : 'On guard'; return; }
     if (s.purpose === 'check-go') { checkArrive(s, r === 'arrived' || (s.dest && dist(s.w, s.dest) < .5)); return; }
     if (s.purpose === 'scav-out' && r === 'arrived') { s.mode = 'wait'; s.stateTicks = 160; s.purpose = 'scav-search'; s.why = 'Searching for supplies'; s.dest = null; s.path = null; return; }

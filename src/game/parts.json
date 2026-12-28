@@ -116,6 +116,10 @@
   "starts": "/* ---------------- a swarm pushes an opened gate; people mind the gates ----------------"
  },
  {
+  "file": "10r-body-heap.js",
+  "starts": "/* ---------------- the dead pile up against the fence, and the rest climb over ----------------"
+ },
+ {
   "file": "10l-cleanup.js",
   "starts": "/* ---------------- the clean-up: bodies stay where they fell, a crew carts them out, you light the pile ----------------"
  },
@@ -214,6 +218,10 @@
  {
   "file": "18e-bait.js",
   "starts": "/* ---------------- 27 Dec: the motorcycle against a horde (Sik Fai, after playing the test: \"It is fun enough\") ----------------"
+ },
+ {
+  "file": "18f-catapult.js",
+  "starts": "/* ---------------- 27 Dec: the catapult (Sik Fai, after playing the test: \"It's actually not bad. The catapult is a good idea\") ----------------"
  },
  {
   "file": "19-strongholds.js",

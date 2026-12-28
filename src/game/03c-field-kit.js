@@ -47,7 +47,7 @@ function kitSlip(o, H) {   /* off its feet: render3d.js plays the fall and the g
 }
 function kitStep(H) {   /* every tick, while something lies about */
   const L = H ? H.kitL : kitOut; if (!L || !L.length) return; const now = kitNow(H); let F = null;
-  for (const o of L) { if (o.k === 'marbles') { F = F || gearFoes(H); for (const z of F) if (z.slip !== o.id && dist(z.w, o.w) < KIT.slipR && !gearBig(z) && !z.leap && !z.gtF && !z.on && z.mode !== 'sleep' && !OFF_GROUND.has(z.mode) && z.mode !== 'zperch' && !(z.stunT > now)) { z.slip = o.id; o.n = (o.n || 0) + 1; kitSlip(z, H); } } }
+  for (const o of L) { if (o.k === 'marbles') { F = F || gearFoes(H); for (const z of F) if (z.kitSl !== o.id && dist(z.w, o.w) < KIT.slipR && !gearBig(z) && !z.leap && !z.gtF && !z.on && z.mode !== 'sleep' && !OFF_GROUND.has(z.mode) && z.mode !== 'zperch' && !(z.stunT > now)) { z.kitSl = o.id; o.n = (o.n || 0) + 1; kitSlip(z, H); } } }
   if (!H && L.some((o) => o.k === 'smoke')) for (const z of S.z) if (z.target && z.target.w && z.type !== 'boss' && !z.lash && S.sv.includes(z.target) && kitHid(z.target)) { z.target = z.prey = z.path = null; if (['zchase', 'zattack', 'zrecover'].includes(z.mode)) { z.mode = 'idle'; z.stateTicks = 45; } }
   const left = L.filter((o) => now < o.u && o.t <= now); if (left.length !== L.length) { if (H) H.kitL = left; else kitOut = left; }
 }

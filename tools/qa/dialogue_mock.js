@@ -15,7 +15,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m)
   ok(w.moth === 24 && !w.joke, "the radio man's 24 approved mornings are in");
   ok(/^Hello, whoever's out there/.test(w.tut), "the radio's tutorial opens with the approved words");
   // 1 people talking in town
-  await p.evaluate(() => { const L = ["Who finished the tea? Seriously?", "Beans again. Still good.", 'B|My knees knew it would rain before I did.', 'Measure twice, hammer once.'];
+  await p.evaluate(() => { const L = ["Who finished the tea? Seriously?", "Beans again. Still good.", "B|My knees say it's going to rain.", 'Measure twice, hammer once.'];
     ZH.S.z = []; const sv = ZH.S.sv.filter((q) => q.hp > 0).slice(0, 4); sv.forEach((q, i) => ZH.bark(q, 'x', {}, { line: L[i].replace(/^[BZS]\|/, ''), pri: 3, f: 9000 })); });
   await clear(); await p.waitForTimeout(500); await Q.shot(p, path.join(out, 'dlg_1_town.png'));
   // 2 the radio man in the morning
