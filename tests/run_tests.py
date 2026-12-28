@@ -1638,7 +1638,7 @@ async def t_crafttap(br, port, t):   # 3D.471 bug B36 (ChatGPT playtest, 10 Dec)
 
 async def t_medspeck(br, port, t):   # 3D.472 bug B37 (ChatGPT playtest, 10 Dec): "✚ Medkit 1.2434497875801753e-14" on the command bar, and a tap said there was none
     ctx, pg, errs = await open_game(br, port, 'medspeck')
-    r = await pg.evaluate("""() => { const S = ZH.S; S.z.length = 0; S.hour = 11; const f = S.sv.find((q) => q.w); f.job = 'Guard'; f.hp = f.max;
+    r = await pg.evaluate("""() => { const S = ZH.S; ZH.OPTS.stick = false; S.z.length = 0; S.hour = 11; const f = S.sv.find((q) => q.w); f.job = 'Guard'; f.hp = f.max;
       ZH.spawn(Math.floor(f.w.x) + 3, Math.floor(f.w.y), 'walker'); for (let k = 0; k < 90 && S.z[S.z.length - 1].mode === 'appear'; k++) ZH.step(1); const out = {};
       for (const m of [1.2434497875801753e-14, 2.75, 1.25 - .25 - .25 - .25 - .25 - .1 - .1 + .2]) { S.meds = m; ZH.cmdEnd && ZH.cmdEnd(); ZH.cmdStart(); ZH.cmdPanel();
         const b = document.querySelector('#cmdPanel [data-c="med"]'); out[String(m)] = b ? { txt: b.textContent.trim(), off: b.disabled } : null; }

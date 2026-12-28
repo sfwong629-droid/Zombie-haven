@@ -5,7 +5,7 @@
 #   each clip starts and ends in its own stance and no arm bone jumps; (3D.210) in C and the two stances the feet stay planted; (3D.211) no leg is twisted round; (3D.213) the spear: the front hand underhand, the hands towards its middle, the stab a straight thrust. Also: the game plays these clips for the five two-handed weapons.
 set -e; cd "$(dirname "$0")/../.."; T=$(mktemp -d); bad=0
 for w in sledge axe shovel roadsign spear; do grep -q "'$w'" js/render3d.js || { echo "FAIL $w is not in the game's two-handed list"; bad=1; }; done
-grep -q "const TWO_H = new Set(\['sledge', 'axe', 'shovel', 'roadsign', 'spear'\])" js/render3d.js && echo "ok   the game's two-handed list: sledgehammer, fire axe, shovel, road sign, spear" || { echo "FAIL the two-handed list in js/render3d.js"; bad=1; }
+grep -q "const TWO_H = new Set(\['sledge', 'axe', 'shovel', 'roadsign', 'spear', 'scythe', 'pitchfork'\])" js/render3d.js && echo "ok   the game's two-handed list: sledgehammer, fire axe, shovel, road sign, spear" || { echo "FAIL the two-handed list in js/render3d.js"; bad=1; }
 node tools/art/decomp.mjs assets/characters/ai3d_v2/gear_weapons.glb $T/gear.glb >/dev/null
 SW="melee2h_hold_idle melee2h_swing_a melee2h_swing_b melee2h_swing_c"; SP="spear_hold_idle spear_stab"
 for m in m3 f3; do
