@@ -160,7 +160,7 @@ The town holds 600 rounds plus 300 per storage tier (crates 1, storehouse 2, war
 | Spike Strip | 2 | Trap: damage and a stumble. |
 | Barbed Wire | 3 | Trap: half speed for zombies crossing. |
 | Swinging Log | 3 | Trap: 30 damage to 3 or more zombies within 1.5 tiles (or a boss), and they fall; 3 swings. |
-| Catapult | 6 | One to a town, two by two tiles; 26 wood, 12 scrap, 8 stone. In an attack the player works it: pull back, let go, and a barrel flies over the fence, rolls through whoever is in its line and goes up. 12 barrels, filled up at 06:00 for 2 scrap each. Test nights (27 Dec, boss nights at levels 9 to 20): 15 to 45 of the dead a night well aimed, at most 4% of a boss for each barrel, and as many people hurt as without it. `src/game/18f-catapult.js`. |
+| Catapult | 6 | One to a town, two by two tiles; 45 wood, 36 scrap, 25 stone, 6 cloth, more than any other building. In an attack the player works it: pull back, let go, and a barrel flies over the fence, rolls through whoever is in its line and goes up. It knocks them down for about four seconds and takes under a third of a Walker's health; it seldom kills. 12 barrels, filled up at 06:00 for 2 scrap each. `src/game/18f-catapult.js`. |
 | Fire Trench, Land Mine, Noise Lure | 7 | Traps: burns a crossing zombie; one blast in a small area; pulls part of a boss's horde aside. |
 
 **The City (levels 16–17)**
@@ -329,6 +329,20 @@ Read with care: two towns each, and towns differ a lot from run to run. The dail
 - **The weekly crisis "The Tide" is the killer at level 15 and 16**: 120 to 240 zombies standing at once in both versions (limit wanted: 60), 9 deaths in one day before the change. A first cut of this build gave The Tide's boss the full level horde on top (31 deaths, one person left); that is why other bosses now bring a third. The Tide needs the limit of 60 and a size by level (the next builds).
 - **More than 60 stand at once at level 13 too** (101 to 169 on two nights, in both versions), with no crisis running. Cause not found yet.
 - **Not measured:** level 20 (the bot tool fails when started from a level 20 backup), the daily and keen players.
+
+**Boss nights by level, 27 Dec (3D.737, live; owner: "Make sure to run balancing test on all the new content").** 696 nights on 3D.721 (58 towns, levels 1 to 20, four kinds of player, three seeds) and about 1,400 with changes tried. Nobody died in any. Report: https://claude.ai/artifact/JJoWRHjxPCkRiKcyQZEjNT; bot, towns and raw nights: project files, `balance/boss-nights-dec27/`.
+- **What was wrong:** a town that got ready but was not led killed the boss on 1 night in 9 at levels 9 to 11; from level 12 a led town saw only 30 to 50 of 170 to 240 zombies, because nobody came after he walked up.
+- **What changed:** `BN.hp`, his health on the level's own boss night at levels 5 to 14 (.55 to .9); `BN.flood` 14, from that level the rest walks in behind him, still at most 60 standing. From there on the rest stays away when half the town is down (`halfHurt`, `halfDownWatch`), also within three days of the last breather. What he shrugs off on the road goes by his health without `BN.hp` (`z.hk`).
+
+| Level | Boss dead, ready but not led: before, after | Zombies that came, ready and led: before, after |
+|---|---|---|
+| 5 to 8 | 47%, 72% | 41, 41 |
+| 9 to 12 | 22%, 47% | 49, 45 |
+| 14 to 20 | 80%, 70% | 33, 110 |
+
+- **The price:** at levels 14 to 20 a town nobody leads has a building wrecked on about half its boss nights, against 1 in 10. A led town still kills him on 98 to 100%.
+- **On the build that went live** (24 towns, one seed, live 3D.736 against 3D.737): ready but not led, boss dead on 2 against 7 of 15 at levels 7 to 12 and 6 against 5 of 9 at 15 to 20; ready and led 13 against 14 of 15, and 9 of 9 in both. A town that did not get ready had its stores raided on 6 against 13 of 24. Nobody died.
+- **Tried and dropped:** fighters who stay up (no clear effect), a boss who waits for a quarter of the whole horde (too hard from level 12), a weaker boss at levels 1 to 3 (no clear effect).
 
 **Boss nights that depend on the player, 25 Dec (owner: "Yes, build it"; not live yet when written).** Replaces "the boss comes last" below. The numbers are `BN` in `src/game/10n-boss-night.js`: he comes himself when 40% of the ones he has sent in are down (at least 8, at most a third of the whole horde) or at 02:00; each roar sends a quarter; hits on a limping boss count 3.5 times, and fighters with 70% health or more stay on him however big the crowd; he goes for the stores from 02:00 (04:00 when he limps) and takes 10% of food and scrap at 05:00 or later. Bot nights on test towns of level 5 to 20 (not real players):
 

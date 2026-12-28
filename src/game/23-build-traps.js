@@ -61,7 +61,7 @@ function confirmPreview() { if (sel && sel.kind === 'burn') { burnSet(); return;
   }
   if (!moving) { SFX('build'); payCost(bCost(d)); S.builtCount++; renownGain(1, 'Construction'); banner('🔨 ' + d.name.toUpperCase() + ' BUILT'); if (DEFS[sel.type].fam === 'water' && S.stage === 0) { S.stage = 1; renownGain(5, 'Water secured'); questFlash(); hvStartCheck(); } }
   const od = moving && Wd.doorPoint(moving), inside = moving ? S.sv.filter((u) => insideBuilding(u) === moving) : [];
-  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (moving) carryOccupants(moving, nb, od, inside); if (nb.staff) nb.staff.post = nb; autoStaff(); say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); if (moving && LES && LES.b === 'move') lesPlaced(); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
+  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (moving) { carryOccupants(moving, nb, od, inside); hxMoved(moving, nb); } if (nb.staff) nb.staff.post = nb; autoStaff(); say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); if (moving && LES && LES.b === 'move') lesPlaced(); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
 }
 /* 3D.305 (Balance chat; owner, 22 Nov, Q1: building keeps today's quick speed and carries on at that same speed while away; rule 1 of
    13-LONG-GAME): while the player is away, every building site and upgrade is fed from the stock (what people would have carried, as far as the

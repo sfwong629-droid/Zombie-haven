@@ -294,6 +294,8 @@ html:has(#infoPanel.show) .shPanel, html:has(#infoPanel.show) .shTop, html:has(#
    27 Dec: every kind of card. Only .evBox cards had this, so a radio call, a faction's texts or an emergency alert that came while a squad was inside could not be answered, and the game stood still behind it */
 html:has(#eventModal > *) #shTap, html:has(#infoPanel.show) #shTap { pointer-events: none !important; }   /* a menu too: Show me on a boss night's alert opens Defense over the fight */
 html:has(#shTap) #eventModal:has(> *) { pointer-events: auto; }
+/* 27 Dec: a card stops the game, so what lies behind it takes no taps (a menu behind the card opened another page). Not the small live card of a newcomer */
+#eventModal:not(.live):has(> *) { pointer-events: auto; }
 .shBtns { flex-wrap: nowrap; gap: 5px; }
 .shBtns button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 0 rgba(90, 63, 49, .3); }
 .shBtns button small { font: 700 11px Fredoka, sans-serif; opacity: .75; }
