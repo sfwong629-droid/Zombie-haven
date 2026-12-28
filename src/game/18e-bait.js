@@ -22,21 +22,21 @@ function mtRide() {
   if (rev) want *= MTC.slower; const grip = 1 / (1 + t.cling * .3); want *= grip; t.v = t.v < want ? Math.min(want, t.v + MTC.acc * grip) : Math.max(want, t.v - MTC.brake);
   t.w = { x: t.w.x + Math.cos(t.yaw) * t.v, y: t.w.y + Math.sin(t.yaw) * t.v }; if (gtOut(t.w, .45) && t.v > .04) t.v *= .95;
   for (let x = Math.floor(t.w.x - .5); x <= Math.floor(t.w.x + .5); x++) for (let y = Math.floor(t.w.y - .5); y <= Math.floor(t.w.y + .5); y++) { if (!isTreeSpot(x, y) || gtGone(x, y)) continue; const c = { x: x + .5, y: y + .5 }, r = dist(c, t.w); if (r < .5 && r > .001) { t.w = { x: c.x + (t.w.x - c.x) / r * .5, y: c.y + (t.w.y - c.y) / r * .5 }; t.v *= .97; } }   /* round a tree, not through it */
-  gtOut(t.w, .45); gtKeep(t.w); if (rev && !t.rev) SFX('rev'); t.rev = rev ? t.rev + 1 : 0; if (t.rev && t.rev % 66 === 0) SFX('rev'); else if (!t.rev && tick % 16 === 0) SFX('bike');
+  gtOut(t.w, .45); gtKeep(t.w); t.rev = rev ? t.rev + 1 : 0;   /* its engine: 20e-vehicle-sound.js */
   t.ear += ((rev ? MTC.rev : MTC.near + MTC.ride * t.v / MTC.v) - t.ear) * (rev ? .035 : .06); if (t.hitT > 0) t.hitT--; }
 /* ---- off it and on again ---- */
 function mtOffOn() { if (GT.ph !== 'drive' || GT.card) return; if (GT.off) { mtGetOn(); return; } GT.wantOff = !GT.wantOff; GT.goal = GT.home = null; stkLetGo(); }
 function mtGetOff() { const t = GT.t, s = GT.crew[0], a = t.yaw - 1.57; GT.wantOff = false; GT.off = 1; GT.goal = GT.home = null; t.v = t.rev = 0; delete s.gtDrive; s.w = { x: t.w.x + Math.cos(a) * .6, y: t.w.y + Math.sin(a) * .6 }; gtOut(s.w, .4); s.mode = 'free'; s.gtZ = null; SFX('click'); if (!GT.saw.off) { GT.saw.off = 1; gtNews('The engine stays on. It draws them.'); } }
-function mtGetOn() { const s = GT.crew[0]; if (dist(s.w, GT.t.w) > MTC.on) return; GT.off = 0; GT.goal = null; stkLetGo(); s.w = { ...GT.t.w }; s.mode = 'free'; s.moving = false; s.target = null; s.gtDrive = 1; SFX('bike'); }
+function mtGetOn() { const s = GT.crew[0]; if (dist(s.w, GT.t.w) > MTC.on) return; GT.off = 0; GT.goal = null; stkLetGo(); s.w = { ...GT.t.w }; s.mode = 'free'; s.moving = false; s.target = null; s.gtDrive = 1; }
 function mtWalk() {
-  const t = GT.t, s = GT.crew[0], k = stkPush(); let go = null; GT.hold = k; t.v = t.rev = 0; t.ear += (MTC.idle - t.ear) * .06; if (tick % 24 === 0) SFX('bike'); if (s.hitT > 0) s.hitT--; if (t.hitT > 0) t.hitT--;
+  const t = GT.t, s = GT.crew[0], k = stkPush(); let go = null; GT.hold = k; t.v = t.rev = 0; t.ear += (MTC.idle - t.ear) * .06; if (s.hitT > 0) s.hitT--; if (t.hitT > 0) t.hitT--;
   if (GT.home && k && k.n >= STK.off) GT.home = null; if (GT.home) { GT.goal = { ...t.w }; if (dist(s.w, t.w) < MTC.on) { const h = GT.home; mtGetOn(); GT.home = h; return; } }   /* Home: back to the bike first */
   if (k && !GT.home) { go = stkAlong(s.w, k, .4); GT.goal = null; } else if (GT.goal) { const via = gtVia(s.w, GT.goal), d = dist(via, s.w); if (d < .15) GT.goal = null; else go = { x: (via.x - s.w.x) / d, y: (via.y - s.w.y) / d, n: 1 }; }
   if (go) { s.moving = true; s.mode = 'walk'; s.w = { x: s.w.x + go.x * MTC.walk * go.n, y: s.w.y + go.y * MTC.walk * go.n }; gtOut(s.w, .35); gtKeep(s.w); } else { s.moving = false; s.mode = s.gtZ ? 'attack' : 'free'; } }
 /* ---- what gets hold of them ---- */
-function mtHurt(z, n) { const t = GT.t, s = GT.crew[0]; if (t.safe > tick) return; t.safe = tick + 22;   /* a crowd's hands take turns: there is time to pull away */ n = Math.round(n * Math.sqrt(zPw(z))); const was = t.hp; t.hp = Math.max(0, t.hp - n); t.hitT = s.hitT = 9; mtBody(); gtFloat(s.w, '-' + n, '#ff6e62'); SFX('hurt');
+function mtHurt(z, n) { const t = GT.t, s = GT.crew[0]; if (t.safe > tick) return; t.safe = tick + 22;   /* a crowd's hands take turns: there is time to pull away */ n = Math.round(n * Math.sqrt(zPw(z))); const was = t.hp; t.hp = Math.max(0, t.hp - n); t.hitT = s.hitT = 9; mtBody(); gtFloat(s.w, '-' + n, '#ff6e62'); SFX('hurt', s.w);
   if (was >= 45 && t.hp < 45) gtNews('Rider hurt. Stop at a gate to heal.', true); if (t.hp <= 0) trkBroke(); }
-function mtDent(z) { const t = GT.t; if (t.dentT > tick) return; t.dentT = tick + 22; t.bk = Math.max(0, t.bk - MTC.dent * Math.sqrt(zPw(z))); t.hitT = 9; if (Math.random() < .3) SFX('hit'); if (t.bk <= 0) trkBroke(); }   /* hands on the parked bike */
+function mtDent(z) { const t = GT.t; if (t.dentT > tick) return; t.dentT = tick + 22; t.bk = Math.max(0, t.bk - MTC.dent * Math.sqrt(zPw(z))); t.hitT = 9; if (Math.random() < .3) SFX('wall_metal', t.w); if (t.bk <= 0) trkBroke(); }   /* hands on the parked bike */
 /* ---- shaken off ----
    Left behind far from the fence they lose the town as well, and wander where they are for some hours: they drift back in ones and twos, not in one crowd. Close to the fence it is much shorter (Sik Fai, 19 Nov: zombies don't walk off the map) */
 function mtLose(z) { if (!z.siege) return false; const far = fenceGap(z.w) >= MTC.out; z.lostT = tick + (far ? MTC.lost : 200) + Math.floor(rnd() * MTC.lost); z.lostW = { ...z.w }; z.mode = 'idle'; if (far && z.lostN !== trkNight()) { z.lostN = trkNight(); GT.lost = (GT.lost || 0) + 1; } return far; }

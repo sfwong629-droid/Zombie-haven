@@ -226,8 +226,8 @@
  {
   "file": "19d-fight-save.js",
   "starts": "/* ---------------- a fight inside is kept when the page closes (27 Dec) ----------------"
-  },
-  {
+ },
+ {
   "file": "19d-stick-lead.js",
   "starts": "/* ---------------- 26 Dec: lead one survivor in a stronghold, a playable test (Sik Fai: \"How would the joy stick control work for the survivor? And how about the squad control\", and on the plan: \"Yes also let review and audit the joy stick idea ... melee weapon, how the survivor auto behavior interact with the joy duck control, switching Between survivor and squad? Is that easy\") ----------------"
  },
@@ -254,6 +254,10 @@
  {
   "file": "20d-helix-night.js",
   "starts": "/* ---- Helix comes for one person (Sik Fai, 27 Dec, on the picture: \"Yes, build it\"; 15-STRONGHOLDS.md section 18)."
+ },
+ {
+  "file": "20e-vehicle-sound.js",
+  "starts": "/* ---- 28 Dec: the sound of everything that drives, and of Helix's soldiers (Sik Fai: \"I think there maybe sound missed form all the new features like car and catapult\")."
  },
  {
   "file": "21-expedition-ui.js",
