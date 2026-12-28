@@ -4659,7 +4659,7 @@ function syncBags(dt) {
   const seen = new Set();
   for (const b of G.S.bags || []) {
     seen.add(b); let e = bagMeshes.get(b);
-    if (!e) { e = { g: makeBag(), t: 0, spin: Math.random() * 6 }; bagMeshes.set(b, e); if (b.rar && b.rar !== 'common') rarRing(e.g, b.rar); } pulseRing(e.g, e.t);
+    if (!e) { e = { g: makeBag(), t: 0, spin: Math.random() * 6 }; bagMeshes.set(b, e); if (b.rar && b.rar !== 'common') rarRing(e.g, b.rar); } pulseRing(e.g, e.t); if (e.g.userData.ring) for (const q of e.g.userData.ring) q.visible = !(G.leading && G.leading());   /* no beams over a fight you lead */
     e.t += dt; const g = e.g; g.position.set(b.w.x * T, groundH(b.w.x * T, b.w.y * T), b.w.y * T); g.rotation.y = e.spin;
     if (!b.opened) {   // fall in from above with two bounces, then a gentle wobble
       const t = e.t, fall = t < .35 ? 1.4 * (1 - (t / .35) ** 2) : t < .55 ? .22 * Math.sin((t - .35) / .2 * Math.PI) : t < .68 ? .06 * Math.sin((t - .55) / .13 * Math.PI) : 0;
