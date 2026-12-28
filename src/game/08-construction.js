@@ -72,7 +72,7 @@ const hqTier = () => { const b = hqB(); return b ? DEFS[b.type].tier : 1; };
 function settlePause(s, min = 150, max = 330) { if (s.purpose && s.purpose.startsWith('gath')) { s.gatherAt = null; } s.purpose = null; s.mode = 'wait'; s.dest = null; s.path = null; s.moving = false; s.stateTicks = min + rnd() * (max - min); s.idleBubble = ['💭', '👀', '🙂', '💬'][Math.floor(rnd() * 4)]; if (!s.why.startsWith('Idle')) s.why = 'Idle · taking a breather'; }
 const wakeOff = (s) => clockOn() ? clockWake(s) : ((s.id * 263) % 1500) - 500 + (hasT(s, 'owl') ? 900 : 0);   /* personality step 2: early birds and owls (12b) */   /* 3D.63 study: the whole town woke at exactly 6:00; now 5:30–7:00 per person (owls later) */
 function enterFree(s, d = 110) { s.sleeping = false; s.mode = 'free'; s.target = null; s.activity = null; s.stateTicks = d; s.dest = null; s.path = null; s.moving = false; s.purpose = null; }
-function enterPost(s) { { const w = weaponOf(s); if (w.mag && (s.ammo == null ? w.mag : s.ammo) <= w.mag / 2 && !(s.reloadT > 0)) s.reloadT = Math.round(w.reload * 60);   /* lull: reload a half-empty gun (keeps the rounds left until it's done) */ } s.mode = 'postCombat'; s.target = null; s.stateTicks = 135 + (s.i % 8) * 24; s.moving = false; s.path = null; s.why = 'Catching breath after a fight'; fenceBack(s); }
+function enterPost(s) { { const w = weaponOf(s); if (w.mag && (s.ammo == null ? w.mag : s.ammo) <= w.mag / 2 && !(s.reloadT > 0)) s.reloadT = gearReload(s, w);   /* lull: reload a half-empty gun (keeps the rounds left until it's done) */ } s.mode = 'postCombat'; s.target = null; s.stateTicks = 135 + (s.i % 8) * 24; s.moving = false; s.path = null; s.why = 'Catching breath after a fight'; fenceBack(s); }
 function needScore(s, b) {
   const r = facilityRules[b.type]; if (!r || b.fire || b.burnt) return -999; if (isT(b, 'house') && b.owner && b.owner !== s.id) return -999; let sc = 0;
   if ((r.need === 'hunger' && S.food < .5) || (r.need === 'thirst' && S.water < .5)) return -999;   /* V3D.15: no trips to an empty canteen or water point */
@@ -105,7 +105,7 @@ function chooseFacility(s, urgentOnly = false, need = null) {
 const POLICIES = {
   balanced: { name: 'Balanced', icon: '⚖', desc: 'Shifts 7–12 and 13–18; fighters defend what comes close and fall back at your retreat setting. The sensible one.' },
   defend: { name: 'Defend the Town', icon: '🛡', desc: 'Fighters engage 40% farther and hold on longer, guards patrol more, workers leave their posts to fight. Production dips. Everyone\'s a hero.' },
-  produce: { name: 'Prioritise Production', icon: '⚙', desc: 'Second shift to 19:00, more hunger and fatigue before a break; fighters only engage nearby threats. Hustle culture survived.' },
+  produce: { name: 'Prioritize Production', icon: '⚙', desc: 'Second shift to 19:00, more hunger and fatigue before a break; fighters only engage nearby threats. Hustle culture survived.' },
   recover: { name: 'Recover & Heal', icon: '✚', desc: 'Fighters fall back 15% sooner, the hurt get treated earlier, work ends at 16:00. Spa week.' },
 };
 const policy = () => POLICIES[S.policy] ? S.policy : 'balanced';

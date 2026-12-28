@@ -153,7 +153,7 @@ function confirmTile(kind, x, y, msg) { const k = kind + x + ',' + y, now = perf
 function demoSay(t) { say(t); if (sel && sel.kind === 'demolish') $('confirmName').textContent = t; }   /* 24 Dec: the message line lies under the Demolish bar, so "Tap Camp again" was never seen: the bar says it too */
 function drawTileConfirm() { if (!tileConfirm || performance.now() - tileConfirm.t > 4000) return; diamond(tileConfirm.x, tileConfirm.y, 'rgba(226,91,85,.55)', '#ffb0a8'); }
 function tryDemolish(px, py, x, y) {   /* V2.33: one Demolish tool for buildings, roads and walls (buildings need a second tap to confirm) */
-  { const st = (S.sites || []).find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (st) { if (!confirmTile('s', x, y, `Tap the ${DEFS[st.type].name} site again to cancel it (delivered materials come back).`)) return; for (const [k, v] of Object.entries(st.got || {})) S[k] = (S[k] || 0) + v; S.sites.splice(S.sites.indexOf(st), 1); world.sites = S.sites; Wd.bump(world); say('Site cancelled.'); saveGame(); ui(); return; } }   /* V3D.23 */
+  { const st = (S.sites || []).find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (st) { if (!confirmTile('s', x, y, `Tap the ${DEFS[st.type].name} site again to cancel it (delivered materials come back).`)) return; for (const [k, v] of Object.entries(st.got || {})) S[k] = (S[k] || 0) + v; S.sites.splice(S.sites.indexOf(st), 1); world.sites = S.sites; Wd.bump(world); say('Site canceled.'); saveGame(); ui(); return; } }   /* V3D.23 */
   const b = hitBuilding(px, py) || Wd.buildingAt(world, x, y);
   if (b && LES && LES.b === 'demo' && DEFS[b.type].role === 'hq' && demoPick === b) { say('Not the camp. We need somewhere to sleep.'); return; }   /* 23 Dec: the lesson never takes the camp down */
   if (b) { if (demoPick === b) { demoPick = null; selected = null; if (DEFS[b.type].role === 'hq' && !LES) { endBuildMode(true); demoAsk(b); return; } demolish(b); startTool({ kind: 'demolish' }); return; } demoPick = b; selected = { kind: 'building', ref: b }; demoSay(`Tap ${DEFS[b.type].name} again to demolish it (+${Math.floor(DEFS[b.type].mat * .5)} scrap).`); return; }
@@ -301,7 +301,7 @@ function boom(at, dmg, r, burn) {   /* an explosion: hurts every zombie and raid
   (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r, burn: !!burn, t: performance.now() }); SFX('hit'); return n;
 }
 function exTick() {   /* every half second: should a fighter throw something? */
-  if (S.exAuto === false || !S.ex) return; if ((S.exCD || 0) > tick) return; const have = ['grenade', 'pipebomb', 'molotov'].filter((k) => (S.ex[k] || 0) > 0); if (!have.length) return;
+  if (S.exAuto === false || !S.ex || tkOn()) return;   /* the stick: the Bomb button is yours */ if ((S.exCD || 0) > tick) return; const have = ['grenade', 'pipebomb', 'molotov'].filter((k) => (S.ex[k] || 0) > 0); if (!have.length) return;
   for (const q of S.sv) { if (q.hp <= 0 || !isFighter(q) || !q.target || q.target.hp <= 0 || ['away', 'down', 'hospital'].includes(q.mode)) continue; const t = q.target; if (dist(q.w, t.w) > 6) continue;
     const crowd = S.z.filter((z) => !z.ab && z.hp > 0 && !z.zoo && dist(z.w, t.w) < 1.6), boss = t.type === 'boss'; if (crowd.length < 4 && !boss) continue;
     const at = { x: crowd.reduce((a, z) => a + z.w.x, 0) / crowd.length, y: crowd.reduce((a, z) => a + z.w.y, 0) / crowd.length }, id = boss ? (have.includes('grenade') ? 'grenade' : have.includes('pipebomb') ? 'pipebomb' : have[0]) : have[have.length - 1], E = EX_DEFS[id];

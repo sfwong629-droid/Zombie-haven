@@ -22,7 +22,7 @@ const calm = async (p) => { for (let i = 0; i < 12 && (i < 2 || await p.locator(
     const set = await p.evaluate(() => { const S = ZH.S; S.z.length = 0; ZH.ARRIVE.low = ZH.ARRIVE.high = 1e9; S.nextBoss = 999; S.lvUp = null; S.hour = 12; Object.assign(S, { wood: 60, mat: 60, stone: 60, ammo: 200 }); S.posts = (S.posts || []).filter((q) => !q.op);
       ZH.world.edges.get('v28,17').type = 'metal'; ZH.world.edges.get('v28,17').broken = false; ZH.world.edges.get('v28,20').type = 'wood'; ZH.cam.z = 1.6; return { wood: S.wood, mat: S.mat }; });
     await p.evaluate(() => { ZH.showBuild(); }); await p.waitForTimeout(700);
-    const chip = p.locator('#ib button', { hasText: /^\W*Defen[cd]e?/ }).first(); if (await chip.count()) await chip.click(); await p.waitForTimeout(500);
+    const chip = p.locator('#ib button', { hasText: /^\W*Defen[cs]e/ }).first(); if (await chip.count()) await chip.click(); await p.waitForTimeout(500);
     const card = p.locator('[data-tool="outpost"]').first(); ok(await card.count() === 1, 'Build > Defence has the Outpost'); await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(1200);
     ok(await card.locator('img').count() > 0 && await card.locator('img').first().evaluate((i) => i.naturalWidth > 20), 'its card has the 3D picture'); if (out) await Q.shot(p, `${out}/menu_${w}.png`);
     await card.click(); await p.waitForTimeout(500);

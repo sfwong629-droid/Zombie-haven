@@ -9,6 +9,15 @@ def inline(t):
     t = html.escape(t, quote=False)
     t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t); t = re.sub(r'~~(.+?)~~', r'<s>\1</s>', t); t = re.sub(r'\*(.+?)\*', r'<i>\1</i>', t)
     return t
+def note(t):
+    """27 Dec: under a paper the page also keeps notes for ourselves (the plan, "Owner, 2 Dec: ...", scene numbers), and the game showed them to the player.
+    Only what one of the four says about it goes in the game; a faction's words (after "*if X is friendly,*") carry data-f, and showPaper leaves them out unless that faction is friendly."""
+    if not re.match(r'(Thread complete\. )?💬', t): return None
+    t = re.sub(r'^Thread complete\. ', '', t); t = re.sub(r'" ?\*\(beat\)\* ?"', ' ', t).replace(' (handing it over)', '')
+    F = {'Greenwater': 'green', 'Okafor': 'quar'}; parts = []
+    for q in t.split(' · '):
+        m = re.match(r'\*if (\w+) is friendly,\* (.*)$', q); parts.append(f'<span class="fpNote" data-f="{F[m.group(1)]}">{inline(m.group(2))}</span>' if m else f'<span class="fpNote">{inline(q)}</span>')
+    return ''.join(parts)
 out = []
 for sec in secs:
     m = re.match(r'(?:The sample: thread 1|Thread \d+), "(.*?)"', sec)
@@ -18,11 +27,12 @@ for sec in secs:
         rest = sec[pm.end():].split('\n')[1:]; body = []
         for ln in rest:
             if ln.startswith('**☐') or ln.startswith('## ') or ln.startswith('---') or ln.startswith('### '): break
+            if ln.startswith('> **Owner,') or ln.startswith('- *If'): continue
             if ln.startswith('>'): body.append(inline(ln[1:].strip()) or '')
-            elif ln.startswith('- '): body.append('<i class="fpNote">' + inline(ln[2:].strip()) + '</i>')
+            elif ln.startswith('- '): body += [x for x in [note(ln[2:].strip())] if x]
             elif ln.strip() == '' and body and body[-1] != '': body.append('')
         while body and body[-1] == '': body.pop()
-        d = {'t': pm.group(2), 'w': pm.group(3).split(', from level')[0].split(' (')[0], 'h': '<br>'.join(body)}
+        d = {'t': pm.group(2), 'w': re.sub(r'(, after (C\d+|the (main ending|broadcast))|once .*)$', '', pm.group(3).split(', from level')[0].split(' (')[0]).strip(), 'h': '<br>'.join(body)}
         lv = re.search(r'from level (\d+)', pm.group(3)); d['l'] = int(lv.group(1)) if lv else 21   # 3D.427: the Haven level it can be found from (after the main ending: 21)
         if pm.group(4): d['x'] = pm.group(4)[0].upper() + pm.group(4)[1:]
         th['p'].append(d)

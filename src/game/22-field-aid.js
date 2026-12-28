@@ -65,7 +65,7 @@ function fieldAidAI(s) {
   if (kind === 'patch') { const to = patchCap(q), h = Math.max(0, to - q.hp); q.hp = Math.max(q.hp, to); q.patchT = tick; floats.push({ w: { ...q.w }, t: '+' + h + ' HP 🩹', col: '#7fd35a', a: 70 }); emote(q, '🙏', 90, true); endAid(s); enterFree(s, 40); return; }
   if ((q.downN || 0) >= 2) {   /* too serious for the field: stabilised, then carried in */
     endAid(s); q.stable = true; s.carrying = q; q.w = { x: s.w.x, y: s.w.y }; s.mode = 'rescueCarry'; s.path = null; s.careTo = careDest(); s.why = `${q.name} is stable but needs care: carrying them in`;
-    note('routine', `${s.name} stabilised ${q.name} (down twice today: needs a medical bed).`); return; }
+    note('routine', `${s.name} stabilized ${q.name} (down twice today: needs a medical bed).`); return; }
   endAid(s); q.hp = Math.max(1, Math.round(q.max * .3)); q.bleed = null; q.warned = false; q.stable = false; q.rescuer = null; q.wounded = !(q.immune || (S.vaccine && rnd() < .5)); s.rescuing = null; enterFree(q, 150); q.why = 'Back on their feet (Wounded)'; emote(q, '🙏', 120, true);
   floats.push({ w: { ...q.w }, t: '🩹 BACK UP', col: '#7fd35a', a: 80 }); statAdd('saved'); SFX('rescued'); hbSaved(s, q); note('routine', `${s.name} got ${q.name} back on their feet. ${q.name} is Wounded until treated at a medical building.`); enterFree(s, 40);
 }
@@ -87,9 +87,9 @@ function bitBy(s) { const b = s.hitBy; return !!b && tick - b.t < 900 && !b.h &&
 function feverRoll(s) { return bitBy(s) && !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
 function feverBed(q) { const b = careDest(); q.careAt = b; if (b) q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.moving = false; q.dest = null; q.path = null; q.facility = null; q.activity = null; q.target = null; q.stateTicks = 99999; q.careTotal = 99999; q.why = 'Bite fever: in bed'; }
 function feverStart(q) { q.bit = false; q.fever = { d: 1, day: S.day }; if (S.fl) q.fl = Math.min(100, flOf(q) + FL.bite); emote(q, '🌡️', 200, true); feverBed(q); const amy = S.sv.find((x) => /^Amy\b/.test(x.name) && x !== q && x.hp > 0); banner(`The Haven · ${amy ? 'Amy: ' : ''}${q.name.split(' ')[0]} has bite fever. Three days`, q); logEvent(`${q.name} has bite fever.`, 'important'); scBite(q);   /* the scene "The first bite": the town's first fever */ }
-function feverEnd(q, how) { delete q.fever; if (S.fl && how === 'pick') q.fl = Math.max(0, flOf(q) - FL.bite); q.stateTicks = 0; q.hunger = Math.max(q.hunger || 0, 60); if (how === 'pick') { if (!scBiteEnd(q)) banner(`The Haven · ${q.name.split(' ')[0]}: I feel fine now. I'm starving, though`, q); }   /* the first bite: the scene says it, as a bubble and in The Haven */ else banner(`The Haven · ${q.name.split(' ')[0]}'s fever broke on its own`, q); logEvent(`${q.name}'s fever broke${how === 'pick' ? ' overnight: a jar of pickles' : ''}.`, 'important'); }
+function feverEnd(q, how) { delete q.fever; if (S.fl && how === 'pick') q.fl = Math.max(0, flOf(q) - FL.bite); q.stateTicks = 0; q.hunger = Math.max(q.hunger || 0, 60); if (how === 'pick') { if (!scBiteEnd(q)) banner(`The Haven · ${q.name.split(' ')[0]}: ${hvVox('', q.name.split(' ')[0], "I feel fine now. I'm starving, though")}`, q); }   /* the first bite: the scene says it, as a bubble and in The Haven */ else banner(`The Haven · ${q.name.split(' ')[0]}'s fever broke on its own`, q); logEvent(`${q.name}'s fever broke${how === 'pick' ? ' overnight: a jar of pickles' : ''}.`, 'important'); }
 function feverGive(what, id) { const q = S.sv.find((x) => x.id === id && x.fever); if (!q) return false; const f = q.fever;
-  if (what === 'pick') { if (f.pick) return false; if ((S.pickles || 0) < 1) { say('No pickles. Greenwater sells them once they are warm to you.'); return false; } S.pickles -= 1; f.pick = true; SFX('build'); say(`${q.name.split(' ')[0]} gets a jar of pickles. The fever should break by morning.`); }
+  if (what === 'pick') { if (f.pick) return false; if ((S.pickles || 0) < 1) { say('No pickles. Greenwater sells them once they like you more.'); return false; } S.pickles -= 1; f.pick = true; SFX('build'); say(`${q.name.split(' ')[0]} gets a jar of pickles. The fever should break by morning.`); }
   else { if (f.med || f.pick) return false; if ((S.meds || 0) < 1) { say('No medicine.'); return false; } S.meds -= 1; flow('meds', 'Bite fever', -1); f.med = true; SFX('build'); say(`${q.name.split(' ')[0]} gets medicine. It helps. It does not break the fever.`); }
   ui(); return true; }
 function feverHand(what, id) { const ok = feverGive(what, id); if (ok) lesKnow('fever', what); return ok; }   /* the player gave it (not Ben, in the scene) */
@@ -125,7 +125,7 @@ function bodySee(id) { const b = (S.bodies || []).find((x) => x.id === id); if (
   b.by = q.name; b.done = nowH() + FL.work; q.fatigue = Math.min(100, (q.fatigue || 0) + 8); q.why = `Seeing to ${b.name.split(' ')[0]}'s body`; say(`${q.name.split(' ')[0]} is seeing to ${b.name.split(' ')[0]}'s body.`); bodyDraw(); return true; }
 function bodyRise(b) { const n0 = S.z.length; spawn(Math.floor(b.w.x), Math.floor(b.w.y), 'walker'); const z = S.z.length > n0 ? S.z[S.z.length - 1] : null; const n = b.name.split(' ')[0];
   if (z) { z.w = { x: b.w.x, y: b.w.y }; z.turned = { name: b.name, fem: b.fem }; z.mode = 'appear'; z.stateTicks = 240; }
-  const lena = S.sv.find((x) => /^Lena\b/.test(x.name) && x.hp > 0); banner(`The Haven · ${lena ? 'Lena: ' : ''}${n} got up. inside the walls`); logEvent(`${b.name} got up: nobody saw to the body in time.`, 'important');
+  const lena = S.sv.find((x) => /^Lena\b/.test(x.name) && x.hp > 0); banner(`The Haven · ${lena ? 'Lena: ' : ''}${n} got up again. inside the walls!!`); logEvent(`${b.name} got up: nobody saw to the body in time.`, 'important');
   showEventPopup({ title: `🧟 ${n.toUpperCase()} GOT UP`, text: 'Nobody saw to the body in time. A walker inside your walls, with a name over its head. Your people fight worse against someone they knew.', buttons: [{ label: 'OK', fn: () => {} }] }); }
 function bodyTick() { const B = S.bodies; if (!B || !B.length) return; const h = nowH();
   for (const b of B.slice()) { if (b.by) { if (h >= b.done) { S.bodies = S.bodies.filter((x) => x !== b); note('routine', `${b.by.split(' ')[0]} saw to ${b.name.split(' ')[0]}'s body.`); } } else if (h >= b.t) { S.bodies = S.bodies.filter((x) => x !== b); bodyRise(b); } } }
@@ -159,7 +159,7 @@ function killSurvivor(s, cause) {
   if (!S.sv.includes(s)) return;
   S.sv = S.sv.filter((q) => q !== s); bondsOnDeath(s); endAid(s); for (const q of S.sv) if (q.aidTo === s) { endAid(q); if (q.mode === 'fieldAid') enterFree(q, 60); }
   S.deaths = (S.deaths || []).filter((d) => d > nowD() - 1); S.deaths.push(nowD());
-  if (S.deaths.length >= 2 && !graceOn()) { S.graceUntil = nowD() + 1.5; note('important', '🕯 THE HAVEN MOURNS', { log: 'After so many losses the survivors hold a vigil. The horde pulls back for a while — rebuild your defences.' }); }
+  if (S.deaths.length >= 2 && !graceOn()) { S.graceUntil = nowD() + 1.5; note('important', '🕯 THE HAVEN MOURNS', { log: 'After so many losses the survivors hold a vigil. The horde pulls back for a while — rebuild your defenses.' }); }
   for (const q of S.sv) { if (q.rescuing === s) { q.rescuing = null; if (['rescueTo', 'rescueCarry'].includes(q.mode)) { q.carrying = null; enterFree(q, 60); } } if (q.target === s) q.target = null; }
   for (const b of world.buildings) if (b.staff === s) b.staff = null;
   if (selected && selected.ref === s) { selected = null; closeP(); }
@@ -217,7 +217,7 @@ function retreatCheck(s) {
   return retreatCheck2(s);
 }
 function retreatCheck2(s) {
-  if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; if (s.cmd) s.cmd.force = false; const m = medSite(); if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
+  if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s) + tkEarly(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; if (s.cmd) s.cmd.force = false; const m = medSite(); if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
   return false;
 }
 

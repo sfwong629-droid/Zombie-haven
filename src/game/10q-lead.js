@@ -8,7 +8,7 @@
 const LDC = { wait: 130, speed: 1.9, near: .16, tap: 300, reach: 60 };
 var LD = null, LT = null, ldArm = !!window.ZH_LEAD;
 const LT_WAVES = [{ n: 14, kinds: ['walker'] }, { n: 22, kinds: ['walker', 'walker', 'runner'] }, { n: 30, kinds: ['walker', 'runner', 'burnt', 'walker'], big: 3 }];
-const testHas = () => gtHas() || !!LT || (ldArm && testTown());   /* a playable test runs, or is about to: no lessons, cards, hours away or saving */
+const testHas = () => gtHas() || slHas() || tkHas() || !!LT || (ldArm && testTown());   /* a playable test runs, or is about to: no lessons, cards, hours away or saving */
 const ldOn = () => !!(LT && CMD && !CMD.paused && !CMD.holdMode && !CMD.throwMode);
 const ldBody = (L, p) => { const r = Math.max(26, .45 * tapTW()); let b = null, bd = r; for (const o of L) { const q = project(o.w.x, o.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; b = o; } } return b; };
 const ldFoe = (p) => ldBody(S.z.filter((z) => z.hp > 0 && !z.zoo), p);
@@ -39,8 +39,8 @@ function ldAi(s) {   /* from cmdAi: a picked fighter while the finger is down. t
   ldShoot(s); return true; }
 /* ---- the shot on the run ---- */
 function ldShoot(s) {
-  const c = s.cmd, w = weaponOf(s); if (c.fire > 0) c.fire--; if (s.reloadT > 0) { if (--s.reloadT <= 0) reloadGun(s); return; } if (c.fire > 0 || tick % 4 !== s.i % 4) return;
-  const R = rangeOf(s) + (w.ranged ? 0 : .15), can = (z) => z.hp > 0 && !z.zoo && z.mode !== 'appear' && !zGone(z) && dist(z.w, s.w) <= R && !wallCut(s.w, z.w); let z = c.order && can(c.order) ? c.order : null, bd = 1e9; if (!z) for (const q of S.z) if (dist(q.w, s.w) < bd && can(q)) { bd = dist(q.w, s.w); z = q; }
+  const c = s.cmd, w = weaponOf(s); if (c.fire > 0) c.fire--; if (s.reloadT > 0) return;   /* ai() counts the reload down, on the run too */ if (c.fire > 0 || tick % 4 !== s.i % 4) return;
+  const R = rangeOf(s) + (w.ranged ? 0 : .15), can = (z) => z.hp > 0 && !z.zoo && z.mode !== 'appear' && !zGone(z) && dist(z.w, s.w) <= R && !(w.fx === 'reach' ? reachCut(s, z, null) : wallCut(s.w, z.w)); let z = c.order && can(c.order) ? c.order : null, bd = 1e9; if (!z) for (const q of S.z) if (dist(q.w, s.w) < bd && can(q)) { bd = dist(q.w, s.w); z = q; }
   if (z && z !== c.order) z = pinTurn(s, z, S.z, can);
   if (!z) return; const keep = [s.mode, s.purpose, s.path, s.pathGoal, s.moving]; s.target = z; strike(s, false, true); [s.mode, s.purpose, s.path, s.pathGoal, s.moving] = keep; s.target = null; s.comboQ = 0; s.stateTicks = 9999; c.fire = Math.round((w.ranged ? 44 : 40) * (w.rate || 1)); }
 /* ---- every tick and every drawn frame ---- */
