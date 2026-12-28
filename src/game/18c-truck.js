@@ -15,7 +15,7 @@ const trkRide = () => (GT && GT.real && ['out', 'drive', 'in'].includes(GT.ph) ?
 const trkFoes = () => cmdFoes().filter((z) => !z.human && trkSees(z));
 const trkLeft = () => S.z.filter((z) => trkSees(z) && (z.on || z.siege || z.human || nearTown(z.w, 3)));   /* the attack: not every zombie that wanders about far off */
 const trkKinds = () => (Object.values(S.veh || {}).some((v) => v && v.out === trkNight()) ? [] : ['van', 'pickup', 'car', 'moto'].filter((k) => vehReady(k) && !(S.trip && S.trip.veh === k) && !(S.drive && S.drive.k === k)));   /* the toughest first */
-const trkCan = () => !GT && !LT && !TK && !titleOn && trkKinds().length > 0 && !S.sh && !S.cut && trkFoes().length >= TRK.foes && S.sv.filter(trkAble).length >= TRK.stay + 2;
+const trkCan = () => !GT && !LT && !TK && !titleOn && trkKinds().length > 0 && !S.sh && !S.cut && (HK || trkFoes().length >= TRK.foes) && S.sv.filter(trkAble).length >= TRK.stay + 2;
 const trkBox = () => { const B = fenceBox(), G = gtBox(B).gates.filter((g) => Wd.inMap(Math.floor(g.x), Math.floor(g.y))), x = (B.x0 + B.x1) / 2; return { ...B, gates: G.length ? G : [{ x, y: B.y1 + .95, ix: x, iy: B.y1 - .6 }] }; };   /* a town with no fence yet: in by the south */
 const trkIn = (g) => vehFree({ x: g.ix, y: g.iy }) && !vehShut({ x: g.ix, y: g.iy }, g);   /* nothing stands right behind this gate */
 const trkGap = (g) => { for (let i = 1; i <= 8; i++) if (Wd.buildingAt(world, Math.floor(g.ix + (g.x - g.ix) * i / 8), Math.floor(g.iy + (g.y - g.iy) * i / 8))) return false; return true; };   /* nor just outside it: straight through */
@@ -30,7 +30,7 @@ function trkPill(can) {   /* over Take command */
 function trkAsk() {
   if (!trkCan()) return; trkPill(false); closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null;
   const L = S.sv.filter(trkAble).sort((a, b) => trkGun(b) - trkGun(a)), n = Math.min(4, L.length - TRK.stay), ride = L.slice(0, n - 1), rest = L.filter((q) => !ride.includes(q)).sort((a, b) => isFighter(a) - isFighter(b) || b.hp - a.hp), box = trkBox(), c = townCentre();
-  const F = trkFoes(), near = (g) => F.reduce((a, z) => a + dist(z.w, g), 0) / F.length, gs = box.gates.slice().sort((a, b) => near(a) - near(b)), g = gs[0];
+  const F = trkFoes(), near = (g) => HK ? dist(HK.things[0].w, g) : F.reduce((a, z) => a + dist(z.w, g), 0) / F.length, gs = box.gates.slice().sort((a, b) => near(a) - near(b)), g = gs[0];
   GT = { real: 1, ph: 'card', card: 'crew', box, crew: [rest[0], ...ride], pick: L, gates: gs, gate: g, wave: 0, fence: GTC.fence, ran: 0, shot: 0, news: null, pause: false, mark: null, goal: null, hold: null, trees: new Set(), fx: [], saw: {}, home: null, still: 0, mendN: 0,
     t: { w: { x: g.x, y: g.y }, yaw: 0, v: 0, hp: 1, hitT: 0, cling: 0, mend: 0 } };
   GT.c = c; trkSet(trkKinds()[0]); S.nodeVer = (S.nodeVer || 0) + 1;
@@ -85,7 +85,7 @@ function trkRoll() {   /* between its bay and the gate it drives itself, with ev
   else if (GT.ph === 'in' && !vehLook(GT.way)) { trkDone(); return; } if (GT.way.to) GT.gate = GT.way.to.g || GT.way.to;
   const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
   if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.freeAt = tick; GT.way = null; GT.still = 0; GT.free = tick + 240; if (GT.turn) trkTurn(); } } }
-const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
+const trkSees = (z) => z.hp > 0 && !z.hkd && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
 function trkTurn() { if (!GT.home) GT.homeT = tick; const G = GT.box.gates.filter(trkIn); GT.home = (G.length ? G : GT.box.gates).reduce((a, b) => (dist(b, GT.t.w) < dist(a, GT.t.w) ? b : a)); stkLetGo(); }   /* for home, by the nearest gate */
 function trkGuns() {
   if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null; gtSeat();
@@ -118,7 +118,7 @@ function trkFly(z) {   /* from zai: thrown aside, whether or not the truck is st
 function trkLet(z) {   /* it gives up on the truck: back to whatever it was doing */
   if (!z.on && !(GT && (z.target === GT.t || (mtOn() && z.target === GT.crew[0])))) return; z.on = 0; z.target = null; z.path = null; z.stateTicks = 30; if (z.mode === 'zchase' || z.mode === 'zattack' || z.mode === 'zrecover') z.mode = z.siege ? 'zmarch' : 'idle'; }
 function trkStep(z) {   /* from zai, before anything else it might do out there: true while it goes for the truck */
-  if (!GT || GT.ph !== 'drive' || !GT.real) { trkLet(z); return false; } if (z.human || z.held || z.raid || z.off || !trkSees(z) || ['zleap', 'zsurface', 'zbrush', 'zperch', 'zhold'].includes(z.mode)) { trkLet(z); return false; }
+  if (HK && hkZed(z)) return true; if (!GT || GT.ph !== 'drive' || !GT.real) { trkLet(z); return false; } if (z.human || z.held || z.raid || z.off || !trkSees(z) || ['zleap', 'zsurface', 'zbrush', 'zperch', 'zhold'].includes(z.mode)) { trkLet(z); return false; }
   if (mtOn()) return mtStep(z); const t = GT.t, d = dist(t.w, z.w), big = gtBig(z), def = zDef(z); if (!(z.on ? d < GTC.lose : d < GTC.see)) { trkLet(z); return false; }
   if (!z.on) { if (z.mode === 'zattack' || z.mode === 'zrecover' || (z.target && z.target.hp > 0 && z.target.w && dist(z.target.w, z.w) < d * .7)) return false; z.on = 1; z.col = null; z.wallT = null; z.bldT = null; z.path = null; z.target = null; z.bite = 20; }
   if (z.cool > 0) z.cool--; if (z.bite > 0) z.bite--; z.stateTicks = 30;
@@ -130,7 +130,7 @@ function trkOut(at) {   /* out of the truck and people of the town again: at(i) 
   GT.crew.map((q, i) => [GT.at[i], q]).sort((a, b) => a[0] - b[0]).forEach(([i, q]) => S.sv.splice(Math.min(i, S.sv.length), 0, q)); for (const z of S.z) trkLet(z); }
 const trkSum = () => mtOn() ? mtSum() : `${GT.ran} run over, ${GT.shot} shot.`;
 function trkHome(walk) {   /* at the gate: on through it and back into its bay. walk: without the drive there */
-  const g = GT.home, t = GT.t; if (!walk && !trkIn(g) && GT.box.gates.some(trkIn)) { trkTurn(); return; }   /* something stands behind this one now: on to the next */ GT.goal = null; GT.mark = null; GT.revB = false; GT.way = walk ? null : trkWay(GT.k, true, g, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) { const on = mtLed(z); trkLet(z); if (on) mtLose(z); } GT.ph = 'in'; }
+  if (HK && HK.on && HK.on.k === 'bus' && !hkMay()) return; const g = GT.home, t = GT.t; if (!walk && !trkIn(g) && GT.box.gates.some(trkIn)) { trkTurn(); return; }   /* something stands behind this one now: on to the next */ GT.goal = null; GT.mark = null; GT.revB = false; GT.way = walk ? null : trkWay(GT.k, true, g, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) { const on = mtLed(z); trkLet(z); if (on) mtLose(z); } GT.ph = 'in'; }
 function trkDone() {
   const v = vehOf(GT.k), k = GT.k, g = GT.home, s = GT.way && vehSpot(k), say0 = trkSum(); if (v) S.veh[k] = trkWear(); trkOut((i) => s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : ({ x: g.ix + (i % 2 ? .3 : -.3), y: g.iy + (i > 1 ? .3 : 0) }));
   const say1 = say0 + (S.veh[k].broken ? ' It needs a repair.' : ''); GT = null; trkOff(); SFX('chime'); note('routine', `${VEH[k].icon} The ${VEH[k].name} is home. ${say1}`, { icon: VEH[k].icon }); banner(`${VEH[k].icon} ${VEH[k].name} home · ${say1}`); saveGame(); }

@@ -4,7 +4,7 @@
 if (window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* the leader test's page keeps nothing: what the game stores is held in memory while the page is open. A phone can forget a page's storage between two loads, and the test then opened the normal game */
   const M = new Map(n === 'localStorage' ? [['zhSlot', '3']] : []);
   Object.defineProperty(window, n, { configurable: true, value: { getItem: (k) => M.get(String(k)) ?? null, setItem: (k, v) => { M.set(String(k), String(v)); }, removeItem: (k) => { M.delete(String(k)); } } });
-} else if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'sessionStorage']) {   /* a playable test's own page keeps everything under names of its own: it can never touch a town saved by the real game at the same address */
+} else if (window.ZH_TRUCK || window.ZH_LEAD || window.ZH_HOOK) for (const n of ['localStorage', 'sessionStorage']) {   /* a playable test's own page keeps everything under names of its own: it can never touch a town saved by the real game at the same address */
   let R = null; try { R = window[n]; } catch (e) { /* storage blocked */ } const P = 'gunTruckTest:', bar = () => { if (!R) throw new Error('storage blocked'); return R; };
   Object.defineProperty(window, n, { configurable: true, value: { getItem: (k) => bar().getItem(P + k), setItem: (k, v) => bar().setItem(P + k, v), removeItem: (k) => bar().removeItem(P + k) } });
 }
