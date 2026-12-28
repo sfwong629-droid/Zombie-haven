@@ -52,7 +52,7 @@ function bedFor(s) {
 const RP_STARTER = 20;
 function rpStarter() {   /* V3D.13: the first research is a tutorial: the first Workshop comes with starter notes */
   if (S.rpGift || !bOf('workshop').length) return; S.rpGift = true; S.rp = (S.rp || 0) + RP_STARTER; banner('🔬 Starter notes: your first research is ready');   /* 3D.300: 20 (was 15), enough for the cheapest project, and the first costs no scrap */
-  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', [`A tip for anyone who's just set up a ${wn}: start small.`, "Your first project won't cost you any scrap."], { chat: [['Amy', `There was a box of old research notes in the new ${wn}.`], ['Amy', "Tap it, then Research, and pick a project. The first one won't cost us any scrap."]], key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
+  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', [`A tip for anyone who's just set up a ${wn}: start small.`, "Your first project won't cost you any scrap."], { chat: [['Amy', `I found a box of old research notes in the new ${wn}.`], ['Amy', "Tap it, then Research, and pick a project. The first one won't cost us any scrap."]], key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
@@ -385,7 +385,7 @@ function upgradeSpots(b, n) {
       if (!any && !other) other = c.why || ''; } }
   const byT = new Map(); for (const [o, k] of hit) { const e = byT.get(o.type) || { k: 0, n: 0 }; e.k += k; e.n++; byT.set(o.type, e); }
   const top = [...byT.entries()].sort((p, q) => q[1].k - p[1].k).slice(0, 2).map(([t, e]) => 'the ' + DEFS[t].name + (e.n > 1 ? 's' : '')), many = top.length > 1 || [...byT.values()].some((e) => e.n > 1);
-  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear round it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
+  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear around it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
 }
 function upgradeBuilding(b, place) {
   const c = upgradeCheck(b); if (!c.ok) { say(c.why); return false; }
@@ -394,7 +394,7 @@ function upgradeBuilding(b, place) {
   b.upg = newJob({ to: n.key, place: place || null }, bCost(n)); SFX('build');
   say(`${DEFS[b.type].name} → ${n.name}: ` + (canPay(bCost(n)) ? 'builders are bringing the materials.' : `still missing ${missText(bCost(n))}; survivors will gather it.`), true); saveGame(); ui(); return true;
 }
-function cancelUpgrade(b) { const u = b.upg; if (!u) return; for (const [k, v] of Object.entries(u.got || {})) S[k] = (S[k] || 0) + v; b.upg = null; say('Upgrade cancelled: delivered materials went back to the stockpile.'); ui(); saveGame(); }
+function cancelUpgrade(b) { const u = b.upg; if (!u) return; for (const [k, v] of Object.entries(u.got || {})) S[k] = (S[k] || 0) + v; b.upg = null; say('Upgrade canceled: delivered materials went back to the stockpile.'); ui(); saveGame(); }
 function queueResidentRequest(s) { S.requests.push({ type: 'resident', s }); showNextRequest(); }
 function showNextRequest() {
   const box = $('requestBox'); if (!box || box.innerHTML || !S.requests.length) return; const q = S.requests[0], s = q.s;

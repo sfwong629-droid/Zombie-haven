@@ -35,7 +35,7 @@ const SH_DEFS = {
   clinic: { tough: 1.82,   /* the first stronghold, met with bats and a pistol: 1.38 beat a real early squad too often */ rec: 275, areas: [
     { name: 'The Lobby', spawn: [['walker', 6], ['runner', 2]] },
     { name: 'The Wards', spawn: [['walker', 6], ['runner', 2], ['bloated', 1], ['spitter', 1]] },
-    { name: 'The Operating Theatre', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
+    { name: 'The Operating Room', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
     floor: ['#cfd6d2', '#d9d4c4', '#c9d3d6'], wall: '#e6ece6', props: 'clinic', side: 'A supply closet', wings: ['The East Ward', 'The Storerooms'] },
   prison: { tough: 0.93,   /* 3D.442 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 460, areas: [
     { name: 'The Outer Yard', spawn: [['walker', 7], ['runner', 2], ['riot', 1]] },
@@ -58,7 +58,7 @@ Object.assign(SH_DEFS, {
   raid_foundry: { rec: 500, raid: 'foundry', areas: [ { name: 'The Works Gate', spawn: [['raider', 4], ['raiderG', 2]] }, { name: 'The Casting Floor', spawn: [['raider', 4], ['raiderG', 2]] },
     { name: "The Forgemaster's Office", spawn: [['raider', 2], ['raiderG', 2]], boss: { type: 'raider', name: 'The Forgemaster', hp: 640, atk: 18, big: 1.3, spd: .015, wpn: 'sledge' } } ], floor: ['#77736d', '#6c6862', '#827a70'], wall: '#4f4a46', props: 'camp', side: 'A tool crib', wings: ['The steel store', 'The lock-up'] },
   raid_quar: { rec: 550, raid: 'quar', areas: [ { name: 'The Barrier', spawn: [['raiderG', 4], ['raider', 2]] }, { name: 'The Motor Pool', spawn: [['raiderG', 4], ['raider', 2]] },
-    { name: 'The Command Tent', spawn: [['raiderG', 3], ['raider', 1]], boss: { type: 'raider', name: 'Captain Vance', hp: 600, atk: 17, big: 1.2, spd: .016, wpn: 'rifle' } } ], floor: ['#7d8068', '#73765f', '#888a72'], wall: '#55583f', props: 'camp', side: 'A signals hut', wings: ['The armoury', 'The stockade'] },
+    { name: 'The Command Tent', spawn: [['raiderG', 3], ['raider', 1]], boss: { type: 'raider', name: 'Captain Vance', hp: 600, atk: 17, big: 1.2, spd: .016, wpn: 'rifle' } } ], floor: ['#7d8068', '#73765f', '#888a72'], wall: '#55583f', props: 'camp', side: 'A signals hut', wings: ['The armory', 'The stockade'] },
   raid_helix: { rec: 650, raid: 'helix', areas: [ { name: 'Decontamination', spawn: [['raiderG', 3], ['raider', 3]] }, { name: 'The Sample Tents', spawn: [['raiderG', 4], ['raider', 2]] },
     { name: 'The Clean Room', spawn: [['raiderG', 3], ['raider', 2]], boss: { type: 'raider', name: 'The Handler', hp: 680, atk: 18, big: 1.25, spd: .016, wpn: 'rifle' } } ], floor: ['#aeb4b6', '#a2a8aa', '#b8bdbf'], wall: '#7d8588', props: 'camp', side: 'A cold store', wings: ['The cages', 'The records tent'] },
   raid_hollow: { rec: 450, raid: 'hollow', areas: [ { name: 'The Candle Road', spawn: [['raider', 6], ['raiderB', 1]] }, { name: 'The Congregation', spawn: [['raider', 6], ['raiderB', 2]] },
@@ -462,7 +462,7 @@ function shKnockout(H) { const d = EXP_DEFS[H.dest] || { name: H.dest, icon: '�
   const who = last ? `🫂 ${esc(last.name)} was the last one standing, and dragged the others out before blacking out too.` : fk ? `${FACTIONS[fk].icon} A ${esc(FACTIONS[fk].name)} patrol found them and carried them home.` : `📻 ${mothNamed() ? 'Moth' : 'The radio man'} spotted them on the road and got them home.`;
   const carried = [...Object.entries(H.loot || {}).filter(([, n]) => n > 0).map(([k, n]) => `${RES_ICON[k] || k} ${n}`), ...(H.items || []).filter((id) => ITEMS[id]).map((id) => esc(ITEMS[id].name)), ...(H.keys || []).map((k) => esc((SH_KEYS[k] || { name: k }).name))];
   const gear = sq.map((s) => { const sl = ['armor', 'head', 'acc'].filter((k) => s.eq && s.eq[k] && ITEMS[s.eq[k]]); const k = sl.length ? sl[Math.floor(rnd() * sl.length)] : null; return { s, k, id: k && s.eq[k] }; });
-  const lines = [`<i>Everything went black...</i> ${pr ? 'They would come' : 'The squad came'} round at the Haven's gate the next morning. Nobody died.`, who,
+  const lines = [`<i>Everything went black...</i> ${pr ? 'They would wake up' : 'The squad woke up'} at the Haven's gate the next morning. Nobody died.`, who,
     carried.length ? `📦 ${pr ? 'Would drop' : 'Dropped'} inside ${esc(d.name)}: ${carried.join(', ')}.` : `📦 ${pr ? 'Anything they found would be' : 'Anything they found was'} dropped inside.`,
     `<b>${pr ? 'Would lose' : 'Lost'}:</b><br><span style="font-size:.9em">${gear.map((g) => `${esc(g.s.name)}: ${g.id ? esc(ITEMS[g.id].name) : 'nothing worn'}`).join('<br>')}</span>`,   /* overnight 20 Dec (owner: "put the Lost part one person per line, and keep the card from getting too long on a phone"): one line each, a little smaller; the black line joins the next */
     `❤ Everyone ${pr ? 'would be' : 'is'} on 20% health.`, `🔒 ${esc(d.name)}: the squad ${pr ? 'would still be' : 'is still'} getting over it. Back tomorrow.`];

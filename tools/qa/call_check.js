@@ -23,7 +23,7 @@ const card = (p) => p.evaluate(() => { const b = document.querySelector('#eventM
     await p.screenshot({ path: path.join(out, `call_${n}.png`) });
     ok(c.wash, `${n}: the town is not dimmed`);
     ok(c.x >= 0 && c.r <= c.vw + .5 && c.y >= 0 && c.b <= c.vh + .5 && Math.abs((c.x + c.r) / 2 - c.vw / 2) < 2, `${n}: the call leaves the screen or is off centre`);
-    ok(/Radio call/i.test(c.text) && /Sister June/.test(c.text) && /Greenwater/.test(c.text) && /3 of your people are down/.test(c.text) && /favour in two days/i.test(c.text), `${n}: the words: ${c.text.replace(/\n/g, ' | ').slice(0, 260)}`);
+    ok(/Radio call/i.test(c.text) && /Sister June/.test(c.text) && /Greenwater/.test(c.text) && /3 of your people are down/.test(c.text) && /favor in two days/i.test(c.text), `${n}: the words: ${c.text.replace(/\n/g, ' | ').slice(0, 260)}`);
     ok(c.rb.length === 2 && /no/.test(c.rb[0].cls) && /yes/.test(c.rb[1].cls) && c.rb[0].y === c.rb[1].y, `${n}: Decline left and the answer right, side by side`);
     ok(c.rb.every((x) => x.w >= 64 && x.h >= 64), `${n}: the round buttons are under 64 px`);
     ok(c.rb[1].bg === 'rgb(198, 255, 77)' && /Send the truck/.test(c.rb[1].lbl) && /Decline/.test(c.rb[0].lbl), `${n}: the answer is not lime or the labels are wrong`);

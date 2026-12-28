@@ -28,7 +28,7 @@ const box = (p) => p.evaluate(() => { const b = document.querySelector('#eventMo
     await p.screenshot({ path: path.join(out, `texts_${n}.png`) });
     ok(t.x >= 0 && t.r <= t.vw + .5 && t.y >= 0 && t.b <= t.vh + .5, `${n}: the thread leaves the screen`);
     ok(/The Toll Kings/.test(t.head) && /the Collector/.test(t.head) && t.face && /Neutral|Wary|Hostile|Friendly/.test(t.head), `${n}: the top: ${t.head.replace(/\n/g, ' | ')}`);
-    ok(t.ctx.some((x) => /road-sign armour/.test(x)), `${n}: what happens is not a grey line: ${t.ctx}`);
+    ok(t.ctx.some((x) => /road-sign armor/.test(x)), `${n}: what happens is not a grey line: ${t.ctx}`);
     ok(t.them.length === 4 && /Toll Kings here/.test(t.them[0].t) && /scrap and your people/.test(t.them[1].t) && /pressure actually/.test(t.them[3].t) && t.them.every((x) => x.l < 20), `${n}: their texts, several short ones: ${JSON.stringify(t.them)}`);
     ok(t.rep.length === 2 && /^Fine\. \d+ scrap, coming over\.\n?\+ No raids for 4 days\n?− \d+ scrap\./.test(t.rep[0].t) && /^It's a public road\.\n?\+ You keep your scrap\n?− They attack now/.test(t.rep[1].t) && t.rep.every((x) => x.h >= 44 && x.in), `${n}: the replies say what you text, with what each gives and costs under it (3D.416, W291): ${JSON.stringify(t.rep)}`);
     if (n === 'phone') {
