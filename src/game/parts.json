@@ -16,6 +16,10 @@
   "starts": "/* ---------------- 27 Dec: gear that plays its own way (Riot Shield, Scythe, Fire Extinguisher, Spiked Jacket) ----------------"
  },
  {
+  "file": "03c-field-kit.js",
+  "starts": "/* ---------------- 28 Dec: things to carry that do something (Alarm Clock, Smoke Bomb, Bag of Marbles, Adrenaline Shot, Camping Lantern, Harmonica, Metal Detector, Thermos) ----------------"
+ },
+ {
   "file": "04-helpers.js",
   "starts": "/* ---------------- helpers ---------------- */"
  },
@@ -214,6 +218,10 @@
  {
   "file": "18e-bait.js",
   "starts": "/* ---------------- 27 Dec: the motorcycle against a horde (Sik Fai, after playing the test: \"It is fun enough\") ----------------"
+ },
+ {
+  "file": "18f-catapult.js",
+  "starts": "/* ---------------- 27 Dec: the catapult (Sik Fai, after playing the test: \"It's actually not bad. The catapult is a good idea\") ----------------"
  },
  {
   "file": "19-strongholds.js",

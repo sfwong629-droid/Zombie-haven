@@ -10,7 +10,7 @@
    Whoever is in it is not in S.sv (as with a squad on a trip), so the town leaves them alone; a save has them at home by the gate. */
 const TRK = { foes: 3, ram: 70, bite: .2, stay: 1, quiet: 420, auto: .8, long: 6000, wear: 6 };
 const trkNight = () => (S.hour < 12 ? S.day - 1 : S.day);   /* one drive from noon to noon */
-const trkAble = (q) => q.hp > q.max * .5 && q.w && !q.dummy && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'fieldAid', 'hiding'].includes(q.mode) && !q.rescuing && !q.carrying && !q.fever && !(q.para > 0);
+const trkAble = (q) => q.hp > q.max * .5 && q.w && !q.dummy && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'fieldAid', 'hiding'].includes(q.mode) && !q.rescuing && !q.carrying && !q.fever && !(q.para > 0) && !q.kd;
 const trkRide = () => (GT && GT.real && ['out', 'drive', 'in'].includes(GT.ph) ? GT.crew : []);   /* in the truck, so not in S.sv */
 const trkFoes = () => cmdFoes().filter((z) => !z.human && trkSees(z));
 const trkLeft = () => S.z.filter((z) => trkSees(z) && (z.on || z.siege || z.human || nearTown(z.w, 3)));   /* the attack: not every zombie that wanders about far off */
@@ -45,7 +45,7 @@ function trkSwap(i) { if (!GT || GT.ph !== 'card') return;   /* a tap on a place
   const L = GT.pick.filter((q) => !GT.crew.includes(q) || q === GT.crew[i]), k = L.indexOf(GT.crew[i]), n = k + 1 < L.length ? L[k + 1] : i ? null : L[0], full = GT.crew.filter(Boolean).length;
   GT.crew[i] = n && !GT.crew[i] && full >= GT.pick.length - TRK.stay ? null : n; }
 const trkChips = () => `<small>Tap to change</small><div class="rds four">${GT.crew.map((_, i) => { const q = GT.crew[i], w = q && weaponOf(q); return `<button data-c="${i}">${i ? (q ? esc(q.name.split(' ')[0]) : 'Empty') : esc(q.name.split(' ')[0])}<b>${!i ? (mtOn() ? 'Rider' : 'Driver') : !q ? '+' : w.ranged ? esc(w.name.replace('Hunting ', '').replace(' Rifle', '')) : 'No gun'}</b></button>`; }).join('')}</div>`;
-function trkOff() { document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); S.nodeVer = (S.nodeVer || 0) + 1; cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); setTimeout(nextEventPopup, 0); }
+function trkOff() { if (ctOn()) return;   /* home on Auto while the player is at the catapult: the screen is the catapult's (18f), and it puts the town back itself */ document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); S.nodeVer = (S.nodeVer || 0) + 1; cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); setTimeout(nextEventPopup, 0); }
 function trkBack() { if (!GT || GT.ph !== 'card') return; GT = null; trkOff(); }   /* changed their mind: nothing was spent */
 function trkGo() {
   if (!GT || GT.ph !== 'card') return;   /* a second tap before the card is gone: they are on their way already */
@@ -112,9 +112,9 @@ function trkRam() {
 const trkEdge = (h) => { const B = GT.box; return Math.abs(h.e.s === 'v' ? h.e.x - (h.o > 0 ? B.x1 : B.x0) : h.e.y - (h.o > 0 ? B.y1 : B.y0)) < .6; };   /* on the town's outer line, where the truck can come: not in a corner set back from it */
 const trkPile = (r, c, n, go) => heapList().filter((h) => h.n >= HEAP.tell && !(go && (!trkEdge(h) || (GT.pileNo || {})[h.key] > tick)) && !(HEAPS.st.get(h.key) || {}).fire).map((h) => { const p = { x: h.m.x, y: h.m.y }; p[h.e.s === 'v' ? 'x' : 'y'] += h.o * .3; return { h, n: h.n, p, d: dist(p, GT.t.w) }; }).filter((q) => q.d < r && (c == null || (q.p.x - GT.t.w.x) * c + (q.p.y - GT.t.w.y) * n > -.2)).sort((a, b) => a.d - b.d)[0] || null;   /* the nearest pile of bodies in reach; with c, n: in front of it */
 function trkDead(z) { if (z.hp > 0) return; S.kills++; const d = zDef(z); if (z.type !== 'boss' && !z.human) { S.ren += d.ren || 0; lqEvery(d.ren || 0); } if (GT) { GT.ran++; if (GT.crew[0]) gainXp(GT.crew[0], 2); } stageCheck(); }   /* a boss and raiders: trapBossDown, 10 */
-function trkFly(z) {   /* from zai: thrown aside, whether or not the truck is still there */
+function trkFly(z) {   /* from zai: thrown aside, whether or not the truck is still there. f.lie (the catapult's barrel): it stays down that long, then gets up (render3d.js plays it over z.layT to z.downTo) */
   const f = z.gtF, dx = f.vx, dy = f.vy; f.t++; const L = Math.hypot(dx, dy); if (L > 0) moveSlide(z, { x: z.w.x + dx * 9, y: z.w.y + dy * 9 }, L); const k = Math.min(1, f.t / f.n); z.gtUp = f.h * 4 * k * (1 - k); z.gtRoll = k * f.r; z.moving = false;
-  if (f.t >= f.n) { z.gtUp = 0; z.gtF = null; if (f.kill) { z.hp = 0; if (GT) GT.ran--; trkDead(z); } else { z.gtRoll = 0; z.stunT = tick + 40; } } }
+  if (f.t >= f.n) { z.gtUp = 0; z.gtF = null; if (f.kill) { z.hp = 0; if (GT) GT.ran--; trkDead(z); } else { z.gtRoll = 0; z.stunT = tick + 40; if (f.lie) { z.layT = tick + f.lie; z.stunT = z.downTo = z.layT + 95; z.downT = z.layT - 69; } } } }
 function trkLet(z) {   /* it gives up on the truck: back to whatever it was doing */
   if (!z.on && !(GT && (z.target === GT.t || (mtOn() && z.target === GT.crew[0])))) return; z.on = 0; z.target = null; z.path = null; z.stateTicks = 30; if (z.mode === 'zchase' || z.mode === 'zattack' || z.mode === 'zrecover') z.mode = z.siege ? 'zmarch' : 'idle'; }
 function trkStep(z) {   /* from zai, before anything else it might do out there: true while it goes for the truck */

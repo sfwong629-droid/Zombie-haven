@@ -720,7 +720,7 @@ function lesCan() {
   return k;
 }
 function lesTick() {
-  if (testHas() || gtCtl()) return;   /* a playable test, or a drive in the truck: no lessons over it */
+  if (testHas() || gtCtl() || ctOn()) return;   /* a playable test, or a drive in the truck: no lessons over it */
   if (LES) { lesDraw(); return; }
   const k = lesCan(); if (!k) return;
   LES = { k, b: lesB(k) }; if (fdOn()) { if (k === 'camp') LES.quick = 1; if (k === 'lead') LES.fn = 1; } if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; centerOn(mb.x + mb.w / 2, mb.y + mb.h / 2); } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
@@ -811,7 +811,7 @@ function lesDraw() {
   Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
 }
 function lesGate(e) {   /* while a lesson is on, only the ringed thing (or the map, on the map step) and the coach card take a tap */
-  if (!LES || gtCtl() || !e.isTrusted && !window.ZH_LES_GATE || lesCardUp()) return; const t = e.target; if (t && t.closest && t.closest('#lesCard')) return;
+  if (!LES || gtCtl() || ctOn() || !e.isTrusted && !window.ZH_LES_GATE || lesCardUp()) return; const t = e.target; if (t && t.closest && t.closest('#lesCard')) return;
   if (LES.end) { e.stopPropagation(); e.preventDefault(); return; }
   if ((LES.map && (t === cv || t.tagName === 'CANVAS')) || (sel && t && t.closest && t.closest('#confirmBar'))) return;   /* placing: the map step takes the map; the bar (Build, Confirm, Cancel) always works */
   if (LES.run && t && t.closest && t.closest('#cmdPanel, #cmdPill, #sl')) return;   /* the lesson's fight: the whole command bar works */
