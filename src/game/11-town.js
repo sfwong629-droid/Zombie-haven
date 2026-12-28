@@ -88,7 +88,7 @@ const SEASONS = [
   { id: 'spring', name: 'Spring', icon: '🌱', wet: .45, farm: 1.1 }, { id: 'summer', name: 'Summer', icon: '☀️', wet: .25, farm: 1.15 },
   { id: 'autumn', name: 'Autumn', icon: '🍂', wet: .45, farm: 1 }, { id: 'winter', name: 'Winter', icon: '❄️', wet: .55, farm: .7, snow: true }];
 const SEASON_DAYS = 7;
-const ambKind = () => (S.sh ? 'hold' : S.weather || seasonOf().snow ? 'wind' : isNight() ? 'night' : 'day');   /* the background you hear (js/sound.js) */
+const ambKind = () => (titleOn || S.cut ? null : S.sh && S.sh.view && !S.sh.camp ? 'hold' : S.weather || seasonOf().snow ? 'wind' : isNight() ? 'night' : 'day');   /* the background you hear (js/sound.js) */
 const seasonOf = (day = S.day) => SEASONS[Math.floor((day - 1) / SEASON_DAYS + 2) % 4];
 function forecastFor(day) {   /* planned once per day: 0–2 short spells of rain (or snow in winter) */
   S.fc = S.fc || {}; if (S.fc[day]) return S.fc[day]; const se = seasonOf(day), out = [];
