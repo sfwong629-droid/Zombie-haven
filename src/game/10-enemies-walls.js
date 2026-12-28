@@ -73,11 +73,11 @@ function legacyCheck() {   /* daily, and when the goals panel opens */
 const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
 /* a town that was past level 13 before the change keeps its last stand */
 const finalLvl = () => ((S.lvOld || 0) >= 13 ? 13 : FINAL_LVL);
-const signalReady = () => !S.finale && !S.won && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
+const signalReady = () => !S.finale && !S.won && !(S.ln && (S.ln.st === 'on' || S.ln.st === 'call')) && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
 /* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
 const popAll = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function convoyAsk() {   /* 24 Dec: one tap called three hordes; what it means was said only afterwards */
-  if (!signalReady()) return; const n = popAll(), hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
+  if (!signalReady()) return; if (phoneOn()) return lnAsk();   /* 28 Dec: the broadcast (15e) */ const n = popAll(), hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
   showEventPopup({ title: '📻 CALL FOR THE CONVOY?', text: `The convoy needs ${FINALE_NIGHTS} days to get here, and every horde for miles will hear the call. Each of the ${FINALE_NIGHTS} nights brings a bigger horde, and the last two a boss.<br><br>At least <b>${Math.ceil(n / 2)}</b> of your ${n} people must be alive when it comes.${hurt ? `<br><br><b>${hurt} of them ${hurt > 1 ? 'are' : 'is'} down or badly hurt right now.</b>` : ''}`, buttons: [{ label: 'Call them', rec: !hurt, fn: () => startFinale() }, { label: 'Not yet', rec: !!hurt }] });
 }
 function startFinale() {   /* the ending: hold out for three nights of escalating hordes until the convoy arrives */
@@ -161,7 +161,7 @@ const NIGHT_ERA2 = .65;   /* W295: ordinary nights at levels 6 to 10 are about a
 const nightK = () => ((S.lvl || 1) >= 6 && (S.lvl || 1) <= 10 ? ((window.ZH_BAL || {}).night2 ?? NIGHT_ERA2) : 1);
 const nightWave = () => (S.hour >= 23 || (S.hour >= 2 && S.hour < 6) ? (S.hour >= 23 ? 1 : 2) : S.hour >= 20 ? 0 : 1);   /* dusk 20:00, 23:00, 02:00 */
 function monsterGeneration() {
-  bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
+  bossWatch(); crisisTick(); finaleTick(); lnTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
   const night = isNight(); if (night !== S.wasNight) { S.wasNight = night; S.nightSpawned = 0; S.waveN = 0; S.nightCap = 0; }
   if (fdOn()) return;   /* the first day has no strays, and the first night its own horde (13c-first-day.js) */
   bnTick();   /* 10n-boss-night.js: he sends them in, then comes himself */

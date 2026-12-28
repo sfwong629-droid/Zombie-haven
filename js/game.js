@@ -3365,11 +3365,11 @@ function legacyCheck() {   /* daily, and when the goals panel opens */
 const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
 /* a town that was past level 13 before the change keeps its last stand */
 const finalLvl = () => ((S.lvOld || 0) >= 13 ? 13 : FINAL_LVL);
-const signalReady = () => !S.finale && !S.won && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
+const signalReady = () => !S.finale && !S.won && !(S.ln && (S.ln.st === 'on' || S.ln.st === 'call')) && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
 /* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
 const popAll = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function convoyAsk() {   /* 24 Dec: one tap called three hordes; what it means was said only afterwards */
-  if (!signalReady()) return; const n = popAll(), hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
+  if (!signalReady()) return; if (phoneOn()) return lnAsk();   /* 28 Dec: the broadcast (15e) */ const n = popAll(), hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
   showEventPopup({ title: '📻 CALL FOR THE CONVOY?', text: `The convoy needs ${FINALE_NIGHTS} days to get here, and every horde for miles will hear the call. Each of the ${FINALE_NIGHTS} nights brings a bigger horde, and the last two a boss.<br><br>At least <b>${Math.ceil(n / 2)}</b> of your ${n} people must be alive when it comes.${hurt ? `<br><br><b>${hurt} of them ${hurt > 1 ? 'are' : 'is'} down or badly hurt right now.</b>` : ''}`, buttons: [{ label: 'Call them', rec: !hurt, fn: () => startFinale() }, { label: 'Not yet', rec: !!hurt }] });
 }
 function startFinale() {   /* the ending: hold out for three nights of escalating hordes until the convoy arrives */
@@ -3453,7 +3453,7 @@ const NIGHT_ERA2 = .65;   /* W295: ordinary nights at levels 6 to 10 are about a
 const nightK = () => ((S.lvl || 1) >= 6 && (S.lvl || 1) <= 10 ? ((window.ZH_BAL || {}).night2 ?? NIGHT_ERA2) : 1);
 const nightWave = () => (S.hour >= 23 || (S.hour >= 2 && S.hour < 6) ? (S.hour >= 23 ? 1 : 2) : S.hour >= 20 ? 0 : 1);   /* dusk 20:00, 23:00, 02:00 */
 function monsterGeneration() {
-  bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
+  bossWatch(); crisisTick(); finaleTick(); lnTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
   const night = isNight(); if (night !== S.wasNight) { S.wasNight = night; S.nightSpawned = 0; S.waveN = 0; S.nightCap = 0; }
   if (fdOn()) return;   /* the first day has no strays, and the first night its own horde (13c-first-day.js) */
   bnTick();   /* 10n-boss-night.js: he sends them in, then comes himself */
@@ -8054,7 +8054,7 @@ function goalsPhone() {
   const T = trophyList(), sv = legacySaved(), lq = lqSum(), lqD = lq && Object.keys((S.lq || {}).done || {}).length, gifts = (S.lvGifts || []).length;
   /* 24 Dec: the level's bar and its deeds, one row that opens the level screen */
   const lvRow = lq ? `<div class="phR tall" id="lvOpen" role="button"><span class="ic">⬆</span><span class="tx"><b>Level ${(S.lvl || 1) + 1}</b><small>${gifts ? 'A gift is waiting' : `${Math.min(lqD, lvPlan(lq.to || S.lvl + 1).need)}/${lvPlan(lq.to || S.lvl + 1).need} deeds`}</small></span><span class="v">${(rankConds() || []).every((r) => r.ok) ? 'Ready' : `${Math.floor(lq.tot)}/${lq.bar}`}</span>${ch}</div>` : '';
-  $('ib').innerHTML = `<div class="phSet phGoals">${signalReady() ? '<button class="act go phWide" id="gSignal">📻 Call for the convoy</button>' : ''}`
+  $('ib').innerHTML = `<div class="phSet phGoals">${signalReady() ? '<button class="act go phWide" id="gSignal">' + lnBtn() + '</button>' : ''}`
     + (now || lvRow || end ? sec('Now') + grp((end ? sigRow : '') + now + lvRow) : '') + sec(`Today · ${left()} h`) + grp(claims(G.daily, GOALS_DAILY, 'd')) + sec('This week') + grp(claims(G.weekly, GOALS_WEEKLY, 'w'))
     + sec('Long run') + grp((nDone < all.length ? fold('first', '🧭', 'First steps', `${nDone}/${all.length}`, all.filter((q) => !q.done).map((q) => line(q.desc, '')).join('') + doneRow(nDone)) : '')
       + fold('leg', '🏅', 'Legacy goals', `${legacyDone()}/${LEGACY.length}`, leg, 'Each ★ 15 ⚙ 10')
@@ -8073,7 +8073,7 @@ function showGoals() {
   const rows = first.map(([n, d, ok]) => `<div style="opacity:${ok ? .6 : 1}">${ok ? '✔' : '▶'} <b>${n}</b> — ${d}</div>`).join('')
     + GUIDE.map((g, i) => { const done = S.stage >= 2 && i < gi, cur = S.stage >= 2 && i === gi && !(S.guideW && lesOK()); return `<div style="opacity:${done ? .6 : cur ? 1 : .45};${cur ? 'border:1px solid #ffe38a;border-radius:4px;padding:3px;margin:2px 0' : ''}">${done ? '✔' : cur ? '▶' : '·'} <b>${g.name}</b> — ${g.desc}${cur ? `<br><small>${g.hint}</small><br><small>Reward: +${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown</small>` : ''}</div>`; }).join('');
   legacyCheck(); const lg = `<div class="card" style="margin-top:8px"><b>🏅 Legacy goals</b> <span class="sm">${legacyDone()}/${LEGACY.length} · ${DF().icon} ${DF().name}${modTag()}</span>${LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return `<div style="opacity:${d ? .6 : 1}">${d ? '✔' : g.icon} <b>${g.name}</b> — ${g.desc} <span class="sm">${d ? 'day ' + d : Math.min(a, b) + '/' + b}</span></div>`; }).join('')}<div class="sm">Each: +15 Renown, +10 scrap.</div></div>
-    <div class="card"><b>📻 The Signal</b><div class="sm">${S.won ? `The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.` : S.finale ? `Final stand under way: night ${S.finale.night} of ${FINALE_NIGHTS}. Hold out until dawn after night ${FINALE_NIGHTS}.` : `${S.signalAgain ? `The radio can call again from day ${S.signalAgain}. Finish` : `Reach Haven level ${finalLvl()} and finish`} ${LEGACY_NEED} legacy goals, build a Radio Tower with a running Generator, then call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending and your score. (Level ${S.lvl || 1}/${finalLvl()} · ${legacyDone()}/${LEGACY_NEED} goals · ${radioOk() ? '📻 radio on air' : world.buildings.some((b) => b.type === 'radio') ? '📻 radio needs power' : '📻 no Radio Tower yet'})`}</div>${signalReady() ? '<button class="act go" id="gSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
+    <div class="card"><b>📻 The Signal</b><div class="sm">${S.won ? `The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.` : S.finale ? `Final stand under way: night ${S.finale.night} of ${FINALE_NIGHTS}. Hold out until dawn after night ${FINALE_NIGHTS}.` : `${S.signalAgain ? `The radio can call again from day ${S.signalAgain}. Finish` : `Reach Haven level ${finalLvl()} and finish`} ${LEGACY_NEED} legacy goals, build a Radio Tower with a running Generator, then call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending and your score. (Level ${S.lvl || 1}/${finalLvl()} · ${legacyDone()}/${LEGACY_NEED} goals · ${radioOk() ? '📻 radio on air' : world.buildings.some((b) => b.type === 'radio') ? '📻 radio needs power' : '📻 no Radio Tower yet'})`}</div>${signalReady() ? '<button class="act go" id="gSignal" style="width:100%">' + lnBtn() + '</button>' : ''}</div>`;
   $('ib').innerHTML = goalsHtml() + (gi >= GUIDE.length ? lg + rows : rows + lg) + trophyCard() + legacyCard() + (S.mission ? `<br><b>Mission:</b> ${S.mission.name} — ${S.mission.desc} (${Math.floor(S.mission.progress)}/${S.mission.goal})` : '') + '<br><button class="act" id="gLog">📜 Event log</button>';
   showPanel(); $('gLog').onclick = showLog; { const tb = $('trOpen'); if (tb) tb.onclick = showTrophies; } { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } $('ib').querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => { const [t, id] = el.dataset.claim.split(':'), G = S.goals || {}, g = (t === 'd' ? G.daily : G.weekly || []).find((q) => q.id === id); claimGoal(g, t === 'd' ? GOALS_DAILY : GOALS_WEEKLY); showGoals(); }; }); const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); convoyAsk(); };
 }
@@ -10803,6 +10803,54 @@ function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a bui
   } catch (e) { console.warn('load failed', e); return false; }
 }
 
+/* ---------------- the broadcast (the Loudest Night, step 2) ---------------- */
+/* Owner, 28 Dec, on the card "Build step 2 of the Loudest Night, the broadcast, as in the picture?": "Yes, build the broadcast"
+   (the plan: 25 Dec, "Yes, plan it this way"). In the phone look the button that called the convoy now asks "Broadcast tonight?".
+   A yes opens one sheet, "Through your tower": the player only listens and taps on. The words are 22-STORY-TEXTS.md, "The broadcast":
+   Moth opens, each proof the town holds is read and its chip lights (the contract, with Okafor's own voice if the army is a friend;
+   the memo, by Amy if she is in town, else by Moth with no name; Sunnyside's files), Moth closes, and June, Hale and Rook text
+   (a faction that is gone, not met or an enemy sends nothing). Then Lena calls from the tower (V20: a drawn stand-in until the clip
+   is made) and the night starts. Until step 3 (the three waves in one night) is built, the night is the last stand as it was
+   (startFinale). Not built here: Hal's tapes (line 4), who reads (Moth, Amy or nobody) and Amy's question: those scenes do not exist yet.
+   State: S.ln = { d, st: 'on' | 'call' | 'done' }; a town loaded in the middle hears it again from the start. Check: tools/qa/broadcast_check.js */
+const LN_TOWER = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lnSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070b18"/><stop offset=".6" stop-color="#1c2140"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient></defs><rect width="390" height="700" fill="url(#lnSk)"/><circle cx="300" cy="120" r="34" fill="#e9e2c8" opacity=".85"/>'
+  + '<g stroke="#0b0c10" stroke-width="7" fill="none"><path d="M150 700 L185 250 M240 700 L205 250 M160 560 L232 470 M228 560 L164 470 M170 440 L222 360 M220 440 L174 360"/></g><rect x="170" y="236" width="50" height="16" fill="#0b0c10"/>'
+  + [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([sx, r]) => `<path d="M${195 + sx * 26} ${266 + r * 34} l${sx * 44} -16 l0 34 z" fill="#2b2f3a" stroke="#0b0c10" stroke-width="3"/>`).join('')
+  + Array.from({ length: 26 }, (_, i) => `<circle cx="${12 + (i * 53) % 370}" cy="${600 + (i * 37) % 80}" r="2.2" fill="#b7f08a" opacity="${.35 + (i % 4) * .15}"/>`).join('') + '<path d="M0 640 Q195 600 390 640 L390 700 L0 700 Z" fill="#08080b" opacity=".7"/></svg>';
+LIVE_CALLS.V20 = { who: 'Lena', where: 'the top of the tower', len: 6, src: null, sc: LN_TOWER, cap: [{ at: .5, t: "they can hear it. all of them. they're coming" }], after: [] };
+let LN = null;
+const lnOpen = () => !!(LN && $('lnBox')), lnBusy = () => !!(S.ln && S.ln.st !== 'done'), lnProof = (n) => !!((S.keyItems || {})['proof' + n]);
+const lnBtn = () => (phoneOn() ? '📻 Broadcast' : '📻 Call for the convoy');   /* the button on Goals and on the Radio Tower */
+const LN_TEXTS = [['green', 'June', 'About time, hon.'], ['foundry', 'Hale', 'All right. You proved it.'], ['toll', 'Rook', "whole valley knows now. guess I'm out of business"]];
+const lnTexts = () => LN_TEXTS.filter(([k]) => ['friend', 'neutral'].includes(facStand(k)));
+function lnScript() {   /* what is read tonight: [who, words, the proof it lights, said (true) or done (false)] */
+  const L = [['Moth', "Evening. Tonight I'm coming to you through the Haven's tower, so the whole valley can hear this. I'm going to read you three pieces of paper.", 0, true]];
+  if (lnProof(1)) { L.push(['Moth', 'Moth reads the contract.', 1, false]); if (facStand('quar') === 'friend') L.push(['Major Okafor', 'This is Major Okafor, Quarantine Command. The contract is real. I signed for those rations myself.', 1, true]); }
+  if (lnProof(2)) L.push(hvGone('Amy') ? ['Moth', "This is a memo from Helix. 'No data past eight years. Long-term risk: probably fine.'", 2, true] : ['Amy', "My name is Amy. I worked at Helix. This is a memo I signed. 'No data past eight years. Long-term risk: probably fine.'", 2, true]);
+  if (lnProof(3)) L.push(['Moth', "Moth reads Sunnyside's files.", 3, false]);
+  L.push(['Moth', "So stop eating the cans. All of you. Greenwater's pickles help. I'm sorry it took me this long.", 0, true]); return L; }
+function lnAsk() {   /* from convoyAsk, in the phone look */
+  if (!signalReady() || lnBusy()) return; const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
+  showEventPopup({ title: '📻 BROADCAST TONIGHT?', text: `The Loudest Night follows.${hurt ? `<br><b>${hurt} of your people ${hurt > 1 ? 'are' : 'is'} badly hurt.</b>` : ''}`, buttons: [{ label: 'Broadcast', rec: !hurt, fn: () => lnStart() }, { label: 'Not yet', rec: !!hurt }] }); }
+function lnStart() { if (!signalReady() || lnBusy()) return false; S.ln = { d: S.day, st: 'on' }; saveGame(); lnSheet(); return true; }
+function lnSheet() {   /* the sheet: one line at a time, the three chips, then the texts */
+  if (lnOpen() || !S.ln || S.ln.st !== 'on') return; closeP(); const L = lnScript(), T = lnTexts(); LN = { i: 0, L, T, lit: {} };
+  const box = document.createElement('div'); box.id = 'lnBox'; box.className = 'lnF';
+  box.innerHTML = `<div class="lnHd"><b>📻 Through your tower</b><span class="lnBars">${'<i></i>'.repeat(9)}</span></div><div class="lnChips">${[['Contract', 1], ['Memo', 2], ['Files', 3]].map(([t, n]) => `<span class="lnChip" data-n="${n}" data-t="${t}">${t}</span>`).join('')}</div><div class="lnLine"></div><div class="lnTx"></div><button class="lnGo">Next</button>`;
+  document.body.appendChild(box); const draw = () => { const [who, t, n, said] = L[LN.i]; if (n) LN.lit[n] = 1;
+    box.querySelectorAll('.lnChip').forEach((c) => { const on = !!LN.lit[c.dataset.n]; c.classList.toggle('on', on); c.textContent = c.dataset.t + (on ? ' ✓' : ''); });
+    box.querySelector('.lnLine').innerHTML = said ? `<small>${esc(who)}</small><p>${esc(t)}</p>` : `<p class="act">${esc(t)}</p>`;
+    if (LN.i === L.length - 1) { box.querySelector('.lnTx').innerHTML = T.map(([, who2, t2]) => `<div class="lnT"><b>${esc(who2)}</b>${esc(t2)}</div>`).join(''); box.querySelector('.lnGo').textContent = 'OK'; } };
+  box.querySelector('.lnGo').onclick = () => { if (!LN) return; if (LN.i < L.length - 1) { LN.i++; draw(); if (typeof SFX === 'function') SFX('tap'); return; } lnHeard(); };
+  draw(); if (typeof SFX === 'function') SFX('radio'); }
+function lnHeard() {   /* it has been read: the texts are kept in Messages, and Lena calls */
+  const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return;
+  for (const [k, , t] of T) facText(k, [t]); S.ln.st = 'call'; S.ln.rang = hvGone('Lena') ? 0 : (liveCall('V20') ? 1 : 0); saveGame(); ui(); }
+function lnTick() {   /* each tick: the sheet again after a load; the night once Lena's call is over (or could not ring) */
+  if (!S.ln || S.ln.st === 'done' || tick % 20) return; if (S.finale || S.won) { S.ln.st = 'done'; return; }
+  if (S.ln.st === 'on') { if (!lnOpen() && !modalOpen && !titleOn) lnSheet(); return; }
+  if (S.ln.st === 'call' && !LV) { S.ln.st = 'done'; const d = S.ln.d; S.ln = { d, st: 'done' }; lnNight(); } }
+function lnNight() { const ok = signalReady(); if (ok) startFinale(); else saveGame(); return ok; }   /* step 3 will put the three waves here */
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
 const RARITY = { common: { n: 'Common', c: '#c9b8a4', o: 0 }, uncommon: { n: 'Uncommon', c: '#7cc95a', o: 1 }, rare: { n: 'Rare', c: '#5aa8f0', o: 2 }, epic: { n: 'Epic', c: '#b072f0', o: 3 } };
 const RES_RAR = { food: 'common', water: 'common', wood: 'common', stone: 'common', mat: 'common', cloth: 'uncommon', meds: 'rare', fuel: 'rare', ammo: 'uncommon' };
@@ -17063,7 +17111,7 @@ function showBuildingInfo(b, tab) {
       status += `<div class="card campBeds${over ? ' over' : ''}"><div class="row"><b class="sp">Sleeping at the ${d.name}</b><b class="cbN">${n}/${c}</b></div><div class="sm">${over ? `${n - c} survivor${n - c > 1 ? 's' : ''} sleep rough (tired and unhappy). Build or upgrade housing and assign residents.` : 'Everyone without housing sleeps here.'}</div>${n ? '<button class="act" id="campHouse">Assign housing</button>' : ''}</div>`; }
     if (d.fam === 'pallet' && !b.burnt) status += `<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="sp"><b>Keep at least ⚙ ${palletFloor()} scrap</b><div class="sm">Below that it stops, so repairs and upkeep come first.</div></span><button class="act" id="pfDn" style="min-width:44px">−</button><button class="act" id="pfUp" style="min-width:44px">+</button></div></div>`;
     if (b.type === 'generator' && !b.burnt) { const off = genOff(b), n = genLit().length, d = genBurn(genLit()) * 24, h = genHours(); status += `<div class="card"><b>⚡ ${off ? off.t : 'Running'}</b><div class="sm">Gives ${genPower(b)} power${off ? ' when it runs' : ''}. ${n ? `${n} generator${n > 1 ? 's burn' : ' burns'} ${Math.round(d * 10) / 10} fuel a day · ` : ''}you have ⛽ ${Math.floor(S.fuel || 0)}${n ? ` (about ${h < 48 ? Math.max(1, Math.round(h)) + ' h' : Math.floor(h / 24) + ' days'})` : ''}.</div></div>`; }
-    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ${S.signalAgain ? `day ${S.signalAgain} or later` : `Haven level ${finalLvl()} (you: ${S.lvl || 1})`}, ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
+    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ${S.signalAgain ? `day ${S.signalAgain} or later` : `Haven level ${finalLvl()} (you: ${S.lvl || 1})`}, ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">' + lnBtn() + '</button>' : ''}</div>`;
     { const d0 = DEFS[b.type], n = d0.next && DEFS[d0.next];   /* V3D.23 upgrades */
       if (b.upg) { const u = b.upg, m = jobMiss(u); status += `<div class="card"><b>⬆ Upgrading to ${DEFS[u.to].name}</b><div class="sm">${Object.keys(m).length ? 'Waiting for ' + costShort(m) + ': builders bring it from the stockpile, idle survivors gather what is missing.' : 'All materials in: building… ' + Math.round(100 * (1 - u.cons / u.dur)) + '%'}</div><button class="act" id="bUpX">Cancel upgrade</button></div>`; }
       else if (n) { const c = upgradeCheck(b); status += `<div class="card"><b>⬆ ${n.name}</b> <span class="sm">${costShort(bCost(n))}</span><div class="sm">${esc(BDESC[n.key] || '')}${phoneOn() && n.out && d.out ? ` ${n.out} a day before bonuses, now ${d.out || 0}.` : ''}</div><button class="act${c.ok ? ' go' : ''}" id="bUp" ${c.ok ? '' : 'disabled'}>${c.ok ? 'Upgrade' + (canPay(bCost(n)) ? '' : ' (start now, gather the rest)') : '🔒 ' + esc(c.why)}</button></div>`; } }
@@ -17676,7 +17724,7 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
   try { draw(); } finally { for (const [o, w] of moved) o.w = w; }
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
-let menuEl = null; const menuPaused = () => { if (CMD && CMD.paused) return true;   /* 25 Dec: Pause on the Take command bar */ if (rvOn || lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+let menuEl = null; const menuPaused = () => { if (CMD && CMD.paused) return true;   /* 25 Dec: Pause on the Take command bar */ if (rvOn || lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lnOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
 const sceneRuns = () => !!(S.cut && S.cut.scene) && !lockOn();   /* W328: a scene keeps its own time: no card or menu under it can stop it. Only the lock screen, which lies over it, does */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is

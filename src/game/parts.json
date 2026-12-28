@@ -168,6 +168,10 @@
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },
  {
+  "file": "15e-broadcast.js",
+  "starts": "/* ---------------- the broadcast (the Loudest Night, step 2) ---------------- */"
+ },
+ {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
  },

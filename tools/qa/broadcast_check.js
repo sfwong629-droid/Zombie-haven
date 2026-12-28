@@ -1,0 +1,30 @@
+// The broadcast (15e-broadcast.js): the convoy button asks "Broadcast tonight?"; a yes opens the sheet; the proofs the town holds are read and light their chips;
+// a friend's text comes and an enemy's does not; Lena calls; when the call is over the night starts. A town loaded in the middle hears it again.
+const Q = require('./sh_lib');
+(async () => { const bad = [], ok = (c, m) => { if (!c) bad.push(m); }; const b = await Q.launch(), shots = process.argv[2];
+  const p = await Q.open(b, { look: 'phone', expose: 'world, fac, facStand, convoyAsk, lnAsk, lnStart, lnScript, lnTexts, lnTick, lnOpen, lnSheet, signalReady, startFinale, hvGone' }); await Q.newGame(p); await p.waitForTimeout(1500); await Q.clearCards(p);
+  await p.evaluate(() => { const S = ZH.S; S.z = []; S.lvl = 20; S.rank = 5; S.legacy = { month: 1, town: 1, land: 1, giants: 1 }; S.power = 1; if (!ZH.world.buildings.some((q) => q.type === 'radio')) { const g = ZH.world.buildings.find((q) => q.type === 'tent') || ZH.world.buildings[1] || ZH.world.buildings[0]; if (g) { g.type = 'radio'; g.pw = 1; } else return ZH.world.buildings.length; } });
+  const set = await p.evaluate(() => { const S = ZH.S; const st = (k, att, o = {}) => { const F = ZH.fac(k); F.met = true; F.att = att; Object.assign(F, o); }; st('green', 80, { ally: true }); st('foundry', 10); st('toll', -90, { war: true }); st('quar', 80);
+    S.keyItems = { proof1: 1, proof2: 1 }; return { ready: ZH.signalReady(), stand: ['green', 'foundry', 'toll', 'quar'].map(ZH.facStand).join(), script: ZH.lnScript().map((l) => l[0] + ':' + l[2]).join(' | '), texts: ZH.lnTexts().map((t) => t[1]).join() }; });
+  console.log('set:', JSON.stringify(set)); ok(set.ready, 'the town is not ready to broadcast (test set-up)');
+  ok(/Major Okafor:1/.test(set.script) && /Amy:2/.test(set.script) && !/:3/.test(set.script), 'the script does not follow the proofs held: ' + set.script); ok(set.texts === 'June,Hale', 'the wrong factions text: ' + set.texts);
+  await p.evaluate(() => { ZH.convoyAsk(); }); await p.waitForTimeout(600); const card = await p.evaluate(() => document.getElementById('eventModal').innerText); ok(/BROADCAST TONIGHT/i.test(card) && /Loudest Night/.test(card) && !/convoy/i.test(card), 'the card does not ask about the broadcast: ' + card.slice(0, 120));
+  if (shots) await Q.shot(p, shots + '/bc1.png');
+  await p.evaluate(() => [...document.querySelectorAll('#eventModal button')].find((x) => /Broadcast/.test(x.textContent)).click()); await p.waitForTimeout(500);
+  const s0 = await p.evaluate(() => ({ open: ZH.lnOpen(), st: ZH.S.ln && ZH.S.ln.st, lit: document.querySelectorAll('#lnBox .lnChip.on').length, line: document.querySelector('#lnBox .lnLine').innerText, ready: ZH.signalReady() }));
+  console.log('sheet:', JSON.stringify(s0)); ok(s0.open && s0.st === 'on' && s0.lit === 0 && /three pieces of paper/.test(s0.line), 'the sheet did not open on Moth\'s first line'); ok(!s0.ready, 'the broadcast can be started twice');
+  const hour0 = await p.evaluate(() => ZH.S.hour * 1000 + ZH.tick); await p.waitForTimeout(700); ok((await p.evaluate(() => ZH.S.hour * 1000 + ZH.tick)) === hour0, 'the town does not wait while the broadcast is read');
+  // a load in the middle: the sheet comes back from the start
+  await p.evaluate(() => { document.getElementById('lnBox').remove(); }); const re = await p.evaluate(() => { try { ZH.lnSheet(); } catch (e) { return String(e); } return ZH.lnOpen(); }); 
+  const next = () => p.evaluate(() => document.querySelector('#lnBox .lnGo').click());
+  for (let i = 0; i < 3; i++) await next(); await p.waitForTimeout(300);
+  const s1 = await p.evaluate(() => ({ lit: [...document.querySelectorAll('#lnBox .lnChip.on')].map((c) => c.dataset.t).join(), line: document.querySelector('#lnBox .lnLine').innerText })); console.log('mid:', JSON.stringify(s1)); ok(s1.lit === 'Contract,Memo' && /My name is Amy/.test(s1.line), 'the chips or Amy\'s line are wrong: ' + JSON.stringify(s1));
+  if (shots) await Q.shot(p, shots + '/bc2.png');
+  await next(); await p.waitForTimeout(300); const s2 = await p.evaluate(() => ({ line: document.querySelector('#lnBox .lnLine').innerText, tx: [...document.querySelectorAll('#lnBox .lnT b')].map((x) => x.textContent).join(), go: document.querySelector('#lnBox .lnGo').textContent }));
+  console.log('end:', JSON.stringify(s2)); ok(/stop eating the cans/.test(s2.line) && s2.tx === 'June,Hale' && s2.go === 'OK', 'the last line or the texts are wrong'); if (shots) await Q.shot(p, shots + '/bc3.png');
+  await next(); await p.waitForTimeout(700); const s3 = await p.evaluate(() => ({ open: ZH.lnOpen(), st: ZH.S.ln.st, ring: !!document.querySelector('#lvBox'), june: (ZH.fac('green').msgs || []).some((m) => /About time, hon/.test(m.t)), rook: (ZH.fac('toll').msgs || []).some((m) => /out of business/.test(m.t)), fin: !!ZH.S.finale }));
+  console.log('after:', JSON.stringify(s3)); ok(!s3.open && s3.st === 'call' && s3.ring, 'Lena does not call after the broadcast'); ok(s3.june && !s3.rook, 'the texts are not kept in Messages as they should'); ok(!s3.fin, 'the night started before the call was over');
+  await p.evaluate(() => document.getElementById('lvYes').click()); await p.waitForTimeout(1500); const cap = await p.evaluate(() => (document.getElementById('lvCap') || {}).innerText || ''); ok(/they're coming/.test(cap), 'Lena\'s line is not on the call: ' + cap); if (shots) await Q.shot(p, shots + '/bc4.png');
+  await p.evaluate(() => document.getElementById('lvEnd').click()); await p.waitForTimeout(400); await Q.clearCards(p); await p.evaluate(() => ZH.step(40)); await p.waitForTimeout(500);
+  const s4 = await p.evaluate(() => ({ st: ZH.S.ln.st, fin: !!ZH.S.finale })); console.log('night:', JSON.stringify(s4)); ok(s4.st === 'done' && s4.fin, 'the night did not start after the call');
+  console.log(bad.length ? 'FAIL:\n  ' + bad.join('\n  ') : 'ok: the broadcast asks, reads the proofs held, brings the friends\' texts and Lena\'s call, and then the night starts'); await b.close(); process.exit(bad.length ? 1 : 0); })();
