@@ -15,10 +15,14 @@ const KIT = { rest: 3600, on: 2, near: 1.6, clockPull: 6, clockReach: 3.4, clock
 let kitOut = [], kitLamps = [];   /* what lies about in the town: { k: 'clock' | 'smoke' | 'marbles', w, t, u }; who carries a lantern there */
 const kitNow = (H) => (H ? H.t : tick), kitList = (H) => (H ? H.kitL || (H.kitL = []) : kitOut);
 const kitPut = (k, w, n, H) => { const o = { k, w: { x: w.x, y: w.y }, t: kitNow(H), u: kitNow(H) + n, id: k + (S.kitN = (S.kitN || 0) + 1) }; kitList(H).push(o); return o; };
-const kitWait = (q, k, H) => { const now = kitNow(H); return H ? (H.kitT || (H.kitT = {}))[k + q.id] > now : q[k + 'T'] > now; };
+const KIT_ID = { clock: 'alarmclock', marbles: 'marbles', smoke: 'smokebomb', rush: 'adrenaline', tune: 'harmonica', find: 'detector' };
+const kitOwn = (k) => ((S.inv || {})[KIT_ID[k]] || 0) + S.sv.reduce((n, o) => n + (o.hp > 0 && o.eq && o.eq.acc === KIT_ID[k] ? 1 : 0), 0);   /* the town has this many */
+const kitUsed = (k) => { const u = S.kitUse; return !!u && u.day === S.day && (u[k] || 0) >= kitOwn(k); }, kitUse = (k) => { const u = S.kitUse && S.kitUse.day === S.day ? S.kitUse : (S.kitUse = { day: S.day }); u[k] = (u[k] || 0) + 1; };   /* once a day for each one owned: passing one round does not help */
+const kitWait = (q, k, H) => { const now = kitNow(H); return H ? (H.kitT || (H.kitT = {}))[k + q.id] > now : q[k + 'T'] > now || S.sv.reduce((n, o) => n + (o[k + 'T'] > now ? 1 : 0), 0) >= kitOwn(k); };
 const kitRest = (q, k, H) => { if (H) (H.kitT || (H.kitT = {}))[k + q.id] = H.t + KIT.rest; else q[k + 'T'] = tick + KIT.rest; };
-const kitSpent = (q, k, H) => (H && H.practice ? !!(H.kitD || {})[k + q.id] : q[k + 'Day'] === S.day), kitSpend = (q, k, H) => { if (H && H.practice) (H.kitD || (H.kitD = {}))[k + q.id] = 1; else q[k + 'Day'] = S.day; };
+const kitSpent = (q, k, H) => (H && H.practice ? !!(H.kitD || {})[k + q.id] : q[k + 'Day'] === S.day || kitUsed(k)), kitSpend = (q, k, H) => { if (H && H.practice) (H.kitD || (H.kitD = {}))[k + q.id] = 1; else { q[k + 'Day'] = S.day; kitUse(k); } };
 const kitHid = (s, H) => { const L = H ? H.kitL : kitOut; if (!L || !L.length) return false; const now = kitNow(H); for (const o of L) if (o.k === 'smoke' && now < o.u && dist(o.w, s.w) < KIT.smokeR) return true; return false; };   /* in a cloud of smoke */
+const kitFelt = (z, H) => { const now = kitNow(H); if (z.hitT >= 8) { const s = (H ? H.units : S.sv).find((s) => s.hp > 0 && s.w && dist(s.w, z.w) < 1 && kitHid(s, H)); if (s) { z.felt = now + 90; if (!H) { z.target = s; z.path = null; if (z.mode === 'idle') z.mode = 'zchase'; } } } return (z.felt || 0) > now && z.felt - now <= 90; };   /* struck out of the smoke: for a moment it knows who is right there */
 const rushOn = (s, H = S.sh && S.sh.units.includes(s) ? S.sh : null) => (H ? ((H.rush || {})[s.id] || 0) > H.t : (s.rushU || 0) > tick);
 const kitRate = (s, H) => (rushOn(s, H) ? KIT.rush : 1);
 function kitLamp(s) {   /* somebody with a lantern this close, in the dark */
@@ -41,7 +45,7 @@ function kitSlip(o, H) {   /* off its feet: render3d.js plays the fall and the g
 function kitStep(H) {   /* every tick, while something lies about */
   const L = H ? H.kitL : kitOut; if (!L || !L.length) return; const now = kitNow(H); let F = null;
   for (const o of L) { if (o.k === 'marbles') { F = F || gearFoes(H); for (const z of F) if (z.slip !== o.id && dist(z.w, o.w) < KIT.slipR && !gearBig(z) && !z.leap && !z.gtF && !z.on && z.mode !== 'sleep' && !OFF_GROUND.has(z.mode) && z.mode !== 'zperch' && !(z.stunT > now)) { z.slip = o.id; o.n = (o.n || 0) + 1; kitSlip(z, H); } } }
-  if (!H && L.some((o) => o.k === 'smoke')) for (const z of S.z) if (z.target && z.target.w && z.type !== 'boss' && !z.lash && S.sv.includes(z.target) && kitHid(z.target)) { z.target = z.prey = z.path = null; if (['zchase', 'zattack', 'zrecover'].includes(z.mode)) { z.mode = 'idle'; z.stateTicks = 45; } }
+  if (!H && L.some((o) => o.k === 'smoke')) for (const z of S.z) { if (z.hp > 0) kitFelt(z); if (z.target && z.target.w && z.type !== 'boss' && !z.lash && S.sv.includes(z.target) && kitHid(z.target) && !(z.felt > now && dist(z.target.w, z.w) < 1.2)) { z.target = z.prey = z.path = null; if (['zchase', 'zattack', 'zrecover'].includes(z.mode)) { z.mode = 'idle'; z.stateTicks = 45; } } }
   const left = L.filter((o) => now < o.u && o.t <= now); if (left.length !== L.length) { if (H) H.kitL = left; else kitOut = left; }
 }
 function kitTick(L, H) {   /* looked at twice a second: whose thing goes off */
@@ -51,7 +55,7 @@ function kitTick(L, H) {   /* looked at twice a second: whose thing goes off */
     if (fx === 'clock' || fx === 'marbles' ? kitWait(q, fx, H) : kitSpent(q, fx, H)) continue; const hurt = q.hp / q.max; if ((fx === 'smoke' && hurt >= KIT.smokeAt) || (fx === 'rush' && hurt >= KIT.rushAt)) continue;
     F = F || gearFoes(H); const on = F.filter((o) => dist(o.w, q.w) < KIT.near && o.mode !== 'sleep' && !o.clk && !(o.stunT > kitNow(H)) && gearFrom(q, o.w, H));
     if (fx === 'smoke') { if (!on.length || kitHid(q, H)) continue; kitSpend(q, fx, H); kitPut('smoke', q.w, KIT.smokeFor, H); SFX('smoke'); }
-    else if (fx === 'rush') { if (!on.length) continue; kitSpend(q, fx, H); if (H) (H.rush || (H.rush = {}))[q.id] = H.t + KIT.rushFor; else { q.rushU = tick + KIT.rushFor; q.fleeT = 0; if (['hide', 'goFacility'].includes(q.mode)) enterFree(q, 0); } SFX('rush'); if (H) shFx(q.w, '💉', '#ff8a6a'); else emote(q, '💉', 90, true); }
+    else if (fx === 'rush') { if (!on.length || (!H && !isFighter(q) && !['chase', 'attack', 'recover'].includes(q.mode))) continue;   /* wasted on somebody who runs */ kitSpend(q, fx, H); if (H) (H.rush || (H.rush = {}))[q.id] = H.t + KIT.rushFor; else { q.rushU = tick + KIT.rushFor; q.fleeT = 0; if (['hide', 'goFacility'].includes(q.mode)) enterFree(q, 0); } SFX('rush'); if (H) shFx(q.w, '💉', '#ff8a6a'); else emote(q, '💉', 90, true); }
     else { const N = on.filter((o) => !gearBig(o) && (fx !== 'clock' || !o.human)); if (N.length < KIT.on) continue;
       if (fx === 'clock') { if (!kitClock(q, F.filter((o) => !gearBig(o) && !o.leap && !o.gtF && !o.on && !o.lash && (H || (!OFF_GROUND.has(o.mode) && !['zperch', 'zbrush', 'zleave'].includes(o.mode)))), H)) continue; }
       else { const c = N.reduce((a, o) => ({ x: a.x + o.w.x / N.length, y: a.y + o.w.y / N.length }), { x: 0, y: 0 }); kitPut('marbles', { x: q.w.x + (c.x - q.w.x) * .7, y: q.w.y + (c.y - q.w.y) * .7 }, KIT.slipFor, H); SFX('marbles'); }
@@ -59,14 +63,15 @@ function kitTick(L, H) {   /* looked at twice a second: whose thing goes off */
 }
 const KIT_FX = new Set(['clock', 'smoke', 'marbles', 'rush', 'tune', 'find']);
 function kitTune(q) {   /* the Harmonica: from 18:00, somewhere quiet with two others by (one is enough from 21:00) */
-  const h = S.hour % 24; if (h < 18 || q.tuneDay === S.day || !['free', 'campfire', 'wait'].includes(q.mode) || q.moving || q.sleeping || S.cut || S.z.some((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 8)) return;
+  const h = S.hour % 24; if (h < 18 || q.tuneDay === S.day || kitUsed('tune') || !['free', 'campfire', 'wait'].includes(q.mode) || q.moving || q.sleeping || S.cut || S.z.some((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 8)) return;
   const L = S.sv.filter((s) => s !== q && s.hp > 0 && s.w && !s.sleeping && !insideBuilding(s) && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && dist(s.w, q.w) < KIT.tuneR); if (L.length < (h >= 21 ? 1 : 2)) return;
-  q.tuneDay = S.day; q.tuneU = tick + KIT.tuneFor; q.stateTicks = Math.max(q.stateTicks || 0, KIT.tuneFor); SFX('harmonica'); for (const s of [q, ...L]) { persMood(s, KIT.tuneMood, 'a tune on the harmonica'); s.fear = Math.max(0, (s.fear || 0) - KIT.tuneFear); if (s !== q) emote(s, '🎵', 110); }
+  q.tuneDay = S.day; kitUse('tune'); q.tuneU = tick + KIT.tuneFor; q.stateTicks = Math.max(q.stateTicks || 0, KIT.tuneFor); SFX('harmonica'); for (const s of [q, ...L]) { persMood(s, KIT.tuneMood, 'a tune on the harmonica'); s.fear = Math.max(0, (s.fear || 0) - KIT.tuneFear); if (s !== q) emote(s, '🎵', 110); }
 }
 const KIT_FINDS = [[.35, { ammo: 6 }], [.2, { cloth: 3 }], [.2, { fuel: 1 }], [.15, { meds: 1 }], [.1, null]], KIT_ODD = ['watch', 'dogtags', 'charm', 'glasses', 'hatchet', 'crowbar'];
+const KIT_DIGS = new Set(['free', 'walk', 'wait', 'chat', 'campfire', 'goWork', 'work', 'gather', 'hammer', 'goFacility']);
 function kitDig(q) {   /* the Metal Detector: by day, out of doors, nothing near */
-  if (q.digDay === S.day || isNight() || !['free', 'walk'].includes(q.mode) || S.cut || rnd() > KIT.digs || S.z.some((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 6)) return;
-  q.digDay = S.day; let r = rnd(), x = null; for (const [k, v] of KIT_FINDS) { if (r < k) { x = v || { item: KIT_ODD[Math.floor(rnd() * KIT_ODD.length)] }; break; } r -= k; } dropBag(q.w, 4 + Math.floor(rnd() * 5), null, x, x && x.item ? 'rare' : 'uncommon'); q.digN = (q.digN || 0) + 1; SFX('beeps'); emote(q, '❗', 90, true); note('routine', `${q.name}'s Metal Detector found something in the ground.`);
+  if (q.digDay === S.day || kitUsed('find') || isNight() || !KIT_DIGS.has(q.mode) || S.cut || rnd() > KIT.digs * (S.hour % 24 > 14 ? 5 : 1) || S.z.some((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 6)) return;
+  q.digDay = S.day; kitUse('find'); let r = rnd(), x = null; for (const [k, v] of KIT_FINDS) { if (r < k) { x = v || { item: KIT_ODD[Math.floor(rnd() * KIT_ODD.length)] }; break; } r -= k; } dropBag(q.w, 4 + Math.floor(rnd() * 5), null, x, x && x.item ? 'rare' : 'uncommon'); q.digN = (q.digN || 0) + 1; SFX('beeps'); emote(q, '❗', 90, true); note('routine', `${q.name}'s Metal Detector found something in the ground.`);
 }
 const kitScrap = (ms) => (ms.some((m) => m.hp > 0 && gearFx(m, 'find')) ? KIT.scrap : 1);
 
