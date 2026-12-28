@@ -3402,7 +3402,7 @@ function scoreOf() {
 const REC_KEY = 'zhRecords';
 function records() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
 function winGame() {
-  if (S.won || !popAll()) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: popAll(), lost }; if (S.finale && S.finale.ln) S.won.ln = 1; S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
+  if (S.won || !popAll()) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: popAll(), lost }; if (S.finale && S.finale.ln) { S.won.ln = 1; if (S.finale.door) S.won.door = 1; else if (wpRoad() === 'amy') S.won.amy = 1; } S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
   const k = recKey(), R = records(), prev = R[k], best = !testTown() && (!prev || sc > prev.score); if (best) {   /* 3D.379 a test town sets no record */ R[k] = { score: sc, day: S.day, name: S.townName || 'The Haven', t: Date.now() }; try { localStorage.setItem(REC_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
   renownGain(50, S.won.ln ? 'The valley heard it' : 'The convoy arrived'); S.won.scr = 1; saveGame();
   showEnding({ note: testTown() ? 'Test town: no record kept.' : best ? 'New best for this set-up!' : `Best so far: ${prev.score}` });   /* 17b-ending.js */
@@ -10133,9 +10133,9 @@ function showFiles(back) {
     const rows = got.map((t) => { const h = have(t.k), nw = fileNew(t.k); return `<div class="phR flRow" role="button" data-k="${t.k}">${fold('#4f8ff7')}<span class="tx"><b>${esc(t.n)}</b><small>${h} of ${t.p.length} found</small><i class="flBar"><i style="width:${Math.round(100 * h / t.p.length)}%"></i></i></span>${nw ? `<i class="flNew">${nw}</i>` : ''}${ch}</div>`; }).join('');
     const rest = D.length - got.length;
     const more = [['Drives', 'drv', 'Videos on drives you plugged in'], ['Phones', 'phn', 'Phones found on the dead'], ['Photos', 'pho', 'Photos the four send you']];
-    filesBox(`<div class="phSec">Papers · ${all} of ${tot}</div><div class="phCard">${rows}${rest ? `<div class="phR flRow flOff">${fold('#3a3d46')}<span class="tx"><b>${got.length ? rest + ' more folders' : 'No papers yet'}</b><small>${got.length ? 'not found yet' : 'Papers you find on trips are kept here'}</small></span></div>` : ''}</div>
+    filesBox(`<div class="phSec">Papers · ${all} of ${tot}</div><div class="phCard">${wpRow()}${rows}${rest ? `<div class="phR flRow flOff">${fold('#3a3d46')}<span class="tx"><b>${got.length ? rest + ' more folders' : 'No papers yet'}</b><small>${got.length ? 'not found yet' : 'Papers you find on trips are kept here'}</small></span></div>` : ''}</div>
       <div class="phSec">More</div><div class="phCard">${more.map(([n, k, s]) => `<div class="phR flRow" role="button" data-m="${n}">${fold({ drv: '#6b7180', phn: '#c9533f', pho: '#e09a32' }[k])}<span class="tx"><b>${n}</b><small>${k === 'phn' && phonesN() ? 'Who it was · ' + phonesN() + ' of ' + PHONE_ALL : 'None yet'}</small></span>${ch}</div>`).join('')}</div>`, 'Files', back);
-    $('ib').querySelectorAll('.flRow[data-k]').forEach((r) => { r.onclick = () => showFolder(r.dataset.k, back); });
+    $('ib').querySelectorAll('.flRow[data-k]').forEach((r) => { r.onclick = () => showFolder(r.dataset.k, back); }); wpWire();
     $('ib').querySelectorAll('.flRow[data-m]').forEach((r) => { const m = more.find((x) => x[0] === r.dataset.m); r.onclick = m[1] === 'phn' ? () => showPhones(back) : () => filesBox(`<div class="phCard"><div class="phR msEmpty">Nothing here yet. ${m[2]} are kept here.</div></div>`, m[0], () => showFiles(back), 'Files'); });
   });
 }
@@ -10819,18 +10819,18 @@ function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a bui
    State: S.ln = { d, st: 'on' | 'done' }; a town loaded in the middle hears it again from the start. Check: tools/qa/broadcast_check.js */
 let LN = null;
 const lnOpen = () => !!(LN && $('lnBox')), lnBusy = () => !!(S.ln && S.ln.st !== 'done'), lnProof = (n) => !!((S.keyItems || {})['proof' + n]);
-const lnBtn = () => (phoneOn() ? '📻 Broadcast' : '📻 Call for the convoy');   /* the button on Goals and on the Radio Tower */
+const lnBtn = () => (!phoneOn() ? '📻 Call for the convoy' : wpDoor() ? '🚪 Door to door' : '📻 Broadcast');   /* the button on Goals and on the Radio Tower */
 const LN_TEXTS = [['green', 'June', 'About time, hon.'], ['foundry', 'Hale', 'All right. You proved it.'], ['toll', 'Rook', "whole valley knows now. guess I'm out of business"]];
 const lnTexts = () => LN_TEXTS.filter(([k]) => ['friend', 'neutral'].includes(facStand(k)));
-function lnScript() {   /* what is read tonight: [who, words, the proof it lights, said (true) or done (false)] */
-  const L = [['Moth', "Evening. Tonight I'm coming to you through the Haven's tower, so the whole valley can hear this. I'm going to read you three pieces of paper.", 0, true]];
+function lnScript() {   /* what is read tonight: [who, words, the proof it lights, said (true) or done (false)]; R: who reads it (21e) */
+  const R = wpReader(), L = [[R, "Evening. Tonight I'm coming to you through the Haven's tower, so the whole valley can hear this. I'm going to read you three pieces of paper.", 0, true]];
   if (lnCamps()) L.unshift(['Hal, Channel 6', "I don't know who's still watching. I hope you're safe.", 0, true]);   /* his tape, played before the broadcast (21c) */
-  if (lnProof(1)) { L.push(['Moth', 'Moth reads the contract.', 1, false]); if (facStand('quar') === 'friend') L.push(['Major Okafor', 'This is Major Okafor, Quarantine Command. The contract is real. I signed for those rations myself.', 1, true]); }
+  if (lnProof(1)) { L.push([R, `${R} reads the contract.`, 1, false]); if (facStand('quar') === 'friend') L.push(['Major Okafor', 'This is Major Okafor, Quarantine Command. The contract is real. I signed for those rations myself.', 1, true]); }
   if (lnProof(2)) L.push(hvGone('Amy') ? ['Moth', "This is a memo from Helix. 'No data past eight years. Long-term risk: probably fine.'", 2, true] : ['Amy', "My name is Amy. I worked at Helix. This is a memo I signed. 'No data past eight years. Long-term risk: probably fine.'", 2, true]);
-  if (lnProof(3)) L.push(['Moth', "Moth reads Sunnyside's files.", 3, false]);
-  L.push(['Moth', "So stop eating the cans. All of you. Greenwater's pickles help. I'm sorry it took me this long.", 0, true]); return L; }
+  if (lnProof(3)) L.push([R, `${R} reads Sunnyside's files.`, 3, false]);
+  L.push([R, "So stop eating the cans. All of you. Greenwater's pickles help. I'm sorry it took me this long.", 0, true]); return L; }
 function lnAsk() {   /* from convoyAsk, in the phone look */
-  if (!signalReady() || lnBusy()) return; const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
+  if (!signalReady() || lnBusy()) return; if (wpDoor()) return wpAsk(); const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
   showEventPopup({ title: '📻 BROADCAST NOW?', text: `The Loudest Night follows.${hurt ? `<br><b>${hurt} of your people ${hurt > 1 ? 'are' : 'is'} badly hurt.</b>` : ''}`, buttons: [{ label: 'Broadcast', rec: !hurt, fn: () => lnStart() }, { label: 'Not yet', rec: !!hurt }] }); }
 function lnStart() { if (!signalReady() || lnBusy()) return false; S.ln = { d: S.day, st: 'on' }; saveGame(); lnSheet(); return true; }
 /* Owner, 28 Dec ("There seems to be a lot of steps and notification going into it", then "Yes, the shorter way"): the sheet plays by itself, each line stays
@@ -10867,15 +10867,16 @@ const LNW = { waves: 3, late: 3, beat: 240, again: 5 };
 const LN_FRIENDS = { green: { word: 'medics', who: [['Rosa', 'Medic', 'crossbow'], ['Abe', 'Medic', 'bow']] }, toll: { word: 'riders', who: [['Jax', 'Scavenger', 'machete'], ['Mo', 'Scavenger', 'nailbat'], ['Dee', 'Scavenger', 'machete'], ['Finn', 'Scavenger', 'crowbar']] },
   foundry: { word: 'smiths', who: [['Bram', 'Mechanic', 'sledge'], ['Ida', 'Mechanic', 'crowbar']] }, quar: { word: 'soldiers', who: [['Cpl. Reyes', 'Guard', 'rifle'], ['Pvt. Shaw', 'Guard', 'rifle'], ['Pvt. Diaz', 'Guard', 'rifle']] },
   camps: { word: 'from the camps', who: [['Nell', 'Farmer', 'shotgun'], ['Tom', 'Scavenger', 'axe'], ['Wes', 'Farmer', 'pitchfork']] } };   /* the small camps: only with Hal's tapes on the radio (lnCamps) */
-const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio';   /* the small camps come once Hal's tapes went to the radio (the Channel 6 studio, 21c) */
+const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio' && chose('paper') !== 'amy';   /* the small camps come once Hal's tapes went to the radio (the Channel 6 studio, 21c) */
 const lnFriendList = () => Object.keys(LN_FRIENDS).filter((k) => (k === 'camps' ? lnCamps() : facStand(k) === 'friend'));
 const lnWaveOn = () => !!(S.finale && S.finale.ln);
-const lnLeft = () => S.z.filter((z) => z.hp > 0 && !z.human && (z.mob || z.type === 'boss')).length + ((S.finale && S.finale.q) || []).length;
+const lnLeft = () => S.z.filter((z) => z.hp > 0 && !z.escaped && (z.human ? z.pg : z.mob || z.type === 'boss')).length + ((S.finale && S.finale.q) || []).length;
 function lnNight() {   /* Lena's call is over: the night is on its way */
-  if (!signalReady()) { saveGame(); return false; } S.finale = { ln: 1, day: S.day, wave: 0, night: 0, hrs: 0, q: [], lost0: (S.fallen || []).length, pop0: popAll() }; S.nextBoss = Math.max(S.nextBoss, S.day + 4);
+  if (!signalReady()) { saveGame(); return false; } S.finale = { ln: 1, door: S.ln && S.ln.door ? 1 : 0, day: S.day, wave: 0, night: 0, hrs: 0, q: [], lost0: (S.fallen || []).length, pop0: popAll() }; S.nextBoss = Math.max(S.nextBoss, S.day + 4);
   lnWave(1); saveGame(); return true; }   /* at once, whatever the hour (owner, 28 Dec: the shorter way) */
 function lnWave(k) { const f = S.finale; if (!f || !f.ln || k > LNW.waves || f.wave >= k) return; f.wave = f.night = k; f.t0 = tick; f.boost = 1 + .15 * k;
-  const n = Math.round((12 + 6 * k + Math.floor(hDay() / 3)) * DF().count); f.q = [...(f.q || []), ...Array(n).fill(null), ...Array(2 * k).fill('brute'), ...Array(k).fill('spitter')]; if (k >= 2) spawnBoss(null, true); if (k >= LNW.waves) spawnBoss();
+  if (f.door) wpWave(k);   /* door to door: Penhallow's guards, not the dead (21e) */
+  else { const n = Math.round((12 + 6 * k + Math.floor(hDay() / 3)) * DF().count); f.q = [...(f.q || []), ...Array(n).fill(null), ...Array(2 * k).fill('brute'), ...Array(k).fill('spitter')]; if (k >= 2) spawnBoss(null, true); if (k >= LNW.waves) spawnBoss(); }
   if (k === 1) { const m = S.sv.find((q) => q.name.split(' ')[0] === hvBy('Marcus') && q.hp > 0 && q.mode !== 'away'); if (m) frSay(m, 'Three waves. Each one bigger. Nobody leaves the wall.'); }   /* a bubble over him, no notification */
   lnMark();
   const L = lnFriendList(), come = k < LNW.waves ? L.slice(k - 1, k) : L.slice(k - 1); for (const fk of come) lnFriends(fk); saveGame(); }
@@ -11760,7 +11761,7 @@ function showEnding(o = {}) {
   const face = (n, pic, cls = '') => `<div class="enP ${cls}">${pic}<span>${esc(n.split(' ')[0])}</span></div>`, ini = (n) => `<b class="enI">${esc(n[0] || '?')}</b>`;
   const st = [['Zombies put down', S.kills || 0], ['Bosses beaten', S.bossKills || 0], ['Buildings', world.buildings.length], ['Score', W.score]].filter((x) => x[1] != null);
   const box = document.createElement('div'); box.id = 'endBox'; box.setAttribute('role', 'dialog');
-  box.innerHTML = `<div class="enIn"><div class="enHd"><small>${esc(S.townName || 'The Haven')}</small><h1>Held out for ${W.day} days</h1><p>${W.ln ? 'The whole valley heard it.' : 'The convoy rolls in at dawn.'}</p>${W.ln && !(hvGone('Lena') && hvGone('Amy')) ? `<p class="enSay">${[['Lena', 'well. everybody knows now'], ['Amy', 'Good.']].filter(([n]) => !hvGone(n)).map(([n, l]) => `<b>${n}</b> ${l}`).join('<br>')}</p>` : ''}</div>`
+  box.innerHTML = `<div class="enIn"><div class="enHd"><small>${esc(S.townName || 'The Haven')}</small><h1>Held out for ${W.day} days</h1><p>${W.door ? 'The quiet valley.' : W.ln ? 'The whole valley heard it.' : 'The convoy rolls in at dawn.'}</p>${W.ln && !W.door ? `<p class="enSay">${[['Lena', 'well. everybody knows now'], ['Amy', 'Good.']].filter(([n]) => !hvGone(n)).concat(W.amy ? [['Moth', "I should have been the one to read it. I'm the one who sold it to you."]] : []).map(([n, l]) => `<b>${n}</b> ${l}`).join('<br>')}</p>` : ''}</div>`
     + `<h2>Who made it <i>${made.length + kids.length}</i></h2><div class="enG">${made.map((q) => face(q.name, pplFace(q))).join('')}${kids.map((k) => face(k.name, ini(k.name), 'kid')).join('')}</div>`
     + `<h2>Who was lost <i>${lost.length}</i></h2>${lost.length ? `<div class="enL">${lost.map((f) => `<div><b>${esc(f.name)}</b><span>${esc(f.job || '')}${f.day ? ', day ' + f.day : ''}</span></div>`).join('')}</div>` : '<p class="enNo">Nobody.</p>'}`
     + `<div class="enS">${st.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>${o.note ? `<p class="enNo">${esc(o.note)}</p>` : ''}</div><div class="enB"><button class="act go" id="enGo">Keep playing</button></div>`;
@@ -15463,6 +15464,34 @@ SL_ASK.harlan = () => { const who = hvBy('Marcus'), foe = facStand('quar') === '
       : { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: "The army's friendship", fn: () => { fhGuns(FH_ALL); F.met = true; F.ally = false; F.att = Math.min(F.att || 0, -60); } },
     foe ? { id: 'blow', label: '"Blow it up."', gain: "The army's raids are weaker", lose: 'No guns', fn: () => {} }
       : { id: 'tell', label: '"Tell Okafor it\'s here."', gain: 'A third of it. Her squad is stronger on the Loudest Night', lose: 'Two thirds of an armory', fn: () => { fhGuns(FH_THIRD); F.met = true; F.att = Math.min(100, (F.att || 0) + 20); } }] }; };
+/* ---------------- "We need paper" (level 15; the Loudest Night, step 4, scene 3) ---------------- */
+/* Owner, 28 Dec, on the card "Build 'We need paper' with all three answers, as in the picture?": "Yes, all three answers". The evening after
+   the third Banner the four talk it over in the group chat (22-STORY-TEXTS.md, "Banner 3"), Files starts counting the proof ("Proof · k of 3",
+   the first row of Papers) and Amy asks who reads it: chose('paper') = 'moth' (the Loudest Night as built, 15e: Moth reads through the
+   town's tower; the fight up the Mast in the story card is not built) | 'amy' (Amy reads every line; the small camps don't come; Moth's
+   line the morning after is on the ending screen) | 'nobody' (no broadcast and no horde: the button reads "Door to door", Penhallow's
+   text is on its card, and her guards come to the wall in three waves, a fight against people, with the town's friends on the wall;
+   the ending is the quiet valley). The answer can be changed from the Proof row in Files until level 20. Not built: the four door-to-door
+   scenes (June, Hale, Rook, Okafor). Check: tools/qa/paper_check.js */
+const WP_LVL = 15, WP_GUARDS = 2;   /* raiding parties a wave */
+slScene('paper', [WP_LVL, 20], () => (S.banners || []).length >= 3 && slDay(17, 22), [['tx', 'Amy', 'The plant in Sunnyside is still running. Thousands of people in there, eating it every day.'], ['tx', 'Ben', 'So we tell them.'],
+  ['tx', 'Amy', "They won't believe us. I wouldn't. We need paper. The army's contract. The memo I signed. And Sunnyside's own files."], ['tx', 'Moth', "People keep asking me if it's the cans. I don't read rumors on air. Bring me proof and I'll read every word."], ['tx', 'Lena', 'and we trust the ad man with it?']],
+  { key: ['Amy'], end: () => slAsk('paper') });
+SL_ASK.paper = () => { const who = hvBy('Amy'); return { who, lines: [[who, "It's my name on that memo, and it's your tower. Who reads it?"]], opts: [
+  { id: 'moth', label: 'Moth reads it', gain: 'The voice the valley trusts', lose: 'The Loudest Night comes' },
+  { id: 'amy', label: 'Amy reads it', gain: 'Nobody else holds your proofs', lose: "Fewer believe a stranger: the small camps don't come" },
+  { id: 'nobody', label: 'Nobody broadcasts', gain: 'No horns, no great horde', lose: "Sunnyside's guards come for you" }] }; };
+const wpRoad = () => chose('paper') || 'moth', wpDoor = () => wpRoad() === 'nobody', wpReader = () => (wpRoad() === 'amy' && !hvGone('Amy') ? 'Amy' : 'Moth');
+const wpProofs = () => [1, 2, 3].filter(lnProof).length, wpCanChange = () => !!slDone('paper') && (S.lvl || 1) < 20 && !S.ln && !S.finale && !S.won && !scStore().ask;
+function wpRow() {   /* the first row of Papers in Files, once the four have talked */
+  if (!slDone('paper')) return ''; const R = { moth: 'Moth reads it', amy: 'Amy reads it', nobody: 'Door to door' }[wpRoad()];
+  return `<div class="phR flRow" id="wpRow" role="button"><span class="ic">📜</span><span class="tx"><b>Proof · ${wpProofs()} of 3</b><small>${chose('paper') ? R : 'Who reads it?'}</small></span></div>`; }
+function wpWire() { const r = $('wpRow'); if (r) r.onclick = () => { if (!wpCanChange()) return say((S.lvl || 1) >= 20 ? 'It is decided.' : 'Not now.'); closeP(); slAsk('paper'); }; }
+function wpAsk() {   /* from lnAsk when nobody broadcasts: the proof goes door to door */
+  const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length;
+  showEventPopup({ title: '🚪 DOOR TO DOOR?', text: `Penhallow: "I understand you've been visiting. How neighbourly. We'll return the call ☀️"<br><b>Her guards come to your wall.</b>`, buttons: [{ label: 'Go', rec: !hurt, fn: () => { if (!signalReady() || lnBusy()) return; S.ln = { d: S.day, st: 'done', door: 1 }; lnNight(); saveGame(); ui(); } }, { label: 'Not yet', rec: !!hurt }] }); }
+function wpWave(k) {   /* from lnWave on the door-to-door road: guards, not the dead */
+  for (let i = 0; i < WP_GUARDS; i++) { const n0 = S.z.length; spawnRaid('drifters', k >= LNW.waves && i === 0, true); for (const z of S.z.slice(n0)) { z.pg = 1; if (z.leader) z.name = "Penhallow's captain"; } } }
 /* ---------------- 3D.67 Medic field aid. A Medic patches the hurt where they stand and gets the downed back on their feet, but only so far:
    a field dressing heals to 60% at most (3D.286: 75%, see PATCH_CAP; 60% is now only the limit of a field wound), and someone revived in the field gets up at 30% Wounded (no healing past 60% until a medical
    building treats them). Being downed twice in a day is too serious for the field: the Medic stabilises them (the bleed stops) and carries them in.
