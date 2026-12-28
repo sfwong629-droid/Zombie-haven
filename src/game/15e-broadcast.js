@@ -41,8 +41,48 @@ function lnSheet() {   /* the sheet: one line at a time, the three chips, then t
 function lnHeard() {   /* it has been read: the texts are kept in Messages, and Lena calls */
   const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return;
   for (const [k, , t] of T) facText(k, [t]); S.ln.st = 'call'; S.ln.rang = hvGone('Lena') ? 0 : (liveCall('V20') ? 1 : 0); saveGame(); ui(); }
-function lnTick() {   /* each tick: the sheet again after a load; the night once Lena's call is over (or could not ring) */
-  if (!S.ln || S.ln.st === 'done' || tick % 20) return; if (S.finale || S.won) { S.ln.st = 'done'; return; }
+function lnTick() {   /* each tick: the friends at the fence, the next wave; the sheet again after a load; the night once Lena's call is over (or could not ring) */
+  lnFriendsTick(); if (tick % 20 === 0) lnWaveTick(); if (!S.ln || S.ln.st === 'done' || tick % 20) return; if (S.finale || S.won) { S.ln.st = 'done'; return; }
   if (S.ln.st === 'on') { if (!lnOpen() && !modalOpen && !titleOn) lnSheet(); return; }
   if (S.ln.st === 'call' && !LV) { S.ln.st = 'done'; const d = S.ln.d; S.ln = { d, st: 'done' }; lnNight(); } }
-function lnNight() { const ok = signalReady(); if (ok) startFinale(); else saveGame(); return ok; }   /* step 3 will put the three waves here */
+/* ---------------- one night in three waves (the Loudest Night, step 3) ----------------
+   Owner, 28 Dec, on the card "Build step 3, one night in three waves, as in the picture?": "Yes, build the waves". In the phone look this
+   takes the place of the three nights of waiting for a convoy. S.finale = { ln: 1, day, wave: 0..3, night (= wave, for finaleTick's boost), q, lost0, pop0, t0 }.
+   Wave 1 comes at 21:00 (at once if the broadcast ends in the night). The next wave comes when the wall is clear: no waiting. So that the night
+   cannot outlast itself, wave 2 comes by midnight and wave 3 by 03:00 at the latest. Each wave is the size the old night of that number was, with its bosses.
+   A friend's fighters arrive as each wave starts (S.lnf, guests at the fence run by 20b's frAI: they are not residents, the dead do not hunt them, a badly
+   hurt one walks off). Who: Greenwater, the Toll Kings, the Foundry, the army, in that order, each only while a friend; never Helix (owner, 28 Dec:
+   "will helix ever be the players friend if the player is trying to expose the true story?"). At 06:00 after wave 3 the town has won. If fewer than
+   half are left the wall has fallen: the night ends, the friends go home, the game goes on and the town can broadcast again in five days. */
+const LNW = { waves: 3, late: { 2: 0, 3: 3 }, beat: 240, again: 5 };
+const LN_FRIENDS = { green: { word: 'medics', who: [['Rosa', 'Medic', 'crossbow'], ['Abe', 'Medic', 'bow']] }, toll: { word: 'riders', who: [['Jax', 'Scavenger', 'machete'], ['Mo', 'Scavenger', 'nailbat'], ['Dee', 'Scavenger', 'machete'], ['Finn', 'Scavenger', 'crowbar']] },
+  foundry: { word: 'smiths', who: [['Bram', 'Mechanic', 'sledge'], ['Ida', 'Mechanic', 'crowbar']] }, quar: { word: 'soldiers', who: [['Cpl. Reyes', 'Guard', 'rifle'], ['Pvt. Shaw', 'Guard', 'rifle'], ['Pvt. Diaz', 'Guard', 'rifle']] } };
+const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio';   /* the small camps come once Hal's tapes went to the radio (Channel 6: not built yet, so never for now) */
+const lnFriendList = () => Object.keys(LN_FRIENDS).filter((k) => facStand(k) === 'friend');
+const lnWaveOn = () => !!(S.finale && S.finale.ln);
+const lnLeft = () => S.z.filter((z) => z.hp > 0 && !z.human && (z.mob || z.type === 'boss')).length + ((S.finale && S.finale.q) || []).length;
+function lnNight() {   /* Lena's call is over: the night is on its way */
+  if (!signalReady()) { saveGame(); return false; } S.finale = { ln: 1, day: S.day, wave: 0, night: 0, q: [], lost0: (S.fallen || []).length, pop0: popAll() }; S.nextBoss = Math.max(S.nextBoss, S.day + 4);
+  if (S.hour >= 21 || S.hour < 3) lnWave(1); else note('important', '🚨 The Loudest Night: the first wave comes at 21:00'); saveGame(); return true; }
+function lnWave(k) { const f = S.finale; if (!f || !f.ln || k > LNW.waves || f.wave >= k) return; f.wave = f.night = k; f.t0 = tick; f.boost = 1 + .15 * k;
+  const n = Math.round((12 + 6 * k + Math.floor(hDay() / 3)) * DF().count); f.q = [...(f.q || []), ...Array(n).fill(null), ...Array(2 * k).fill('brute'), ...Array(k).fill('spitter')]; if (k >= 2) spawnBoss(null, true); if (k >= LNW.waves) spawnBoss();
+  if (k === 1) hvBurst([[hvBy('Marcus'), 'Three waves. Each one bigger. Nobody leaves the wall.']], { notif: 1 });
+  banner(`🚨 WAVE ${k} OF ${LNW.waves}`); note('critical', `Wave ${k} of ${LNW.waves}`, { key: 'finale', icon: '🚨', threats: true, live: () => lnWaveOn() && !S.won, dyn: () => `Wave ${S.finale ? S.finale.wave : LNW.waves} of ${LNW.waves} · ${lnLeft()} left` });
+  const L = lnFriendList(), come = k < LNW.waves ? L.slice(k - 1, k) : L.slice(k - 1); for (const fk of come) lnFriends(fk); saveGame(); }
+function lnFriends(fk) {   /* this friend's fighters walk in from the road and stand inside the fence, where the dead press */
+  const D = LN_FRIENDS[fk]; if (!D) return; const G = S.lnf || (S.lnf = { leg: 'stay', ppl: [] }); if (G.ppl.some((q) => q.fk === fk)) return; G.leg = 'stay';
+  const P = frPosts(), r = frRoad(), lv = Math.max(3, Math.min(14, (S.lvl || 1) - 2)), n0 = G.ppl.length;
+  D.who.forEach(([nm, job, wpn], i) => { const q = mk(nm, job, lv, 0, 0, n0 + i), st = P[(n0 + i) % 3]; G.ppl.push({ ...q, id: 96001 + n0 + i, human: true, frnd: true, fk, eq: { weapon: ITEMS[wpn] ? wpn : 'bat', armor: null, head: null, acc: null }, hp: q.max, post: null, stand: { x: st.x + (Math.floor((n0 + i) / 3) % 2 ? .6 : 0), y: st.y + Math.floor((n0 + i) / 3) * .5 }, w: { x: r.x - i * .5, y: r.y + (i % 2) * .4 }, mode: 'free', stateTicks: 0, target: null, path: null, moving: false }); });
+  note('important', `${FACTIONS[fk].icon} ${FACTIONS[fk].name}: +${D.who.length} ${D.word}`); }
+function lnFriendsTick() { const G = S.lnf; if (!G) return; if (!lnWaveOn() && G.leg !== 'out') G.leg = 'out';
+  if (G.leg === 'stay' && tick % 180 === 0) for (const fk of new Set(G.ppl.map((q) => q.fk))) frShift({ ppl: G.ppl.filter((q) => q.fk === fk).slice(0, 3) });
+  const r = frRoad(); for (const q of G.ppl) frAI(q, G, r); G.ppl = G.ppl.filter((q) => !q.gone); if (!G.ppl.length) S.lnf = null; }
+function lnWaveTick() {   /* from lnTick: the next wave as soon as the wall is clear */
+  const f = S.finale; if (!f || !f.ln || !f.wave || f.wave >= LNW.waves || tick - (f.t0 || 0) < LNW.beat) return; if (!lnLeft()) lnWave(f.wave + 1); }
+function lnHour() {   /* from finaleHour, each game hour of the night */
+  const f = S.finale; if (!f || !f.ln || S.won) return;
+  if (!f.wave) { if (S.hour === 21) lnWave(1); return; }
+  const alive = popAll(), need = Math.ceil((f.pop0 || 2) / 2);
+  if (alive < need) { S.finale = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; }); alerts.delete('finale'); renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>You can broadcast again from day ${S.signalAgain}.` }); return; }
+  for (const k of [2, 3]) if (f.wave === k - 1 && S.hour === LNW.late[k]) lnWave(k);
+  if (S.hour === 6) { f.q = []; if (f.wave >= LNW.waves) { hvBurst([[hvBy('Lena'), 'well. everybody knows now'], [hvBy('Amy'), 'Good.']]); winGame(); } else lnWave(f.wave + 1); } }
