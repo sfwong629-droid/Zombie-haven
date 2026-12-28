@@ -348,7 +348,7 @@ function logsTick() { for (const t of trapMap().values()) if (t.type === 'log' &
 function logSwing(t) {   /* Swinging Log: waits for a bunch (or a boss) within reach, then sweeps them all off their feet */
   const D = TRAP_DEFS.log, at = { x: t.x + .5, y: t.y + .5 }, hit = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && !OFF_GROUND.has(z.mode) && dist(z.w, at) < D.r && openLine(at, z.w));
   if (hit.length < D.need && !hit.some((z) => z.type === 'boss')) return; t.cd = tick + 180; t.ch--; t.swings = (t.swings || 0) + 1;
-  for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : LOG_DOWN); if (!big) { z.downT = tick; z.downTo = z.stunT; } S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
+  for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : LOG_DOWN); if (!big) { z.downT = tick; z.downTo = z.stunT; delete z.layT; } S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
   SFX('hit'); if (t.ch <= 0) spentNote(t, 'log down');
 }
 const LOG_DOWN = 150;   /* ticks from the blow until it is back on its feet (render3d.js plays its fall and getting up over them) */
