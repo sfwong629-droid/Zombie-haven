@@ -103,7 +103,7 @@ const tkFar = () => (TK.n < 2 ? TK.alone : (TK.pick != null ? [TK.pick] : tkOthe
 function tkCome() { const come = tkFar(), l = tkLead(), K = TK.pick != null ? [TK.pick] : tkOthers(); if (TK.n < 2) { TK.alone = !come; TK.z[0] = null; tkJoin(); } else for (const k of K) tkSet(k, come ? 'with' : 'def'); tkPick(null); if (l) tkSay(l.w, come ? 'Come' : 'Defend'); }
 /* ---- a tap on the town ---- */
 function tkTap(px, py) {
-  const r = Math.max(26, .45 * TWs()), l = tkLead(); if (!l) return true; let z = null, bd = r; for (const o of tkFoes()) { const p = project(o.w.x, o.w.y), d = Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; z = o; } }
+  const r = Math.max(26, .45 * tapTW()), l = tkLead(); if (!l) return true; let z = null, bd = r; for (const o of tkFoes()) { const p = project(o.w.x, o.w.y), d = Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; z = o; } }
   if (!z && ftkTap(px, py)) z = S.ftk; if (TK.pick != null) { tkSend(TK.pick, z, unproject(px, py)); return true; } if (!z) return true; const me = tkMe(); if (TK.z[me] === z) { TK.z[me] = null; return true; } if (dist(z.w, l.w) > TKC.mark) { tkSay(z.w, 'Too far', '#ffb060'); return true; }
   if (TK.alone) { TK.alone = false; tkJoin(); } TK.z[me] = z; SFX('click'); tkSay(z.w, '🎯', QD.col[me]); return true; }
 function tkSend(k, z, at) {

@@ -444,7 +444,7 @@ const HELP_FOOD = 3;
    while until you see that person at the gate". A newcomer takes a tap from the moment they are on the road (hitGuest), and a small button under the
    Mission row says who is coming until they are answered; it also shows while a building is being placed, when the card itself has to wait. */
 function guestOpen() { const v = guest; if (!v || v.mode === 'leave') return; if (sel) endBuildMode(true); closeP(); if (v.asked) { nextEventPopup(); return; } v.mode = 'greet'; v.path = null; v.moving = false; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); }
-function hitGuest(px, py) { const v = guest; if (!v || !v.w || v.mode === 'leave') return false; const p = project(v.w.x, v.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(26, .45 * TWs()); }
+function hitGuest(px, py) { const v = guest; if (!v || !v.w || v.mode === 'leave') return false; const p = project(v.w.x, v.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(26, .45 * tapTW()); }
 function guestPill() {
   if (typeof document === 'undefined') return; const v = guest, on = !!v && v.mode !== 'leave' && !S.cut && !$('eventModal').classList.contains('live'); let b = $('guestPill');
   if (!on) { if (b) b.remove(); return; }
@@ -453,7 +453,7 @@ function guestPill() {
 }
 function guestAsk(v) {
   v.asked = 1;
-  const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
+  const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(Math.min(cam.z, NEAR_Z), 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
       { label: `Food for the road <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, get disabled() { return S.food < HELP_FOOD; }, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); fdMet(); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */

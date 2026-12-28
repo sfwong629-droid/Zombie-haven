@@ -67,7 +67,7 @@ function nfApp(t, who) {
 function nfCase(x) {   /* SHOUTED news back to a sentence, names kept */
   if (!(x === x.toUpperCase() && /[A-Z]{3}/.test(x))) return x;
   let o = x.charAt(0) + x.slice(1).toLowerCase();
-  const names = S.sv.map((q) => q.name).concat(Object.values(FACTIONS || {}).map((f) => f.name), ['Haven', 'Greenwater', 'Toll Kings', 'Foundry', 'Helix', 'Moth', 'Route 9'], Object.values(DEFS).map((d) => d.name));
+  const names = S.sv.map((q) => q.name).concat(Object.values(FACTIONS || {}).map((f) => f.name), ['Haven', 'Greenwater', 'Toll Kings', 'Foundry', 'Helix', 'Moth', 'Route 9'], Object.values(DEFS).map((d) => d.name), S.sv.map((q) => q.name.split(' ')[0]));
   for (const n of names) if (n && n.length > 2) o = o.replace(new RegExp('\\b' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), n);
   return o.replace(/\bi\b/g, 'I');
 }
@@ -277,6 +277,7 @@ function downAlert(s) {
     acts: [{ label: () => (s.ordered && s.rescuer ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !(s.ordered && s.rescuer), fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
 }
 function raidAlert(n) {
+  if (hxOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
   const alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped);
   note('critical', `${n} raiders sneaking in`, { key: 'raid', icon: '🏴', log: `${n} raiders are sneaking toward the Haven. They'll steal supplies and fight anyone in the way.`, at: () => { const r = alive()[0]; return r ? r.w : null; }, live: () => alive().length > 0, dyn: () => { const k = alive().length; return `${k} raider${k > 1 ? 's' : ''} in the area · they steal supplies`; } });
 }

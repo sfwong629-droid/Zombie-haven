@@ -22,7 +22,7 @@ const CMD_STANCE = { attack: { icon: '⚔', name: 'Attack', why: '' }, hold: { i
 const CMD_COL = ['#7cc8ff', '#f7b267'], CMD_END = 9;   /* command ends after 9 looks (3 seconds) with nothing left to fight */
 let CMD = null, cmdN = 0, cmdPeak = 0;
 const cmdState = () => CMD;
-const cmdAble = (q) => q.hp > 0 && isFighter(q) && !q.dummy && S.sv.includes(q) && !['down', 'hospital', 'away', 'errand'].includes(q.mode);
+const cmdAble = (q) => q.hp > 0 && !hxKept(q) && isFighter(q) && !q.dummy && S.sv.includes(q) && !['down', 'hospital', 'away', 'errand'].includes(q.mode);
 const cmdFighters = () => S.sv.filter(cmdAble);
 const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'rsneak', 'rflee'].includes(z.mode) && (z.hold ? S.sv.some((q) => q.cmd && q.cmd.order === z) : nearTown(z.w) || (z.lead && z.loot) || ['zbreak', 'zbash'].includes(z.mode)));
 const cmdCan = () => !S.sh && !S.cut && !titleOn && !ZOO && (cmdFoes().length > 0 || tkOut()) && cmdFighters().length > 0;
@@ -139,7 +139,7 @@ function cmdThrow(at) {
   if (!CMD) return false; const k = ['grenade', 'pipebomb', 'molotov'].find((x) => (S.ex || {})[x] > 0); if (!k) { CMD.throwMode = false; say('No explosives in stock.'); return false; }
   const L = cmdSel(), thr = (L.length ? L : cmdFighters()).filter((q) => !insideBuilding(q)).sort((a, b) => dist(a.w, at) - dist(b.w, at))[0]; if (!thr || dist(thr.w, at) > 6) { say('Too far: get someone within 6 tiles.'); return false; }
   const E = EX_DEFS[k]; S.ex[k]--; S.exCD = tick + 240; const n = boom(at, E.dmg, E.r, E.burn);   /* the town's own blast: the same numbers, effects and bookkeeping as a fighter's own throw */
-  for (const s of S.sv) if (s.hp > 0 && s.w && !insideBuilding(s) && !['away', 'errand', 'hospital', 'down'].includes(s.mode) && dist(s.w, at) < E.r * .8) { const kk = Math.min(Math.round(E.dmg * .25), Math.max(0, Math.ceil(s.hp) - 1)); if (kk > 0) { s.hp -= kk; s.hitT = 9; floats.push({ w: { ...s.w }, t: '-' + kk, col: '#ff6e62', a: 50 }); } }
+  for (const s of S.sv) if (s.hp > 0 && s.w && !insideBuilding(s) && !['away', 'errand', 'hospital', 'down'].includes(s.mode) && dist(s.w, at) < E.r * .8) { const kk = Math.min(gearCap(s, Math.round(E.dmg * .25)), Math.max(0, Math.ceil(s.hp) - 1)); if (kk > 0) { s.hp -= kk; s.hitT = 9; floats.push({ w: { ...s.w }, t: '-' + kk, col: '#ff6e62', a: 50 }); } }
   CMD.throwMode = false; bark(thr, 'kill', {}, { pri: 2, line: k === 'molotov' ? 'Light them up!' : 'Fire in the hole!', style: 'shout' }); say(`${E.icon} ${thr.name} threw a ${E.name}: ${n} hit.`, true); return true;
 }
 /* orders */
@@ -170,7 +170,7 @@ let cmdPanT = 0; const cmdPanned = () => { if (!CMD) return; if (TK) { TK.free =
 function cmdSeen(q) { const p = project(q.w.x, q.w.y), r0 = cv.getBoundingClientRect(), el = $('cmdPanel'), y1 = el ? el.getBoundingClientRect().top - r0.top : VH; return p.x > 0 && p.x < VW && p.y > 70 && p.y < y1 + 10; }
 function cmdShow(now) { if (!CMD) return; const L = cmdSel(); if (!L.length || L.some(cmdSeen) || (!now && performance.now() - (CMD.panAt || -1e9) < 20000)) return; const q = L.slice().sort((a, b) => cmdFit(b) - cmdFit(a))[0]; centerOn(q.w.x, q.w.y); CMD.panAt = 0; }
 function cmdTap(px, py) { if (TK) return tkTap(px, py);   /* a tap on the town while command is on: a fighter picks, a zombie is attacked, the ground is walked to */
-  cmdJoinAll(); const r = Math.max(26, .45 * TWs()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
+  cmdJoinAll(); const r = Math.max(26, .45 * tapTW()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
   const near = (L) => L.map((o) => [o, body(o)]).filter(([, d]) => d < r).sort((a, b) => a[1] - b[1]).map(([o]) => o)[0];
   if (CMD.throwMode) { cmdThrow(unproject(px, py)); cmdPanel(); return true; }   /* 3D.452: the tap is where the throw lands */
   if (CMD.holdMode && cmdSel().length) { cmdSend(unproject(px, py), true); cmdPanel(); return true; }   /* 25 Dec: the tap is the spot to hold, whoever stands on it */

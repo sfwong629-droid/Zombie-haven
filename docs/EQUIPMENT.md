@@ -33,7 +33,7 @@ Hats and accessories are small bonuses, so a second test smooths out "lucky hit"
 
 ## Gear with its own rule (27 Dec 2026)
 
-Seven items that play differently instead of having bigger numbers (two sets: four, then three). Code: `src/game/03b-new-gear.js` (all numbers in `NEWFX`). Check: `tools/qa/new_gear_check.js`. Balance: `tools/balance/new_gear_dec27/results.md`.
+Fifteen items that play differently instead of having bigger numbers (sets of four, three and four; then four pieces of armor and four weapons). Code: `src/game/03b-new-gear.js` (all numbers in `NEWFX`). Checks: `tools/qa/new_gear_check.js`, `armor4_check.js`, `weapons4_check.js`. Balance: `tools/balance/new_gear_dec27/results.md`, `armor_dec27/results.md`, `weapons_dec27/results.md`.
 
 | Item | Slot | Stats | Cost | Rule |
 |---|---|---|---|---|
@@ -44,13 +44,23 @@ Seven items that play differently instead of having bigger numbers (two sets: fo
 | Nail Gun | weapon, range 2.8 | ATK 3, rate 1.1, 12 rounds, 2 s reload | 10 | No ammo. A hit holds an ordinary zombie on the spot for 3 s, each at most once in 8 s; the shooter then turns to one that still walks |
 | Harpoon Gun | weapon, range 4.2 | ATK 22, rate 2.4, 1 round, 3 s reload | 13 | No ammo. Goes on through up to 2 more in the same line, at 80% |
 | Air Horn | accessory | | 5 | With 3 ordinary zombies on the wearer it goes off by itself and stuns all of them for about 2 s, once a minute |
+| Bomb Suit | armor | DEF 6, AGI -3 | 15 | No single hit takes more than 4 health (7 in strongholds and camps, where everything hits about three times as hard) |
+| Defib Vest | armor | DEF 4 | 10 | Whoever goes down in it gets up after 1.5 s with 30% health, once a day (Wounded, like after field aid), and the ordinary dead around them are dazed for 2 s. The last one standing in a visit gets up at once |
+| Sheriff's Coat | armor | DEF 4, CHA +1 | 9 | Everyone else within 3 tiles hits 15% harder. Two coats count as one |
+| Bandolier Vest | armor | DEF 5 | 8 | Any gun, bow or crossbow is loaded again in half the time |
+| Chainsaw | weapon, blade | ATK 10, rate .75, AGI -1 | 14 | Every hit in a row on the same target adds 30%, up to 2.8 times. Another target or a pause of 7 s starts it over; two people sawing the same target each have their own row. Needs no fuel |
+| Ice Axe | weapon, blade | ATK 5, rate 1.1 | 9 | The first Ice Axe hit on each zombie does three times the harm, twice on a boss |
+| Pitchfork | weapon, blade | ATK 16, rate 1.1, reach 1.1 | 9 | Reaches more than twice as far as other hand weapons, over fences and walls in town and in camps, not through buildings |
+| Flare Gun | weapon, range 3.6 | ATK 4, rate 1.6, 1 round, 3 s reload | 11 | No ammo. Sets the target on fire: ten small burns over 5 s, each 16% of the shot. The fire jumps to ordinary zombies within .9 tile, at most twice removed. Each one catches fire at most once in 8 s |
 
 A boss, Brute, Alpha or Digger is never pushed, drawn, held or stunned. The rules work the same in town, strongholds and camps.
 
 Where they come from:
-- **Crafting:** Blades (scythe), Body Armor (shield, jacket), Firearms (harpoon), Gadgets (extinguisher, nail gun, air horn).
+- **Crafting:** Blades (scythe), Body Armor (shield, jacket, bandolier, defib, bomb suit), Firearms (harpoon), Gadgets (extinguisher, nail gun, air horn).
 - **Places:** houses (scythe), pharmacy, gas station and warehouse (extinguisher), gas station (jacket), military (shield), lumberyard, quarry and warehouse (nail gun), warehouse and mall (harpoon), gas station and mall (air horn).
-- **Factions:** each of the seven is a gift or good of one of them.
+- **The four armors:** military (bomb suit, bandolier), gas station (bandolier), pharmacy and mall (defib), mall (sheriff's coat, never crafted).
+- **The four weapons:** lumberyard (chainsaw), quarry (ice axe), houses (pitchfork), gas station and military (flare gun); all four can be crafted.
+- **Factions:** each of them is a gift or good of one of them.
 
 ## Weapons
 
