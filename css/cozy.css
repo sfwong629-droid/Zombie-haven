@@ -409,7 +409,7 @@ html.glass .cbHd > em { background: rgba(255, 255, 255, .18); } html.glass .cbHd
   .cmdPanel .shT { padding: 2px 6px; gap: 5px; } .cmdPanel .shT i u { white-space: normal; font-size: 11px; line-height: 12px; max-height: 24px; } .cmdPanel .shT > b { flex-basis: 22px; height: 22px; font-size: 13px; } }
 @media (max-width: 350px) { .cmdPanel .shT i u { font-size: 10.5px; } .cmdPanel .shT { padding: 5px; gap: 5px; } .cmdPanel .shT > b { flex-basis: 22px; height: 22px; font-size: 13px; } .shPanel .cbBar { gap: 4px; } .shPanel button.cbB .lb { font-size: 10.5px; letter-spacing: -.2px; } .cbHd > small { font-size: 11px !important; } .shPanel .shTeams { gap: 4px; } }
 /* the mission, the renown and the alerts step aside while you lead the fighters */
-html.cmdOn #quest #qt, html.cmdOn #gauge, html.cmdOn #alertBtn, html.cmdOn #alerts { display: none !important; }
+html.cmdOn #quest #qt, html.cmdOn #gauge, html.cmdOn #alertBtn, html.cmdOn #cleanPill, html.cmdOn #alerts { display: none !important; }
 html.shlab #ib .vehB { min-height: 34px; min-width: 34px; justify-content: center; }
 html.shlabPage #plaque, html.shlabPage #quest, html.shlabPage #gauge, html.shlabPage #alerts { display: none !important; }
 /* 24 Dec (Claude's playtest): a card lay under the Take command bar and the raid bar (both at 40, the bar later in the page): "Good morning" could not be tapped. The bar steps aside while a card is up. */

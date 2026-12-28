@@ -526,7 +526,7 @@ function ai(s) {
   if (s.mode === 'walk') {
     if (acquireEnemy(s)) return;
     const r = s.dest ? followPath(s, s.dest, s.purpose === 'clean-in' ? WALK * CLEAN.walk : WALK) : 'arrived';
-    if (r === 'moving' && s.stateTicks > 0) return;
+    if (r === 'moving' && (s.stateTicks > 0 || (['gath-back', 'haul-put'].includes(s.purpose) && loadOnWay(s)))) return;
     if (s.purpose === 'post' && (r === 'arrived' || dist(s.w, s.dest || s.w) < .5)) { s.mode = 'wait'; s.purpose = 'post-hold'; s.stateTicks = 360; s.dest = null; s.path = null; s.idleBubble = '🛡️'; const gp = myPost(s); s.why = gp ? `On guard at the ${postName(gp)}` : 'On guard'; return; }
     if (s.purpose === 'check-go') { checkArrive(s, r === 'arrived' || (s.dest && dist(s.w, s.dest) < .5)); return; }
     if (s.purpose === 'scav-out' && r === 'arrived') { s.mode = 'wait'; s.stateTicks = 160; s.purpose = 'scav-search'; s.why = 'Searching for supplies'; s.dest = null; s.path = null; return; }
