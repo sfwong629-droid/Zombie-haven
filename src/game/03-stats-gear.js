@@ -428,7 +428,7 @@ function truckRoute() {   /* from the highway's east end to the Camp (or the mid
 function truckStart() {
   for (const q of S.sv) if (q.mode === 'down') { q.stable = true; q.why = 'Help is coming: Greenwater is nearly here'; }   /* the bleed stops: their medic talks the town through it on the radio */
   if (S.ftk && S.ftk.leg === 'wreck') S.ftk = null; const path = S.ftk ? null : truckRoute();   /* never through another truck on the same road: then they come on foot (20c-faction-trucks.js) */ if (!path) { (S.help ||= {}).arrived = true; return; }   /* no way in for a truck: the team comes on foot as before */
-  S.truck = { path, i: 0, leg: 'in', t: 0 }; SFX('caralarm'); banner('🚚 GREENWATER IS HERE'); }
+  S.truck = { path, i: 0, leg: 'in', t: 0 }; SFX('caralarm', truckAt()); banner('🚚 GREENWATER IS HERE'); }
 function admitRescued(q) { fac('green').aid = 1;   /* June has been here: she never says hello as a stranger after this */ const b = careDest(); q.careAt = b; q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.hp = Math.max(1, q.hp); q.bleed = null; q.rescuer = null; q.stateTicks = careTicks(b); q.careTotal = q.stateTicks; q.why = 'Brought in by the Greenwater medics'; }
 /* 3D.306 (W129): "their medics carry the fallen into care". Two Greenwater medics get out of the parked truck, each walks to someone who is
    down, loads them on a stretcher cart and wheels them to the medical building (or the Camp), then fetches the next; when nobody is left
@@ -461,7 +461,7 @@ function truckLead() {   /* every zombie in town turns to follow the truck out (
   if (S.truck) S.truck.led = n; return n; }
 function truckTick() {
   const T = S.truck; if (!T) return; const P = T.path, at = truckAt(); T.t++;
-  if (T.t % TRUCK.honk === 0) { SFX('caralarm'); if (!floats.some((f) => f.honk)) floats.push({ w: { ...at }, t: '📯 HONK HONK', col: '#ffd84a', a: 90, honk: true }); }   /* one at a time */
+  if (T.t % TRUCK.honk === 0) { SFX('caralarm', at); if (!floats.some((f) => f.honk)) floats.push({ w: { ...at }, t: '📯 HONK HONK', col: '#ffd84a', a: 90, honk: true }); }   /* one at a time */
   if (T.leg === 'in' || T.leg === 'stop') { if (tick % 30 === 0) for (const z of truckFollowers()) if (!z.lure && z.mode !== 'zleave') { z.lure = { x: at.x, y: at.y }; z.lureUntil = tick + 120; }   /* the noise turns heads as it comes */
     if (T.leg === 'in') { T.i += TRUCK.inSpd; if (T.i >= P.length - 1) { T.i = P.length - 1; T.leg = 'stop'; T.t = 0; truckMedics(); (S.help ||= {}).arrived = true; } return; } }
   if (T.leg === 'stop') { const busy = T.medics ? medicsTick(T) : 0;
