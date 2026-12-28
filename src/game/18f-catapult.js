@@ -88,7 +88,7 @@ function ctHit(z, b, vx, vy, h, n, stop) {   /* one body: thrown aside, dead or 
 /* one of the town out there (28 Dec, Sik Fai: "make it damage and knock down surivior too if hit by it"): once for each barrel, a quarter of their health less what they wear, off their feet for CTC.lie ticks, then up again. Behind the fence nobody is hit */
 const ctOut1 = (q) => q.hp > 0 && q.w && !q.kd && !q.gtRide && !q.gtDrive && !q.opOn && !['away', 'down', 'hospital'].includes(q.mode) && !insideBuilding(q) && ctGap(q.w) > 0;
 function ctHurt(q, b, a) {
-  if ((b.own ||= new Set()).has(q) || !ctOut1(q)) return; b.own.add(q); const n = Math.max(1, Math.round(q.max * CTC.own * gearHurt(q) * (1 - dmgReduce(q)))); q.hp -= n; q.hitT = 9; q.hitBy = null; floats.push({ w: { ...q.w }, t: '-' + n, a: 45, col: '#ff6d60' }); SFX('hurt');
+  if ((b.own ||= new Set()).has(q) || !ctOut1(q)) return; b.own.add(q); let n = Math.max(1, Math.round(q.max * CTC.own * gearHurt(q) * (1 - dmgReduce(q)))); if (rushOn(q)) n = Math.min(n, Math.max(0, q.hp - 1)); q.hp -= n; q.hitT = 9; q.hitBy = null; floats.push({ w: { ...q.w }, t: '-' + n, a: 45, col: '#ff6d60' }); SFX('hurt');
   if (q.hp <= 0) { knockDown(q); return; }
   if (q.carrying || ['rescueCarry', 'clean'].includes(q.mode)) { const p = q.carrying; if (p && p.rescuer === q) p.rescuer = null; q.carrying = q.rescuing = null; enterFree(q, 0); }   /* whoever they were bringing home lies where they fell, for the next one (or them, once up) to fetch; a load of bodies too (cleanLost) */
   q.kd = { t: tick, lay: tick + 26 + CTC.lie, up: tick + 26 + CTC.lie + 60, vx: Math.cos(a) * .035, vy: Math.sin(a) * .035 }; q.target = null; q.path = null; }

@@ -16,7 +16,8 @@ let kitOut = [], kitLamps = [];   /* what lies about in the town: { k: 'clock' |
 const kitNow = (H) => (H ? H.t : tick), kitList = (H) => (H ? H.kitL || (H.kitL = []) : kitOut);
 const kitPut = (k, w, n, H) => { const o = { k, w: { x: w.x, y: w.y }, t: kitNow(H), u: kitNow(H) + n, id: k + (S.kitN = (S.kitN || 0) + 1) }; kitList(H).push(o); return o; };
 const KIT_ID = { clock: 'alarmclock', marbles: 'marbles', smoke: 'smokebomb', rush: 'adrenaline', tune: 'harmonica', find: 'detector' };
-const kitOwn = (k) => ((S.inv || {})[KIT_ID[k]] || 0) + S.sv.reduce((n, o) => n + (o.hp > 0 && o.eq && o.eq.acc === KIT_ID[k] ? 1 : 0), 0);   /* the town has this many */
+const kitFolk = () => new Set([...S.sv, ...trkRide(), ...(S.trip && S.trip.members || []), ...(S.sh && !S.sh.practice ? S.sh.units : [])]);   /* whoever is out is not in S.sv */
+const kitOwn = (k) => { let n = (S.inv || {})[KIT_ID[k]] || 0; for (const o of kitFolk()) if (o.eq && o.eq.acc === KIT_ID[k]) n++; return n; };   /* the town has this many */
 const kitUsed = (k) => { const u = S.kitUse; return !!u && u.day === S.day && (u[k] || 0) >= kitOwn(k); }, kitUse = (k) => { const u = S.kitUse && S.kitUse.day === S.day ? S.kitUse : (S.kitUse = { day: S.day }); u[k] = (u[k] || 0) + 1; };   /* once a day for each one owned: passing one round does not help */
 const kitWait = (q, k, H) => { const now = kitNow(H); return H ? (H.kitT || (H.kitT = {}))[k + q.id] > now : q[k + 'T'] > now || S.sv.reduce((n, o) => n + (o[k + 'T'] > now ? 1 : 0), 0) >= kitOwn(k); };
 const kitRest = (q, k, H) => { if (H) (H.kitT || (H.kitT = {}))[k + q.id] = H.t + KIT.rest; else q[k + 'T'] = tick + KIT.rest; };

@@ -1418,7 +1418,8 @@ let kitOut = [], kitLamps = [];   /* what lies about in the town: { k: 'clock' |
 const kitNow = (H) => (H ? H.t : tick), kitList = (H) => (H ? H.kitL || (H.kitL = []) : kitOut);
 const kitPut = (k, w, n, H) => { const o = { k, w: { x: w.x, y: w.y }, t: kitNow(H), u: kitNow(H) + n, id: k + (S.kitN = (S.kitN || 0) + 1) }; kitList(H).push(o); return o; };
 const KIT_ID = { clock: 'alarmclock', marbles: 'marbles', smoke: 'smokebomb', rush: 'adrenaline', tune: 'harmonica', find: 'detector' };
-const kitOwn = (k) => ((S.inv || {})[KIT_ID[k]] || 0) + S.sv.reduce((n, o) => n + (o.hp > 0 && o.eq && o.eq.acc === KIT_ID[k] ? 1 : 0), 0);   /* the town has this many */
+const kitFolk = () => new Set([...S.sv, ...trkRide(), ...(S.trip && S.trip.members || []), ...(S.sh && !S.sh.practice ? S.sh.units : [])]);   /* whoever is out is not in S.sv */
+const kitOwn = (k) => { let n = (S.inv || {})[KIT_ID[k]] || 0; for (const o of kitFolk()) if (o.eq && o.eq.acc === KIT_ID[k]) n++; return n; };   /* the town has this many */
 const kitUsed = (k) => { const u = S.kitUse; return !!u && u.day === S.day && (u[k] || 0) >= kitOwn(k); }, kitUse = (k) => { const u = S.kitUse && S.kitUse.day === S.day ? S.kitUse : (S.kitUse = { day: S.day }); u[k] = (u[k] || 0) + 1; };   /* once a day for each one owned: passing one round does not help */
 const kitWait = (q, k, H) => { const now = kitNow(H); return H ? (H.kitT || (H.kitT = {}))[k + q.id] > now : q[k + 'T'] > now || S.sv.reduce((n, o) => n + (o[k + 'T'] > now ? 1 : 0), 0) >= kitOwn(k); };
 const kitRest = (q, k, H) => { if (H) (H.kitT || (H.kitT = {}))[k + q.id] = H.t + KIT.rest; else q[k + 'T'] = tick + KIT.rest; };
@@ -12861,7 +12862,7 @@ function ctHit(z, b, vx, vy, h, n, stop) {   /* one body: thrown aside, dead or 
 /* one of the town out there (28 Dec, Sik Fai: "make it damage and knock down surivior too if hit by it"): once for each barrel, a quarter of their health less what they wear, off their feet for CTC.lie ticks, then up again. Behind the fence nobody is hit */
 const ctOut1 = (q) => q.hp > 0 && q.w && !q.kd && !q.gtRide && !q.gtDrive && !q.opOn && !['away', 'down', 'hospital'].includes(q.mode) && !insideBuilding(q) && ctGap(q.w) > 0;
 function ctHurt(q, b, a) {
-  if ((b.own ||= new Set()).has(q) || !ctOut1(q)) return; b.own.add(q); const n = Math.max(1, Math.round(q.max * CTC.own * gearHurt(q) * (1 - dmgReduce(q)))); q.hp -= n; q.hitT = 9; q.hitBy = null; floats.push({ w: { ...q.w }, t: '-' + n, a: 45, col: '#ff6d60' }); SFX('hurt');
+  if ((b.own ||= new Set()).has(q) || !ctOut1(q)) return; b.own.add(q); let n = Math.max(1, Math.round(q.max * CTC.own * gearHurt(q) * (1 - dmgReduce(q)))); if (rushOn(q)) n = Math.min(n, Math.max(0, q.hp - 1)); q.hp -= n; q.hitT = 9; q.hitBy = null; floats.push({ w: { ...q.w }, t: '-' + n, a: 45, col: '#ff6d60' }); SFX('hurt');
   if (q.hp <= 0) { knockDown(q); return; }
   if (q.carrying || ['rescueCarry', 'clean'].includes(q.mode)) { const p = q.carrying; if (p && p.rescuer === q) p.rescuer = null; q.carrying = q.rescuing = null; enterFree(q, 0); }   /* whoever they were bringing home lies where they fell, for the next one (or them, once up) to fetch; a load of bodies too (cleanLost) */
   q.kd = { t: tick, lay: tick + 26 + CTC.lie, up: tick + 26 + CTC.lie + 60, vx: Math.cos(a) * .035, vy: Math.sin(a) * .035 }; q.target = null; q.path = null; }
