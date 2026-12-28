@@ -1,4 +1,4 @@
-/* ---- The Toll Kings come for scrap (Sik Fai, 28 Dec: "Let do it one at a time. For toll kings, they ask for parts right? So maybe they steal parts?"; 15-STRONGHOLDS.md section 20).
+/* ---- The Toll Kings come for scrap (Sik Fai, 28 Dec: "Let do it one at a time. For toll kings, they ask for parts right? So maybe they steal parts?"; 15-STRONGHOLDS.md section 21).
    Every enemy sent the same mix of Thieves, Brutes and Firebugs, and a Thief took whatever was there. The Toll Kings now come to collect: nearly all of them are Thieves, each goes to a
    place of its own that has scrap in it, fills one big sack and runs for the truck. A full sack is heavy, so he can be caught. They touch nothing else and light no fires. Beat one and his sack is yours again; stop the truck and
    everything is (20c-faction-trucks.js). If they drive off with a full toll, they call it paid.

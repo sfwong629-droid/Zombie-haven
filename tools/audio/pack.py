@@ -12,7 +12,7 @@ SR = 44100
 LEAD = 0.1      # silence before the first note (the mp3 encoder's start-up)
 GAP = 0.15      # silence between notes (so a decoder that does not trim the encoder delay still cannot bleed a neighbour in)
 BITRATE = os.environ.get('ZH_PACK_BITRATE', '112k')
-BITRATE_FOR = {'sfx': '224k', 'kit': '224k'}   # noisy recordings (gunshots, shakers) need more bits to stay above 0.99 correlation
+BITRATE_FOR = {'amb': '160k', 'sfx': '224k', 'kit': '224k'}   # noisy recordings (gunshots, shakers) need more bits to stay above 0.99 correlation
 
 
 def decode(path):
