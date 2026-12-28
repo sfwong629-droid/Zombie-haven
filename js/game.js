@@ -9764,7 +9764,7 @@ function roadHour() {
 }
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
-  const C = scStore(); slRoad();
+  const C = scStore(); slRoad(); c6Hour();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ['Heard you dug a hole. Gran says come to supper.']); }
@@ -10824,6 +10824,7 @@ const LN_TEXTS = [['green', 'June', 'About time, hon.'], ['foundry', 'Hale', 'Al
 const lnTexts = () => LN_TEXTS.filter(([k]) => ['friend', 'neutral'].includes(facStand(k)));
 function lnScript() {   /* what is read tonight: [who, words, the proof it lights, said (true) or done (false)] */
   const L = [['Moth', "Evening. Tonight I'm coming to you through the Haven's tower, so the whole valley can hear this. I'm going to read you three pieces of paper.", 0, true]];
+  if (lnCamps()) L.unshift(['Hal, Channel 6', "I don't know who's still watching. I hope you're safe.", 0, true]);   /* his tape, played before the broadcast (21c) */
   if (lnProof(1)) { L.push(['Moth', 'Moth reads the contract.', 1, false]); if (facStand('quar') === 'friend') L.push(['Major Okafor', 'This is Major Okafor, Quarantine Command. The contract is real. I signed for those rations myself.', 1, true]); }
   if (lnProof(2)) L.push(hvGone('Amy') ? ['Moth', "This is a memo from Helix. 'No data past eight years. Long-term risk: probably fine.'", 2, true] : ['Amy', "My name is Amy. I worked at Helix. This is a memo I signed. 'No data past eight years. Long-term risk: probably fine.'", 2, true]);
   if (lnProof(3)) L.push(['Moth', "Moth reads Sunnyside's files.", 3, false]);
@@ -10864,9 +10865,10 @@ function lnTick() {   /* each tick: the friends at the fence, the next wave; the
    half are left the wall has fallen: the night ends, the friends go home, the game goes on and the town can broadcast again in five days. */
 const LNW = { waves: 3, late: 3, beat: 240, again: 5 };
 const LN_FRIENDS = { green: { word: 'medics', who: [['Rosa', 'Medic', 'crossbow'], ['Abe', 'Medic', 'bow']] }, toll: { word: 'riders', who: [['Jax', 'Scavenger', 'machete'], ['Mo', 'Scavenger', 'nailbat'], ['Dee', 'Scavenger', 'machete'], ['Finn', 'Scavenger', 'crowbar']] },
-  foundry: { word: 'smiths', who: [['Bram', 'Mechanic', 'sledge'], ['Ida', 'Mechanic', 'crowbar']] }, quar: { word: 'soldiers', who: [['Cpl. Reyes', 'Guard', 'rifle'], ['Pvt. Shaw', 'Guard', 'rifle'], ['Pvt. Diaz', 'Guard', 'rifle']] } };
-const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio';   /* the small camps come once Hal's tapes went to the radio (Channel 6: not built yet, so never for now) */
-const lnFriendList = () => Object.keys(LN_FRIENDS).filter((k) => facStand(k) === 'friend');
+  foundry: { word: 'smiths', who: [['Bram', 'Mechanic', 'sledge'], ['Ida', 'Mechanic', 'crowbar']] }, quar: { word: 'soldiers', who: [['Cpl. Reyes', 'Guard', 'rifle'], ['Pvt. Shaw', 'Guard', 'rifle'], ['Pvt. Diaz', 'Guard', 'rifle']] },
+  camps: { word: 'from the camps', who: [['Nell', 'Farmer', 'shotgun'], ['Tom', 'Scavenger', 'axe'], ['Wes', 'Farmer', 'pitchfork']] } };   /* the small camps: only with Hal's tapes on the radio (lnCamps) */
+const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio';   /* the small camps come once Hal's tapes went to the radio (the Channel 6 studio, 21c) */
+const lnFriendList = () => Object.keys(LN_FRIENDS).filter((k) => (k === 'camps' ? lnCamps() : facStand(k) === 'friend'));
 const lnWaveOn = () => !!(S.finale && S.finale.ln);
 const lnLeft = () => S.z.filter((z) => z.hp > 0 && !z.human && (z.mob || z.type === 'boss')).length + ((S.finale && S.finale.q) || []).length;
 function lnNight() {   /* Lena's call is over: the night is on its way */
@@ -11373,7 +11375,7 @@ function encPopup(t) {
   showEventPopup({ encRef: en, valid: () => !!S.trip && S.trip.enc === en, title: E.title, text: `<div class="tpC${pz ? ' pz' : ''}">${pz ? pzPic(t.prize) + (t.prize.k === 'person' && newRoom() > 0 ? '' : `<small>${pzWhy(t.prize)}</small>`) : ''}<p>${E.text}</p>${tpFaces(t)}</div>`, buttons: encButtons(t) });
 }
 function tripUpdate(now = (expNow())) {
-  const t = S.trip; if (!t) return;
+  const t = S.trip; if (!t) return; c6Trip();
   if (t.phase === 'out') {
     let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expAllLost(t); expFinish(false); return; }   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle */ }
     if (t.phase === 'out' && t.stage >= EXP_STAGES) { t.phase = 'back'; t.home = true; t.backFrom = now; t.backPos = 1; t.backAt = now + t.dur * EXP_HOME; t.log.push('Heading home with the loot.'); }
@@ -11388,7 +11390,7 @@ function expAllLost(t) {   /* 25 Dec bug hunt: nobody came back, so nothing they
   if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
 }
 function expFinish(recalled) {
-  const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
+  const t = S.trip; if (!t) return; if (t.dest === 'channel6') c6Home(); if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
   if (recalled && t.risk !== 'low') for (const m of [...t.members]) if (Math.random() < EXP_BACK_DEATH * expRiskMult(t))   /* 3D.171 owner: low risk never kills (stage death 0 too) */ { t.members.splice(t.members.indexOf(m), 1); t.lost.push(m.name); (t.lostSv = t.lostSv || []).push(m); t.log.push(`${m.name} fell on the way home.`); }
   if (!t.members.length) expAllLost(t);   /* 25 Dec audit: the last of them fell on the way home */
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,
@@ -15390,6 +15392,42 @@ function sqWire(dest, ids) {
   all('sq', (i) => { expSel.sqAt = i; sqLoad(S.squads[i]); sqAgain(); }); all('sqx', (i) => { expSel.sqDel = i; sqAgain(true); }); all('sqy', (i) => { S.squads.splice(i, 1); expSel.sqAt = null; saveGame(); sqAgain(true); });
   all('sqadd', () => $('sqLs').scrollIntoView({ block: 'start', behavior: 'smooth' }));
 }
+/* ---------------- the Channel 6 studio (level 12; the Loudest Night, step 4, scene 1) ---------------- */
+/* Owner, 28 Dec, on the card "Build the Channel 6 studio as in the picture?": "Yes, build it". An extra place to explore: one trip, one call,
+   one fight, one choice. The words are 22-STORY-TEXTS.md, "The Channel 6 studio". At level 12 the place comes on the map. On the first trip
+   there Lena calls from inside (a drawn stand-in until a picture is made), Hal is a fight on the trip like any other (a card with odds), the two
+   papers (Hal's desk diary ch6.4, the note on the door ch6.5) go into Files, and Lena asks once: the tapes to the radio (Hal is heard before
+   the broadcast and the small camps come on the Loudest Night, 15e; the army's trust cools) or day 9 to Okafor (the army's trust; the camps
+   don't come). After that it is a place to search like any other. Not built: Vance coming for the tapes when the army is an enemy, and
+   Okafor's squad at the gate "for good" (her soldiers come on the Loudest Night when the army is a friend, as before).
+   State: S.sc.c6 = { st: 0 known, 1 the call rang, 2 Hal's card is open, 3 asked }; the answer is chose('ch6') = 'radio' | 'okafor'. Check: tools/qa/channel6_check.js */
+const C6_LVL = 12, C6_COOL = 15, C6_TRUST = 40;
+EXP_DEFS.channel6 = { name: 'Channel 6 Studio', icon: '📺', desc: 'Cameras, cables and a canteen of tins. On air for ninety-six days.', risks: ['medium', 'high'], lock: () => ((S.lvl || 1) >= C6_LVL ? '' : 'Needs Haven level ' + C6_LVL), loot: { mat: [2, 4], cloth: [1, 2], fuel: [1, 2] }, gear: 1.5, lines: ['The squad forces the stage door.', 'Studio B is stacked with pallets of tins.', 'The cameras still have their red lights on.'] };
+VM_P.channel6 = [204, 188, 'radio']; VM_SHORT.channel6 = 'Channel 6';
+const C6_STUDIO = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="c6l" cx="50%" cy="30%" r="45%"><stop offset="0" stop-color="#f2c56a" stop-opacity=".55"/><stop offset="1" stop-color="#f2c56a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="#0c0b10"/><rect y="470" width="390" height="230" fill="#15121a"/><rect width="390" height="700" fill="url(#c6l)"/><circle cx="195" cy="205" r="20" fill="#f6d68a"/><path d="M195 0v186" stroke="#2a2630" stroke-width="3"/>'
+  + Array.from({ length: 24 }, (_, i) => `<path d="M${38 + (i % 12) * 9 + Math.floor((i % 12) / 4) * 8} ${300 + Math.floor(i / 12) * 34}v22" stroke="#6d6a72" stroke-width="2.4"/>`).join('')
+  + '<rect x="120" y="430" width="150" height="64" rx="6" fill="#221d28"/><rect x="132" y="408" width="126" height="26" rx="4" fill="#2d2633"/>'
+  + [40, 300].map((x) => `<g transform="translate(${x},380)"><rect width="56" height="40" rx="6" fill="#1c1a21"/><rect x="18" y="40" width="6" height="120" fill="#1c1a21"/><path d="M-6 160l27-30 27 30" stroke="#1c1a21" stroke-width="6" fill="none"/><circle cx="46" cy="9" r="5" fill="#f33"/></g>`).join('') + '</svg>';
+const C6_HAL = '<svg viewBox="0 0 120 120" width="120" height="120" style="display:block;margin:0 auto 6px"><rect width="120" height="120" rx="16" fill="#1a1418"/><circle cx="60" cy="42" r="19" fill="#7d9278"/><path d="M26 120q0-52 34-52t34 52z" fill="#3d4a40"/><path d="M52 68h16l-5 34h-6z" fill="#933"/><circle cx="53" cy="40" r="3" fill="#e9e3c8"/><circle cx="67" cy="40" r="3" fill="#e9e3c8"/></svg>';
+LIVE_CALLS.ch6 = { who: 'Lena', where: 'Channel 6 studio', len: 7, src: null, sc: C6_STUDIO, cap: [{ at: .5, t: "cameras still work. there's a tally on the wall. ninety-six days. on his own" }] };
+EXP_ENC.hal = { title: '📺 HAL', text: C6_HAL + "Channel 6's newsreader. He opened the door himself.", opts: [
+  { id: 'fight', label: 'Put him down', chk: 'fight', win: { item: 1, xp: 6 }, fail: 'hurt2', winT: 'Hal is at rest. {got}', failT: 'Hal went down hard: {who} got hurt.' },
+  { id: 'leave', label: 'Shut the door on him', safe: true, winT: 'The squad shut the studio door on Hal.' }] };
+const c6Store = () => scStore().c6 || null, c6Done = () => !!chose('ch6');
+function c6Hour() {   /* from slHour: at level 12 the studio comes on the map, once */
+  const C = scStore(); if (C.c6 || (S.lvl || 1) < C6_LVL || S.finale || S.won) return; C.c6 = { st: 0 }; vmKnow('channel6'); news('explore', 'New place', 'Channel 6 Studio', () => showExplore()); }
+function c6Trip() {   /* from tripUpdate: the first trip to the studio carries the scene */
+  const t = S.trip, C = scStore(), G = C.c6; if (!t || t.dest !== 'channel6' || c6Done() || C.ask || !t.members.length) return; const c = G || (C.c6 = { st: 0 });
+  if (cardOpen() || lockOn() || LV || t.enc) return;
+  if (c.st === 0 && t.stage >= 1) { c.st = 1; if (!c.rang && !hvGone('Lena')) { c.rang = 1; liveCall('ch6'); } return; }
+  if (c.st === 1) {   /* straight after the call */ c.st = 2; if (t.phase === 'out' && expEncounter(t, 'hal')) encPopup(t); return; }
+  if (c.st === 2) { c.st = 3; fileAdd('ch6', 4); fileAdd('ch6', 5); t.log.push("Hal's desk diary and the note on his door are in Files."); slAsk('ch6'); } }
+function c6Home() { const c = c6Store(); if (c && !c6Done() && c.st && c.st < 3) c.st = 0; }   /* the squad came home before the end: the next trip there carries on (the call rings once) */
+const c6Army = (n) => { const F = fac('quar'); F.att = Math.max(-100, Math.min(100, (F.att || 0) + n)); };
+SL_ASK.ch6 = () => { const who = hvBy('Lena'), army = facStand('quar'), far = army === 'friend' || (fac('quar').att || 0) + C6_TRUST >= 50;
+  return { who, sub: 'From the Channel 6 studio, to you', lines: [[who, 'the radio man would play every one of these. or we give day 9 to okafor and make her look at what her army did. your call']], opts: [
+    { id: 'radio', label: '"Give the tapes to the radio."', gain: 'The small camps come on the Loudest Night', lose: army ? "The army's trust cools" : '', fn: () => { if (facStand('quar')) c6Army(-C6_COOL); } },
+    { id: 'okafor', label: '"Give day 9 to Okafor."', gain: far && army !== 'enemy' ? "The army's trust. Her squad on the Loudest Night" : "The army's trust", lose: "The camps don't come", fn: () => { const F = fac('quar'); F.met = true; c6Army(C6_TRUST); } }] }; };
 /* ---------------- 3D.67 Medic field aid. A Medic patches the hurt where they stand and gets the downed back on their feet, but only so far:
    a field dressing heals to 60% at most (3D.286: 75%, see PATCH_CAP; 60% is now only the limit of a field wound), and someone revived in the field gets up at 30% Wounded (no healing past 60% until a medical
    building treats them). Being downed twice in a day is too serious for the field: the Medic stabilises them (the bleed stops) and carries them in.

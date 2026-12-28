@@ -15,6 +15,7 @@ const LN_TEXTS = [['green', 'June', 'About time, hon.'], ['foundry', 'Hale', 'Al
 const lnTexts = () => LN_TEXTS.filter(([k]) => ['friend', 'neutral'].includes(facStand(k)));
 function lnScript() {   /* what is read tonight: [who, words, the proof it lights, said (true) or done (false)] */
   const L = [['Moth', "Evening. Tonight I'm coming to you through the Haven's tower, so the whole valley can hear this. I'm going to read you three pieces of paper.", 0, true]];
+  if (lnCamps()) L.unshift(['Hal, Channel 6', "I don't know who's still watching. I hope you're safe.", 0, true]);   /* his tape, played before the broadcast (21c) */
   if (lnProof(1)) { L.push(['Moth', 'Moth reads the contract.', 1, false]); if (facStand('quar') === 'friend') L.push(['Major Okafor', 'This is Major Okafor, Quarantine Command. The contract is real. I signed for those rations myself.', 1, true]); }
   if (lnProof(2)) L.push(hvGone('Amy') ? ['Moth', "This is a memo from Helix. 'No data past eight years. Long-term risk: probably fine.'", 2, true] : ['Amy', "My name is Amy. I worked at Helix. This is a memo I signed. 'No data past eight years. Long-term risk: probably fine.'", 2, true]);
   if (lnProof(3)) L.push(['Moth', "Moth reads Sunnyside's files.", 3, false]);
@@ -55,9 +56,10 @@ function lnTick() {   /* each tick: the friends at the fence, the next wave; the
    half are left the wall has fallen: the night ends, the friends go home, the game goes on and the town can broadcast again in five days. */
 const LNW = { waves: 3, late: 3, beat: 240, again: 5 };
 const LN_FRIENDS = { green: { word: 'medics', who: [['Rosa', 'Medic', 'crossbow'], ['Abe', 'Medic', 'bow']] }, toll: { word: 'riders', who: [['Jax', 'Scavenger', 'machete'], ['Mo', 'Scavenger', 'nailbat'], ['Dee', 'Scavenger', 'machete'], ['Finn', 'Scavenger', 'crowbar']] },
-  foundry: { word: 'smiths', who: [['Bram', 'Mechanic', 'sledge'], ['Ida', 'Mechanic', 'crowbar']] }, quar: { word: 'soldiers', who: [['Cpl. Reyes', 'Guard', 'rifle'], ['Pvt. Shaw', 'Guard', 'rifle'], ['Pvt. Diaz', 'Guard', 'rifle']] } };
-const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio';   /* the small camps come once Hal's tapes went to the radio (Channel 6: not built yet, so never for now) */
-const lnFriendList = () => Object.keys(LN_FRIENDS).filter((k) => facStand(k) === 'friend');
+  foundry: { word: 'smiths', who: [['Bram', 'Mechanic', 'sledge'], ['Ida', 'Mechanic', 'crowbar']] }, quar: { word: 'soldiers', who: [['Cpl. Reyes', 'Guard', 'rifle'], ['Pvt. Shaw', 'Guard', 'rifle'], ['Pvt. Diaz', 'Guard', 'rifle']] },
+  camps: { word: 'from the camps', who: [['Nell', 'Farmer', 'shotgun'], ['Tom', 'Scavenger', 'axe'], ['Wes', 'Farmer', 'pitchfork']] } };   /* the small camps: only with Hal's tapes on the radio (lnCamps) */
+const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio';   /* the small camps come once Hal's tapes went to the radio (the Channel 6 studio, 21c) */
+const lnFriendList = () => Object.keys(LN_FRIENDS).filter((k) => (k === 'camps' ? lnCamps() : facStand(k) === 'friend'));
 const lnWaveOn = () => !!(S.finale && S.finale.ln);
 const lnLeft = () => S.z.filter((z) => z.hp > 0 && !z.human && (z.mob || z.type === 'boss')).length + ((S.finale && S.finale.q) || []).length;
 function lnNight() {   /* Lena's call is over: the night is on its way */
