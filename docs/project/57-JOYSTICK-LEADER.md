@@ -1,6 +1,6 @@
 # 57 · Lead one survivor in a stronghold (test, 26 Dec 2026)
 
-Sik Fai asked how a joystick would work for a survivor and the squad, and for at least three reviews: melee weapons, automatic behaviour, and switching between one survivor and the squad. This is a test page only. The live game changes only after a yes.
+Sik Fai asked how a joystick would work for a survivor and the squad, and for at least three reviews: melee weapons, automatic behaviour, and switching between one survivor and the squad. It began as a test page; it is in the live game since **3D.741** (27 Dec 2026).
 
 Code: `src/game/19d-stick-lead.js` (leading), `src/game/19e-lead-squad.js` (the squad and the buttons) and `src/game/19f-lead-squads.js` (two or three squads), on with `window.ZH_STICK` or `?stick=1` in a test town. Checks: `tools/qa/stick_lead_check.js`, `tools/qa/lead_squads_check.js`. Automatic players: `tools/balance/stick_lead.js`.
 
