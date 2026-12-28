@@ -94,12 +94,13 @@ const ORIGIN_Y = 14;
 function project(wx, wy) { return { x: VW / 2 + cam.x + (wx - wy) * BASE_TW / 2 * cam.z, y: ORIGIN_Y + cam.y + (wx + wy) * BASE_TH / 2 * cam.z }; }
 function unproject(px, py) { const a = (px - VW / 2 - cam.x) / (BASE_TW / 2 * cam.z), b = (py - ORIGIN_Y - cam.y) / (BASE_TH / 2 * cam.z); return { x: (a + b) / 2, y: (b - a) / 2 }; }
 const TWs = () => BASE_TW * cam.z;
+const NEAR_Z = 4.2, tapTW = () => BASE_TW * Math.min(cam.z, NEAR_Z);   /* 27 Dec: the player may zoom in to 6; past 4.2 a person's tap area stops growing (it left no ground to tap), and a jump to a place steps back to 4.2 (a full screen hides less of what it shows) */
 function clampCam() {
   const z = cam.z, left = (0 - ROWS) * BASE_TW / 2 * z, right = COLS * BASE_TW / 2 * z, bottom = (COLS + ROWS) * BASE_TH / 2 * z;
   const minX = VW * 0.28 - right, maxX = VW * 0.72 - left; cam.x = Math.max(minX, Math.min(maxX, cam.x));
   const minY = VH * 0.35 - bottom, maxY = VH * 0.55; cam.y = Math.max(minY, Math.min(maxY, cam.y));
 }
-function centerOn(wx, wy, z) { if (z) cam.z = z; const p = { x: (wx - wy) * BASE_TW / 2 * cam.z, y: (wx + wy) * BASE_TH / 2 * cam.z }; cam.x = -p.x; cam.y = VH * 0.46 - ORIGIN_Y - p.y; clampCam(); updateZoomLabel(); }
+function centerOn(wx, wy, z) { cam.z = z || Math.min(cam.z, NEAR_Z); const p = { x: (wx - wy) * BASE_TW / 2 * cam.z, y: (wx + wy) * BASE_TH / 2 * cam.z }; cam.x = -p.x; cam.y = VH * 0.46 - ORIGIN_Y - p.y; clampCam(); updateZoomLabel(); }
 function updateZoomLabel() { $('zv').textContent = Math.round(cam.z * 100) + '%'; }
 function resize() {
   const r = worldEl.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2); VW = Math.max(50, r.width); VH = Math.max(50, r.height);
@@ -117,8 +118,8 @@ function uiScale() {
   document.documentElement.style.setProperty('--u', UI_U); document.documentElement.classList.toggle('shortScr', r.height < 560);   /* a phone on its side */
 }
 uiScale();
-window.addEventListener('resize', () => { uiScale(); resize(); layoutTop(); });
-if (typeof ResizeObserver !== 'undefined' && document.getElementById('app')) new ResizeObserver(() => { const u = UI_U; uiScale(); if (u !== UI_U) layoutTop(); }).observe(document.getElementById('app'));   /* the column can change size after the window's resize event (address bar, rotation) */
+window.addEventListener('resize', () => { uiScale(); resize(); barFit(); layoutTop(); });
+if (typeof ResizeObserver !== 'undefined' && document.getElementById('app')) new ResizeObserver(() => { const u = UI_U; uiScale(); if (u !== UI_U) { barFit(); layoutTop(); } }).observe(document.getElementById('app'));   /* the column can change size after the window's resize event (address bar, rotation) */
 
 /* ---------------- ground layer: true pixel art, one art pixel = one character pixel (docs/ART_STANDARD.md) ----------------
    Tile = APX x APY art px (42 x 28, the 2:3 projection). Grass and roads are generated pixel by pixel into one native-size

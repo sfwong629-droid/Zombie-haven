@@ -75,6 +75,7 @@ function gearStart() {
 /* 3D.183 owner: "too many of them in that map and when I let them attack, I can't follow them". The page now shows ONE zombie at a time, big,
    turning on the spot, with a survivor beside it for size (3D.184), and four buttons play it standing, walking, running or attacking in place (z.show; js/render3d.js draws it and the
    simulation still sees a frozen 'zoo' zombie). "Show all" brings the old line-up back; the buttons then work on every zombie in it. */
+const ZOO_Z = 4.2;   /* how close these test pages look: their own number, not the player's limit */
 let zooOne = null, zooAct = 'stand', zooTurn = true;
 const ZOO_RUNS = (t) => ['runner', 'dog', 'stag', 'lasher', 'stalker'].includes(t);   /* the kinds that run in the game */
 const zooIs = (q, t) => ZOO_NEW.some(([mk]) => mk === t) ? q.mk === t : !q.mk && (t === 'boss' ? q.type === 'boss' && !q.bk : q.type === t || q.bk === t);
@@ -104,7 +105,7 @@ function zooShow(t) {   /* one zombie alone, in the open, close up */
   const S0 = 11 - 2 * 2.1, x = (S0 - 3) / 2 + OFF, y = (S0 + 3) / 2 + OFF; if (z) { z.w = tc(x, y); if (z.home) z.home = tc(x, y); }   /* open ground north of the town, away from the fence */
   for (const [tx, ty] of [...TREE_SPOTS, ...ROCK_SPOTS]) if (Math.abs(tx - x) < 3 && Math.abs(ty - y) < 3) { const n = treeNode(tx, ty); if (n.left) { n.left = 0; n.regrow = 1e9; if (window.ZH3D && ZH3D.dirty) ZH3D.dirty(); } }
   zooRef(x + .5, y - .5);
-  centerOn(x + .75, y + .25, ZOOM_MAX); cam.y -= VH * .09; clampCam(); zooApply(); zooInfo(t);   /* the panel covers the lower half: the zombie stands in the upper one */
+  centerOn(x + .75, y + .25, ZOO_Z); cam.y -= VH * .09; clampCam(); zooApply(); zooInfo(t);   /* the panel covers the lower half: the zombie stands in the upper one */
 }
 function zooAll() { for (const q of S.z) q.escaped = true; zooRef(); zooOne = null; zooLine(); centerOn(6.3 + OFF, 9.3 + OFF, Math.max(.95, Math.min(1.3, VW / 330))); zooApply(); $('zooInfo').innerHTML = 'Everyone lined up. The buttons work on all of them at once. Tap a card to see one alone.'; }
 /* ---------------- 3D.190 Survivor test page (?svt): one survivor in the open, turning, playing whichever animation is tapped (owner, 17 Nov:
@@ -150,7 +151,7 @@ function svtPut() {   /* (re)make the survivor (and the newcomer beside, if aske
 let svtAimN = 0;
 function svtAim() {
   const A = svtAll(), d = $('zooPanel'); if (!A.length) return; const q = { w: { x: A.reduce((t, v) => t + v.w.x, 0) / A.length, y: A.reduce((t, v) => t + v.w.y, 0) / A.length } };
-  centerOn(q.w.x + .3, q.w.y + .3, ZOOM_MAX * (A.length > 1 ? 1.35 : 1.5)); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* closer than the game allows: this page is for looking at one person */
+  centerOn(q.w.x + .3, q.w.y + .3, ZOO_Z * (A.length > 1 ? 1.35 : 1.5)); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* one person fills the free part of the screen */
   /* where the survivor is on screen is measured (the 3D camera is tilted), then the view is slid until the survivor's middle sits a little below the middle of the free part */
   const my = ++svtAimN, mid = () => { const wr = $('world').getBoundingClientRect(); return (ZH3D.screenOf(q.w.x, q.w.y, 0).y + ZH3D.screenOf(q.w.x, q.w.y, 1.15).y) / 2 * wr.height; };
   const want = () => { const wr = $('world').getBoundingClientRect(); return Math.max(120, d.getBoundingClientRect().top - wr.top) * .55; };
@@ -399,6 +400,7 @@ const PL_CLIPS = {
   v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
+  if (!plWarm.t) plWarm.t = setInterval(() => { const Z = window.ZH3D; if (!Z || !Z.ready) return; clearInterval(plWarm.t); Z.warmHeads(SC_HEADS); }, 500);   /* then the heads of the camp's people, once the 3D world itself is in */
 }
 function plClip(k, done) {   /* the phone's video player: the clip if it is there, else its subtitles one by one */
   const C = PL_CLIPS[k], box = document.createElement('div'); box.id = 'plVid'; document.body.appendChild(box); let end = false, tm = [];

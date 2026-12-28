@@ -219,15 +219,18 @@ function supLow(k) {   /* 3D.279: when a supply counts as low (orange in the lis
   if (k === 'fuel') { const n = gens().length; return n > 0 && (S.fuel || 0) < 3 * n; }
   return false;
 }
+function resFit(row, bag) {   /* 27 Dec, second art review: with six supplies in the hundreds the bar ran off both sides of the phone; it now gets tighter until it fits. Measured only when what it shows changes length */
+  if (!row) return; const st = row.querySelector('#stone'), key = [row.textContent.length, st && st.parentElement.style.display, UI_U, innerWidth, document.fonts ? document.fonts.status : '', document.documentElement.classList.contains('phone')].join(); if (row.dataset.fit === key) return;
+  const w = $('world') || document.body, fits = () => { const W = w.getBoundingClientRect(), a = row.getBoundingClientRect(), b = bag.getBoundingClientRect(); return !a.width || (a.left >= W.left + 4 && Math.max(a.right, b.right + 4) <= W.right - 3); };
+  const T = ['tight', 'tight2', 'tight3']; row.classList.remove(...T); for (const t of T) { if (fits()) break; row.classList.add(t); } if (row.offsetWidth) row.dataset.fit = key;
+}
+const barFit = () => { const b = $('rare'); if (b && b.parentElement) resFit(b.parentElement.parentElement, b.parentElement); };
 function supplyChip(rr) {   /* 3D.279 (owner, 22 Nov, W210: "do C"): the bag shows one total (cloth + medicine + fuel) and a dot when something is low; ammo moved off the bar into the bag's list */
   const sp = rr.parentElement; if (!sp) return; sp.classList.add('bagChip'); sp.title = 'Supplies';
   const old = document.getElementById('ammoChip'); if (old) old.remove();
   rr.textContent = ['cloth', 'meds', 'fuel'].reduce((a, k) => a + Math.floor(S[k] || 0), 0);
   let d = sp.querySelector('.supDot'); if (!d) { d = document.createElement('em'); d.className = 'supDot'; sp.appendChild(d); } d.style.display = SUP_ROWS.some(([k]) => supLow(k)) ? '' : 'none';
   const pop = document.getElementById('supPop'); if (pop) { if (menuOpenNow() || modalOpen || document.documentElement.classList.contains('shView')) supClose(); else supFill(pop); }
-}
-function resFit() {
-  const bar = document.querySelector('#plaque .res'), pl = bar && bar.closest('#plaque'); if (pl && pl.offsetWidth) { const k = bar.textContent.length + '|' + pl.offsetWidth + '|' + [...bar.children].filter((x) => x.style.display !== 'none').length; if (bar.dataset.fit !== k) { bar.dataset.fit = k; const over = () => bar.offsetWidth > pl.offsetWidth - 68; bar.classList.remove('tight', 't2'); if (over()) bar.classList.add('tight'); if (over()) bar.classList.add('t2'); } }   /* 27 Dec (playtest): with all six on the bar the bag's number was cut by the screen's edge; measured only when the length of the numbers changes */
 }
 function supFill(pop) {
   const ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 24) : '');
@@ -411,7 +414,7 @@ function truckRoute() {   /* from the highway's east end to the Camp (or the mid
   if (!p || !p.length) return null; const all = [end, ...p]; return all.slice(0, Math.max(2, all.length - 2)).map((q) => ({ x: q.x + .5, y: q.y + .5 })); }   /* it parks two tiles short of the Camp's door, not on top of it */
 function truckStart() {
   for (const q of S.sv) if (q.mode === 'down') { q.stable = true; q.why = 'Help is coming: Greenwater is nearly here'; }   /* the bleed stops: their medic talks the town through it on the radio */
-  const path = truckRoute(); if (!path) { (S.help ||= {}).arrived = true; return; }   /* no way in for a truck: the team comes on foot as before */
+  if (S.ftk && S.ftk.leg === 'wreck') S.ftk = null; const path = S.ftk ? null : truckRoute();   /* never through another truck on the same road: then they come on foot (20c-faction-trucks.js) */ if (!path) { (S.help ||= {}).arrived = true; return; }   /* no way in for a truck: the team comes on foot as before */
   S.truck = { path, i: 0, leg: 'in', t: 0 }; SFX('caralarm'); banner('🚚 GREENWATER IS HERE'); }
 function admitRescued(q) { fac('green').aid = 1;   /* June has been here: she never says hello as a stranger after this */ const b = careDest(); q.careAt = b; q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.hp = Math.max(1, q.hp); q.bleed = null; q.rescuer = null; q.stateTicks = careTicks(b); q.careTotal = q.stateTicks; q.why = 'Brought in by the Greenwater medics'; }
 /* 3D.306 (W129): "their medics carry the fallen into care". Two Greenwater medics get out of the parked truck, each walks to someone who is
@@ -502,7 +505,7 @@ function bashTarget(z, d, any) {   /* the building a zombie goes for: one with p
   let best = null, bs = 1e9; const zx = z.w.x, zy = z.w.y, A = d.alert || 4, T = any && 1.6 > A ? 1.6 : A;   /* speed study: T = the larger of the two ranges */
   for (const b of world.buildings) { if (b.burnt) continue; const cx = Math.max(b.x, Math.min(b.x + b.w, zx)), cy = Math.max(b.y, Math.min(b.y + b.h, zy)), ex = zx - cx, ey = zy - cy; if (ex >= T || ex <= -T || ey >= T || ey <= -T) continue;   /* too far on one axis: out of both ranges (hypot is never less) */ const dd = Math.hypot(ex, ey);
     if (!(dd < (d.alert || 4) || (any && dd < 1.6))) continue;   /* speed study: in range first; enclosedB and occupied are pure, so they are only asked for a building in range */
-    const occ = enclosedB(b) && occupied(b); if (!occ) continue;   /* V3D.21: only a building with someone inside (an empty one is left alone) */ const sc = dd - (occ ? 3 : 0); if (sc < bs) { bs = sc; best = b; } }
+    const occ = enclosedB(b) && occupied(b) && !hxQuiet(b); if (!occ) continue;   /* V3D.21: only a building with someone inside (an empty one is left alone) */ const sc = dd - (occ ? 3 : 0); if (sc < bs) { bs = sc; best = b; } }
   return best;
 }
 /* 3D.566 bug (owner, 17 Dec: "a zombie is able to attack a tent and camp through the wall"): a zombie pounds a building only from a tile
@@ -527,7 +530,7 @@ function answerSOS() {
   const hits = S.z.filter((z) => z.hp > 0 && (z.mode === 'zbash' || z.mode === 'rsmash')); if (!hits.length) return;
   for (const z of hits) {
     const on = S.sv.filter((q) => q.target === z && ['chase', 'attack', 'recover'].includes(q.mode)).length; if (on >= 3) continue;   /* 3D.41: up to three fighters per attacker */
-    const c = S.sv.filter((q) => isFighter(q) && !q.errand && canFight(q) && !q.carrying && !q.rescuing && (['free', 'wait', 'walk', 'postCombat', 'pitch', 'chat', 'campfire', 'goFacility', 'clean'].includes(q.mode) || ['useFacility', 'hiding'].includes(q.mode) || q.sleeping || (q.mode === 'work' && isNight())) && dist(q.w, z.w) < 20 && !(q.skipZ && q.skipZ.z === z && q.skipZ.t > tick))   /* 3D.180 bug A2: a fighter who has just found there is no way to this one is not sent straight back at it (the angry face flashed above them again and again) */   /* 3D.41 owner: a building under attack wakes the fighters, however tired */
+    const c = S.sv.filter((q) => !hxKept(q) && !hxOnGuard(q) && isFighter(q) && !q.errand && canFight(q) && !q.carrying && !q.rescuing && (['free', 'wait', 'walk', 'postCombat', 'pitch', 'chat', 'campfire', 'goFacility', 'clean'].includes(q.mode) || ['useFacility', 'hiding'].includes(q.mode) || q.sleeping || (q.mode === 'work' && isNight())) && dist(q.w, z.w) < 20 && !(q.skipZ && q.skipZ.z === z && q.skipZ.t > tick))   /* 3D.180 bug A2: a fighter who has just found there is no way to this one is not sent straight back at it (the angry face flashed above them again and again) */   /* 3D.41 owner: a building under attack wakes the fighters, however tired */
       .sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w)).slice(0, 3 - on);
     for (const q of c) { if (insideBuilding(q)) { const bb = insideBuilding(q); q.facility = null; q.hideAt = null; q.w = { ...Wd.approachPoint(bb) }; } if (q.mode === 'chat') endChat(q); if (q.mode === 'pitch') endPitch(q); if (q.sleeping) { q.sleeping = false; bark(q, 'wake', {}, { pri: 2 }); } q.fleeT = 0; engage(q, z); q.why = `Answering the SOS at the ${DEFS[(z.bldT || z.goalB || {}).type]?.name || 'building'}`; emote(q, '😤', 60); }
   }
