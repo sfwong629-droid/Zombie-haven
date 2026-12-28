@@ -1077,7 +1077,9 @@ function buildFarm() {
    along the wall line (u) and in towards the town (n). side: which way the town is. */
 const OP_DECK = 1.05;
 const opKind = (op) => { const e = G.Wd.edgeAt(G.world, op.s, op.x, op.y); return e ? e.type : 'metal'; };
+const opDeck = () => OP_DECK * wallK('metal');   /* a Stone Wall and an Electric Fence are pressed down alike, and the deck with them */
 function outpostPiece(P, op, y0, col, kind = 'metal') {
+  P = lowP(P, wallK('metal'));
   const v = op.s === 'v', x0 = (v ? op.x : op.x + .5) * T, z0 = (v ? op.y + .5 : op.y) * T, sd = op.side, ry = v ? Math.PI / 2 : 0, h = hash(op.x * 5 + 1, op.y * 3 + (v ? 2 : 0));
   const put = (g, c, u, y, n, rx = 0, rz = 0, ty = 0) => P.put(g, c, M4(v ? x0 + n * sd : x0 + u, y0 + y, v ? z0 + u : z0 + n * sd, ry + ty, rx, rz));
   const D = OP_DECK, L = T * .98, N0 = .16, N1 = 1.12, nm = (N0 + N1) / 2;
@@ -1126,6 +1128,15 @@ function buildPosts() {
 // ---------------------------------------------------------------- walls
 /* Electric Fence (owner, 22 Dec: "can we add some graphic to show the electric wall better?"): white insulators on every wire, a yellow
    stripe and a glass lamp on each post, and a yellow warning sign on every third piece. The current itself is efLive, below. */
+/* How high each kind of wall stands, against its first drawing (owner, 27 Dec: "we can make the fence and wall shorter"): the shapes below are written at
+   the first height and lowP presses them down. src/game/10r-body-heap.js WALL_K, because the zombies climb over the same height. */
+const wallK = (t) => (G && G.wallK && G.wallK[t]) || 1;
+function lowP(P, k) {   /* the same parts, k times as high */
+  if (k === 1) return P; const S = new THREE.Matrix4().makeScale(1, k, 1), on = (Q) => Q && { put: (g, c, m) => Q.put(g, c, S.clone().multiply(m)), win: (g, m) => Q.win(g, S.clone().multiply(m)) }; return { ...on(P), fine: on(P.fine) };
+}
+function atP(P, k, x, z) {   /* smaller all round, about the ground at x, z */
+  if (k === 1) return P; const S = new THREE.Matrix4().set(k, 0, 0, x * (1 - k), 0, k, 0, 0, 0, 0, k, z * (1 - k), 0, 0, 0, 1), on = (Q) => Q && { put: (g, c, m) => Q.put(g, c, S.clone().multiply(m)) }; return { ...on(P), fine: on(P.fine) };
+}
 const EF_WIRES = [.35, .7, 1.05, 1.4], EF_LAMP = 1.76, efBox = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const EF_BOLT = [[.05, .27], [-.14, -.04], [-.02, -.04], [-.06, -.25], [.14, .07], [.02, .07]];
 const efTri = (r) => new THREE.CylinderGeometry(r, r, .03, 3).rotateX(Math.PI / 2).rotateZ(Math.PI);   /* a triangle standing on its flat side */
@@ -1136,7 +1147,8 @@ function efSign(P0, x, z, ry) {   /* P.fine: thin parts that get no ink outline 
   for (const k of [1, -1]) { P.put(efTri(.47), '#ffc91f', M4(x + nx * .012 * k, .95, z + nz * .012 * k, ry, 0, up));
     P.put(new THREE.ShapeGeometry(new THREE.Shape(EF_BOLT.map(([u, v]) => new THREE.Vector2(u, v)))), '#1d1f22', M4(x + nx * .034 * k, .92, z + nz * .034 * k, ry + (k < 0 ? Math.PI : 0))); }
 }
-function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
+function wallPiece(P0, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
+  const lk = w.tall ? 1 : wallK(w.type), P = w.broken ? P0 : lowP(P0, lk);
   const s = hash(w.x, w.y);
   if (w.broken) { P.put(dode(.3, 0).scale(1.6, .45, 1.3), '#6a5a48', M4(cx, .1, cz, s * 6)); P.put(cyl(.08, .09, .7, 6), '#6f4a2c', M4(cx + .2, .12, cz - .1, s, 0, Math.PI / 2)); return; }
   const arms = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => has(w.x + dx, w.y + dy));
@@ -1150,9 +1162,9 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
     return;
   }
   if (w.type === 'efence') {   // 3D.104 Electric Fence: the same post, wires and sign as on the lines
-    linePost(P, 'efence', cx, cz, s);
+    linePost(P0, 'efence', cx, cz, s);
     for (const [dx, dy] of (arms.length ? arms : [[1, 0], [-1, 0]])) for (const y of EF_WIRES) (P.fine || P).put(box(dx ? T / 2 : .035, .035, dy ? T / 2 : .035), dmg ? '#6b6257' : '#59646c', M4(cx + dx * T / 4, y, cz + dy * T / 4));
-    if ((w.x + w.y) % 3 === 1) efSign(P, cx + (has(w.x, w.y + 1) ? 0 : T / 2), cz + (has(w.x, w.y + 1) ? T / 2 : 0), has(w.x, w.y + 1) ? Math.PI / 2 : 0);
+    if ((w.x + w.y) % 3 === 1) { const x = cx + (has(w.x, w.y + 1) ? 0 : T / 2), z = cz + (has(w.x, w.y + 1) ? T / 2 : 0); efSign(atP(P0, lk, x, z), x, z, has(w.x, w.y + 1) ? Math.PI / 2 : 0); }
     return;
   }
   if (w.type === 'metal') {
@@ -1187,6 +1199,7 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
    sets its look, a gate brings its own two) and each piece's panel running from post to post along its line. A broken piece leaves rubble and a fallen plank. */
 const LINE_RANK = { metal: 5, efence: 4, palisade: 3, wood: 1 };
 function linePost(P, type, x, z, sd) {
+  P = lowP(P, wallK(type));
   if (type === 'metal') { P.put(box(.46, 1.78, .46), '#8a8e92', M4(x, .89, z)); P.put(box(.54, .14, .54), '#6f7478', M4(x, 1.83, z)); return; }
   if (type === 'efence') {
     P.put(box(.14, 1.62, .14), '#4d555d', M4(x, .81, z)); P.put(efBox(.165, .13, .165), '#ffc91f', M4(x, 1.225, z)); P.put(efBox(.3, .08, .3), '#7d8186', M4(x, .04, z));
@@ -1209,7 +1222,8 @@ function gateArch(P, put, L, up) {   /* up: gateLift; put(shape, colour, along, 
   put(cyl(.13, .13, L + .7, 9), '#6a4528', 0, 2.77 + up, 0, 0, Math.PI / 2); for (const n of [-.15, .15]) for (let i = 0; i < 6; i++) put(box(.3, .24, .04), HZ[i % 2], (i - 2.5) * .3, 2.77 + up, n);
   for (const k of [-1, 1]) { put(box(.08, .52, .08), '#5a3b23', k * .9, 2.47 + up, 0, 0, k * -.8); put(cyl(.012, .012, .36, 6), '#3a3530', k * .8, 2.45 + up); put(box(.17, .04, .17), '#3a3530', k * .8, 2.26 + up); put(box(.17, .03, .17), '#3a3530', k * .8, 2.05 + up); put.win(box(.13, .18, .13), k * .8, 2.155 + up); }
 }
-function linePanel(P, e) {
+function linePanel(P0, e) {
+  const lk = e.type === 'gate' ? 1 : wallK(e.type), P = e.broken ? P0 : lowP(P0, lk);   /* the arch stays: a truck goes under it */
   const v = e.s === 'v', cx = (v ? e.x : e.x + .5) * T, cz = (v ? e.y + .5 : e.y) * T, ry = v ? Math.PI / 2 : 0, L = T, sd = hash(e.x * 2 + (v ? 1 : 0), e.y * 3 + 1);
   const at = (u, n = 0) => (v ? [cx + n, cz + u] : [cx + u, cz + n]), put = (g, col, u, y, n = 0, rx = 0, rz = 0) => { const [x, z] = at(u, n); P.put(g, col, M4(x, y, z, ry, rx, rz)); };
   const dmg = e.hp < e.max * .6;
@@ -1223,7 +1237,7 @@ function linePanel(P, e) {
     if (e.type === 'metal') put(dode(.26, 0).scale(1.2, .6, 1), '#8a8e92', .6, .14, -.2); return;
   }
   if (e.type === 'gate') { put.win = (g, u, y) => { const [x, z] = at(u); P.win(g, M4(x, y, z, ry)); }; gateArch(P, put, L, gateLift(e)); return; }   /* the arch; the two leaves swing (buildGates) */
-  if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(P, cx, cz, ry); return; }
+  if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(atP(P0, lk, cx, cz), cx, cz, ry); return; }
   if (e.type === 'metal') {   /* a stone wall with a darker cap; damaged: a bite out of the top */
     if (dmg) { put(box(L * .55, 1.5, .3), '#9a9a94', -L * .225, .75); put(box(L * .45, 1.0, .3), '#9a9a94', L * .275, .5); put(box(L * .55, .12, .36), '#7c7f80', -L * .225, 1.54); }
     else { put(box(L, 1.5, .3), '#9a9a94', 0, .75); put(box(L, .12, .36), '#7c7f80', 0, 1.54); for (let i = 0; i < 3; i++) put(box(.5, .04, .31), '#868682', -L / 3 + i * L / 3 + (sd - .5) * .2, .45 + (i % 2) * .5); }
@@ -1253,7 +1267,7 @@ function lineWalls(P, elist) { for (const o of lineItems(elist)) o.put(P); }
    zombies. Our people, the trader, Greenwater's medics, pets and a vehicle being driven all open it; a zombie or a raider does not. */
 const GATE = { open: 1.35, wide: 1.55, hinge: 1.08, ahead: .75, near: .3, far: 1.4, farVeh: 2.6, kOpen: 16, kShut: 7 };   /* radians (wide: for a vehicle); units from the middle; seconds before the line, tiles from it (always, at most); how fast it follows */
 let gateList = [], gateShT = 0, gateShWant = false; const gateMem = new Map(), gateGo = new WeakMap();   /* gateMem: a gate keeps its swing when the walls are redrawn; gateGo: each walker's last place and speed */
-function leafParts(P, k, M = M4(0, 0, 0)) {   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
+function leafParts(P, k, M = M4(0, 0, 0)) { P = lowP(P, wallK('gate'));   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
   const put = (geo, c, u, y, z = 0, rz = 0) => P.put(geo, c, M.clone().multiply(M4(-k * u, y, z, 0, 0, -k * rz)));
   for (let i = 0; i < 4; i++) put(box(.25, 1.5 + (i % 2) * .07, .07), i % 2 ? '#94683d' : '#855a33', .15 + i * .262, .9);
   for (const n of [-.055, .055]) { for (const y of [.34, 1.4]) { put(box(1.06, .13, .06), '#5a3b23', .54, y, n); put(box(.42, .06, .075), '#4d5258', .2, y, n); } put(box(1.36, .11, .05), '#6f4a2c', .54, .87, n, .82); }   /* rails, straps and a brace on both faces: an open leaf shows its back */
@@ -1305,6 +1319,7 @@ function gateWalkers(dt) {   /* everyone who opens gates, in tiles, with a smoot
   const units = G.S.sh && G.S.sh.units;
   for (const [s, a] of people) if (a.o.visible && !(a.upY > .3) && !(units && units.includes(s))) add(a, a.o.position.x / T, a.o.position.z / T, s, .1);
   for (const a of pets.values()) if (a.o.visible) add(a, a.o.position.x / T, a.o.position.z / T, null, .1);
+  for (const [z, a] of zeds) if (z.gateOut && a.o.visible) add(a, a.o.position.x / T, a.o.position.z / T, z, .1);   /* one that climbed in and leaves at dawn: the town lets it out */
   for (const [k, m] of vehShown) if (k === 'gwtruck' || (G.S.drive && G.S.drive.k === k)) add(m, m.position.x / T, m.position.z / T, null, .6, k === 'gwtruck' ? null : G.S.drive);   /* long: it needs the gate open until its tail is through */
   if (gtG && G.gt() && G.gt().ph !== 'drive') add(gtG, gtG.position.x / T, gtG.position.z / T, null, .6, G.gt().way);
   return out;
@@ -1359,9 +1374,9 @@ function buildEfLive(elist, tiles) {
   if (efMesh) { scene.remove(efMesh); efMesh.geometry.dispose(); efMesh = null; } efPcs = [];
   const pos = [], uv = [], idx = [], lamps = new Set(), at2 = (x, z) => x.toFixed(2) + ',' + z.toFixed(2), quad = (c, q) => { const n = pos.length / 3; for (const v of c) pos.push(...v); for (const v of q) uv.push(...v); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   for (const e of elist) if (e.type === 'gate' && !e.broken) { const v = e.s === 'v'; lamps.add(at2(e.x * T, e.y * T)); lamps.add(at2((v ? e.x : e.x + 1) * T, (v ? e.y + 1 : e.y) * T)); }   /* a gate's posts carry no lamp */
-  const lamp = (x, z) => { const k = at2(x, z); if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, EF_LAMP - .03, z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
-  const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
-    quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
+  const lamp = (x, z) => { const k = at2(x, z); if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, (EF_LAMP - .03) * wallK('efence'), z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
+  const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, k = wallK('efence'), y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
+    quad([[x0, y0 * k, z0], [x1, y0 * k, z1], [x1, y1 * k, z1], [x0, y1 * k, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
     quad([[x0 - ox, .07, z0 - oz], [x1 - ox, .07, z1 - oz], [x1 + ox, .07, z1 + oz], [x0 + ox, .07, z0 + oz]], [[a, -1, sd, 2], [b, -1, sd, 2], [b, 1, sd, 2], [a, 1, sd, 2]]);
     efPcs.push({ o, at, n: o.zapN || 0 }); };
   for (const e of elist) { if (e.type !== 'efence' || e.broken) continue; const v = e.s === 'v', x0 = e.x * T, z0 = e.y * T, x1 = v ? x0 : x0 + T, z1 = v ? z0 + T : z0;
@@ -3107,7 +3122,7 @@ class Actor {
       const h = this.hist || (this.hist = []); this.ht = (this.ht || 0) + dt; h.push([this.ht, x, z]); while (h.length > 2 && this.ht - h[0][0] > .15) h.shift();
       const v = Math.min(8, Math.hypot(x - this.last.x, z - this.last.z) / dt / scale), span = this.ht - h[0][0], vn = span > .04 ? Math.hypot(x - h[0][1], z - h[0][2]) / span / scale : v;
       this.spd += (v - this.spd) * Math.min(1, dt * 5); this.movT = vn > .07 ? 0 : (this.movT ?? 9) + dt; }   /* 3D.57: slow drifts (.07+) walk too, never glide in the idle pose */   /* 3D.41 movT: time since the body last really moved (raw, no smoothing lag) */   // V3D.20 ground speed (model units / s) for stride matching
-    const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (this.vs || 1)); this.last = { x, z }; jolt(this);
+    if (heapN || this.hy) { const w = heapN ? heapTop(x, z) : 0; this.hy = (this.hy || 0) + (w - (this.hy || 0)) * Math.min(1, dt * 7); if (Math.abs(this.hy) < .004) this.hy = 0; } const gy = groundH(x, z) + (this.hy || 0); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (this.vs || 1)); this.last = { x, z }; jolt(this);
     this.sh.position.set(x, gy + .02, z); this.sh.scale.setScalar(scale);
     if (this.beam) { this.beam.position.set(x + Math.sin(this.yaw) * .25, gy + .05, z + Math.cos(this.yaw) * .25); this.beam.rotation.y = this.yaw + Math.PI; this.beam.visible = this.o.visible && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
   }
@@ -4053,7 +4068,7 @@ function syncPeople(dt, vis) {
     if (s.cutSnap) { s.cutSnap = 0; a.last = null; a.hist = null; a.spd = 0; a.movT = 9; const f = s.cutFace || s.faceW; if (f) a.yaw = Math.atan2(f.x - s.w.x, f.y - s.w.y); }   /* W326: a scene put them here while the picture was black: they already face the right way */
     if (s.show) { const sh = s.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.190 Survivor test: turning on the spot */
     a.place(s.w.x, s.w.y, tgt && s.mode === 'attack' ? tgt : s.show ? null : (!s.moving && (s.faceW || (a.look && a.name === 'idle' && a.look))) || null, dt);   // V3D.14: chatting / at the fire: face them
-    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (OP_DECK + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0;   /* up on an Outpost; coming off it, a quick drop back to the ground */
+    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (opDeck() + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0;   /* up on an Outpost; coming off it, a quick drop back to the ground */
     setClothing(a, s); setAccessory(a, s.eq && s.eq.acc);   /* 3D.28 */
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
@@ -4142,6 +4157,9 @@ function zombieAnim(a, z, dt = 0) {
   if (z.turned && z.mode === 'appear' && z.stateTicks > 70) { a.play('collapse', true); return; }
   if ((z.mode === 'zdig' || z.mode === 'zunder' || z.mode === 'zsurface' || z.mode === 'zbrush') && a.acts) { const c = z.mode === 'zsurface' ? 'digger_burst' : z.mode === 'zbrush' ? 'digger_brush' : 'digger_dig'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.540 the Digger's dig, its burst out of the ground and the brush-off */
   if ((z.mode === 'zraise' || z.mode === 'zpulse') && a.acts) { const c = z.mode === 'zraise' ? 'nurse_raise' : 'nurse_pulse'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.548 the Nurse gets a fallen zombie up; takes her own pulse */
+  if (z.mode === 'zleap' && z.leap && z.leap.heap && a.acts) {   /* over a heap of the dead (10r-body-heap.js): on all fours up it, then down on its face and up again */
+    const kd = a.acts.knockdown; a.attacking = false; if (z.leap.p === 2 && kd) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.fl + (KD.end - KD.fl) * (z.leap.k || 0); a.downed = true; return; }
+    if (a.acts.crawl) { a.movT = 0; a.spd = Math.max(a.spd, z.leap.p ? .5 : .8); a.play('crawl'); return; } }
   if ((z.mode === 'zleap' || z.mode === 'zperch') && a.acts) { const c = z.mode === 'zleap' ? 'leaper_jump' : 'leaper_perch'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.453 the Leaper's hurdle and gargoyle crouch */   // V3D.21: a survivor who died falls, lies still, then gets up a zombie
   if (z.mode === 'zrecover' && z.moving === false && a.attacking && !a.again && a.cur && a.cur.isRunning()) return;   /* the blow is played out: it was cut off the moment the damage landed */
   if (z.type === 'raider' && z.mode === 'zattack') { if (!a.attacking || !a.cur.isRunning()) { z.swingN = (z.swingN || 0) + 1; a.play(z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_fire' : twoSwing(a, a.weapon, z.swingN) || (z.swingN % 2 ? 'melee_swing_a' : 'melee_swing_b'), true, true); a.attacking = true; } return; }   /* 3D.114 raiders fight like people; 3D.207 with both hands on the big weapons */
@@ -4234,18 +4252,19 @@ function syncZombies(dt, vis) {
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : (z.tellT || z.burst > 0) && G.S.sh && z.faceW ? z.faceW : (z.mode === 'rsteal' || z.mode === 'rsmash') && z.goalB ? { x: z.goalB.x + z.goalB.w / 2, y: z.goalB.y + z.goalB.h / 2 } : ((z.mode === 'zbash' || z.mode === 'zhold' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
-    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else if (!(z.pat && G.S.sh && bossTell(a, z, dt)) && !(z.type === 'raider' && raidAct(a, z, dt))) zombieAnim(a, z, dt); if (a.hb || a.hbP || a.hbO) habProp(a, dt); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75; if (z.gtF) gtThrown(a, z); else if (z.layT && a.acts && !a.acts.knockdown) gtTip(a, z); else if (z.gt) a.o.rotation.x = a.o.rotation.z = 0;   /* thrown by the gun truck */   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
+    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else if (!(z.pat && G.S.sh && bossTell(a, z, dt)) && !(z.type === 'raider' && raidAct(a, z, dt))) zombieAnim(a, z, dt); if (a.hb || a.hbP || a.hbO) habProp(a, dt); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.leap && z.leap.heap) heapClimber(z, a); else if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75; if (z.gtF) gtThrown(a, z); else if (z.layT && a.acts && !a.acts.knockdown) gtTip(a, z); else if (z.gt) a.o.rotation.x = a.o.rotation.z = 0;   /* thrown by the gun truck */   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (a.cart && !seen.has(z)) { scene.remove(a.cart); a.cart = null; }
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
-  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' ? !(z.hp <= 0) : !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); layOff(a); a.flinch = null; a.hb = 0; a.hbO = null; if (a.hbP) a.hbP.visible = false; if (a.held) heldOff(a); if (a.fe) a.fe = null; if (a.beam) { scene.remove(a.beam); a.beam = null; } a.play(a.gtFall || fallOf(a, z.bid ?? z.cv ?? zCount + dead.size), true, true); if (a.gtFall && a.cur) a.cur.time = a.cur.getClip().duration; /* it fell while the truck threw it */ bloodGone(z); }
+  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' ? !(z.hp <= 0) : !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); if (z.lift > 0 || heapN) { a.drop = 1; a.dropTo = z.leap && z.leap.heap && z.w ? [z.w.x, z.w.y] : null; } if (z.inHeap && a.stay) heapFall(z, a); layOff(a); a.flinch = null; a.hb = 0; a.hbO = null; if (a.hbP) a.hbP.visible = false; if (a.held) heldOff(a); if (a.fe) a.fe = null; if (a.beam) { scene.remove(a.beam); a.beam = null; } a.play(a.gtFall || fallOf(a, z.bid ?? z.cv ?? zCount + dead.size), true, true); if (a.gtFall && a.cur) a.cur.time = a.cur.getClip().duration; /* it fell while the truck threw it */ bloodGone(z); }
   for (const c of G.corpses) c.__3d = true;
   lieMade = 0;   /* at most one new lying shape a frame: a whole crowd falling at once does not stop the picture */
   for (const [a, t0] of dead) {   // fall, lie still, then sink away (the 2D corpse fades over the same time)
     const t = t0 + dt; dead.set(a, t); tickMixer(a, dt, vis);
     if (a.gtFall && t < 1) a.o.position.y += (groundH(a.o.position.x, a.o.position.z) - a.o.position.y) * Math.min(1, dt * 22);   /* thrown by the gun truck: down to the grass it lands on */
-    if (a.stay && t > LIE.still && lieMade < 1) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
+    if (a.fallTo) { if (t < 1.2) heapFalling(a, t, dt); } else if (a.drop && t < 1.2) { const p = a.o.position, k = Math.min(1, dt * 9), W = a.dropTo; if (W) { p.x += (W[0] * T - p.x) * k; p.z += (W[1] * T - p.z) * k; } p.y += (groundH(p.x, p.z) - p.y) * k; }   /* killed in the air or standing on a heap: down to what is under it */
+    if (a.stay && t > LIE.still && lieMade < 1) { dead.delete(a); lieDown(a); a.at = 'lie'; if (a.drop && a.pos.y - groundH(a.pos.x, a.pos.z) > .05) heaped.add(a); continue; }   /* it stays where it fell until it is cleared away */
     if (t < 3 && !a.dog) { const h = layBones(a).pelvis; if (h) { h.n.getWorldPosition(_mv); a.sh.position.x = _mv.x; a.sh.position.z = _mv.z; } if (a.o.rotation.x || a.o.rotation.z) level(a, dt); }   /* the shadow goes down with the body, not left where it stood */
     if (a.stay) continue;   /* waiting its turn to be made a lying shape: it stays on the ground */
     if (t > 3) a.o.position.y = -(t - 3) * .4; if (t > 4.2) { a.dispose(); dead.delete(a); }
@@ -4301,7 +4320,7 @@ function syncPets(dt, vis) {
    Once a body's fall has played (LIE.still seconds) its pose is frozen into a plain shape (lieDown). The town keeps CLEAN.max of them; stronghold kills sink as before.
    A body with an id (bid) is drawn in one of three places: on the ground, on a cart (somebody's, or one left standing), or on the pile. */
 const LIE = { still: 2.9, sink: 1.2, cell: .03 };
-const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
+let heapN = 0; const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
 function bodyFell(z, a) { a.stay = z.bid != null; a.bid = z.bid; a.sc0 = a.o.scale.x; if (a.stay) bodyA.set(z.bid, a); }
 /* a frozen body is a plain shape: its lying pose is worked out once for each kind of model, made lighter (corners closer than LIE.cell are joined),
    and every body of that kind is drawn together with the rest (an InstancedMesh for each shape and material). Its live figure, with its bones,
@@ -4341,26 +4360,27 @@ function lieDown(a) {   /* freeze the body as it lies now */
 }
 function lieMat(a) { a.m.compose(a.pos, _lq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ')), _ls.setScalar(a.sc)); lieDirty = true; }
 function bodyPut(a, x, y, z, yaw, tx = 0, tz = 0) {   /* a frozen body somewhere else, its middle at x, z */
-  const c = Math.cos(yaw) * a.sc, n = Math.sin(yaw) * a.sc, h = a.hip; a.rot = [tx, yaw, tz]; a.pos.set(x - (h.x * c + h.z * n), y, z - (-h.x * n + h.z * c)); lieMat(a);
+  const c = Math.cos(yaw) * a.sc, n = Math.sin(yaw) * a.sc, h = a.hip; a.rot = [tx, yaw, tz]; a.tint = 0; a.pos.set(x - (h.x * c + h.z * n), y, z - (-h.x * n + h.z * c)); lieMat(a);
 }
 function lieUp(a, wait) { a.sinkT = -wait; a.y0 = a.pos.y; sinking.push(a); }   /* it sinks into the ground */
 function lyingTick(dt) { lieClock += dt;
   for (let i = sinking.length - 1; i >= 0; i--) { const a = sinking[i]; a.sinkT += dt; if (a.sinkT <= 0) continue; a.pos.y = a.y0 - a.sinkT * .4; lieMat(a); if (a.sinkT > LIE.sink) sinking.splice(i, 1); }
 }
 function fallOf(a, seed) { if ((a.src && (a.src.crawl || a.src.four))) return 'collapse'; const L = FALLS.filter((c) => a.acts[c]); return L.length ? L[(seedOf(seed * 7 + 3) * L.length) | 0] : 'collapse'; }   /* the same body falls the same way after a reload */
+const _lc = new THREE.Color();
 const lieFree = (q) => { const g = q.gv; if (!g) return; for (const c in g.attributes) if (c !== 'lieV') g.deleteAttribute(c); g.index = null; g.dispose(); q.gv = null; };   /* its own numbers only: the corners are shared with other sets */
 function lieDraw() {   /* every lying body into its shape's set */
   if (!lieDirty) return; lieDirty = false; for (const q of lieSets.values()) q.n = 0;
   const L = lying.concat(sinking); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charOf(p.m) : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
     if (!pass) { q.need = (q.need || 0) + 1; q.g = p.g; q.m = m; continue; }
     if (!q.im || q.im.instanceMatrix.count < q.need) { if (q.im) { scene.remove(q.im); q.im.dispose(); } const n = Math.ceil(q.need * 1.5) + 3; let g = q.g; if (p.v !== undefined) { lieFree(q); g = q.gv = new THREE.BufferGeometry(); for (const c in q.g.attributes) g.setAttribute(c, q.g.attributes[c]); g.setIndex(q.g.index); g.setAttribute('lieV', q.v = new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); } q.im = new THREE.InstancedMesh(g, q.m, n); q.im.receiveShadow = true; scene.add(q.im); }
-    if (q.v) q.v.setX(q.n, p.v); q.im.setMatrixAt(q.n++, a.m); }
-  for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieFree(q); lieSets.delete(k); continue; } q.im.count = q.n; if (q.v) q.v.needsUpdate = true; q.im.instanceMatrix.needsUpdate = true; q.im.boundingSphere = null; }
+    if (a.tint && !q.im.instanceColor) q.im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.im.instanceMatrix.count * 3).fill(1), 3); if (q.im.instanceColor) q.im.setColorAt(q.n, _lc.setScalar(a.tint || 1)); if (q.v) q.v.setX(q.n, p.v); q.im.setMatrixAt(q.n++, a.m); }
+  for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieFree(q); lieSets.delete(k); continue; } q.im.count = q.n; if (q.v) q.v.needsUpdate = true; q.im.instanceMatrix.needsUpdate = true; if (q.im.instanceColor) q.im.instanceColor.needsUpdate = true; q.im.boundingSphere = null; }
 }
 function bodyMake(b) {   /* a body with no figure yet (after a reload, or one of Lena's): made lying down */
   const z = { type: b.t, mk: b.mk, bk: b.bk, cv: b.cv || 0, turned: b.tn ? { fem: b.tn > 1 } : null }; if (MALE.v2 && zWaiting(z)) return null;
   const a = newZed(z); a.bid = b.i; a.stay = true; const sc = zedScale(a, z); a.place(b.x || 0, b.y || 0, null, 0, sc); a.sc0 = sc; a.yaw = (b.i * 2.399) % 6.283; a.o.rotation.y = a.yaw; a.play(fallOf(a, b.i), true, true);
-  if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); return a;
+  if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); a.made = true; return a;
 }
 const lieDrop = (a) => { const i = lying.indexOf(a); if (i >= 0) { lying.splice(i, 1); lieDirty = true; } };
 function syncBodies(dt) {
@@ -4382,7 +4402,103 @@ function syncBodies(dt) {
       if (k && Math.hypot(k.position.x - x, k.position.z - z) < 2.5) { g.position.copy(k.position); g.rotation.y = k.rotation.y; } else { g.position.set(x, groundH(x, z), z); g.rotation.y = (c.i * 2.399) % 6.283; } } onCart(c.L, g); }
   if (cartsG.size > stand.length) for (const [i, g] of cartsG) if (!stand.some((c) => c.i === i)) { scene.remove(g); cartsG.delete(i); }
   syncBurn(S.burn && S.burn.st ? S.pile : S.burn); syncOvens();   /* no ring of stones for the furnace, unless a pile still stands outside */
-  syncPile(dt, P, need, missed); lieDraw();
+  syncHeaps(dt); syncPile(dt, P, need, missed); lieDraw();
+}
+/* the heaps against the wall (src/game/10r-body-heap.js). One kill is one body. Owner, 27 Dec: "It looks like the body is moving and gathering by itself?":
+   a body stays where it falls. As it dies it picks how it goes down, no farther than its own half length from its feet (heapFall): turned a little, toward the wall,
+   across the ones already there; it comes to rest on whatever lies under it (rest, on a small map of how high the heap is) and never moves again. Only when one
+   under it is carted off or gets up do those above it sink. The heap grows because the living step up on it (heapPress) and die there. */
+const HEAP_D = .45, HEAP_W = .4, HEAP_C = .1, HEAP_NX = 24, HEAP_NU = 56;   /* how much a fall leans to the wall and to the middle of the piece, the map's cell (units), and its size */
+const heapG = new Map(), heaped = new Set();   /* heaped: the bodies moved off the ground, until they are down again */
+const heapRnd = (s) => { let a = s | 0; return () => { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; };
+function lieBox(a) {   /* how a lying shape lies: its middle, the way its body points, half its length and width, its thickness */
+  const k = a.parts[0].g; if (k.userData.lie) return k.userData.lie; let n = 0, x = 0, z = 0, y0 = 1e9; const each = (fn) => { for (const q of a.parts) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i += 2) fn(P.getX(i), P.getY(i), P.getZ(i)); } };
+  each((px, py, pz) => { n++; x += px; z += pz; y0 = Math.min(y0, py); }); x /= n; z /= n; let xx = 0, zz = 0, xz = 0; each((px, py, pz) => { xx += (px - x) ** 2; zz += (pz - z) ** 2; xz += (px - x) * (pz - z); });
+  const an = .5 * Math.atan2(2 * xz, xx - zz), c = Math.cos(an), s = Math.sin(an), L = [], W = [], H = []; each((px, py, pz) => { L.push(Math.abs((px - x) * c + (pz - z) * s)); W.push(Math.abs((pz - z) * c - (px - x) * s)); H.push(py - y0); });
+  const at = (A, f) => A.sort((p, q) => p - q)[(A.length * f) | 0];
+  return (k.userData.lie = { x, z, y0, an, l: at(L, .95) * a.sc, w: at(W, .8) * a.sc, h: at(H, .8) * a.sc });
+}
+/* the map of a heap: how high it stands over the ground at d out from the wall and u along it. from: start as a copy of another one */
+function heapLay(from) {
+  const M = from ? from.M.slice() : new Float32Array(HEAP_NX * HEAP_NU), get = (d, u) => { const i = Math.floor(d / HEAP_C), j = Math.floor((u + HEAP_NU * HEAP_C / 2) / HEAP_C); return i < 0 || i >= HEAP_NX || j < 0 || j >= HEAP_NU ? 0 : M[i * HEAP_NU + j]; };
+  const stamp = (q) => { for (let i = 0; i < HEAP_NX; i++) for (let j = 0; j < HEAP_NU; j++) { const x = (i + .5) * HEAP_C - q.d, y = (j + .5 - HEAP_NU / 2) * HEAP_C - q.u, p = (x * q.c + y * q.s) / q.l, r = (y * q.c - x * q.s) / q.w; if (Math.abs(p) > 1.1 || Math.abs(r) > .95) continue; const v = q.y + p * q.pp + r * q.qq + q.h * .95 * (1 - .4 * r * r) * (1 - .25 * p * p); if (v > M[i * HEAP_NU + j]) M[i * HEAP_NU + j] = v; } };
+  const near = (b, yaw) => Math.abs(Math.cos(yaw)) * b.l * 1.05 + Math.abs(Math.sin(yaw)) * b.w * .8 + .09;   /* no hand through the wall */
+  const rest = (b, d, u, yaw) => { const l = b.l * .82, w = b.w * .7, c = Math.cos(yaw), s = Math.sin(yaw), S = []; for (const p of [-1, -.5, 0, .5, 1]) for (const q of [-1, 0, 1]) S.push([p, q, get(Math.max(0, d + p * l * c - q * w * s), u + p * l * s + q * w * c)]);
+    let gp = 0, gq = 0; for (const [p, q, v] of S) { gp += p * v; gq += q * v; } const pp = Math.max(-.5 * l, Math.min(.5 * l, gp / 7.5)), qq = Math.max(-.7 * w, Math.min(.7 * w, gq / 10)), O = S.map(([p, q, v]) => v - p * pp - q * qq).sort((x, y) => x - y), y = Math.max(0, O[10]); return { d, u, y, yaw, pp, qq, l, w, c, s, h: b.h, gap: y - O[3] }; };   /* how a body lies there: leaning with what is under it */
+  const top = (d, u) => (get(d, u) * 2 + get(d - .12, u) + get(d + .12, u) + get(d, u - .12) + get(d, u + .12)) / 6;
+  return { M, get, stamp, near, rest, top };
+}
+const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hn = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0), _hc = new THREE.Vector3();
+function heapMid(a) { const L = lieBox(a); return _hc.set(L.x, L.y0, L.z).multiplyScalar(a.sc).applyQuaternion(_hq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ'))); }   /* from a body's own zero point to the middle of its underside */
+function heapMove(a, key, x, y, z, rot, now) {   /* start a body's slide: its middle to x, y, z, turned to rot */
+  const m = heapMid(a), f = [a.pos.x + m.x, a.pos.y + m.y, a.pos.z + m.z, ...a.rot], near = (p, q) => p + Math.atan2(Math.sin(q - p), Math.cos(q - p)); a.hk = key; a.hf = f; a.hg = [x, y, z, near(f[3], rot[0]), near(f[4], rot[1]), near(f[5], rot[2])]; a.ht = now ? .999 : 0;
+}
+function heapSlide(a, dt) { if (a.ht >= 1) return; a.ht = Math.min(1, a.ht + dt); const t = a.ht * a.ht * (3 - 2 * a.ht), m = a.hf.map((v, i) => v + (a.hg[i] - v) * t); a.rot = [m[3], m[4], m[5]]; const c = heapMid(a); a.pos.set(m[0] - c.x, m[1] - c.y, m[2] - c.z); lieMat(a); }
+function heapRot(L, V, o, q, flat) {   /* the turn that lays a body (its own direction L.an) along q.yaw in the heap's d and u, leaning with the slope */
+  const dx = V ? o * q.c : q.s, dz = V ? q.s : o * q.c, sx = V ? -o * q.s : q.c, sz = V ? q.c : -o * q.s, k = flat ? .3 : 1; _hn.set(-(dx * q.pp / q.l + sx * q.qq / q.w) * k, 1, -(dz * q.pp / q.l + sz * q.qq / q.w) * k).normalize();
+  _hq.setFromAxisAngle(_hy, L.an - Math.atan2(dz, dx)); _hq2.setFromUnitVectors(_hy, _hn).multiply(_hq); _le.setFromQuaternion(_hq2, 'YXZ'); return [_le.x, _le.y, _le.z];
+}
+let heapSh = null;
+function heapShade(g, w, d) {   /* the dark, wet ground under a heap, laid over the ground's bumps: w and d its size (units) */
+  if (!heapSh) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), G2 = q.createRadialGradient(32, 32, 4, 32, 32, 32); G2.addColorStop(0, 'rgba(20,9,8,.8)'); G2.addColorStop(.6, 'rgba(24,10,9,.55)'); G2.addColorStop(1, 'rgba(26,11,10,0)'); q.fillStyle = G2; q.fillRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; heapSh = new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); }
+  const P = new THREE.PlaneGeometry(w, d, 20, 20).rotateX(-Math.PI / 2), A = P.attributes.position, o = g.position; for (let i = 0; i < A.count; i++) A.setY(i, groundH(o.x + A.getX(i), o.z + A.getZ(i)) - o.y + .05); const m = new THREE.Mesh(P, heapSh); m.renderOrder = 1; m.scale.y = 1; g.add(m); return m;
+}
+function heapLimits(h) {   /* the heap stops at a wall that meets this one at a corner */
+  const V = h.e.s === 'v', x = V ? (h.o > 0 ? h.e.x : h.e.x - 1) : h.e.x, y = V ? h.e.y : (h.o > 0 ? h.e.y : h.e.y - 1), E = (s, a, b) => { const e = G.Wd.edgeAt(G.world, s, a, b); return e && !e.broken; }; return [(V ? E('h', x, y) : E('v', x, y)) ? -T / 2 + .1 : -9, (V ? E('h', x, y + 1) : E('v', x + 1, y)) ? T / 2 - .1 : 9];
+}
+const heapDU = (h, x, z) => (h.e.s === 'v' ? [(x - h.e.x * T) * h.o, z - h.m.y * T] : [(z - h.e.y * T) * h.o, x - h.m.x * T]), heapXZ = (h, d, u) => (h.e.s === 'v' ? [h.e.x * T + h.o * d, h.m.y * T + u] : [h.m.x * T + u, h.e.y * T + h.o * d]);   /* a place out from the wall and along it, and back */
+const heapYaw = (h, dx, dz) => (h.e.s === 'v' ? Math.atan2(dz, h.o * dx) : Math.atan2(dx, h.o * dz));   /* a direction, in the heap's d and u */
+const heapTurn = (h, tw) => (h.e.s === 'v' ? -h.o : h.o) * tw;   /* a turn in the heap's d and u, as a turn of the figure */
+function heapGroup(h) {
+  let g = heapG.get(h.key); if (g) return g; g = new THREE.Group(); scene.add(g); heapG.set(h.key, g); const [x, z] = heapXZ(h, .7, 0), V = h.e.s === 'v'; g.position.set(x, groundH(x, z), z); const U = g.userData; U.h = h; U.sh = heapShade(g, V ? 2.4 : 3.4, V ? 3.4 : 2.4); U.Z = heapLay(); U.P = []; U.fall = []; return g;
+}
+function heapTop(x, z) {   /* how high the heaps stand here: whoever is there stands on them */
+  let y = 0; for (const g of heapG.values()) { const U = g.userData, [d, u] = heapDU(U.h, x, z); if (d > 0 && d < HEAP_NX * HEAP_C && Math.abs(u) < HEAP_NU * HEAP_C / 2) y = Math.max(y, U.Z.top(d, u)); } return y;
+}
+function heapPick(Y, b, { d0, u0, yaw, lim, R, top }) {   /* how a body (b: half length, half width, thickness) goes down from d0, u0, facing yaw (in the heap's d and u): of 64 ways the one closest to the wall and to the middle */
+  let best = null; for (let k = 0; k < 64; k++) { const tw = (R() - .5) * 2.4, yw = yaw + tw, r = Math.sqrt(R()) * b.l * .95, an = R() * 6.283, d = Math.max(Y.near(b, yw), d0 + Math.cos(an) * r), u = Math.max(lim[0] + .2, Math.min(lim[1] - .2, u0 + Math.sin(an) * r)), q = Y.rest(b, d, u, yw);
+    const score = (d / HEAP_D) ** 1.5 * 1.1 + (u / HEAP_W) ** 2 * .9 + q.gap * .6 - q.y * 2 + Math.max(0, q.y + b.h * .6 - top) * 9 + Math.abs(tw) * .06 + Math.max(0, Math.hypot(d - d0, u - u0) - b.l) * 3; if (!best || score < best.score) best = { ...q, score, tw }; }
+  return best;
+}
+function heapFall(z, a) {   /* one dies at a heap: how it goes down from where it stands */
+  const h = G.heaps().find((q) => q.L.some((b) => b.i === z.bid)); if (!h) return; const U = heapGroup(h).userData, sc = a.o.scale.x, b = { l: .55 * sc, w: .22 * sc, h: .24 * sc }, p = a.o.position, [d0, u0] = heapDU(h, p.x, p.z), Y = heapLay(U.Z); U.fall = U.fall.filter((q) => dead.has(q.a)); for (const q of U.fall) Y.stamp(q.q);
+  const best = heapPick(Y, b, { d0, u0, yaw: heapYaw(h, Math.sin(a.yaw), Math.cos(a.yaw)), lim: heapLimits(h), R: heapRnd(z.bid * 7919 + 13), top: h.top }), yw = a.yaw + heapTurn(h, best.tw);
+  U.fall.push({ a, q: best }); const [x, zz] = heapXZ(h, best.d, best.u); a.fallTo = { x0: p.x, z0: p.z, x, z: zz, y: groundH(x, zz) + best.y - Math.min(.09, best.y * .25), yaw: a.yaw + Math.atan2(Math.sin(yw - a.yaw), Math.cos(yw - a.yaw)) };
+}
+function heapClimber(z, a) {   /* on all fours up the dead, over the top on its belly, down head first (heapStep): turned about the middle of its body, so that it hugs what it climbs */
+  const L = z.leap, o = a.o, r = -(L.r || 0), sc = o.scale.x, y = groundH(z.w.x * T, z.w.y * T) + (L.p === 0 ? Math.max(z.lift, a.hy || 0) : z.lift); if (L.p === 2) { o.position.y = y; o.rotation.set(0, a.yaw, 0, 'YXZ'); return; }
+  const m = .16 * sc, f = Math.sin(r) * m; o.rotation.set(r, a.yaw, 0, 'YXZ'); o.position.y = y + m * (1 - Math.cos(r)); o.position.x -= Math.sin(a.yaw) * f; o.position.z -= Math.cos(a.yaw) * f;
+}
+function heapFalling(a, t, dt) {   /* on its way down: its hips go to where it will lie, and it turns as it goes */
+  const F = a.fallTo, p = a.o.position, k = Math.min(1, dt * (3 + t * 9)), H = layBones(a).pelvis; let hx = p.x, hz = p.z; if (H) { H.n.getWorldPosition(_mv); hx = _mv.x; hz = _mv.z; } p.x += (F.x - hx) * k; p.z += (F.z - hz) * k; p.y += (F.y - p.y) * k; a.o.rotation.y += (F.yaw - a.o.rotation.y) * k;
+}
+const thrownB = new Map();   /* bodies on their way through the air, off a heap that was broken apart (pileBreak) */
+function heapThrow(a) {
+  const b = (G.S.dead || []).find((q) => q.i === a.bid); a.hk = null; heaped.delete(a); if (!b) return; a.tint = 0; const m = heapMid(a), k = ((a.bid * 7919) % 97) / 97; thrownB.set(a, { t: 0, n: .45 + .3 * k, x: a.pos.x + m.x, y: a.pos.y + m.y, z: a.pos.z + m.z, x1: b.x * T, z1: b.y * T, r: a.rot.slice(), yaw: a.rot[1] + (k - .5) * 5, roll: (k < .5 ? -1 : 1) * 6.283, up: .7 + .8 * k });
+}
+function throwTick(dt) {
+  for (const [a, q] of thrownB) { if (!a.parts || a.at !== 'lie' || bodyA.get(a.bid) !== a) { thrownB.delete(a); continue; } q.t = Math.min(1, q.t + dt / q.n); const t = q.t, x = q.x + (q.x1 - q.x) * t, z = q.z + (q.z1 - q.z) * t, g = groundH(x, z), s = 1 - t;
+    a.rot = [q.r[0] * s, q.r[1] + (q.yaw - q.r[1]) * t, q.r[2] * s + q.roll * t]; const c = heapMid(a), lift = Math.abs(Math.sin(q.roll * t)) * .12; a.pos.set(x - c.x, Math.max(g, q.y * s + g * t) + 4 * q.up * t * s + lift - c.y, z - c.z); if (t >= 1) { a.rot[0] = a.rot[2] = 0; const e = heapMid(a); a.pos.set(x - e.x, g - e.y, z - e.z); thrownB.delete(a); } lieMat(a); }
+}
+function syncHeaps(dt) {
+  if (thrownB.size) throwTick(dt);
+  if (!G.heaps || (G.S.sh && G.S.sh.view)) { heapN = 0; return; } const H = G.heaps(); heapN = H.length; if (!H.length && !heapG.size && !heaped.size) return; const seen = new Set(), up = new Set();
+  for (const h of H) { seen.add(h.key); const V = h.e.s === 'v', g = heapGroup(h), U = g.userData, left = h.fire ? Math.max(0, Math.min(1, (h.fire - G.tick()) / 260)) : 1, sink = h.fire ? .4 : 1; U.h = h; U.t = 0;
+    if (h.fire && !U.f) { U.f = [fire2(0, .3, 0, 1.2, { light: false }), fire2(V ? .1 : -.8, .15, V ? -.8 : .1, .8, { light: false }), fire2(V ? .1 : .8, .15, V ? .8 : .1, .8, { light: false })]; for (const q of U.f) { q.userData.f2.lvl = 0; g.add(q); } nrmSkipT = 0; } if (U.f) for (const q of U.f) q.userData.f2.lvl = h.fire ? Math.min(1, (1 - left) * 6, left * 5 + .1) : 0;
+    const L = h.L.map((b) => bodyA.get(b.i)).filter((a) => a && a.parts && !dead.has(a) && a.at === 'lie'), key = L.map((a) => a.bid).join() + (h.fire ? 'f' : ''); for (const a of L) { up.add(a); heaped.add(a); }
+    if (U.key !== key) { const t0 = performance.now(), on = new Set(L), gone = U.P.some((p) => !on.has(p.a)), again = gone || U.lit !== !!h.fire; U.key = key; U.lit = !!h.fire;
+      const place = (p) => { const q = p.q, a = p.a, [x, z] = heapXZ(h, q.d, q.u), e = .5 * q.l, at = (k) => groundH(...heapXZ(h, q.d + k * e * q.c, q.u + k * e * q.s)); if (h.fire && !a.char) { a.char = true; lieDirty = true; } heapMove(a, h.key, x, Math.max(at(0), at(1), at(-1)) + q.y * sink - Math.min(.09, q.y * .25), z, heapRot(lieBox(a), V, h.o, q, h.fire), a.made); a.made = false; };
+      if (again) { if (gone) { const Z = U.Z = heapLay(); U.P = U.P.filter((p) => on.has(p.a)); for (const p of U.P) { p.q = Z.rest(lieBox(p.a), p.q.d, p.q.u, p.q.yaw); Z.stamp(p.q); } } for (const p of U.P) place(p); }   /* one is gone: those above it sink to what is left */
+      const in0 = new Set(U.P.map((p) => p.a)), lim = heapLimits(h);
+      for (const a of L) { if (in0.has(a)) continue; const B = lieBox(a), m = heapMid(a), f = B.an - a.rot[1], yaw = heapYaw(h, Math.cos(f), Math.sin(f)), [d, u] = heapDU(h, a.pos.x + m.x, a.pos.z + m.z), p = { a, q: a.made ? heapPick(U.Z, B, { d0: d, u0: u, yaw, lim, R: heapRnd(a.bid * 7919 + 13), top: h.top }) : U.Z.rest(B, Math.max(U.Z.near(B, yaw), d), Math.max(lim[0], Math.min(lim[1], u)), yaw) };   /* made: after a load it is laid as it would have fallen */ U.Z.stamp(p.q); U.P.push(p); place(p); }
+      for (const { a, q } of U.P) a.tint = 1 - .5 * Math.max(0, Math.min(1, (U.Z.get(q.d, q.u) - q.y - q.h * 1.4) / .5));   /* the ones underneath lie in shadow */ lieDirty = true;
+      U.ms = performance.now() - t0; let s = 0; for (const [d, u] of [[.3, 0], [.5, 0], [.4, .25], [.4, -.25]]) s += U.Z.top(d, u) / 4; U.high = s; }
+    for (const a of L) if (a.hk === h.key) heapSlide(a, dt / (h.fire ? 3 : .35)); const s = Math.min(1, .35 + L.length * .09); U.sh.scale.set(s, 1, s); }
+  for (const a of heaped) { if (up.has(a)) continue; if (!a.parts || a.at !== 'lie' || bodyA.get(a.bid) !== a) { a.hk = null; heaped.delete(a); continue; }   /* its wall is down, or too few are left: back to the ground */
+    if (a.hk !== 'down' && G.flung && G.flung(a.bid)) { heapThrow(a); continue; }
+    if (a.hk !== 'down') { a.tint = 0; const m = heapMid(a), x = a.pos.x + m.x, z = a.pos.z + m.z; heapMove(a, 'down', x, groundH(x, z), z, [0, a.rot[1], 0], false); } heapSlide(a, dt / .6); if (a.ht >= 1) { a.hk = null; heaped.delete(a); } }
+  for (const [k, g] of heapG) if (!seen.has(k)) { const U = g.userData; U.t = (U.t || 0) + dt; if (U.f) for (const q of U.f) q.userData.f2.lvl = Math.max(0, q.userData.f2.lvl - dt); if (U.t > 1.4) { scene.remove(g); U.sh.geometry.dispose(); for (const q of U.f || []) { const n = fire2List.indexOf(q); if (n >= 0) fire2List.splice(n, 1); q.traverse((o) => { if (o.isSprite || o.material) o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); }); } heapG.delete(k); } }
 }
 const cartsG = new Map(); let burnG = null;
 /* the burn spot: a ring of stones round a bare dark patch; it is there from the first clean-up on, with or without a pile on it */
@@ -5476,7 +5592,7 @@ function syncOpening() {
     const FP = new Parts(), wl = new Set(), tiles = [];   /* the town's wood fence: the east side (open where the dead come through) and the south side */
     for (let y = 1; y <= 9; y++) tiles.push([40, y, y === 3 || y === 4]); for (let x = 25; x <= 39; x++) tiles.push([x, 10, false]);
     for (const [x, y] of tiles) wl.add(x + ',' + y); const has = (x, y) => wl.has(x + ',' + y);
-    for (const [x, y, br] of tiles) wallPiece(FP, { x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
+    for (const [x, y, br] of tiles) wallPiece(FP, { tall: true, x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
     const pool = (x, z, r, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, .07, z); m.renderOrder = 2; openG.add(m); };
     ring(X(0), Z(0)); flame(X(0), Z(0), .8, 3.6); if (c.f2) { ring(c.f2.x * T, c.f2.y * T, 1); flame(c.f2.x * T, c.f2.y * T, .7, 3.4, 0, { light: false }); }   /* the second fire's light on the ground is a picture: one real light in the scene is enough for a phone */   /* W326: a fire on the road the four can sit round, in place of the burning drums */
     for (const [dx, dz] of [[-3.0, 1.2]]) pool(X(dx), Z(dz), 3.2, .32);   /* the lamps' light, so the tents read in the dark */
@@ -6549,7 +6665,7 @@ function campFenceKey(H) { return Object.values(H.fence || {}).map((f) => (f.dea
 function campFence(H) {   /* 3D.121 the camp fence from the town's own wall pieces; a broken section is rubble you can walk through */
   const g = new THREE.Group(), FP = new Parts(), AX = ZH.SH_AX, AY = ZH.SH_AY, F = H.fence || {}, has = (x, y) => { const f = F[(x - AX) + ',' + (y - AY)]; return !!f && !f.dead; };
   if (H.raid === 'toll') { tollFence(H, FP); FP.build(g, .03); return g; } if (CK_WALL[H.raid]) { const gw = []; campWall(H, FP, gw); FP.build(g, .03); if (gw.length) g.add(new THREE.Mesh(mergeGeometries(gw), CK_GLOWM[H.raid] || tkGlow)); return g; }
-  for (const f of Object.values(F)) wallPiece(FP, { x: AX + f.x, y: AY + f.y, type: f.type, hp: f.hp, max: f.max, broken: f.dead }, has, (AX + f.x + .5) * T, (AY + f.y + .5) * T);
+  for (const f of Object.values(F)) wallPiece(FP, { tall: true, x: AX + f.x, y: AY + f.y, type: f.type, hp: f.hp, max: f.max, broken: f.dead }, has, (AX + f.x + .5) * T, (AY + f.y + .5) * T);
   FP.build(g, .03); return g; }
 const hotLineM = new THREE.MeshBasicMaterial({ color: 0xff8a34, polygonOffset: true, polygonOffsetFactor: -5 }), hotIronM = new THREE.MeshLambertMaterial({ color: 0x5e4c44, polygonOffset: true, polygonOffsetFactor: -2 });
 const coneMat = new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: .28, depthWrite: false });
@@ -6872,7 +6988,7 @@ function fxPuffs(a, d) { if (fxSees(a.x, a.z)) for (let i = 0; i < 7; i++) fxAdd
 function syncShots(dt) {
   for (const sh of G.shots || []) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
-    const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
+    const a = shotPt(sh.a, .74 + (sh.up ? opDeck() : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     { const m = bossMuzzle(sh.a); if (m) a.copy(m).addScaledVector(dir, .1); else a.addScaledVector(dir, .32); }   // from the weapon, not the chest
     if (sh.flare) { fxPuffs(a, dir); const o = new THREE.Group(); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, flare: 1, dur: Math.max(.26, a.distanceTo(b) / 10), arc: Math.min(.5, a.distanceTo(b) * .08) }); } else if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(sh.nail ? .7 : 1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
     else fxGun(a, b, dir);
@@ -7225,7 +7341,8 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); lodOn(); const bg0 = shFloorClip(H_view()); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', w > 600 ? .74 : .62); } catch (e) { return null; }
 }
-window.ZH3D = { lod: LOD, warmHeads: (L) => L.forEach((k) => HEADS[k] && wardLoad('h', k)), lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid + (q.v ?? ''))).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
+window.ZH3D = { lod: LOD, warmHeads: (L) => L.forEach((k) => HEADS[k] && wardLoad('h', k)), heapInfo: () => [...heapG.values()].map((g) => ({ ms: g.userData.ms, high: g.userData.high, at: (g.userData.P || []).map((p) => [p.a.bid, ...p.a.hg.slice(0, 3)]), box: (g.userData.P || []).map((p) => { const L = lieBox(p.a); return [L.l, L.w, L.h, p.q.y, p.q.d, p.q.u, p.q.pp / p.q.l].map((v) => +v.toFixed(2)); }), slid: (g.userData.P || []).map((p) => [Math.hypot(p.a.hg[0] - p.a.hf[0], p.a.hg[2] - p.a.hf[2]), p.a.hg[1] - p.a.hf[1], p.a.fallTo ? Math.hypot(p.a.hg[0] - p.a.fallTo.x0, p.a.hg[2] - p.a.fallTo.z0) : 0, p.a.hg[4] - p.a.hf[4]]) })), lieBlack: () => { let n = 0; for (const q of lieSets.values()) if (q.im && q.im.instanceColor) for (let i = 0; i < q.im.count; i++) if (q.im.instanceColor.getX(i) < .3) n++; return n; }, geos: () => renderer.info.memory.geometries   /* tools/qa: where each body lies, how long the layout took, how high it stands */, bodyY: (i) => { const a = bodyA.get(i); if (!a || !a.pos || !a.parts) return null; const m = heapMid(a); return a.pos.y + m.y - groundH(a.pos.x + m.x, a.pos.z + m.z); },   /* tools/qa/body_heap_check.js: how high a lying body is */
+  lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid + (q.v ?? ''))).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
   roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
   gateClash: (k, e) => {   /* tools/qa/gate_arch_check.js: what of the gate or fence stands inside a vehicle's way, the arch's lowest point over the way, the top of the vehicle with its riders, how long the wheel tracks are, and how far off the ground */
