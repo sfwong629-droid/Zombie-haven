@@ -330,6 +330,7 @@ function trapStep(z, px, py) {   /* after a zombie moves: wire slows it, spikes 
   const tx = Math.floor(z.w.x), ty = Math.floor(z.w.y), t = trapMap().size ? trapAt(tx, ty) : null; if (!t || t.ch <= 0) { z.onTrap = null; return; }
   const k = tx + ',' + ty, fresh = z.onTrap !== k; z.onTrap = k;
   if (t.type === 'wire') { z.w.x = px + (z.w.x - px) * .5; z.w.y = py + (z.w.y - py) * .5; if (fresh) { t.ch--; if (t.ch <= 0) Wd.bump(world); } return; }
+  if (t.type === 'trench' && fresh && t.ch < 2 && heapNear(tx, ty)) return;   /* the last of the fuel waits for the bodies at the wall (heapTrench) */
   if (t.type === 'trench' && fresh) { const dmg = TRAP_DEFS.trench.dmg; z.hp -= dmg; z.hitT = 9; t.ch--; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) S.trapKills = (S.trapKills || 0) + 1; zNum(z, null, dmg, '🔥', '#ffa040', 45); if (t.ch <= 0) Wd.bump(world); return; }
   if (t.type === 'mine' && fresh && !z.human) { const at = { x: tx + .5, y: ty + .5 }; boom(at, TRAP_DEFS.mine.dmg, 1.5); t.ch = 0; Wd.bump(world); return; }
   if (t.type === 'spikes' && fresh) {
