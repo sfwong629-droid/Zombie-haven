@@ -12693,17 +12693,28 @@ function mtHud(o) {   /* every drawn frame, from gtDraw */
    a Walker loses under a third of its health to a hit; they lie CTC.lie ticks and take a second and a half to get up, which is the town's chance.
    Barrels: a rack of CTC.rack, filled up every morning from the stock, two scrap each (not wood: at level 9 and up a town has none to spare). Two people who don't fight run to it and load; alone it loads slowly.
    It takes the whole screen while it is used (html.gtOn, as the truck does), so a finger here is never also a finger on the stick or on the map. */
-const CTC = { rack: 12, cost: 2, keep: 10, load: [230, 180, 140], min: 2.5, max: 18, gain: 2.5, wall: .75, roll: .13, drag: .0171, hit: .58, land: .85, far: 5.5, boom: 1.45, dmg: 9, blast: 9, own: .25, boss: .01, lie: 150, big: 90, foes: 5, reach: 3, quiet: 420, again: 3600, zmin: .55, zmax: 1.7 };
+const CTC = { rack: 12, cost: 2, keep: 10, load: [230, 180, 140], min: 2.5, max: 18, gain: 2.5, aimZ: .65, wall: .75, roll: .13, drag: .0171, hit: .58, land: .85, far: 5.5, boom: 1.45, dmg: 9, blast: 9, own: .25, boss: .01, lie: 150, big: 90, foes: 5, reach: 3, quiet: 420, again: 3600, zmin: .55, zmax: 1.7 };
 var CT = null, ctAir = [];   /* ctAir: barrels on their way. They land whether or not the player is still there */
 const ctOn = () => !!CT;
 const ctB = () => (typeof world === 'undefined' ? null : world.buildings.find((b) => b.type === 'catapult' && !b.burnt)), ctN = (b) => (b.brl == null ? CTC.rack : b.brl), ctMid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 const CT_OFF = ['zleap', 'zsurface', 'zbrush', 'zperch', 'zhold'];
-/* the fence by its own pieces. Not fenceGap: that box takes in the buildings too, so one that stands outside made the ground around it "inside", and the dead there could not be hit */
-const CTB = { ver: -1, w: null, b: null };
-function ctGap(w) {
-  if (CTB.w !== world || CTB.ver !== world.ver) { let b = null; const add = (x0, y0, x1, y1) => { if (!b) b = { x0, y0, x1, y1 }; else { b.x0 = Math.min(b.x0, x0); b.y0 = Math.min(b.y0, y0); b.x1 = Math.max(b.x1, x1); b.y1 = Math.max(b.y1, y1); } };
-    if (world.edges) for (const e of world.edges.values()) e.s === 'h' ? add(e.x, e.y, e.x + 1, e.y) : add(e.x, e.y, e.x, e.y + 1); for (const q of world.walls.values()) add(q.x, q.y, q.x + 1, q.y + 1); CTB.w = world; CTB.ver = world.ver; CTB.b = b; }
-  const b = CTB.b; return b ? Math.max(b.x0 - w.x, w.x - b.x1, b.y0 - w.y, w.y - b.y1, 0) : fenceGap(w); }
+/* the fence by its own pieces. Not fenceGap: that box takes in the buildings too, so one that stands outside made the ground around it "inside", and the dead there could not be hit.
+   Within the box, ground that the fence shuts out (a corner cut out of the town) is outside too, where the fence goes all the way round the catapult; a straight gap of up to three pieces counts as shut.
+   With a bigger opening only the box counts, or the town itself would be "outside" */
+const CTB = { ver: -1, w: null, b: null, n: 0, out: null };
+function ctFence() {
+  let b = null; const E = world.edges, add = (x0, y0, x1, y1) => { if (!b) b = { x0, y0, x1, y1 }; else { b.x0 = Math.min(b.x0, x0); b.y0 = Math.min(b.y0, y0); b.x1 = Math.max(b.x1, x1); b.y1 = Math.max(b.y1, y1); } };
+  if (E) for (const e of E.values()) e.s === 'h' ? add(e.x, e.y, e.x + 1, e.y) : add(e.x, e.y, e.x, e.y + 1); for (const q of world.walls.values()) add(q.x, q.y, q.x + 1, q.y + 1);
+  CTB.w = world; CTB.ver = world.ver; CTB.n = E ? E.size : 0; CTB.b = b; CTB.out = null; const c = ctB(); if (!b || !CTB.n || !c || world.walls.size) return;
+  const H = new Set(E.keys()), k = (s, x, y) => s + x + ',' + y;
+  for (const e of E.values()) { const V = e.s === 'v', at = (n) => (V ? k('v', e.x, e.y + n) : k('h', e.x + n, e.y)); if (E.has(at(1))) continue; for (let n = 2; n < 5; n++) if (E.has(at(n))) { for (let i = 1; i < n; i++) H.add(at(i)); break; } }
+  const O = new Uint8Array(COLS * ROWS), Q = [], go = (x, y) => { if (x >= 0 && y >= 0 && x < COLS && y < ROWS && !O[x * ROWS + y]) { O[x * ROWS + y] = 1; Q.push(x, y); } }; go(0, 0);
+  while (Q.length) { const y = Q.pop(), x = Q.pop(); if (!H.has(k('v', x + 1, y))) go(x + 1, y); if (!H.has(k('v', x, y))) go(x - 1, y); if (!H.has(k('h', x, y + 1))) go(x, y + 1); if (!H.has(k('h', x, y))) go(x, y - 1); }
+  if (!O[c.x * ROWS + c.y]) CTB.out = O; }
+function ctGap(w) {   /* how far outside the fence, 0 inside */
+  if (CTB.w !== world || CTB.ver !== world.ver || CTB.n !== (world.edges ? world.edges.size : 0)) ctFence(); const b = CTB.b; if (!b) return fenceGap(w);
+  const g = Math.max(b.x0 - w.x, w.x - b.x1, b.y0 - w.y, w.y - b.y1, 0); if (g > 0 || !CTB.out || !CTB.out[Math.floor(w.x) * ROWS + Math.floor(w.y)]) return g;
+  let d = 99; for (const e of world.edges.values()) { const V = e.s === 'v', o = V ? w.x - e.x : w.y - e.y, u = V ? w.y - e.y : w.x - e.x; d = Math.min(d, Math.hypot(o, u - Math.max(0, Math.min(1, u)))); } return Math.max(.01, d); }
 const ctSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && ctGap(z.w) > 0 && !z.ab && !z.gtF && !CT_OFF.includes(z.mode);
 const ctFoes = (b) => { const c = ctMid(b); return S.z.filter((z) => ctSees(z) && dist(z.w, c) < CTC.max + CTC.reach && (z.siege || z.human || z.type === 'boss' || nearTown(z.w, 3))); };
 const ctCan = (n = 1) => { if (CT || LT || gtCtl() || S.sh || S.cut || titleOn || ZOO || moving) return false; const b = ctB(); if (!b || ctN(b) < 1) return false; const F = ctFoes(b); return F.length >= (tick - b.ctL < CTC.again || F.some((z) => z.type === 'boss') ? 1 : n); };   /* one is enough for a boss, or when it was used a moment ago */
@@ -12741,7 +12752,7 @@ function ctCrew(s) {   /* from ai: true while they are at it */
 function ctOut(c, a, n) {   /* n tiles that way, or as much further as it takes to clear the fence. null: out of reach */
   for (; n <= CTC.max + .01; n += .1) { const w = { x: c.x + Math.cos(a) * n, y: c.y + Math.sin(a) * n }; if (ctGap(w) >= CTC.wall) return w; } return null; }
 function ctAimAt(x, y) {
-  const h = CT.hold, dx = h.x0 - x, dy = h.y0 - y, l = Math.hypot(dx, dy); h.far = 0; if (l < 22) return null; const c = CT.c, o = project(c.x, c.y), k = CTC.gain * Math.max(1, 351 / Math.min(VW, VH)) * (l - 12) / l, w = unproject(o.x + dx * k, o.y + dy * k), a = Math.atan2(w.y - c.y, w.x - c.x), q = ctOut(c, a, Math.max(CTC.min, Math.min(CTC.max, dist(w, c))));
+  const h = CT.hold, dx = h.x0 - x, dy = h.y0 - y, l = Math.hypot(dx, dy); h.far = 0; if (l < 22) return null; const c = CT.c, k = CTC.gain * Math.max(1, 351 / Math.min(VW, VH)) * (l - 12) / l / CTC.aimZ, u = dx * k / BASE_TW, v = dy * k / BASE_TH, w = { x: c.x + u + v, y: c.y + v - u },   /* always the same pull for the same distance: with the view's own zoom the ring ran away, as the view steps back for a far throw */ a = Math.atan2(w.y - c.y, w.x - c.x), q = ctOut(c, a, Math.max(CTC.min, Math.min(CTC.max, dist(w, c))));
   if (!q) { h.far = 1; return null; } CT.yawTo = a; return q; }
 const ctPinch = () => { const [a, b] = [...CT.fin.values()]; return Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)); };
 function ctDown(p, id, first) { if (first) { CT.fin.clear(); CT.hold = CT.pin = null; } if (CT.fin.size > 1) return; CT.fin.set(id, { x: p.x, y: p.y }); if (CT.fin.size === 2) { CT.hold = null; CT.pin = { d: ctPinch(), z: CT.zm }; return; } CT.hold = { id, x0: p.x, y0: p.y, x: p.x, y: p.y }; CT.queue = null; }
@@ -16491,7 +16502,7 @@ function confirmPreview() { if (sel && sel.kind === 'burn') { burnSet(); return;
   if (sel.upgFrom) { if (!preview.ok) { say(preview.why); return; } const b = sel.upgFrom, place = { x: preview.x, y: preview.y, rot: (sel.rot | 0) & 3, w: d.w, h: d.h }; sel = null; preview = null; $('confirmBar').style.display = 'none'; upgradeBuilding(b, place); ui(); return; }   /* 3D.41 */
   const chk = Wd.placementCheck(world, preview.x, preview.y, d, null); if (!chk.ok) { say(chk.why); return; } if (!preview.ok) { say(preview.why); return; }
   if (!moving && buildLock(sel.type)) { say(buildLock(sel.type)); return; }
-  const nb = { type: sel.type, x: preview.x, y: preview.y, rot: (sel.rot | 0) & 3, w: d.w, h: d.h, q: moving ? moving.q : d.q, a: moving ? moving.a : d.a, staff: moving ? moving.staff : null, ...(moving && moving.veh ? { veh: moving.veh } : {}), ...(moving && moving.type === 'catapult' ? { brl: moving.brl, brlD: moving.brlD, ctT: moving.ctT } : {}) };
+  const nb = { type: sel.type, x: preview.x, y: preview.y, rot: (sel.rot | 0) & 3, w: d.w, h: d.h, q: moving ? moving.q : d.q, a: moving ? moving.a : d.a, staff: moving ? moving.staff : null, ...(moving && moving.veh ? { veh: moving.veh } : {}), ...(moving && moving.type === 'catapult' ? { brl: moving.brl, brlD: moving.brlD, brlW: moving.brlW, ctT: moving.ctT, ctL: moving.ctL } : {}) };
   if ((!moving)) {   /* V3D.12 (DV2 style): a construction site first; the building joins the town when it is done */
     SFX('build'); (S.sites ||= []).push(newJob({ ...nb }, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); hvAskPlaced(); if (LES && LES.b === nb.type) lesPlaced();
     say(d.name + (canPay(bCost(d)) ? ': construction started. Builders are bringing the materials.' : `: site marked. Still missing ${missText(bCost(d))}: survivors will gather it.`), true); sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui(); return;
