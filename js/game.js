@@ -3933,6 +3933,7 @@ function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when 
   }
 }
 function wallBroken(wl) {
+  heapDrop(wl);   /* 10r-body-heap.js */
   deed('wall'); opFell(wl); wl.hp = 0; wl.broken = true; wl.open = 0; Wd.bump(world); S.alert = 1800; SFX('breach'); const gate = wl.type === 'gate';
   for (const z of S.z) if (z.hp > 0 && !z.human && ['idle', 'zmarch', 'zbreak'].includes(z.mode) && dist(z.w, wc(wl)) < 16) { z.siege = true; z.mode = 'zmarch'; z.wallT = null; z.path = null; z.goal = null; z.goalT = 0; z.blocked = 0; }   /* V2.33: the whole horde rushes the breach */   /* V2.18: it stays as rubble and the repair crew rebuilds it */
   breachAlert(wl); ui();
@@ -5647,11 +5648,14 @@ function pileBreak(w, r, a) {
     HEAPS.st.delete(h.key); if (S.heapWait) delete S.heapWait[h.key]; HEAPS.shut = HEAPS.shut.filter((q) => tick >= q.t && tick - q.t < HEAP.shut); HEAPS.shut.push({ ...h.m, t: tick }); }
   if (n) { bodyVer++; for (const [i, t] of HEAPS.flung) if (tick < t || tick - t > 300) HEAPS.flung.delete(i); } return n;
 }
+function heapDrop(e) {   /* its wall came down: its bodies lie on the ground from now on, also once it is mended */
+  let n = 0; for (const b of S.dead || []) if (b.h) { const [s, x, y] = String(b.h).split(','); if (s === e.s && +x === e.x && +y === e.y && !b.f) { delete b.h; n++; } } if (n) bodyVer++;
+}
 const heapTile = (h) => (h.e.s === 'v' ? { x: h.o > 0 ? h.e.x : h.e.x - 1, y: h.e.y } : { x: h.e.x, y: h.o > 0 ? h.e.y : h.e.y - 1 });
 function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it, on the same side of the wall */
   const { x, y } = heapTile(h); for (const t of trapMap().values()) if (t.type === 'trench' && t.ch > 0 && Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: t.x + .5, y: t.y + .5 }) === h.o) return t; return null;
 }
-const heapNear = (x, y) => heapOn() && heapList().some((h) => { const t = heapTile(h); return Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: x + .5, y: y + .5 }) === h.o; });   /* a heap lies on or beside this tile */
+const heapNear = (x, y) => heapOn() && heapList().some((h) => { if (h.n < 2) return false; const t = heapTile(h); return Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: x + .5, y: y + .5 }) === h.o; });   /* a heap lies on or beside this tile */
 function heapTick() {   /* four times a second */
   if (HEAPS.demo) heapDemo();
   if (tick % 15 === 9 && S.heapWait) { const on = new Set(heapList().map((h) => h.key)); for (const k in S.heapWait) if (!on.has(k)) delete S.heapWait[k]; else if (S.heapWait[k] > 0) S.heapWait[k] -= 15; }   /* burnt, carted off or its wall down: a new heap there is warned about again */
@@ -5664,7 +5668,7 @@ function heapTick() {   /* four times a second */
     if (!on) continue;
     if (h.n >= HEAP.tell) { const t = heapTrench(h);
       if (t) { t.ch--; if (t.ch <= 0) Wd.bump(world); q.fire = tick + HEAP.burn; for (const b of h.L) b.f = 1; SFX('crackle'); note('routine', 'The Fire Trench is burning the bodies at the wall.', { at: { ...h.m }, float: '🔥', col: '#ffa040' }); continue; }
-      const d = heapWhen(); const first = S.heapTold !== d; if (first) S.heapWait = null; if (!(S.heapWait && h.key in S.heapWait) && heapSpot(h)) { if (!first && tick < HEAPS.said) continue;   /* its warning comes when the last one is HEAP.say old, and nobody climbs it before */ S.heapTold = d; (S.heapWait = S.heapWait || {})[h.key] = HEAPS.demo ? 90 : HEAP.hold; const key = h.key; HEAPS.said = tick + HEAP.say; note(first ? 'critical' : 'important', first ? 'Burn the body pile!' : 'Bodies piling up here too', { key: 'heap' + (first ? '' : key), icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there. A Fire Trench at that spot burns them.', live: () => heapList().some((o) => (first ? o.n >= HEAP.tell : o.key === key)) && heapOn() }); } }
+      const d = heapWhen(); const first = S.heapTold !== d; if (first) S.heapWait = null; if (!(S.heapWait && h.key in S.heapWait) && heapSpot(h)) { const by = !first && H.some((o) => o !== h && o.key in (S.heapWait || {}) && Math.hypot(o.m.x - h.m.x, o.m.y - h.m.y) < 3);   /* right beside one already warned about: the same time to act, no new message */ if (!first && !by && tick < HEAPS.said) continue;   /* its warning comes when the last one is HEAP.say old, and nobody climbs it before */ S.heapTold = d; (S.heapWait = S.heapWait || {})[h.key] = HEAPS.demo ? 90 : HEAP.hold; const key = h.key; if (!by) HEAPS.said = tick + HEAP.say; if (!by) note(first ? 'critical' : 'important', first ? 'Burn the body pile!' : 'Bodies piling up here too', { key: 'heap' + (first ? '' : key), icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there. A Fire Trench at that spot burns them.', live: () => heapList().some((o) => (first ? o.n >= HEAP.tell : o.key === key)) && heapOn() }); } }
     if (h.n >= HEAP.tell && !heapReady(h) && S.z.length > 40 && heapSpot(h)) heapCall(h, h.m);   /* a big horde gathers where a heap is growing */
     if (!heapHigh(h)) { q.next = Math.max(q.next, tick + 60); continue; } if (heapWaits(h) || tick < q.next && q.next - tick <= HEAP.gap) continue;
     if (S.z.reduce((n, z) => n + (z.leap && z.leap.heap === h.key && z.leap.p !== 2 ? 1 : 0), 0) >= HEAP.many + q.crowd / 8) continue; heapCall(h, h.m); let best = null, bd = HEAP.near;
@@ -12179,7 +12183,7 @@ function trkSteer() {   /* three times a second: loops close to the fence, throu
   const t = GT.t, B = GT.box; if (GT.home) return; if (gtPc() < 45 || tick - GT.autoT > TRK.long || (S.hour >= 6 && S.hour < 7 && tick - GT.autoT > 1000)) { trkTurn(); return; }   /* hurt, out for six hours, or the night is over */
   const L = trkLeft().filter((z) => !z.gtF && fenceGap(z.w) < 4), big = L.filter(gtBig), near = big.reduce((a, z) => (dist(z.w, t.w) < (a ? dist(a.w, t.w) : 3) ? z : a), null); GT.mark = near;
   if (near) { const d = Math.max(.1, dist(near.w, t.w)); GT.goal = { x: t.w.x + (t.w.x - near.w.x) / d * 4, y: t.w.y + (t.w.y - near.w.y) / d * 4 }; gtOut(GT.goal, 1.4); gtKeep(GT.goal); return; }
-  { const q = trkPile(7); if (q && !big.some((z) => dist(z.w, q.p) < 2)) { const V = q.h.e.s === 'v', o = V ? 'x' : 'y', l = V ? 'y' : 'x', s = t.w[l] < q.p[l] ? 1 : -1, g = {}, run = Math.abs(t.w[l] - q.p[l]), by = Math.abs(t.w[o] - q.h.e[o]) < 1.1 && run > .8;   /* a pile of bodies: it lines up along the wall, then goes through it */
+  { const q = trkPile(7, null, null, true); if (q) { if (GT.pileK !== q.h.key) { GT.pileK = q.h.key; GT.pileT = tick; } else if (tick - GT.pileT > 900) { (GT.pileNo = GT.pileNo || {})[q.h.key] = tick + 1800; GT.pileK = null; } } else GT.pileK = null;   /* it cannot get there: something else for a while */ if (q && !big.some((z) => dist(z.w, q.p) < 2)) { const V = q.h.e.s === 'v', o = V ? 'x' : 'y', l = V ? 'y' : 'x', s = t.w[l] < q.p[l] ? 1 : -1, g = {}, run = Math.abs(t.w[l] - q.p[l]), by = Math.abs(t.w[o] - q.h.e[o]) < 1.1 && run > .8;   /* a pile of bodies: it lines up along the wall, then goes through it */
     g[o] = q.h.e[o] + q.h.o * (by ? .55 : .8); g[l] = q.p[l] + s * (by ? 1.4 : -1.7); GT.goal = g; gtOut(g, .5); gtKeep(g); GT.pickT = tick; return; } }
   if (GT.goal && dist(GT.goal, t.w) > .6 && GT.pickT > tick) return; GT.pickT = tick + 90; let b = null, bs = .5;
   for (const z of L) { if (gtBig(z) || big.some((q) => dist(q.w, z.w) < 2.5)) continue; const c = L.filter((q) => dist(q.w, z.w) < 1.2).length, s = (c > 5 ? 8 - c : c) - dist(z.w, t.w) * .4;   /* the edge of a crowd, not the thick of it */ if (s > bs) { bs = s; b = z; } }
@@ -12220,7 +12224,7 @@ function trkFire(s, foot) {   /* one of them. foot: beside the motorcycle (18e-b
 /* ---- the truck and the dead ---- */
 function trkRam() {
   const t = GT.t, c = Math.cos(t.yaw), n = Math.sin(t.yaw); t.cling = 0;
-  if (t.v > GTC.ram) { const p = trkPile(.95, c, n); if (p && pileBreak({ x: t.w.x + c * .35, y: t.w.y + n * .35 }, .75, t.yaw)) { t.hitT = 12; t.v *= .55; SFX('hit'); SFX('chop'); gtPuff(t.w, 6); gtHurt(Math.min(6, p.n * .25)); if (GT.ph !== 'drive') return; } }   /* through a pile of bodies at the wall: it goes apart */
+  if (t.v > GTC.ram) { const p = trkPile(.95, c, n); if (p && pileBreak({ x: t.w.x + c * .35, y: t.w.y + n * .35 }, .75, t.yaw)) { GT.pileK = null; t.hitT = 12; t.v *= .55; SFX('hit'); SFX('chop'); gtPuff(t.w, 6); gtHurt(Math.min(6, p.n * .25)); if (GT.ph !== 'drive') return; } }   /* through a pile of bodies at the wall: it goes apart */
   for (const z of S.z) { const dx = z.w.x - t.w.x, dy = z.w.y - t.w.y; if (dx > 1.2 || dx < -1.2 || dy > 1.2 || dy < -1.2 || z.gtF || !trkSees(z)) continue; const lx = dx * c + dy * n, ly = dy * c - dx * n, big = gtBig(z), L = GTC.len + (big ? .2 : .1), W = GTC.wid + (big ? .16 : .06); if (Math.abs(lx) > L || Math.abs(ly) > W) continue;
     if (z.on && !z.moving) t.cling++;
     if (t.v > GTC.ram && lx > -.1 && !(z.ramT > tick)) { const k = t.v / GTC.v, side = ly >= 0 ? 1 : -1, hit = Math.round(TRK.ram * k * (big ? .5 : 1)); z.ramT = tick + 30; t.hitT = 8; SFX('hit'); z.hitT = 9; zNum(z, null, hit, '', '#ffcf6a', 45);
@@ -12228,7 +12232,8 @@ function trkRam() {
       const kill = z.hp <= hit; if (!kill) z.hp -= hit; if (GT.mark === z) GT.mark = null; t.v *= .94; z.target = null; z.path = null; z.gtF = { vx: c * t.v * .8 - n * side * .035, vy: n * t.v * .8 + c * side * .035, t: 0, n: 22, h: .45 + .5 * k, r: side * 1.45, kill: kill ? 1 : 0 }; if (kill) GT.ran++;
       if (tick - (GT.cT || -999) < 90) GT.combo++; else GT.combo = 1; GT.cT = tick; if (GT.combo > 2) gtFloat(z.w, 'x' + GT.combo, '#ffd66b'); gtHurt(kill ? .5 : .9); if (GT.ph !== 'drive') return; continue; }
     const s = ly >= 0 ? 1 : -1, px = W - Math.abs(ly), qx = L - Math.abs(lx), m = Math.min(px, qx, .06); if (px < qx) moveSlide(z, { x: z.w.x - n * s, y: z.w.y + c * s }, m); else { const e = lx >= 0 ? 1 : -1; moveSlide(z, { x: z.w.x + c * e, y: z.w.y + n * e }, m); } } }
-const trkPile = (r, c, n) => heapList().filter((h) => h.n >= HEAP.tell && !(HEAPS.st.get(h.key) || {}).fire).map((h) => { const p = { x: h.m.x, y: h.m.y }; p[h.e.s === 'v' ? 'x' : 'y'] += h.o * .3; return { h, n: h.n, p, d: dist(p, GT.t.w) }; }).filter((q) => q.d < r && (c == null || (q.p.x - GT.t.w.x) * c + (q.p.y - GT.t.w.y) * n > -.2)).sort((a, b) => a.d - b.d)[0] || null;   /* the nearest pile of bodies in reach; with c, n: in front of it */
+const trkEdge = (h) => { const B = GT.box; return Math.abs(h.e.s === 'v' ? h.e.x - (h.o > 0 ? B.x1 : B.x0) : h.e.y - (h.o > 0 ? B.y1 : B.y0)) < .6; };   /* on the town's outer line, where the truck can come: not in a corner set back from it */
+const trkPile = (r, c, n, go) => heapList().filter((h) => h.n >= HEAP.tell && !(go && (!trkEdge(h) || (GT.pileNo || {})[h.key] > tick)) && !(HEAPS.st.get(h.key) || {}).fire).map((h) => { const p = { x: h.m.x, y: h.m.y }; p[h.e.s === 'v' ? 'x' : 'y'] += h.o * .3; return { h, n: h.n, p, d: dist(p, GT.t.w) }; }).filter((q) => q.d < r && (c == null || (q.p.x - GT.t.w.x) * c + (q.p.y - GT.t.w.y) * n > -.2)).sort((a, b) => a.d - b.d)[0] || null;   /* the nearest pile of bodies in reach; with c, n: in front of it */
 function trkDead(z) { if (z.hp > 0) return; S.kills++; const d = zDef(z); if (z.type !== 'boss' && !z.human) { S.ren += d.ren || 0; lqEvery(d.ren || 0); } if (GT) { GT.ran++; if (GT.crew[0]) gainXp(GT.crew[0], 2); } stageCheck(); }   /* a boss and raiders: trapBossDown, 10 */
 function trkFly(z) {   /* from zai: thrown aside, whether or not the truck is still there */
   const f = z.gtF, dx = f.vx, dy = f.vy; f.t++; const L = Math.hypot(dx, dy); if (L > 0) moveSlide(z, { x: z.w.x + dx * 9, y: z.w.y + dy * 9 }, L); const k = Math.min(1, f.t / f.n); z.gtUp = f.h * 4 * k * (1 - k); z.gtRoll = k * f.r; z.moving = false;

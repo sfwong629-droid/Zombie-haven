@@ -121,11 +121,14 @@ function pileBreak(w, r, a) {
     HEAPS.st.delete(h.key); if (S.heapWait) delete S.heapWait[h.key]; HEAPS.shut = HEAPS.shut.filter((q) => tick >= q.t && tick - q.t < HEAP.shut); HEAPS.shut.push({ ...h.m, t: tick }); }
   if (n) { bodyVer++; for (const [i, t] of HEAPS.flung) if (tick < t || tick - t > 300) HEAPS.flung.delete(i); } return n;
 }
+function heapDrop(e) {   /* its wall came down: its bodies lie on the ground from now on, also once it is mended */
+  let n = 0; for (const b of S.dead || []) if (b.h) { const [s, x, y] = String(b.h).split(','); if (s === e.s && +x === e.x && +y === e.y && !b.f) { delete b.h; n++; } } if (n) bodyVer++;
+}
 const heapTile = (h) => (h.e.s === 'v' ? { x: h.o > 0 ? h.e.x : h.e.x - 1, y: h.e.y } : { x: h.e.x, y: h.o > 0 ? h.e.y : h.e.y - 1 });
 function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it, on the same side of the wall */
   const { x, y } = heapTile(h); for (const t of trapMap().values()) if (t.type === 'trench' && t.ch > 0 && Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: t.x + .5, y: t.y + .5 }) === h.o) return t; return null;
 }
-const heapNear = (x, y) => heapOn() && heapList().some((h) => { const t = heapTile(h); return Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: x + .5, y: y + .5 }) === h.o; });   /* a heap lies on or beside this tile */
+const heapNear = (x, y) => heapOn() && heapList().some((h) => { if (h.n < 2) return false; const t = heapTile(h); return Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: x + .5, y: y + .5 }) === h.o; });   /* a heap lies on or beside this tile */
 function heapTick() {   /* four times a second */
   if (HEAPS.demo) heapDemo();
   if (tick % 15 === 9 && S.heapWait) { const on = new Set(heapList().map((h) => h.key)); for (const k in S.heapWait) if (!on.has(k)) delete S.heapWait[k]; else if (S.heapWait[k] > 0) S.heapWait[k] -= 15; }   /* burnt, carted off or its wall down: a new heap there is warned about again */
@@ -138,7 +141,7 @@ function heapTick() {   /* four times a second */
     if (!on) continue;
     if (h.n >= HEAP.tell) { const t = heapTrench(h);
       if (t) { t.ch--; if (t.ch <= 0) Wd.bump(world); q.fire = tick + HEAP.burn; for (const b of h.L) b.f = 1; SFX('crackle'); note('routine', 'The Fire Trench is burning the bodies at the wall.', { at: { ...h.m }, float: '🔥', col: '#ffa040' }); continue; }
-      const d = heapWhen(); const first = S.heapTold !== d; if (first) S.heapWait = null; if (!(S.heapWait && h.key in S.heapWait) && heapSpot(h)) { if (!first && tick < HEAPS.said) continue;   /* its warning comes when the last one is HEAP.say old, and nobody climbs it before */ S.heapTold = d; (S.heapWait = S.heapWait || {})[h.key] = HEAPS.demo ? 90 : HEAP.hold; const key = h.key; HEAPS.said = tick + HEAP.say; note(first ? 'critical' : 'important', first ? 'Burn the body pile!' : 'Bodies piling up here too', { key: 'heap' + (first ? '' : key), icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there. A Fire Trench at that spot burns them.', live: () => heapList().some((o) => (first ? o.n >= HEAP.tell : o.key === key)) && heapOn() }); } }
+      const d = heapWhen(); const first = S.heapTold !== d; if (first) S.heapWait = null; if (!(S.heapWait && h.key in S.heapWait) && heapSpot(h)) { const by = !first && H.some((o) => o !== h && o.key in (S.heapWait || {}) && Math.hypot(o.m.x - h.m.x, o.m.y - h.m.y) < 3);   /* right beside one already warned about: the same time to act, no new message */ if (!first && !by && tick < HEAPS.said) continue;   /* its warning comes when the last one is HEAP.say old, and nobody climbs it before */ S.heapTold = d; (S.heapWait = S.heapWait || {})[h.key] = HEAPS.demo ? 90 : HEAP.hold; const key = h.key; if (!by) HEAPS.said = tick + HEAP.say; if (!by) note(first ? 'critical' : 'important', first ? 'Burn the body pile!' : 'Bodies piling up here too', { key: 'heap' + (first ? '' : key), icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there. A Fire Trench at that spot burns them.', live: () => heapList().some((o) => (first ? o.n >= HEAP.tell : o.key === key)) && heapOn() }); } }
     if (h.n >= HEAP.tell && !heapReady(h) && S.z.length > 40 && heapSpot(h)) heapCall(h, h.m);   /* a big horde gathers where a heap is growing */
     if (!heapHigh(h)) { q.next = Math.max(q.next, tick + 60); continue; } if (heapWaits(h) || tick < q.next && q.next - tick <= HEAP.gap) continue;
     if (S.z.reduce((n, z) => n + (z.leap && z.leap.heap === h.key && z.leap.p !== 2 ? 1 : 0), 0) >= HEAP.many + q.crowd / 8) continue; heapCall(h, h.m); let best = null, bd = HEAP.near;
