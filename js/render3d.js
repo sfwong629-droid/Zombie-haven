@@ -1335,7 +1335,7 @@ function syncGates(dt) {
     if (o.e.open) { m.dir = o.e.openDir || 1; dir = m.dir; }   /* a swarm pushed it (src/game/10l-gates.js): it stands wide until somebody shuts it */
     if (dir && !busy) m.dir = dir;   /* nobody in the way: it swings the way this one is walking, through shut if it was still closing */
     if (dir || busy) m.wide = veh; m.hold = dir || busy ? .25 : Math.max(0, m.hold - dt);
-    const want = m.hold > 0 ? (m.wide ? GATE.wide : GATE.open) * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
+    const shut = m.a === 0; const want = m.hold > 0 ? (m.wide ? GATE.wide : GATE.open) * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; if (shut && want && !o.e.open && G.SFX && !(G.S.sh)) G.SFX('gate_open', o.v ? { x: o.n, y: o.u + .5 } : { x: o.u + .5, y: o.n });   /* js/sound.js: at most once in five seconds */ m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
     if (Math.abs(want - m.a) < .012 && Math.abs(want - m.f) < .012) m.a = m.f = want;
     if (m.a !== was) poseGate(o);
     const rest = Math.abs(want - m.a) < .1; if (rest && !m.rest) gateShWant = true; m.rest = rest; }
@@ -6978,7 +6978,7 @@ const CK_SET = {
 function campSet(H) {
   const g = new THREE.Group(), Q = new Parts(), glow = [], flats = {}, AX = ZH.SH_AX, AY = ZH.SH_AY;
   for (const t of H.deco) { const f = CK_SET[t.k]; if (f) f(ckKit(Q, M4((AX + t.x + .5) * T, 0, (AY + t.y + .5) * T, (t.r || 0) * Math.PI / 2), glow, flats), t); }
-  for (const t of H.deco) if (t.k === 'ck_truck') { const v = facVeh(H.raid), U = v.userData; for (const q of [U.fire, U.beam]) if (q) q.removeFromParent(); for (const l of U.lamps || []) l.s.visible = false; v.position.set((AX + t.x + .5) * T, .02, (AY + t.y + .5) * T); v.rotation.y = t.yaw || 0; g.add(v); }   /* the faction's own truck, parked */
+  for (const t of H.deco) if (t.k === 'ck_truck') { const v = facVeh(t.vk || H.raid), U = v.userData; for (const q of [U.fire, U.beam]) if (q) q.removeFromParent(); for (const l of U.lamps || []) l.s.visible = false; v.position.set((AX + t.x + .5) * T, .02, (AY + t.y + .5) * T); v.rotation.y = t.yaw || 0; g.add(v); }   /* the faction's own truck, parked */
   Q.build(g, .03, true, 12); if (glow.length) g.add(new THREE.Mesh(mergeGeometries(glow), { foundry: ckHot, helix: ckCold }[H.raid] || tkGlow));
   for (const [col, list] of Object.entries(flats)) { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; m.renderOrder = 1; m.userData.noInk = true; g.add(m); }
   return g; }
