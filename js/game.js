@@ -4770,7 +4770,7 @@ function cmdTick() {   /* three times a second: show or hide the button, end com
     CMD.sel = CMD.sel.filter((id) => cmdFighters().some((q) => q.id === id)); if (!CMD.sel.length) CMD.holdMode = false; cmdPanel();
   }
   if (foes >= 3 && !can && !CMD && !S.sh && !S.cut && !titleOn && !ZOO && S.sv.length) { if (cmdNone !== S.day) { cmdNone = S.day; banner('⚔ Fighters · Nobody is fit to fight right now, so nobody can be led'); } }   /* 24 Dec: Take command went away without a word */
-  cmdPill(can); trkPill(can && trkCan()); ctBtn();
+  cmdPill(can); trkPill((can || HK) && trkCan()); ctBtn();
 }
 /* 24 Dec (owner, on the card "Should fights drop to normal speed by themselves, against your rule from 14 November?": "Yes, drop to normal speed"):
    when a fight starts at 2x or 3x the game goes to 1x. The player can press the speed button again and that choice holds for the rest of the fight;
@@ -12534,7 +12534,7 @@ const trkWay = (k, back, g, ...past) => { if (!trkIn(g)) return null; const v = 
 const trkGun = (q) => { const w = weaponOf(q); return w.ranged ? gtDmg(q, w) / (w.rate || 1) + rangeOf(q) * 3 : 0; };
 function trkPill(can) {   /* over Take command */
   let el = $('trkPill'); if (GT && GT.auto && GT.ph === 'drive' && !sel && !S.sh) { const p = Math.round(gtPc()), t = `${VEH[GT.k].icon} ${GT.home ? 'Heading home' : 'Auto'} <small>· ${p}%</small>`; if (!el || !el.classList.contains('au')) { if (el) el.remove(); el = document.createElement('button'); el.id = 'trkPill'; el.className = 'au'; el.setAttribute('aria-label', 'Take the wheel'); document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); trkWheel(); }; } if (el.dataset.t !== t) { el.dataset.t = t; el.innerHTML = t; el.classList.toggle('low', p < 45); } return; }
-  if (el && el.classList.contains('au')) { el.remove(); el = null; } if (!can || CMD || sel || !$('cmdPill')) { if (el) el.remove(); return; } if (el) return;
+  if (el && el.classList.contains('au')) { el.remove(); el = null; } if (!can || CMD || sel || (!HK && !$('cmdPill'))) { if (el) el.remove(); return; } if (el) return;
   el = document.createElement('button'); el.id = 'trkPill'; el.innerHTML = `${VEH[trkKinds()[0]].icon} ${VEH[trkKinds()[0]].bait ? 'Ride' : 'Drive'} out <small>· ${VEH[trkKinds()[0]].fuel} fuel</small>`; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); trkAsk(); }; }
 /* ---- who goes ---- */
 function trkAsk() {
@@ -12640,7 +12640,7 @@ function trkOut(at) {   /* out of the truck and people of the town again: at(i) 
   GT.crew.map((q, i) => [GT.at[i], q]).sort((a, b) => a[0] - b[0]).forEach(([i, q]) => S.sv.splice(Math.min(i, S.sv.length), 0, q)); for (const z of S.z) trkLet(z); }
 const trkSum = () => mtOn() ? mtSum() : `${GT.ran} run over, ${GT.shot} shot.`;
 function trkHome(walk) {   /* at the gate: on through it and back into its bay. walk: without the drive there */
-  if (HK && HK.on && HK.on.k === 'bus' && !hkMay()) return; const g = GT.home, t = GT.t; if (!walk && !trkIn(g) && GT.box.gates.some(trkIn)) { trkTurn(); return; }   /* something stands behind this one now: on to the next */ GT.goal = null; GT.mark = null; GT.revB = false; GT.way = walk ? null : trkWay(GT.k, true, g, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) { const on = mtLed(z); trkLet(z); if (on) mtLose(z); } GT.ph = 'in'; }
+  if (HK && !hkGate()) return; const g = GT.home, t = GT.t; if (!walk && !trkIn(g) && GT.box.gates.some(trkIn)) { trkTurn(); return; }   /* something stands behind this one now: on to the next */ GT.goal = null; GT.mark = null; GT.revB = false; GT.way = walk ? null : trkWay(GT.k, true, g, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) { const on = mtLed(z); trkLet(z); if (on) mtLose(z); } GT.ph = 'in'; }
 function trkDone() {
   const v = vehOf(GT.k), k = GT.k, g = GT.home, s = GT.way && vehSpot(k), say0 = trkSum(); if (v) S.veh[k] = trkWear(); trkOut((i) => s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : ({ x: g.ix + (i % 2 ? .3 : -.3), y: g.iy + (i > 1 ? .3 : 0) }));
   const say1 = say0 + (S.veh[k].broken ? ' It needs a repair.' : ''); GT = null; trkOff(); SFX('chime'); note('routine', `${VEH[k].icon} The ${VEH[k].name} is home. ${say1}`, { icon: VEH[k].icon }); banner(`${VEH[k].icon} ${VEH[k].name} home · ${say1}`); saveGame(); }
@@ -12931,7 +12931,7 @@ const CT_CASK = '<svg viewBox="0 0 20 24" width="18" height="22" aria-hidden="tr
      dead  they grab what is towed and hang on, which slows it. A swing or the fence scrapes them off; the riders shoot them
      bus   through any gate with nobody hanging on. The truck drives itself in, then the player says where the bus stands: a home for six
      cars  scrap at a gate, or something to swing. A Brute can be dragged for a while, then it tears loose */
-const HKC = { reach: 3.1, rope: .85, reel: .035, tail: .62, k: .09, c: .32, slack: .3, hang: 6, slow: .07, grab: 2.6, shake: .021, hit: .014, drag: 420, scrap: 12, most: 24 };
+const HKC = { reach: 3.1, rope: .85, reel: .035, tail: .62, k: .09, c: .32, slack: .3, hang: 6, slow: .1, grab: 2.6, shake: .026, hit: .014, drag: 420, scrap: 12, most: 24 };
 const HKB = { bus: { m: 1.5, L: .94, W: .29, cap: .64 }, car: { m: .8, L: .56, W: .26, cap: .92 }, brute: { m: 1, L: .34, W: .22, cap: .85 } };   /* weight, half its length and width, and how much of its speed the truck keeps */
 var HK = null, hkArm = !!window.ZH_HOOK;
 const hkBody = (k, x, y, yaw, o) => ({ k, ...HKB[k], w: { x, y }, yaw, vx: 0, vy: 0, om: 0, hp: 1, ...o });
@@ -13011,20 +13011,25 @@ function hkTick() {
   if (HK.on && HK.on.z) { const o = HK.on, z = o.z; z.w = { ...o.w }; z.moving = false; z.layT = tick + 30; z.downTo = z.stunT = tick + 125; z.downT = tick - 39; }
   if (D && HK.on && !HK.on.z) { const g = GT.box.gates.filter(trkIn).find((q) => dist(q, GT.t.w) < .95); if (g && HK.on.rope <= HKC.rope + .01) { if (HK.on.k === 'car') { if ((HK.gateT = (HK.gateT || 0) + 1) > 40) hkScrap(); } else if (hkMay()) { GT.home = g; trkHome(false); } } else HK.gateT = 0; }
   if (HK.on && HK.on.k === 'bus' && GT && GT.ph === 'in') { const o = HK.on, g = GT.gate; HK.inT = (HK.inT || 0) + 1; if (GT.way) GT.way.f = .8; if ((fenceGap(o.w) <= 0 && dist(o.w, { x: g.ix, y: g.iy }) > .9) || HK.inT > 900) hkPark(); }
-  if (HK.wait && !moving) { const n = world.buildings.find((q) => q.type === 'schoolbus'); if (n) { HK.wait = 0; for (const o of HK.things) if (o.k === 'bus') o.gone = 1; HK.roll = { b: n, t: 0 }; banner('🚌 School Bus · 6 beds'); } }
+  if (HK.wait && !moving) { const n = world.buildings.find((q) => q.type === 'schoolbus'); if (n) { HK.wait = 0; document.documentElement.classList.remove('hkPlace'); for (const o of HK.things) if (o.k === 'bus') o.gone = 1; HK.roll = { b: n, t: 0 }; hkHome(n); $('yesBuild').textContent = 'Build'; $('noBuild').style.visibility = ''; banner('🚌 School Bus · 6 beds'); } }
   if (HK.roll && ++HK.roll.t === 46) { const n = HK.roll.b; SFX('barrel_land', { x: n.x + n.w / 2, y: n.y + n.h / 2 }); HK.dust = { x: n.x + n.w / 2, y: n.y + n.h / 2 }; } if (HK.roll && HK.roll.t > 70) HK.roll = null;
 }
 const hkMay = () => { if (!hkHung().length) return true; if (!(HK.sayT > tick)) { HK.sayT = tick + 240; gtNews('Shake them off first.', true); } return false; };   /* nobody rides in on it */
+function hkGate() {   /* from trkHome, at the gate on the way home: false while the bus cannot come in. A car is scrap there, and a Brute is never let in */
+  const o = HK.on; HK.fly = null; if (!o) return true; if (o.k === 'bus') return hkMay(); if (o.z) hkLet(); else hkScrap(); return true; }
 function hkScrap() { const o = HK.on; HK.on = null; o.gone = 1; S.mat += HKC.scrap; gtFloat(o.w, `+${HKC.scrap} scrap`, '#c6ff4d'); gtPuff(o.w, 8); SFX('get_scrap', o.w); ui(); }
+function hkHome(n) {   /* people move in at once: first those without a bed of their own, then out of the tents */
+  fillBeds(n); for (const t of world.buildings) if (t.type === 'tent') while ((t.res || []).length && n.res.length < cap(n)) n.res.push(t.res.pop()); }
 /* ---- the bus is in: the player says where it stands ---- */
 function hkPark() {
   const o = HK.on, g = GT.gate, d = DEFS.schoolbus; HK.on = null; HK.inT = 0; o.parked = 1; o.vx = o.vy = o.om = 0; let at = null, bd = 1e9; const B = fenceBox();
   for (let r = 0; r < 2; r++) { const e = Wd.rotDef(d, r); for (let x = Math.floor(B.x0) + 1; x + e.w < B.x1; x++) for (let y = Math.floor(B.y0) + 1; y + e.h < B.y1; y++) { const c = { x: x + e.w / 2, y: y + e.h / 2 }, q = dist(c, o.w) + (r ? .5 : 0); if (q < bd && dist(c, { x: g.ix, y: g.iy }) > 2.2 && Wd.placementCheck(world, x, y, e, null).ok) { bd = q; at = { x, y, rot: r, w: e.w, h: e.h }; } } }
   GT.auto = 1; GT.autoT = tick; trkOff();   /* the crew take the truck to its bay by themselves */
   if (!at) { o.parked = 0; say('No room for the bus. Clear a 2×1 spot.'); return; }
-  const b = { type: 'schoolbus', ...at, q: d.q, a: d.a, staff: null }; world.buildings.push(b); moveBuilding(b); HK.wait = 1; centerOn(at.x + 1, at.y + .5, Math.max(.9, cam.z)); }
+  const b = { type: 'schoolbus', ...at, q: d.q, a: d.a, staff: null }; world.buildings.push(b); HK.wait = 1; document.documentElement.classList.add('hkPlace'); moveBuilding(b); $('yesBuild').textContent = 'Place'; $('noBuild').style.visibility = 'hidden';   /* it has to stand somewhere */ cmdPill(false); trkPill(false);
+  centerOn(at.x + 1, at.y + .5, Math.max(.9, cam.z)); }
 /* ---- what the player sees ---- */
-const HK_CSS = `html.hkOn #gt .wv,html.hkOn #gtAuto,html.hkOn #gt .box span:nth-of-type(2),html.hkOn #gt .bar.f{display:none}#gt #gtHook{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 26px);width:92px;height:92px;min-height:0;border-radius:50%;background:#c6ff4d;color:#1c2410;font-size:18px;font-weight:800;line-height:1.05;border:3px solid #0a0d1266}#gt #gtHook.off{opacity:.38}#gt #gtHook.let{background:#161a21e8;color:#fff;border-color:#ffffff40}@media (max-height:480px){#gt #gtHook{width:80px;height:80px}}`;
+const HK_CSS = `html.hkOn #gt .wv,html.hkOn #gtAuto,html.hkOn #gt .box span:nth-of-type(2),html.hkOn #gt .bar.f{display:none}#gt #gtHook{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 26px);width:92px;height:92px;min-height:0;border-radius:50%;background:#c6ff4d;color:#1c2410;font-size:18px;font-weight:800;line-height:1.05;border:3px solid #0a0d1266}#gt #gtHook.off{opacity:.38}#gt #gtHook.let{background:#161a21e8;color:#fff;border-color:#ffffff40}#gt:has(.card) #gtHook{display:none!important}html.hkOn body:not(:has(> #cmdPill)):not(:has(#infoPanel.show)):not(:has(#eventModal:not(:empty):not(.live))) #trkPill:not(.au){display:block!important;bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}html.hkPlace #nfBox{visibility:hidden!important}html.hkPlace #nfBox *{visibility:hidden!important}@media (max-height:480px){#gt #gtHook{width:80px;height:80px}html.hkPlace #dock,html.hkPlace #bottom,html.hkPlace #nBot,html.hkPlace #nTop,html.hkPlace #plaque{visibility:hidden!important}html.hkOn.hkPlace #confirmBar{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important}}`;
 function hkDom(o) { document.documentElement.classList.add('hkOn'); if (!$('hkCss')) { const c = document.createElement('style'); c.id = 'hkCss'; c.textContent = HK_CSS; document.head.appendChild(c); } const b = document.createElement('button'); b.id = 'gtHook'; b.textContent = 'Hook'; b.style.display = 'none'; b.onpointerdown = (e) => { e.stopPropagation(); e.preventDefault(); hkTap(); }; o.appendChild(b); }
 function hkOver(oval, lab, arrow, seen) {   /* from gtDraw */
   const btn = $('gtHook'), near = HK.on || HK.fly ? null : hkNear(), dr = hkDrive(); if (btn) { const s = HK.on ? 'Let go' : 'Hook'; if (btn.textContent !== s) btn.textContent = s; btn.classList.toggle('let', !!HK.on); btn.classList.toggle('off', !HK.on && !near); btn.style.display = dr && !GT.card ? '' : 'none'; } if (!dr) return;
@@ -13033,6 +13038,10 @@ function hkOver(oval, lab, arrow, seen) {   /* from gtDraw */
   if (HK.on && !HK.on.z && g) { if (seen(g)) lab(g, 'Gate', '#c6ff4d'); else arrow(g, '#c6ff4d', 'Gate'); } else if (bus && !HK.on && !seen(bus.w)) arrow(bus.w, '#ffd23e', 'Bus'); }
 /* ---- the test page: the test town by day, a bus and two cars outside, a few of the dead about; no cards or lessons ---- */
 function hkWait() { if (!(townIn && worldOK && !titleOn)) return; hkArm = false; if (testTown()) hkTest(); }
+function hkAgain() {   /* the truck is home: new wrecks and another Brute for the next drive */
+  const B = fenceBox(); for (const o of HK.things) if (o.k === 'car' && o.gone && !(HK.roll)) { const n = hkBody('car', ...(o.col ? [B.x1 - 8, B.y0 - 4.2, .3] : [B.x1 + 3.4, B.y0 + 6, 1.1]), { col: o.col }); gtKeep(n.w); HK.things[HK.things.indexOf(o)] = n; }
+  if (!S.z.some((z) => z.type === 'brute' && z.hp > 0)) { const w = { x: B.x1 + 4.5, y: B.y0 + 3.2 }; gtKeep(w); hkSpawn('brute', w); }
+  for (let i = S.z.filter((z) => z.hp > 0 && !z.zoo).length; i < 10; i++) { const w = { x: B.x1 + 2 + rnd() * 3, y: B.y0 - 3 + rnd() * 14 }; gtKeep(w); hkSpawn('walker', w); } }
 function hkTest() {
   { const l = $('lkBox'); if (l) l.remove(); } awayFrom = 0; eventQueue.length = 0; { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closeP(); LES = null; for (const i of ['lesCard', 'lesRing', 'lesSpot']) { const e = $(i); if (e) e.remove(); }
   const K = ['rifle', 'crossbow', 'pistol', 'shotgun', 'bow']; let k = 0; for (const q of S.sv) if (isFighter(q)) { q.eq = { ...(q.eq || {}), weapon: K[k++ % K.length] }; q.dry = false; q.ammo = weaponOf(q).mag || 0; }
@@ -13040,7 +13049,7 @@ function hkTest() {
   const B = fenceBox(); if (!garages().length) { const d = DEFS.garage; let at = null, bd = 1e9; for (let x = Math.floor(B.x0) + 1; x < B.x1 - 2; x++) for (let y = Math.floor(B.y0) + 1; y < B.y1 - 2; y++) { const s = dist({ x, y }, { x: B.x1 - 7, y: B.y0 + 6 }); if (s < bd && Wd.placementCheck(world, x, y, d, null).ok) { bd = s; at = { x, y }; } } if (at) { world.buildings.push({ type: 'garage', ...at, w: d.w, h: d.h, rot: 0, q: d.q, a: d.a, staff: null }); Wd.bump(world); } }
   const X = B.x1, Y = B.y0; HK = { on: null, fly: null, saw: {}, things: [hkBody('bus', X + 3.6, Y - 4, 2.5), hkBody('car', X + 3.4, Y + 6, 1.1, { col: 0 }), hkBody('car', X - 8, Y - 4.2, .3, { col: 1 })] };
   for (const o of HK.things) gtKeep(o.w); const u = HK.things[0].w; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + rnd() * .4, r = 1.5 + rnd() * 2.6, w = { x: u.x + Math.cos(a) * r, y: u.y + Math.sin(a) * r }; gtKeep(w); if (fenceGap(w) > .8) hkSpawn(i % 5 === 4 ? 'runner' : 'walker', w); } for (const [x, y] of [[X + 2, Y - .5], [X + 1.6, Y + 3], [X + 2.6, Y + 5], [X + 1.4, Y + 8], [X - 3, Y - 2], [X - 6, Y - 1.4], [X - 9, Y - 2.4]]) hkSpawn('walker', { x: x + rnd() * .6, y: y + rnd() * .6 });   /* on the ways home */ hkSpawn('brute', { x: X + 4.5, y: Y + 3.2 });
-  const keep = () => { if (!world || S.sh) return; S.fuel = Math.max(S.fuel, 10); S.ammo = Math.max(S.ammo, 150); if (HK.things.some((o) => o.k === 'bus' && !o.gone) && (S.hour >= 17 || S.hour < 8)) S.hour = 9;   /* daylight until the bus is home */ if (GT && GT.ph === 'wreck' && GT.crew.every((q) => q.hp <= 0 || fenceGap(q.w) <= 0)) { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } if (!GT) { S.veh.pickup = { wear: 0 }; for (const q of S.sv) { if (q.mode === 'down' || q.mode === 'hospital') enterFree(q, 0); q.hp = Math.max(q.hp, q.max * .8); q.fever = null; } } };
+  const keep = () => { if (!world || S.sh) return; S.fuel = Math.max(S.fuel, 10); S.ammo = Math.max(S.ammo, 150); if (HK.things.some((o) => o.k === 'bus' && !o.gone) && (S.hour >= 17 || S.hour < 8)) S.hour = 9;   /* daylight until the bus is home */ if (GT && GT.ph === 'wreck' && GT.crew.every((q) => q.hp <= 0 || fenceGap(q.w) <= 0)) { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } if (!GT) { S.veh.pickup = { wear: 0 }; for (const q of S.sv) { if (q.mode === 'down' || q.mode === 'hospital') enterFree(q, 0); q.hp = Math.max(q.hp, q.max * .8); q.fever = null; } hkAgain(); } };
   keep(); setInterval(keep, 2000); trkAsk(); if (GT) { trkGo(); gtNews('Go and hook the school bus.'); } }
 /* ---- 3D.108 Strongholds as their own map (owner 11 Nov: "Yes build them"). The squad of up to 4 leaves the town and fights
    through three areas and a boss room in real time, on a separate arena that the camera follows. Live calls: Focus the boss,
@@ -16799,7 +16808,7 @@ function updatePreview(x, y) {
   const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = placeChk(x, y, sel.rot);
   preview = { type: sel.type, x, y, w: d.w, h: d.h, rot: (sel.rot | 0) & 3, q: d.q, a: d.a, ok: chk.ok, why: chk.why };
   const afford = true;   /* V3D.23: a site can start before you have everything; builders bring materials as they come */
-  $('confirmName').textContent = `${d.name.toUpperCase()} · ${d.w}×${d.h}` + (moving ? ' · MOVE (free)' : sel.upgFrom ? ` · UPGRADE · ${costShort(bCost(d))}` : ` · ${costShort(bCost(d))}`) + (!chk.ok ? ' · ' + chk.why.toUpperCase() : !moving && !canPay(bCost(d)) ? ' · STILL NEED ' + missText(bCost(d)).toUpperCase() : '') + (chk.ok ? (() => { const pv = { type: sel.type, x, y, w: d.w, h: d.h }, c = combos(pv); comboCache.map.delete(pv); return c.names.length ? ' · ★ ' + c.names.map((n) => n.split(' (')[0]).join(', ') : ''; })() : '');
+  $('confirmName').textContent = `${d.name.toUpperCase()} · ${d.w}×${d.h}` + (HK && HK.wait ? '' : moving ? ' · MOVE (free)' : sel.upgFrom ? ` · UPGRADE · ${costShort(bCost(d))}` : ` · ${costShort(bCost(d))}`) + (!chk.ok ? ' · ' + chk.why.toUpperCase() : !moving && !canPay(bCost(d)) ? ' · STILL NEED ' + missText(bCost(d)).toUpperCase() : '') + (chk.ok ? (() => { const pv = { type: sel.type, x, y, w: d.w, h: d.h }, c = combos(pv); comboCache.map.delete(pv); return c.names.length ? ' · ★ ' + c.names.map((n) => n.split(' (')[0]).join(', ') : ''; })() : '');
   const go = chk.ok && afford; $('yesBuild').disabled = !go; $('yesBuild').style.opacity = go ? 1 : .45; $('confirmBar').style.display = 'block';
 }
 function pushUnitsOut(b) {
@@ -16828,7 +16837,7 @@ function confirmPreview() { if (sel && sel.kind === 'burn') { burnSet(); return;
   }
   if (!moving) { SFX('build'); payCost(bCost(d)); S.builtCount++; renownGain(1, 'Construction'); banner('🔨 ' + d.name.toUpperCase() + ' BUILT'); if (DEFS[sel.type].fam === 'water' && S.stage === 0) { S.stage = 1; renownGain(5, 'Water secured'); questFlash(); hvStartCheck(); } }
   const od = moving && Wd.doorPoint(moving), inside = moving ? S.sv.filter((u) => insideBuilding(u) === moving) : [];
-  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (moving) { carryOccupants(moving, nb, od, inside); hxMoved(moving, nb); } if (nb.staff) nb.staff.post = nb; autoStaff(); say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); if (moving && LES && LES.b === 'move') lesPlaced(); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
+  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (moving) { carryOccupants(moving, nb, od, inside); hxMoved(moving, nb); } if (nb.staff) nb.staff.post = nb; autoStaff(); if (!(HK && HK.wait)) say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); if (moving && LES && LES.b === 'move') lesPlaced(); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
 }
 /* 3D.305 (Balance chat; owner, 22 Nov, Q1: building keeps today's quick speed and carries on at that same speed while away; rule 1 of
    13-LONG-GAME): while the player is away, every building site and upgrade is fed from the stock (what people would have carried, as far as the

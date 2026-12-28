@@ -24,7 +24,7 @@ const trkWay = (k, back, g, ...past) => { if (!trkIn(g)) return null; const v = 
 const trkGun = (q) => { const w = weaponOf(q); return w.ranged ? gtDmg(q, w) / (w.rate || 1) + rangeOf(q) * 3 : 0; };
 function trkPill(can) {   /* over Take command */
   let el = $('trkPill'); if (GT && GT.auto && GT.ph === 'drive' && !sel && !S.sh) { const p = Math.round(gtPc()), t = `${VEH[GT.k].icon} ${GT.home ? 'Heading home' : 'Auto'} <small>· ${p}%</small>`; if (!el || !el.classList.contains('au')) { if (el) el.remove(); el = document.createElement('button'); el.id = 'trkPill'; el.className = 'au'; el.setAttribute('aria-label', 'Take the wheel'); document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); trkWheel(); }; } if (el.dataset.t !== t) { el.dataset.t = t; el.innerHTML = t; el.classList.toggle('low', p < 45); } return; }
-  if (el && el.classList.contains('au')) { el.remove(); el = null; } if (!can || CMD || sel || !$('cmdPill')) { if (el) el.remove(); return; } if (el) return;
+  if (el && el.classList.contains('au')) { el.remove(); el = null; } if (!can || CMD || sel || (!HK && !$('cmdPill'))) { if (el) el.remove(); return; } if (el) return;
   el = document.createElement('button'); el.id = 'trkPill'; el.innerHTML = `${VEH[trkKinds()[0]].icon} ${VEH[trkKinds()[0]].bait ? 'Ride' : 'Drive'} out <small>· ${VEH[trkKinds()[0]].fuel} fuel</small>`; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); trkAsk(); }; }
 /* ---- who goes ---- */
 function trkAsk() {
@@ -130,7 +130,7 @@ function trkOut(at) {   /* out of the truck and people of the town again: at(i) 
   GT.crew.map((q, i) => [GT.at[i], q]).sort((a, b) => a[0] - b[0]).forEach(([i, q]) => S.sv.splice(Math.min(i, S.sv.length), 0, q)); for (const z of S.z) trkLet(z); }
 const trkSum = () => mtOn() ? mtSum() : `${GT.ran} run over, ${GT.shot} shot.`;
 function trkHome(walk) {   /* at the gate: on through it and back into its bay. walk: without the drive there */
-  if (HK && HK.on && HK.on.k === 'bus' && !hkMay()) return; const g = GT.home, t = GT.t; if (!walk && !trkIn(g) && GT.box.gates.some(trkIn)) { trkTurn(); return; }   /* something stands behind this one now: on to the next */ GT.goal = null; GT.mark = null; GT.revB = false; GT.way = walk ? null : trkWay(GT.k, true, g, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) { const on = mtLed(z); trkLet(z); if (on) mtLose(z); } GT.ph = 'in'; }
+  if (HK && !hkGate()) return; const g = GT.home, t = GT.t; if (!walk && !trkIn(g) && GT.box.gates.some(trkIn)) { trkTurn(); return; }   /* something stands behind this one now: on to the next */ GT.goal = null; GT.mark = null; GT.revB = false; GT.way = walk ? null : trkWay(GT.k, true, g, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) { const on = mtLed(z); trkLet(z); if (on) mtLose(z); } GT.ph = 'in'; }
 function trkDone() {
   const v = vehOf(GT.k), k = GT.k, g = GT.home, s = GT.way && vehSpot(k), say0 = trkSum(); if (v) S.veh[k] = trkWear(); trkOut((i) => s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : ({ x: g.ix + (i % 2 ? .3 : -.3), y: g.iy + (i > 1 ? .3 : 0) }));
   const say1 = say0 + (S.veh[k].broken ? ' It needs a repair.' : ''); GT = null; trkOff(); SFX('chime'); note('routine', `${VEH[k].icon} The ${VEH[k].name} is home. ${say1}`, { icon: VEH[k].icon }); banner(`${VEH[k].icon} ${VEH[k].name} home · ${say1}`); saveGame(); }
