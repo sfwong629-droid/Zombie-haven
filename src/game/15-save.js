@@ -5,7 +5,7 @@ const SKIP = new Set(['ctAt', 'kd', 'fcAt', 'fcOwn', 'act', 'actAt', 'actN', 'ga
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
    Check: tests/run_tests.py bldsave. The old-save check (20 Dec) adds the day of fire safety after a repair (safeUntil) and the worker hours (wh);
    an upgrade's materials still on the way (inb) start again from zero, as nobody is carrying them after a load (checks: savekeep, oldring). */
-const B_KEEP = ['brl', 'brlD', 'upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy', 'gOn', 'veh'];   /* veh: which vehicle stands in this Garage */
+const B_KEEP = ['brl', 'brlD', 'brlW', 'upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy', 'gOn', 'veh'];   /* veh: which vehicle stands in this Garage */
 function oneTile(b) {   /* 26 Dec: a Garage is one tile now. An older one (2 x 1) keeps the tile behind its door, so the way to it stays free */
   if (!b || b.type !== 'garage' || (b.w || 1) * (b.h || 1) !== 2) return b; const a = Wd.approachTile(b), [u, v] = [[0, -1], [-1, 0], [0, 1], [1, 0]][(b.rot | 0) & 3]; return { ...b, x: a.x + u, y: a.y + v, w: 1, h: 1 }; }
 function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[k] !== false) o[k] = k === 'upg' ? { ...JSON.parse(JSON.stringify(b.upg)), inb: {} } : Array.isArray(b[k]) ? b[k].slice() : b[k]; return o; }

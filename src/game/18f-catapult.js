@@ -9,10 +9,10 @@
    a Walker loses under a third of its health to a hit; they lie CTC.lie ticks and take a second and a half to get up, which is the town's chance.
    Barrels: a rack of CTC.rack, filled up every morning from the stock, two scrap each (not wood: at level 9 and up a town has none to spare). Two people who don't fight run to it and load; alone it loads slowly.
    It takes the whole screen while it is used (html.gtOn, as the truck does), so a finger here is never also a finger on the stick or on the map. */
-const CTC = { rack: 12, cost: 2, keep: 10, load: [230, 180, 140], min: 2.5, max: 18, gain: 2.5, wall: .75, roll: .13, drag: .0171, hit: .58, land: .85, far: 5.5, boom: 1.45, dmg: 9, blast: 9, own: .25, boss: .01, lie: 150, big: 90, foes: 5, reach: 3, quiet: 420, zmin: .55, zmax: 1.7 };
+const CTC = { rack: 12, cost: 2, keep: 10, load: [230, 180, 140], min: 2.5, max: 18, gain: 2.5, wall: .75, roll: .13, drag: .0171, hit: .58, land: .85, far: 5.5, boom: 1.45, dmg: 9, blast: 9, own: .25, boss: .01, lie: 150, big: 90, foes: 5, reach: 3, quiet: 420, again: 3600, zmin: .55, zmax: 1.7 };
 var CT = null, ctAir = [];   /* ctAir: barrels on their way. They land whether or not the player is still there */
 const ctOn = () => !!CT;
-const ctB = () => (typeof world === 'undefined' ? null : world.buildings.find((b) => b.type === 'catapult' && !b.unpaid && !b.burnt)), ctN = (b) => (b.brl == null ? CTC.rack : b.brl), ctMid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+const ctB = () => (typeof world === 'undefined' ? null : world.buildings.find((b) => b.type === 'catapult' && !b.burnt)), ctN = (b) => (b.brl == null ? CTC.rack : b.brl), ctMid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 const CT_OFF = ['zleap', 'zsurface', 'zbrush', 'zperch', 'zhold'];
 /* the fence by its own pieces. Not fenceGap: that box takes in the buildings too, so one that stands outside made the ground around it "inside", and the dead there could not be hit */
 const CTB = { ver: -1, w: null, b: null };
@@ -22,10 +22,10 @@ function ctGap(w) {
   const b = CTB.b; return b ? Math.max(b.x0 - w.x, w.x - b.x1, b.y0 - w.y, w.y - b.y1, 0) : fenceGap(w); }
 const ctSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && ctGap(z.w) > 0 && !z.ab && !z.gtF && !CT_OFF.includes(z.mode);
 const ctFoes = (b) => { const c = ctMid(b); return S.z.filter((z) => ctSees(z) && dist(z.w, c) < CTC.max + CTC.reach && (z.siege || z.human || z.type === 'boss' || nearTown(z.w, 3))); };
-const ctCan = (n = 1) => { if (CT || LT || gtCtl() || S.sh || S.cut || titleOn || ZOO || moving) return false; const b = ctB(); return !!b && ctN(b) > 0 && ctFoes(b).length >= n; };
+const ctCan = (n = 1) => { if (CT || LT || gtCtl() || S.sh || S.cut || titleOn || ZOO || moving) return false; const b = ctB(); if (!b || ctN(b) < 1) return false; const F = ctFoes(b); return F.length >= (tick - b.ctL < CTC.again || F.some((z) => z.type === 'boss') ? 1 : n); };   /* one is enough for a boss, or when it was used a moment ago */
 function ctDaily() {   /* at six in the morning (not at midnight, when the day turns, in the middle of the fight): the rack is filled up again, as far as the stock goes */
-  const b = ctB(), d = b && S.day - (b.brlD ?? -9); if (!b || d < 1 || (d < 2 && S.hour < 6)) return; if (ctN(b) >= CTC.rack) { b.brlD = S.day; return; } const n = Math.max(0, Math.min(CTC.rack - ctN(b), Math.floor(((S.mat || 0) - CTC.keep) / CTC.cost))); if (!n) return;   /* nothing to spare yet: it goes on looking through the day */ b.brlD = S.day;
-  b.brl = ctN(b) + n; S.mat -= n * CTC.cost; flow('mat', 'Catapult barrels', -n * CTC.cost); }
+  const b = ctB(), d = b && S.day - (b.brlD ?? -9); if (!b) return; if (d >= 2 || (d === 1 && S.hour >= 6)) { b.brlD = S.day; b.brlW = CTC.rack - ctN(b); }   /* brlW: how many this morning's refill still owes. Too little to spare: the rest is bought through the day, but not what is thrown after it */
+  const n = Math.min(b.brlW || 0, CTC.rack - ctN(b), Math.floor(((S.mat || 0) - CTC.keep) / CTC.cost)); if (!(n > 0)) return; b.brlW -= n; b.brl = ctN(b) + n; S.mat -= n * CTC.cost; flow('mat', 'Catapult barrels', -n * CTC.cost); }
 /* ---- the round button of an attack ---- */
 function ctBtn() {   /* three times a second, from cmdTick's look */
   let el = $('ctBtn'); const b = !sel && !modalOpen && ctCan(el ? 1 : CTC.foes) ? ctB() : null; if (!b) { if (el) el.remove(); return; }
@@ -37,12 +37,12 @@ function ctReset() { if (CT) { CT = null; document.documentElement.classList.rem
 /* ---- there and back ---- */
 function ctGo() {
   if (!ctCan()) return false; const b = ctB(); closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null; if (CMD) { CMD.holdMode = CMD.throwMode = false; if (CMD.paused) CMD.paused = false; }
-  CT = { b, was: { x: cam.x, y: cam.y, z: cam.z, w: VW, h: VH }, c: ctMid(b), hold: null, fin: new Map(), queue: null, yaw: 0, load: 0, arm: 1, still: 0, t: 0, down: 0, shots: 0, zm: 1, at: null, say: '', sayT: 0, said: {}, crew: [] };
+  CT = { b, was: { x: cam.x, y: cam.y, z: cam.z, w: VW, h: VH, at: unproject(VW / 2, VH * .46) }, c: ctMid(b), hold: null, fin: new Map(), queue: null, yaw: 0, load: 0, arm: 1, still: 0, t: 0, down: 0, shots: 0, zm: 1, at: null, say: '', sayT: 0, said: {}, crew: [] };
   CT.ready = !(b.ctT > tick); if (!CT.ready) { CT.arm = .2; CT.load = 40; } const F = ctFoes(b), n = ctNear(F); if (n) CT.yaw = CT.yawTo = Math.atan2(n.y - CT.c.y, n.x - CT.c.x);
   ctCrewPick(); gtCss(); document.documentElement.classList.add('gtOn'); ctView(true); ctHud(); SFX('click'); const p = $('ctBtn'); if (p) p.remove(); return true; }
 function ctLeave(why) {
-  if (!CT) return; const C = CT; CT = null; for (const q of C.crew) if (q.ctAt) { delete q.ctAt; if (['walk', 'hammer', 'wait'].includes(q.mode)) enterFree(q, 0); } if (!C.ready) C.b.ctT = tick + CTC.load[0] - C.load;
-  document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); if (C.was.w === VW && C.was.h === VH) { cam.x = C.was.x; cam.y = C.was.y; cam.z = C.was.z; }   /* back to where the player was looking */ clampCam(); updateZoomLabel(); if (CMD) cmdPanel(); else cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); if (why) banner(`${why} · ${C.down} knocked down`); setTimeout(nextEventPopup, 0); }
+  if (!CT) return; const C = CT; CT = null; C.b.ctL = tick; for (const q of C.crew) if (q.ctAt) { delete q.ctAt; if (['walk', 'hammer', 'wait'].includes(q.mode)) enterFree(q, 0); } if (!C.ready) C.b.ctT = tick + CTC.load[0] - C.load;
+  document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); if (C.was.w === VW && C.was.h === VH) { cam.x = C.was.x; cam.y = C.was.y; cam.z = C.was.z; } else centerOn(C.was.at.x, C.was.at.y, C.was.z);   /* back to where the player was looking */ clampCam(); updateZoomLabel(); if (CMD) cmdPanel(); else cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); if (why) banner(`${why} · ${C.down} knocked down`); setTimeout(nextEventPopup, 0); }
 const ctNear = (F) => { if (!F.length) return null; const c = CT.c; let b = null, bs = -1; for (const z of F) { const n = F.filter((q) => dist(q.w, z.w) < 2).length - dist(z.w, c) * .25; if (n > bs || !b) { bs = n; b = z; } } return b.w; };   /* the thickest crowd that is near */
 /* ---- the two who load it ---- */
 function ctCrewPick() {
@@ -73,7 +73,7 @@ const ctHard = (n) => n * danger() * DF().z;   /* as the dead grow tougher so do
 function ctHit(z, b, vx, vy, h, n, stop) {   /* one body: thrown aside, dead or not. A big one takes the blow, and stops the barrel */
   if (!ctSees(z) || z.hp <= 0) return false; const big = gtBig(z), k = Math.round(z.type === 'boss' ? Math.min(ctHard(n) * .5, z.max * CTC.boss) : ctHard(n)); zNum(z, null, k, '', '#ffcf6a', 45); z.hitT = 9; delete z.pinW; delete z.shv;
   if (big) { z.hp -= k; if (z.type !== 'boss') z.stunT = tick + CTC.big; ctGot(z, b); if (z.hp <= 0) trkDead(z); if (stop) b.v = 0; return true; }
-  const kill = z.hp <= k; ctGot(z, b); if (!kill) z.hp -= k; z.col = null; z.target = null; z.path = null; if (GT) GT.ran++;   /* trkFly takes it back */ z.gtF = { vx, vy, t: 0, n: 24 + Math.floor(rnd() * 8), h, r: rnd() < .5 ? -1.4 : 1.4, kill: kill ? 1 : 0, lie: CTC.lie }; if (!kill && GT) GT.ran--; return true; }
+  const kill = z.hp <= k; ctGot(z, b); if (!kill) z.hp -= k; z.col = null; z.target = null; z.path = null; if (['zbreak', 'zbash'].includes(z.mode)) { z.mode = z.siege ? 'zmarch' : 'idle'; z.wallT = z.bldT = null; z.goalT = 0; }   /* out of reach of what it was hitting */ if (GT) GT.ran++;   /* trkFly takes it back */ z.gtF = { vx, vy, t: 0, n: 24 + Math.floor(rnd() * 8), h, r: rnd() < .5 ? -1.4 : 1.4, kill: kill ? 1 : 0, lie: CTC.lie }; if (!kill && GT) GT.ran--; return true; }
 /* one of the town out there (28 Dec, Sik Fai: "make it damage and knock down surivior too if hit by it"): once for each barrel, a quarter of their health less what they wear, off their feet for CTC.lie ticks, then up again. Behind the fence nobody is hit */
 const ctOut1 = (q) => q.hp > 0 && q.w && !q.kd && !q.gtRide && !q.gtDrive && !q.opOn && !['away', 'down', 'hospital'].includes(q.mode) && !insideBuilding(q) && ctGap(q.w) > 0;
 function ctHurt(q, b, a) {
@@ -104,7 +104,7 @@ let ctTags = [];
 function ctTick() {
   if (ctAir.length) { for (const b of ctAir) ctBarrel(b); ctAir = ctAir.filter((b) => !b.done); } if (ctTags.length) { for (const q of ctTags) q.a--; ctTags = ctTags.filter((q) => q.a > 0); } if (tick % 60 === 0) ctDaily(); if (!CT) return;
   const C = CT, b = C.b; C.t++; if (b.burnt || !world.buildings.includes(b)) { ctLeave('The catapult is wrecked'); return; } if (S.sh || S.cut || titleOn || gtCtl()) { ctLeave(); return; }
-  if (!C.ready) { const need = CTC.load[C.crew.filter((q) => q.ctAt && q.hp > 0 && q.mode !== 'down' && dist(q.w, q.ctAt) < .4).length]; C.load += CTC.load[0] / need; if (C.load > 24) C.arm = ctN(b) ? Math.min(1, (C.load - 24) / (CTC.load[0] - 24)) : 0; if (C.load >= CTC.load[0] && ctN(b)) { C.ready = true; C.arm = 1; SFX('click'); if (C.queue) { const q = C.queue; C.queue = null; ctThrow(q); } } }
+  if (!C.ready) { const need = CTC.load[C.crew.filter((q) => q.ctAt && q.hp > 0 && q.mode !== 'down' && dist(q.w, q.ctAt) < .4).length]; C.load += CTC.load[0] / need * (b.unpaid ? .5 : 1);   /* upkeep not paid: half as fast */ if (C.load > 24) C.arm = ctN(b) ? Math.min(1, (C.load - 24) / (CTC.load[0] - 24)) : 0; if (C.load >= CTC.load[0] && ctN(b)) { C.ready = true; C.arm = 1; SFX('click'); if (C.queue) { const q = C.queue; C.queue = null; ctThrow(q); } } }
   { const to = (C.hold && C.hold.aim) || C.queue ? C.yawTo : C.yaw; C.yaw += Math.max(-.07, Math.min(.07, gtTurn(C.yaw, to))); }
   if (tick % 180 === 0) ctCrewPick();   /* one who was scared off is replaced */ if (tick % 20) return; const F = ctFoes(b); C.look = ctNear(F); C.still = F.length || C.hold ? 0 : C.still + 20; if (ctN(b) < 1 && !ctAir.length && (C.dry = (C.dry || 0) + 20) > 90) { ctLeave('No barrels left'); return; } if (C.still >= CTC.quiet && !ctAir.length) { ctLeave('Nobody left out there'); return; } }
 /* ---- what the player sees ---- */
