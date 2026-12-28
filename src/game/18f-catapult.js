@@ -46,7 +46,7 @@ function ctLeave(why) {
 const ctNear = (F) => { if (!F.length) return null; const c = CT.c; let b = null, bs = -1; for (const z of F) { const n = F.filter((q) => dist(q.w, z.w) < 2).length - dist(z.w, c) * .25; if (n > bs || !b) { bs = n; b = z; } } return b.w; };   /* the thickest crowd that is near */
 /* ---- the two who load it ---- */
 function ctCrewPick() {
-  CT.crew = CT.crew.filter((q) => q.ctAt); if (CT.crew.length > 1) return; const b = CT.b, c = CT.c, at = []; for (let x = b.x - 1; x <= b.x + b.w; x++) for (let y = b.y - 1; y <= b.y + b.h; y++) { if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) continue; if (Wd.walkable(world, x, y) && ctGap({ x: x + .5, y: y + .5 }) <= 0) at.push({ x: x + .5, y: y + .5 }); }
+  CT.crew = CT.crew.filter((q) => q.ctAt && q.hp > 0 && q.mode !== 'down'); if (CT.crew.length > 1) return; const b = CT.b, c = CT.c, at = []; for (let x = b.x - 1; x <= b.x + b.w; x++) for (let y = b.y - 1; y <= b.y + b.h; y++) { if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) continue; if (Wd.walkable(world, x, y) && ctGap({ x: x + .5, y: y + .5 }) <= 0) at.push({ x: x + .5, y: y + .5 }); }
   const L = S.sv.filter((q) => trkAble(q) && !q.ctAt && !threatOf(q) && !q.kd && q.hp >= q.max * .5 && !q.carrying && !q.rescuing && !isFighter(q) && !q.cmd && !q.opOn && dist(q.w, c) < 16).sort((p, q) => dist(p.w, c) - dist(q.w, c)).slice(0, 2 - CT.crew.length);
   for (const q of L) { at.sort((p, r) => dist(p, q.w) - dist(r, q.w)); const i = at.findIndex((p) => !CT.crew.some((o) => dist(o.ctAt, p) < 1.5)); if (i < 0) break; cmdOut(q); q.target = null; q.ctAt = at.splice(i, 1)[0]; q.path = null; CT.crew.push(q); } }
 function ctCrew(s) {   /* from ai: true while they are at it */
@@ -78,7 +78,9 @@ function ctHit(z, b, vx, vy, h, n, stop) {   /* one body: thrown aside, dead or 
 const ctOut1 = (q) => q.hp > 0 && q.w && !q.kd && !q.gtRide && !q.gtDrive && !q.opOn && !['away', 'down', 'hospital'].includes(q.mode) && !insideBuilding(q) && ctGap(q.w) > 0;
 function ctHurt(q, b, a) {
   if ((b.own ||= new Set()).has(q) || !ctOut1(q)) return; b.own.add(q); const n = Math.max(1, Math.round(q.max * CTC.own * gearHurt(q) * (1 - dmgReduce(q)))); q.hp -= n; q.hitT = 9; q.hitBy = null; floats.push({ w: { ...q.w }, t: '-' + n, a: 45, col: '#ff6d60' }); SFX('hurt');
-  if (q.hp <= 0) { knockDown(q); return; } q.kd = { t: tick, lay: tick + 26 + CTC.lie, up: tick + 26 + CTC.lie + 60, vx: Math.cos(a) * .035, vy: Math.sin(a) * .035 }; q.target = null; q.path = null; }
+  if (q.hp <= 0) { knockDown(q); return; }
+  if (q.carrying || ['rescueCarry', 'clean'].includes(q.mode)) { const p = q.carrying; if (p && p.rescuer === q) p.rescuer = null; q.carrying = q.rescuing = null; enterFree(q, 0); }   /* whoever they were bringing home lies where they fell, for the next one (or them, once up) to fetch; a load of bodies too (cleanLost) */
+  q.kd = { t: tick, lay: tick + 26 + CTC.lie, up: tick + 26 + CTC.lie + 60, vx: Math.cos(a) * .035, vy: Math.sin(a) * .035 }; q.target = null; q.path = null; }
 function ctLying(s) {   /* from ai: true while they are off their feet */
   const k = s.kd; if (!k) return false; if (tick >= k.up || tick < k.t || s.hp <= 0 || ['away', 'down', 'hospital'].includes(s.mode)) { delete s.kd; return false; }
   s.moving = false; if (tick - k.t < 22) moveSlide(s, { x: s.w.x + k.vx * 9, y: s.w.y + k.vy * 9 }, .035); s.moving = false; return true; }
@@ -102,7 +104,7 @@ let ctTags = [];
 function ctTick() {
   if (ctAir.length) { for (const b of ctAir) ctBarrel(b); ctAir = ctAir.filter((b) => !b.done); } if (ctTags.length) { for (const q of ctTags) q.a--; ctTags = ctTags.filter((q) => q.a > 0); } if (tick % 60 === 0) ctDaily(); if (!CT) return;
   const C = CT, b = C.b; C.t++; if (b.burnt || !world.buildings.includes(b)) { ctLeave('The catapult is wrecked'); return; } if (S.sh || S.cut || titleOn || gtCtl()) { ctLeave(); return; }
-  if (!C.ready) { const need = CTC.load[C.crew.filter((q) => q.ctAt && dist(q.w, q.ctAt) < .4).length]; C.load += CTC.load[0] / need; if (C.load > 24) C.arm = ctN(b) ? Math.min(1, (C.load - 24) / (CTC.load[0] - 24)) : 0; if (C.load >= CTC.load[0] && ctN(b)) { C.ready = true; C.arm = 1; SFX('click'); if (C.queue) { const q = C.queue; C.queue = null; ctThrow(q); } } }
+  if (!C.ready) { const need = CTC.load[C.crew.filter((q) => q.ctAt && q.hp > 0 && q.mode !== 'down' && dist(q.w, q.ctAt) < .4).length]; C.load += CTC.load[0] / need; if (C.load > 24) C.arm = ctN(b) ? Math.min(1, (C.load - 24) / (CTC.load[0] - 24)) : 0; if (C.load >= CTC.load[0] && ctN(b)) { C.ready = true; C.arm = 1; SFX('click'); if (C.queue) { const q = C.queue; C.queue = null; ctThrow(q); } } }
   { const to = (C.hold && C.hold.aim) || C.queue ? C.yawTo : C.yaw; C.yaw += Math.max(-.07, Math.min(.07, gtTurn(C.yaw, to))); }
   if (tick % 180 === 0) ctCrewPick();   /* one who was scared off is replaced */ if (tick % 20) return; const F = ctFoes(b); C.look = ctNear(F); C.still = F.length || C.hold ? 0 : C.still + 20; if (ctN(b) < 1 && !ctAir.length && (C.dry = (C.dry || 0) + 20) > 90) { ctLeave('No barrels left'); return; } if (C.still >= CTC.quiet && !ctAir.length) { ctLeave('Nobody left out there'); return; } }
 /* ---- what the player sees ---- */
