@@ -100,15 +100,15 @@ function gtZed(z) {
   if (!g && !foot) { const d = dist(t.w, z.w); if (z.on ? d < GTC.lose : d < GTC.see) z.on = 1; else z.on = 0; if (z.on) { g = t; r = big ? 1 : .78; } }
   if (z.bite > 0) z.bite--;
   if (!g) { const B = GT.box, m = .38, p = { x: Math.max(B.x0 - m, Math.min(B.x1 + m, z.w.x)), y: Math.max(B.y0 - m, Math.min(B.y1 + m, z.w.y)) }, d = dist(p, z.w);
-    if (d < .12) { z.moving = false; z.mode = 'zbash'; z.faceB = { x: Math.max(B.x0 + 1, Math.min(B.x1 - 1, z.w.x)), y: Math.max(B.y0 + 1, Math.min(B.y1 - 1, z.w.y)) }; if (!z.bite) { z.bite = 52; GT.fence -= z.type === 'boss' ? 6 : big ? 3.5 : .55; if (!GT.saw.fence) { GT.saw.fence = 1; gtNews('They are at the fence!', true); } if (Math.random() < .3) SFX('hit'); if (GT.fence <= 0) { GT.fence = 0; GT.ph = 'end'; GT.card = 'fence'; SFX('breach'); } } return; }
+    if (d < .12) { z.moving = false; z.mode = 'zbash'; z.faceB = { x: Math.max(B.x0 + 1, Math.min(B.x1 - 1, z.w.x)), y: Math.max(B.y0 + 1, Math.min(B.y1 - 1, z.w.y)) }; if (!z.bite) { z.bite = 52; GT.fence -= z.type === 'boss' ? 6 : big ? 3.5 : .55; if (!GT.saw.fence) { GT.saw.fence = 1; gtNews('They are at the fence!', true); } if (Math.random() < .3) SFX('wall_wood', z.w); if (GT.fence <= 0) { GT.fence = 0; GT.ph = 'end'; GT.card = 'fence'; SFX('breach'); } } return; }
     z.mode = 'zmarch'; z.moving = true; const k = Math.min(1, z.spd / d); z.w = { x: z.w.x + (p.x - z.w.x) * k, y: z.w.y + (p.y - z.w.y) * k }; return; }
-  const d = dist(g.w, z.w); if (d < r) { z.moving = false; z.mode = 'zattack'; z.target = g; if (g === t) t.cling++; if (!z.bite) { z.bite = 54; if (g === t) { gtHurt(z.type === 'boss' ? 9 : big ? 5 : 1.1); if (Math.random() < .35) SFX('hit'); } else { const n = big ? 22 : 8; g.hp -= n; g.hitT = 9; gtFloat(g.w, '-' + n, '#ff6e62'); SFX('hurt'); if (g.hp <= 0) { g.hp = 0; g.mode = 'down'; g.moving = false; gtNews(`${g.name.split(' ')[0]} is down.`, true); SFX('down'); } } } return; }
+  const d = dist(g.w, z.w); if (d < r) { z.moving = false; z.mode = 'zattack'; z.target = g; if (g === t) t.cling++; if (!z.bite) { z.bite = 54; if (g === t) { gtHurt(z.type === 'boss' ? 9 : big ? 5 : 1.1); if (Math.random() < .35) SFX('wall_metal', t.w); } else { const n = big ? 22 : 8; g.hp -= n; g.hitT = 9; gtFloat(g.w, '-' + n, '#ff6e62'); SFX('hurt', g.w); if (g.hp <= 0) { g.hp = 0; g.mode = 'down'; g.moving = false; gtNews(`${g.name.split(' ')[0]} is down.`, true); SFX('down'); } } } return; }
   z.mode = 'zchase'; z.target = null; z.moving = true; const k = z.spd * (big ? 1.25 : 1.1) / d; z.w = { x: z.w.x + (g.w.x - z.w.x) * k, y: z.w.y + (g.w.y - z.w.y) * k }; gtOut(z.w, .3);
 }
 function gtRam() {   /* the truck against bodies */
   const t = GT.t, c = Math.cos(t.yaw), n = Math.sin(t.yaw); t.cling = 0;
   for (const z of S.z) { if (z.hp <= 0 || z.gtF) continue; const dx = z.w.x - t.w.x, dy = z.w.y - t.w.y, lx = dx * c + dy * n, ly = dy * c - dx * n, big = gtBig(z), L = GTC.len + (big ? .2 : .1), W = GTC.wid + (big ? .16 : .06); if (Math.abs(lx) > L || Math.abs(ly) > W) continue;
-    if (t.v > GTC.ram && lx > -.1 && !(z.ramT > tick)) { const k = t.v / GTC.v, side = ly >= 0 ? 1 : -1; z.ramT = tick + 30; t.hitT = 8; SFX('hit');
+    if (t.v > GTC.ram && lx > -.1 && !(z.ramT > tick)) { const k = t.v / GTC.v, side = ly >= 0 ? 1 : -1; z.ramT = tick + 30; t.hitT = 8; SFX('ram', z.w);
       if (big) { gtHit(z, 30 + 40 * k); gtHurt(z.type === 'boss' ? 11 : 7); t.v *= .15; z.stunT = tick + 45; z.w = { x: z.w.x + c * .35, y: z.w.y + n * .35 }; gtFloat(t.w, 'CRUNCH', '#ff8a78'); if (!GT.saw.big) { GT.saw.big = 1; gtNews('Shoot the big ones. Don’t ram them.', true); } continue; }
       GT.ran++; S.kills++; if (GT.mark === z) GT.mark = null; gtHurt(.7); t.v *= .94; z.gtF = { vx: c * t.v * .8 - n * side * .035, vy: n * t.v * .8 + c * side * .035, t: 0, n: 22, h: .45 + .5 * k, r: side * 1.45, kill: 1 };
       if (tick - (GT.cT || -999) < 90) GT.combo++; else GT.combo = 1; GT.cT = tick; if (GT.combo > 2) { GT.best = Math.max(GT.best || 0, GT.combo); gtFloat(z.w, 'x' + GT.combo, '#ffd66b'); } continue; }
@@ -118,7 +118,7 @@ function gtApart() { const L = S.z.filter((z) => z.hp > 0 && !z.gtF); for (let i
 /* ---- broken down ---- */
 function gtBroke() {
   if (GT.real) { trkBroke(); return; }
-  const t = GT.t; t.v = 0; GT.ph = 'foot'; GT.goal = null; GT.mark = null; stkLetGo(); SFX('breach'); gtPuff(t.w, 14); const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; GT.home = near;
+  const t = GT.t; t.v = 0; GT.ph = 'foot'; GT.goal = null; GT.mark = null; stkLetGo(); SFX('wreck', t.w); gtPuff(t.w, 14); const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; GT.home = near;
   GT.crew.forEach((s, i) => { const a = t.yaw + [-1.57, -2.2, 1.57, 3.14][i], r = i === 3 ? 1.05 : .8;   /* the driver by the left door, the others over the sides and the tail */ delete s.gtRide; delete s.gtDrive; s.w = { x: t.w.x + Math.cos(a) * r, y: t.w.y + Math.sin(a) * r }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 30 + i * 7; s.gtIn = false; s.target = null; s.gtZ = null; }); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
   gtNews('It broke down! Run for the gate.', true);
 }

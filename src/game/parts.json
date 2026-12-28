@@ -272,6 +272,10 @@
   "starts": "/* ---- Helix attacks Greenwater (Sik Fai, 28 Dec: \"the helix could attack green water etc . The fraction could be fighting each other and one side request the player to help\","
  },
  {
+  "file": "20f-vehicle-sound.js",
+  "starts": "/* ---- 28 Dec: the sound of everything that drives, and of Helix's soldiers (Sik Fai: \"I think there maybe sound missed form all the new features like car and catapult\")."
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },

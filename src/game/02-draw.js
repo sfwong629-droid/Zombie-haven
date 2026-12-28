@@ -152,7 +152,7 @@ function fetchBag(s) {
 }
 const bagKeep = (b) => b.rar === 'epic' && tkOn();   /* the boss loot card would stop the clock behind the screen you lead on: that bag waits */
 function openBag(bag, s) {
-  if (bag.opened || bagKeep(bag)) return; bag.opened = tick; bag.f = 0; S.mat += bag.amt; if (bag.amt) flow('mat', 'Zombie drops', bag.amt); SFX('reward');
+  if (bag.opened || bagKeep(bag)) return; bag.opened = tick; bag.f = 0; S.mat += bag.amt; if (bag.amt) flow('mat', 'Zombie drops', bag.amt); SFX(bag.extra ? 'reward' : 'get_scrap', bag.w);
   if (bag.amt) floats.push({ w: { ...bag.w }, t: '+' + bag.amt + ' ⚙', col: '#9fe0ff', a: 80, big: true });
   const ex = { ...(bag.extra || {}) }, item = ex.item; delete ex.item; addLoot(ex, 'Zombie drops'); if (item) stashAdd(item);
   Object.entries(ex).forEach(([k, v], i) => floats.push({ w: { x: bag.w.x, y: bag.w.y - .3 * (i + 1) }, t: '+' + v + ' ' + RES_ICON[k], col: RARITY[RES_RAR[k]].c, a: 90, big: true }));
