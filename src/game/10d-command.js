@@ -139,7 +139,7 @@ function cmdThrow(at) {
   if (!CMD) return false; const k = ['grenade', 'pipebomb', 'molotov'].find((x) => (S.ex || {})[x] > 0); if (!k) { CMD.throwMode = false; say('No explosives in stock.'); return false; }
   const L = cmdSel(), thr = (L.length ? L : cmdFighters()).filter((q) => !insideBuilding(q)).sort((a, b) => dist(a.w, at) - dist(b.w, at))[0]; if (!thr || dist(thr.w, at) > 6) { say('Too far: get someone within 6 tiles.'); return false; }
   const E = EX_DEFS[k]; S.ex[k]--; S.exCD = tick + 240; const n = boom(at, E.dmg, E.r, E.burn);   /* the town's own blast: the same numbers, effects and bookkeeping as a fighter's own throw */
-  for (const s of S.sv) if (s.hp > 0 && s.w && !insideBuilding(s) && !['away', 'errand', 'hospital', 'down'].includes(s.mode) && dist(s.w, at) < E.r * .8) { const kk = Math.min(Math.round(E.dmg * .25), Math.max(0, Math.ceil(s.hp) - 1)); if (kk > 0) { s.hp -= kk; s.hitT = 9; floats.push({ w: { ...s.w }, t: '-' + kk, col: '#ff6e62', a: 50 }); } }
+  for (const s of S.sv) if (s.hp > 0 && s.w && !insideBuilding(s) && !['away', 'errand', 'hospital', 'down'].includes(s.mode) && dist(s.w, at) < E.r * .8) { const kk = Math.min(gearCap(s, Math.round(E.dmg * .25)), Math.max(0, Math.ceil(s.hp) - 1)); if (kk > 0) { s.hp -= kk; s.hitT = 9; floats.push({ w: { ...s.w }, t: '-' + kk, col: '#ff6e62', a: 50 }); } }
   CMD.throwMode = false; bark(thr, 'kill', {}, { pri: 2, line: k === 'molotov' ? 'Light them up!' : 'Fire in the hole!', style: 'shout' }); say(`${E.icon} ${thr.name} threw a ${E.name}: ${n} hit.`, true); return true;
 }
 /* orders */
