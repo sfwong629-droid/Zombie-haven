@@ -16,6 +16,10 @@
   "starts": "/* ---------------- 27 Dec: gear that plays its own way (Riot Shield, Scythe, Fire Extinguisher, Spiked Jacket) ----------------"
  },
  {
+  "file": "03c-field-kit.js",
+  "starts": "/* ---------------- 28 Dec: things to carry that do something (Alarm Clock, Smoke Bomb, Bag of Marbles, Adrenaline Shot, Camping Lantern, Harmonica, Metal Detector, Thermos) ----------------"
+ },
+ {
   "file": "04-helpers.js",
   "starts": "/* ---------------- helpers ---------------- */"
  },
@@ -110,6 +114,10 @@
  {
   "file": "10l-gates.js",
   "starts": "/* ---------------- a swarm pushes an opened gate; people mind the gates ----------------"
+ },
+ {
+  "file": "10r-body-heap.js",
+  "starts": "/* ---------------- the dead pile up against the fence, and the rest climb over ----------------"
  },
  {
   "file": "10l-cleanup.js",
@@ -212,6 +220,10 @@
   "starts": "/* ---------------- 27 Dec: the motorcycle against a horde (Sik Fai, after playing the test: \"It is fun enough\") ----------------"
  },
  {
+  "file": "18f-catapult.js",
+  "starts": "/* ---------------- 27 Dec: the catapult (Sik Fai, after playing the test: \"It's actually not bad. The catapult is a good idea\") ----------------"
+ },
+ {
   "file": "19-strongholds.js",
   "starts": "/* ---- 3D.108 Strongholds as their own map (owner 11 Nov: \"Yes build them\"). The squad of up to 4 leaves the town and fights"
  },
@@ -226,8 +238,8 @@
  {
   "file": "19d-fight-save.js",
   "starts": "/* ---------------- a fight inside is kept when the page closes (27 Dec) ----------------"
- },
- {
+  },
+  {
   "file": "19d-stick-lead.js",
   "starts": "/* ---------------- 26 Dec: lead one survivor in a stronghold, a playable test (Sik Fai: \"How would the joy stick control work for the survivor? And how about the squad control\", and on the plan: \"Yes also let review and audit the joy stick idea ... melee weapon, how the survivor auto behavior interact with the joy duck control, switching Between survivor and squad? Is that easy\") ----------------"
  },
@@ -256,7 +268,11 @@
   "starts": "/* ---- Helix comes for one person (Sik Fai, 27 Dec, on the picture: \"Yes, build it\"; 15-STRONGHOLDS.md section 18)."
  },
  {
-  "file": "20e-vehicle-sound.js",
+  "file": "20e-faction-war.js",
+  "starts": "/* ---- Helix attacks Greenwater (Sik Fai, 28 Dec: \"the helix could attack green water etc . The fraction could be fighting each other and one side request the player to help\","
+ },
+ {
+  "file": "20f-vehicle-sound.js",
   "starts": "/* ---- 28 Dec: the sound of everything that drives, and of Helix's soldiers (Sik Fai: \"I think there maybe sound missed form all the new features like car and catapult\")."
  },
  {

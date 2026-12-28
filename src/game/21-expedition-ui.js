@@ -152,7 +152,7 @@ function vmMoving() {
 function facActs(k) {   /* 3D.629: what you can do with a faction besides a raid; these rows were in Town › Defense */
   const F = fac(k), row = (t, id, label, can) => `<div class="vmAct"><span>${t}</span><button class="act${can ? ' go' : ''}" id="${id}" ${can ? '' : 'disabled'}>${label}</button></div>`; let h = '';
   if (k === 'quar' && (F.inf || 0) >= 20) h += row(`Infection ${Math.round(F.inf)}%`, 'quarClean', 'Clean up · 💊 3', (S.meds || 0) >= 3);
-  if (k === 'green' && pickleOk()) h += row(`Pickles · you have ${Math.floor(S.pickles || 0)}`, 'pkBuy', pickleLeft() > 0 ? `A jar · ${PICKLE_COST.mat} parts` : 'None left today', pickleLeft() > 0 && canPay(PICKLE_COST));
+  if (k === 'green' && pickleOk()) h += row(`Pickles · you have ${Math.floor(S.pickles || 0)}`, 'pkBuy', pickleLeft() > 0 ? `A jar · ${PICKLE_COST.mat} parts` : fwBare() ? 'Cellar emptied' : 'None left today', pickleLeft() > 0 && canPay(PICKLE_COST));
   if (k === 'foundry' && steelOk()) h += row('Foundry gear', 'stBuy', steelWait() ? `In ${steelWait()} day${steelWait() === 1 ? '' : 's'}` : `${steelPrice()} scrap`, !steelWait() && canPay({ mat: steelPrice() }));
   return h;
 }

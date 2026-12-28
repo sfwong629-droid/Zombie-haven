@@ -1,11 +1,11 @@
 /* ---------------- save / load / migration ---------------- */
-const SKIP = new Set(['fcAt', 'fcOwn', 'act', 'actAt', 'actN', 'gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG', 'shutN', 'opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'sentZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
+const SKIP = new Set(['ctAt', 'kd', 'fcAt', 'fcOwn', 'act', 'actAt', 'actN', 'gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG', 'shutN', 'opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'sentZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
 /* Overnight bug hunt, 20 Dec: what a building holds was lost at every load: an upgrade under way and what had been carried to it (b.upg), its
    damage (b.hp: a reload repaired it), who lives in it (b.res) or owns it (b.owner, a House), a Garden Plot's herbs, "Nobody works here"
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
    Check: tests/run_tests.py bldsave. The old-save check (20 Dec) adds the day of fire safety after a repair (safeUntil) and the worker hours (wh);
    an upgrade's materials still on the way (inb) start again from zero, as nobody is carrying them after a load (checks: savekeep, oldring). */
-const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy', 'gOn', 'veh'];   /* veh: which vehicle stands in this Garage */
+const B_KEEP = ['brl', 'brlD', 'brlW', 'upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy', 'gOn', 'veh'];   /* veh: which vehicle stands in this Garage */
 function oneTile(b) {   /* 26 Dec: a Garage is one tile now. An older one (2 x 1) keeps the tile behind its door, so the way to it stays free */
   if (!b || b.type !== 'garage' || (b.w || 1) * (b.h || 1) !== 2) return b; const a = Wd.approachTile(b), [u, v] = [[0, -1], [-1, 0], [0, 1], [1, 0]][(b.rot | 0) & 3]; return { ...b, x: a.x + u, y: a.y + v, w: 1, h: 1 }; }
 function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[k] !== false) o[k] = k === 'upg' ? { ...JSON.parse(JSON.stringify(b.upg)), inb: {} } : Array.isArray(b[k]) ? b[k].slice() : b[k]; return o; }
@@ -348,7 +348,7 @@ const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padS
 function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : C.still ? `<div class="lvV lvSc lvSt ${cls || ''}">${C.still.map(([, f], i) => `<img src="assets/phone/call/${f}.webp" alt="" draggable="false"${i ? '' : ' class="on"'}>`).join('')}</div>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
 const lvStill = (C, box, t) => { if (!C.still) return; let k = 0; C.still.forEach(([at], i) => { if (t >= at) k = i; }); box.querySelectorAll('.lvSt img').forEach((im, i) => { const on = i === k; if (im.classList.contains('on') !== on) im.classList.toggle('on', on); }); };
 function liveCall(id) {   /* an incoming video call from the squad; false if it can't ring now */
-  const C = LIVE_CALLS[id]; if (!C || !phoneOn() || LV) return false; closeP();
+  const C = LIVE_CALLS[id]; if (!C || !phoneOn() || LV || ctOn()) return false; closeP();
   LV = { id, st: 'ring' }; const box = document.createElement('div'); box.id = 'lvBox'; box.className = 'lvF lvRing';
   box.innerHTML = `<div class="lvWho"><small>The Haven · Live video</small><b>${esc(hvBy(C.who))}</b>${hvFace(hvBy(C.who), 104)}</div><div class="lvPrev">${lvPic(C)}</div><div class="lvBtns"><button id="lvNo"><i class="no"><svg viewBox="0 0 24 24" width="28" height="28" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i>Decline</button><button id="lvYes"><i class="yes"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1d2a05"/></svg></i>Answer</button></div>`;
   document.body.appendChild(box); const pv = box.querySelector('video'); if (pv) { pv.loop = true; pv.play && pv.play().catch(() => {}); }
@@ -696,7 +696,7 @@ function relinkSurvivor(s) {
 /* V2.42: try the slot, then its day backup; only a slot with no save at all falls back to the pre-V2.6 keys. A save that fails to load is copied aside and the slot is
    locked against autosave, so a bug or a damaged file can never be replaced by a fresh town. */
 const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
-function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
+function resetState() { ctReset(); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
 /* the copy that would not open is put aside before the day backup is played on. No room: the menu pictures go first; still no room: this town does not save, so the copy stays where it is */
 let bakTry = 0;   /* the day the pictures last made room for the day backup: once a day is enough */
 const dropShots = () => { for (const k of SLOT_KEYS) { try { localStorage.removeItem(k + '_shot'); } catch (e) { /* ignore */ } } };
@@ -706,6 +706,7 @@ function keepBad(raw) {
   return writeKey(BAD(SAVE_KEY), raw) === true;
 }
 function loadGame() {
+  ctReset();
   const tries = [[SAVE_KEY, 'main'], [BAK(SAVE_KEY), 'bak']]; /* V3D.22: no carry-over from the scrap-only saves */
   let had = false, failedMain = null, noRead = false; const texts = {};   /* each copy is read once: what is loaded is what slotMark describes. Any copy that cannot be read ('?') means a later save must not go over it */
   for (const [key] of tries) { try { texts[key] = localStorage.getItem(key); } catch (e) { texts[key] = null; if (key === SAVE_KEY || !texts[SAVE_KEY]) noRead = true; } }

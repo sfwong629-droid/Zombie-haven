@@ -203,6 +203,7 @@ function useBandage(s) {
 }
 const routing = () => { let d = 0; for (const q of S.sv) if (q.mode === 'down') d++;   /* speed study (20 Dec): a count, no list (asked for every survivor every tick) */ return d >= 3 || (d >= 2 && S.z.some((z) => z.type === 'boss' && z.hp > 0)); };   /* V2.37: the fight is being lost */
 function retreatCheck(s) {
+  if (rushOn(s)) return false;   /* the Adrenaline Shot */
   if (s.fleeT > 0) {   /* 3D.459 bug B14: cornered while badly hurt, she fought back, then went on chasing it for the rest of the flee time (an officer at 12% under Recover & Heal). Once nothing is on her, back to hiding */
     if (tick % 15 !== s.i % 15 || lastStand() || s.hp >= s.max * Math.max(5, Math.min(95, retreatPct() + traitRetreat(s))) / 100) return false;
     const z = s.target, onMe = z && z.hp > 0 && z.target === s && dist(z.w, s.w) < .9 && ['zattack', 'zrecover'].includes(z.mode); if (onMe) return false;

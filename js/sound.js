@@ -81,6 +81,13 @@
     zap: (c, o, t) => { tone(c, o, t, 700, .34, 'sine', .10, 1900, .02); thud(c, o, t + .36, 110, .5, .16); noise(c, o, t + .36, .10, .24, 4200, .9, 'highpass'); tone(c, o, t + .58, 980, .09, 'sine', .09, 980, .004); tone(c, o, t + .76, 980, .09, 'sine', .09, 980, .004); },   /* the Defib Vest: it charges, thumps, and the heart beats again */
     shot_nail: (c, o, t) => { noise(c, o, t, .018, .34, 3400, 1.2, 'highpass'); thud(c, o, t, 170, .24, .05); noise(c, o, t + .03, .13, .13, 5200, .8, 'highpass'); tone(c, o, t + .01, 2100, .05, 'triangle', .05, 1500, .002); },   /* a nail gun: a flat snap and a puff of air */
     shot_harpoon: (c, o, t) => { thud(c, o, t, 90, .34, .14); noise(c, o, t, .03, .26, 1500, 1.2, 'bandpass', 600); noise(c, o, t + .03, .34, .16, 1700, 1.1, 'bandpass', 420); tone(c, o, t + .02, 620, .18, 'triangle', .06, 380, .004); },   /* a harpoon gun: a heavy clunk and a long steel hiss */
+    clock: (c, o, t) => { noise(c, o, t, .05, .12, 1200, 1.2, 'bandpass'); for (let i = 0; i < 26; i++) { const u = t + .38 + i * .058; tone(c, o, u, i % 2 ? 2350 : 2090, .10, 'triangle', .085, i % 2 ? 2340 : 2080, .002); tone(c, o, u, i % 2 ? 5160 : 4720, .05, 'sine', .035, 4700, .002); } },   /* an old alarm clock: thrown, then two bells and a hammer */
+    smoke: (c, o, t) => { thud(c, o, t, 130, .34, .12); noise(c, o, t, .05, .22, 1500, .9, 'lowpass', 500); noise(c, o, t + .04, 1.5, .22, 3600, .7, 'bandpass', 900); },   /* a smoke bomb: a pop and a long hiss */
+    marbles: (c, o, t) => { for (let i = 0; i < 30; i++) { const u = t + Math.pow(i / 30, 1.5) * .95 + Math.random() * .02, f = 2300 + Math.random() * 2600; tone(c, o, u, f, .045, 'sine', .11 * (1 - i / 42), f * .97, .001); if (i % 3 === 0) noise(c, o, u, .012, .10, 4200, 2.5, 'bandpass'); } },   /* glass on the ground, a lot of it */
+    rush: (c, o, t) => { noise(c, o, t, .05, .18, 3200, 1.6, 'bandpass'); tone(c, o, t + .03, 190, .55, 'sawtooth', .06, 760, .05); for (const d of [.10, .24, .48, .60, .82, .93]) thud(c, o, t + d, d % .3 < .13 ? 85 : 70, .42, .10); },   /* a pen's click, then a heart that gets going */
+    beeps: (c, o, t) => { [[0, 880], [.26, 988], [.46, 1175], [.60, 1397], [.70, 1397], [.80, 1397]].forEach(([d, f], i) => tone(c, o, t + d, f, i > 3 ? .09 : .08, 'square', .045, f, .003)); },   /* a metal detector closing in */
+    harmonica: (c, o, t) => { const N = [[0, 440, .55], [.6, 523.25, .28], [.9, 587.33, .55], [1.5, 659.25, 1.05], [2.7, 587.33, .28], [3.0, 523.25, .28], [3.3, 440, .85], [4.4, 392, .28], [4.7, 440, 1.0], [6.0, 523.25, .5], [6.6, 587.33, .28], [6.9, 659.25, .28], [7.2, 783.99, .55], [7.8, 659.25, .9], [8.9, 587.33, .28], [9.2, 523.25, .5], [9.8, 440, .28], [10.1, 392, .28], [10.4, 440, 1.8]];   /* a slow tune of our own in A minor, two reeds a hair apart, a little breath */
+      for (const [d, f, n] of N) { for (const [k, v, w] of [[1, .055, 'sawtooth'], [1.006, .04, 'square'], [2, .012, 'sawtooth'], [f > 600 ? .75 : .667, .018, 'sawtooth']]) tone(c, o, t + d, f * k * .992, n, w, v * .7, f * k, .05); noise(c, o, t + d, n * .8, .012, f * 3, 1.5, 'bandpass'); } },
     airhorn: (c, o, t) => { for (const [d, n] of [[0, .16], [.22, .62]]) for (const f of [466, 554, 698]) tone(c, o, t + d, f, n, 'sawtooth', .055, f * .985, .012); noise(c, o, t, .84, .05, 2600, .8, 'bandpass'); },   /* two blasts, three reeds a little out of tune */
     shot_arrow: (c, o, t) => {   /* a hunting bow: a soft thwip and a low thrum of the limbs */
       noise(c, o, t, .16, .26, 1900, 2.2, 'bandpass', 380); tone(c, o, t, 105, .08, 'sine', .12, 70, .002); noise(c, o, t, .012, .08, 2600, 2);
@@ -336,7 +343,7 @@
       amb.kind = kind; amb.g = null; amb.src = []; if (kind) { amb.g = ctx.createGain(); amb.g.gain.setValueAtTime(0, t); amb.g.gain.setTargetAtTime(1, t, 1.2); amb.g.connect(sfxBus); ambBeds(ctx, amb.g, t, kind, amb.src); amb.next = t + 4; } }
     if (amb.kind && t > amb.next) amb.next = t + ambSpot(ctx, amb.g, t + .02, amb.kind); }
   /* ---- engines: one loop of the engine standing and one of it running, crossed over and turned up by how hard it works. The game calls engine() about ten times a second for
-     whatever drives (20e-vehicle-sound.js); an engine it stops calling (gone, off the screen, the game paused) fades out by itself. ---- */
+     whatever drives (20f-vehicle-sound.js); an engine it stops calling (gone, off the screen, the game paused) fades out by itself. ---- */
   const ENG = { truck: ['trk', .12, 7, 1.45, .62, 1.12], car: ['car', .11, 7, 1.45, .62, 1.12], moto: ['mot', .15, 6, 1.9, .55, 1.35] };   /* loops, level, phone part (dB), the idle's top speed, the run's slowest and top speed */
   const engs = {};
   function engineGraph(c, o, t, kind, src) { const [k, , hi] = ENG[kind], m = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; m.gain.setValueAtTime(0, t); if (p) { m.connect(p); p.connect(eq(c, o, 1, -9, hi)); } else m.connect(eq(c, o, 1, -9, hi));
@@ -424,7 +431,7 @@
     /* 3D.504 packs: each instrument's notes are in ONE file (assets/audio/<folder>.pack.mp3, offsets in packs.json, made by tools/audio/pack.py), decoded once and cut
        into one AudioBuffer per note, so the rest of this file is unchanged. If packs.json (or a pack) is missing, the old per-note files load as before. */
     const slice = (big, [st, du]) => { const r = big.sampleRate, a = Math.round(st * r), n = Math.max(1, Math.min(Math.round(du * r), big.length - a)), b = c.createBuffer(1, n, r); b.getChannelData(0).set(big.getChannelData(0).subarray(a, a + n)); return b; };
-    const PV = window.ZH_PACK_TAG ?? '?v=747';   /* raised with the packs: a phone that kept the old pack must not cut it up with the new table */
+    const PV = window.ZH_PACK_TAG ?? '?v=748';   /* raised with the packs: a phone that kept the old pack must not cut it up with the new table */
     return (bankP = (async () => {
       const PK = await fetch(AUDIO_BASE + 'packs.json' + PV).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const jobs = [], group = (folder, names, put) => {   // names: the notes in that folder; put(name, buffer)

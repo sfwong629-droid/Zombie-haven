@@ -1,4 +1,4 @@
-// tools/qa/sound_drive_check.js: what you hear of everything that drives (src/game/20e-vehicle-sound.js), of a Helix night and of bombs, in a test town with a hand-driven clock:
+// tools/qa/sound_drive_check.js: what you hear of everything that drives (src/game/20f-vehicle-sound.js), of a Helix night and of bombs, in a test town with a hand-driven clock:
 // each engine runs while its vehicle does and stops with it, starts and stops are heard once, and nothing sounds in a pause or for the Hollow's hearse. Then the real engine in
 // js/sound.js: it starts, and fades out by itself when the game stops calling. Run: NODE_PATH=$(npm root -g) node tools/qa/sound_drive_check.js
 const Q = require('./sh_lib'), fs = require('fs'), path = require('path'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };

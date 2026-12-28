@@ -22,7 +22,7 @@ function mtRide() {
   if (rev) want *= MTC.slower; const grip = 1 / (1 + t.cling * .3); want *= grip; t.v = t.v < want ? Math.min(want, t.v + MTC.acc * grip) : Math.max(want, t.v - MTC.brake);
   t.w = { x: t.w.x + Math.cos(t.yaw) * t.v, y: t.w.y + Math.sin(t.yaw) * t.v }; if (gtOut(t.w, .45) && t.v > .04) t.v *= .95;
   for (let x = Math.floor(t.w.x - .5); x <= Math.floor(t.w.x + .5); x++) for (let y = Math.floor(t.w.y - .5); y <= Math.floor(t.w.y + .5); y++) { if (!isTreeSpot(x, y) || gtGone(x, y)) continue; const c = { x: x + .5, y: y + .5 }, r = dist(c, t.w); if (r < .5 && r > .001) { t.w = { x: c.x + (t.w.x - c.x) / r * .5, y: c.y + (t.w.y - c.y) / r * .5 }; t.v *= .97; } }   /* round a tree, not through it */
-  gtOut(t.w, .45); gtKeep(t.w); t.rev = rev ? t.rev + 1 : 0;   /* its engine: 20e-vehicle-sound.js */
+  gtOut(t.w, .45); gtKeep(t.w); t.rev = rev ? t.rev + 1 : 0;   /* its engine: 20f-vehicle-sound.js */
   t.ear += ((rev ? MTC.rev : MTC.near + MTC.ride * t.v / MTC.v) - t.ear) * (rev ? .035 : .06); if (t.hitT > 0) t.hitT--; }
 /* ---- off it and on again ---- */
 function mtOffOn() { if (GT.ph !== 'drive' || GT.card) return; if (GT.off) { mtGetOn(); return; } GT.wantOff = !GT.wantOff; GT.goal = GT.home = null; stkLetGo(); }

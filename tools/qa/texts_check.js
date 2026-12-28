@@ -30,7 +30,7 @@ const box = (p) => p.evaluate(() => { const b = document.querySelector('#eventMo
     ok(/The Toll Kings/.test(t.head) && /the Collector/.test(t.head) && t.face && /Neutral|Wary|Hostile|Friendly/.test(t.head), `${n}: the top: ${t.head.replace(/\n/g, ' | ')}`);
     ok(t.ctx.some((x) => /road-sign armor/.test(x)), `${n}: what happens is not a grey line: ${t.ctx}`);
     ok(t.them.length === 4 && /Toll Kings here/.test(t.them[0].t) && /scrap and your people/.test(t.them[1].t) && /pressure actually/.test(t.them[3].t) && t.them.every((x) => x.l < 20), `${n}: their texts, several short ones: ${JSON.stringify(t.them)}`);
-    ok(t.rep.length === 2 && /^Fine\. \d+ scrap, coming over\.\n?\+ No raids for 4 days\n?− \d+ scrap\./.test(t.rep[0].t) && /^It's a public road\.\n?\+ You keep your scrap\n?− They attack now/.test(t.rep[1].t) && t.rep.every((x) => x.h >= 44 && x.in), `${n}: the replies say what you text, with what each gives and costs under it (3D.416, W291): ${JSON.stringify(t.rep)}`);
+    ok(t.rep.length === 2 && /^Fine\. \d+ scrap, coming over\.\s+No raids for 4 days\s+−\s?\d+\s+scrap\s+They will be back$/.test(t.rep[0].t) && /^It's a public road\.\s+They attack now$/.test(t.rep[1].t) && t.rep.every((x) => x.h >= 44 && x.in), `${n}: the replies say what you text, with what each gives and costs under it (3D.416, W291; shorter from 3D.676): ${JSON.stringify(t.rep)}`);
     if (n === 'phone') {
       const mat0 = await p.evaluate(() => ZH.S.mat);
       await p.click('.txO[data-i="0"]'); await p.waitForTimeout(150);
@@ -41,7 +41,7 @@ const box = (p) => p.evaluate(() => { const b = document.querySelector('#eventMo
       ok(await p.evaluate((m) => ZH.S.mat < m, mat0), 'phone: the toll was not paid');
       await p.click('.txOk'); await p.waitForTimeout(300);
       ok(await p.evaluate(() => !document.querySelector('#eventModal').innerHTML), 'phone: OK did not close, or a second card for the outcome');
-      const msgs = await p.evaluate(() => ZH.fac('toll').msgs.map((x) => x.w)); ok(msgs.join() === 'ctx,them,them,them,them,me,them,them,them', `phone: the history: ${msgs}`);
+      const msgs = await p.evaluate(() => ZH.fac('toll').msgs.map((x) => x.w)); ok(msgs.join() === 'ctx,them,them,them,them,me,them,them,them,gain', `phone: the history: ${msgs}`);
       /* next day: the history shows */
       await p.evaluate(() => { ZH.S.day += 1; ZH.fac('toll').next = 0; ZH.STORY.toll1.run(); }); await waitO(p);
       const s3 = await box(p); await p.screenshot({ path: path.join(out, 'texts_history.png') });
@@ -57,15 +57,15 @@ const box = (p) => p.evaluate(() => { const b = document.querySelector('#eventMo
       await clear(p); await p.evaluate(() => { ZH.closeP(); ZH.showMore(); }); await p.waitForTimeout(400); await p.click('#moMsg'); await p.waitForTimeout(500);
       const ms = await p.evaluate(() => ({ t: document.getElementById('it').textContent, back: document.getElementById('pBack').dataset.t, rows: [...document.querySelectorAll('#ib .msRow')].map((r) => ({ t: r.innerText.replace(/\n/g, ' | '), h: r.getBoundingClientRect().height })) }));
       await p.screenshot({ path: path.join(out, 'texts_messages.png') });
-      ok(ms.t === 'Messages' && ms.back === 'More' && ms.rows.length === 2 && /Greenwater/.test(ms.rows[0].t) && /Toll Kings/.test(ms.rows[1].t) && ms.rows.every((r) => r.h >= 44), `phone: Messages: ${JSON.stringify(ms)}`);
+      ok(ms.t === 'Messages' && ms.back === 'More' && ms.rows.length === 3 && /The Haven/.test(ms.rows[0].t) && /Greenwater/.test(ms.rows[1].t) && /Toll Kings/.test(ms.rows[2].t) && ms.rows.every((r) => r.h >= 44), `phone: Messages: ${JSON.stringify(ms)}`);
       await p.click('.msRow[data-k="toll"]'); await p.waitForTimeout(500);
       const th = await p.evaluate(() => ({ back: document.getElementById('pBack').dataset.t, them: document.querySelectorAll('#ib .txB.them').length, me: document.querySelectorAll('#ib .txB.me').length, head: document.querySelector('#ib .txHd').innerText }));
       await p.screenshot({ path: path.join(out, 'texts_thread.png') });
       ok(th.back === 'Messages' && /Toll Kings/.test(th.head) && th.me === 2 && th.them >= 13, `phone: the Toll Kings' thread: ${JSON.stringify(th)}`);
-      await p.evaluate(() => document.getElementById('pBack').click()); await p.waitForTimeout(400); ok(await p.evaluate(() => document.querySelectorAll('#ib .msRow').length === 2), 'phone: back to Messages');
+      await p.evaluate(() => document.getElementById('pBack').click()); await p.waitForTimeout(400); ok(await p.evaluate(() => document.querySelectorAll('#ib .msRow').length === 3), 'phone: back to Messages');
       /* the old look keeps the old card */
-      await clear(p); await p.evaluate(() => { ZH.OPTS.look = 'glass'; ZH.saveOpts && ZH.saveOpts(); ZH.applyLook && ZH.applyLook(); ZH.fac('toll').next = 0; ZH.STORY.toll1.run(); }); await p.waitForTimeout(400);
-      ok(await p.evaluate(() => !document.querySelector('.txBox') && /THE TOLL KINGS|Toll Kings/i.test(document.querySelector('#eventModal').innerText)), 'phone: the old look lost its card');
+      await p.evaluate(() => ZH.closeP());   /* a card waits while a page (here Messages) is open */ await clear(p); await p.evaluate(() => { ZH.OPTS.look = 'glass'; ZH.saveOpts && ZH.saveOpts(); ZH.applyLook && ZH.applyLook(); ZH.fac('toll').next = 0; ZH.STORY.toll1.run(); }); await p.waitForTimeout(400);
+      ok(await p.evaluate(() => !document.querySelector('.txBox') && /THE TOLL KINGS|Toll Kings/i.test(document.querySelector('#eventModal').innerText)), 'phone: the old look lost its card: ' + await p.evaluate(() => JSON.stringify([!!document.querySelector('.txBox'), document.querySelector('#eventModal').innerText.slice(0, 200), ZH.fac('toll')]).slice(0, 700)));
     }
     await p.close();
   }
