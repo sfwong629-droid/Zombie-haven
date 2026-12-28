@@ -8,13 +8,14 @@ const src = fs.readdirSync(path.join(root, 'src/game')).filter((f) => f.endsWith
 // names the sound module defines: FX keys, GUNS keys (spread into FX)
 const block = (name) => { const i = sound.indexOf(`const ${name} = {`); let d = 0, j = sound.indexOf('{', i); const s = j; for (; j < sound.length; j++) { if (sound[j] === '{') d++; else if (sound[j] === '}' && --d === 0) break; } return sound.slice(s, j + 1); };
 const keys = (b) => { const out = new Set(); let d = 0; for (const line of b.split('\n')) { const m = line.match(/^\s*([a-z_0-9]+):/); if (m && d === 1) out.add(m[1]); for (const ch of line) { if (ch === '{') d++; else if (ch === '}') d--; } } return out; };
-const have = new Set([...keys(block('FX')), ...keys(block('GUNS'))]);
+const have = new Set([...keys(block('FX')), ...keys(block('GUNS')), ...keys(block('PICKED'))]);
 for (const m of (sound.match(/const NEW_LIVE = \{([^}]*)\}/) || [, ''])[1].matchAll(/([a-z_0-9]+): '/g)) have.add(m[1]);   /* 3D.357: effects only the remake has (the Screamer's scream, the Gatling Boss's gun) */
 
 let bad = 0; const fail = (m) => { bad++; console.log('FAIL ' + m); };
-const asked = new Set([...src.matchAll(/SFX\('([a-z_0-9]+)'\)/g)].map((m) => m[1]));
+const asked = new Set([...src.matchAll(/SFX\((?:[^()'\n]*\? )?'([a-z_0-9]+)'/g)].map((m) => m[1]));
 for (const n of asked) if (!have.has(n)) fail(`the game plays '${n}' but js/sound.js has no such sound`);
 
+for (const t of ['WALL_SFX', 'GET_SFX']) for (const m of (src.match(new RegExp(`const ${t} = \\{([^}]*)\\}`)) || [, ''])[1].matchAll(/: '([a-z_0-9]+)'/g)) if (!have.has(m[1])) fail(`${t} names '${m[1]}', which js/sound.js does not have`);
 const sm = src.match(/const SHOT_SFX = \{([^}]*)\}/); if (!sm) fail('no SHOT_SFX table: guns have no shot sounds');
 const map = Object.fromEntries([...(sm ? sm[1] : '').matchAll(/'?([A-Za-z ]+)'?: '([a-z_]+)'/g)].map((m) => [m[1].trim(), m[2]]));
 const ranged = [...src.matchAll(/name: "([^"]+)"[^}]*ranged: true/g)].map((m) => m[1]);

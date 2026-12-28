@@ -70,7 +70,7 @@ function bnRaidStep(z) {   /* straight for a store late in the night, through a 
   if (dist(z.w, R.p) > (R.n ? 2 : .4)) { z.mode = 'zmarch'; z.target = null; zMarchStep(z, R.p, z.lmp ? BN.hobble : BN.rush); if (!R.said && fenceGap(z.w) <= 0 && dist(z.w, R.p) < 5) { R.said = 1; bnSay(z, `${bnHe(z)}'s at the stores!`); } return true; }
   z.mode = 'zbash'; z.target = null; z.bldT = b; z.bpt = R.p; z.moving = false; z.faceB = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   if (!R.said) { R.said = 1; bnSay(z, `${bnHe(z)}'s at the stores!`); }
-  if (++R.n % 50 === 0) { z.punchT = tick; impactFx(z, { x: (z.w.x * 3 + z.faceB.x) / 4, y: (z.w.y * 3 + z.faceB.y) / 4 }); SFX('hit'); }
+  if (++R.n % 50 === 0) { z.punchT = tick; impactFx(z, { x: (z.w.x * 3 + z.faceB.x) / 4, y: (z.w.y * 3 + z.faceB.y) / 4 }); SFX('wall_wood', z.w); }
   if (R.n >= BN.bash && S.hour >= BN.done) { if (bnSpare()) { R.over = 1; z.mode = 'zmarch'; z.bldT = null; z.goalT = 0; } else bnTake(z, b); } return true;
 }
 function bnTake(z, b) {

@@ -33,3 +33,21 @@ Music chat (24 Nov 2026), recorded effects for the Ghibli remake (build 3D.357):
   sfx/gunsm0-1.mp3       "rifle_small_fire" by Tito Lahaye (freesound 319400), via github.com/AntumLuanti/mod-sounds, CC0; cut to 0.35 s
   sfx/motor0.mp3         "compressor_motor_01" by ivolipa (freesound), via github.com/AntumLuanti/mod-sounds, CC0; cut to 2.5 s
   sfx/digg0-1.mp3, dugg0-2.mp3  "node_dig_gravel", "node_dug_gravel" by lolamadeus (freesound), via github.com/AntumLuanti/mod-sounds, CC0 (the Digger's scoops, take B of sound review round 9, 3D.540)
+
+Sound effects thread (28 Dec 2026), the effects picked on the listening page, all from the npm package game-sound-effects 0.2.5
+(anvolworks.com/games), whose README gives every sound as CC0 1.0 (public domain); levels evened out, cut and faded here:
+  sfx/punchH*, punchM*, plank*, plate*, metalH*, mining*, glassL*, glassH1   Impact Sounds by Kenney (kenney.nl), CC0
+  sfx/cloth1, knife*, creak*, latch0, dopen1, dclose3, pot2                  RPG Audio by Kenney (kenney.nl), CC0
+  sfx/squish*, chain*, gunA-C, splash0, leaf0, pour0, bell2, bub, elec*, fire0   from OpenGameArt authors, CC0, via that package
+  sfx/chopf*                                                                 from Freesound authors (FSD50K, the clips marked CC0), via that package
+  amb/crick, wind, birds                                                     from OpenGameArt authors, CC0, via that package; cut into loops
+
+Second round (28 Dec 2026), picked on the same page:
+  sfx/smash1-3.mp3       breaking glass (the fire bottle, the wreck), CC BY 3.0: cmusounddesign (freesound 71947), Tomlija (freesound 97669) and lsprice (freesound 88808),
+                         via Minetest Game's "default" mod (default_break_glass.1-3). Re-encoded. Credited in the game's Settings, under the music credits.
+  sfx/tnt.mp3, fuse.mp3  steveygos93 (freesound 80401) and theneedle.tv (freesound 316682), via Minetest Game's "tnt" mod, CC0
+  sfx/cloth0, 2, 3       RPG Audio by Kenney (kenney.nl), CC0;   sfx/step0-4   Impact Sounds by Kenney, CC0
+  sfx/carst, crash1, wrench1, drill1   from OpenGameArt authors, CC0, and sfx/skid from a Freesound author (CC0), via the npm package game-sound-effects 0.2.6
+  sfx/whoo, whof, static               from the npm package @fastmotion/sfx 0.7.0, CC0
+  amb/rain1, rain2                     from OpenGameArt authors, CC0, via game-sound-effects; cut into loops
+  sfx/thFar, amb/trk*, car*, mot*      made for this game (the far thunder and the engine loops), no recording used

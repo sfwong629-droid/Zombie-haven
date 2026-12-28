@@ -1335,7 +1335,7 @@ function syncGates(dt) {
     if (o.e.open) { m.dir = o.e.openDir || 1; dir = m.dir; }   /* a swarm pushed it (src/game/10l-gates.js): it stands wide until somebody shuts it */
     if (dir && !busy) m.dir = dir;   /* nobody in the way: it swings the way this one is walking, through shut if it was still closing */
     if (dir || busy) m.wide = veh; m.hold = dir || busy ? .25 : Math.max(0, m.hold - dt);
-    const want = m.hold > 0 ? (m.wide ? GATE.wide : GATE.open) * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
+    const shut = m.a === 0; const want = m.hold > 0 ? (m.wide ? GATE.wide : GATE.open) * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; if (shut && want && !o.e.open && G.SFX && !(G.S.sh)) G.SFX('gate_open', o.v ? { x: o.n, y: o.u + .5 } : { x: o.u + .5, y: o.n });   /* js/sound.js: at most once in five seconds */ m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
     if (Math.abs(want - m.a) < .012 && Math.abs(want - m.f) < .012) m.a = m.f = want;
     if (m.a !== was) poseGate(o);
     const rest = Math.abs(want - m.a) < .1; if (rest && !m.rest) gateShWant = true; m.rest = rest; }
