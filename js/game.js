@@ -16917,12 +16917,13 @@ function bOutput(b) {   // expected per-day output and inputs (same formulas as 
   if (d.fam === 'fuel') { const fat = S.fat > 0, v = d.out * prodMult(b) * (b.staff ? 1 : .25) * (fat ? CLEAN.fatFast : 1); o.out.push(['⛽', v, '']); if (!fat) o.use.push(['🪵', v * 2, '']); }
   if (d.fam === 'pallet') { const v = d.out * m * palletK(b); o.out.push(['🪵', v, '']); o.use.push(['⚙', v * PALLET_RATE, '']); }
   if (d.fam === 'scrap') o.out.push(['⚙', d.out * m * (researched('salvage') ? 1.25 : 1), '']); if (d.fam === 'research') o.out.push(['🔬', (d.out * workShare(b) + 4 * (1 - workShare(b))) * prodMult(b, false), 'research points']);
-  if (b.type === 'generator' && genRun.includes(b)) o.use.push(['⛽', Math.round(genFuel(b) * 240) / 10, '']);   /* 27 Dec: Each day named its upkeep and left its fuel out */
+  if (b.type === 'generator' && genLit().includes(b)) o.use.push(['⛽', Math.round(genFuel(b) * 240) / 10, '']);   /* 27 Dec: Each day named its upkeep and left its fuel out */
   const u = upkeepOf(b); if (u > 0) o.use.push(['⚙', u, '🔧']); return o;
 }
 /* A Generator's own state, not the town's: with solar the town has power while the Generator stands cold */
-const genHours = () => (S.fuel || 0) / Math.max(.01, genRun.reduce((a, g) => a + genFuel(g), 0));
-const genOff = (b) => (b.type !== 'generator' || b.gOn !== 0 || genRun.includes(b) ? null : (S.fuel || 0) >= gens().reduce((a, g) => a + genFuel(g), 0) ? { c: '#ffb36b', t: 'Starts within the hour' } : { c: 'var(--bad)', t: 'Off: no fuel' });
+const genLit = () => genRun.filter((g) => !g.burnt && world.buildings.includes(g)), genBurn = (L) => L.reduce((a, g) => a + genFuel(g), 0);
+const genHours = () => (S.fuel || 0) / Math.max(.01, genBurn(genLit()));
+const genOff = (b) => (b.type !== 'generator' || b.burnt || genLit().includes(b) ? null : (S.fuel || 0) >= genBurn(gens()) ? { c: '#ffb36b', t: 'Starts within the hour' } : { c: 'var(--bad)', t: 'Off: no fuel' });
 function bStatus(b) {   /* 27 Dec (playtest): a green Open or Working over a red Entrance blocked. A worse state (no power, unpaid, nobody works here) still comes first */
   const s = bState(b); if (s.c !== 'var(--good)' || b.fire || b.burnt) return s;
   const at = Wd.approachTile(b), o = Wd.buildingAt(world, at.x, at.y); return o && o !== b ? { c: 'var(--bad)', t: 'Entrance blocked' } : s;
@@ -16944,7 +16945,7 @@ function bState(b) {
   if (d.slot && !b.staff) return { c: '#ffb36b', t: 'Base output: no worker assigned' };
   if (d.slot && isWorking(b)) return { c: 'var(--good)', t: `Working: ${esc(b.staff.name)} adds +${Math.round((prodMult(b, true) / prodMult(b, false) - 1) * 100)}% right now` };
   if (d.slot) return { c: 'var(--muted)', t: `Base output right now: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` };
-  if (b.type === 'generator' && genRun.includes(b)) { const h = genHours(); if (h < 24) return { c: '#ffb36b', t: `Fuel for about ${Math.max(1, Math.round(h))} h` }; }   /* 27 Dec (playtest): "Running well" with the last fuel in it */
+  if (b.type === 'generator' && genLit().includes(b)) { const h = genHours(); if (h < 24) return { c: '#ffb36b', t: `Fuel for about ${Math.max(1, Math.round(h))} h` }; }   /* 27 Dec (playtest): "Running well" with the last fuel in it */
   if (isDaily(b)) return { c: 'var(--good)', t: 'Full output: ' + checkNote(b) };
   return { c: 'var(--good)', t: 'Open' };
 }
@@ -17005,7 +17006,7 @@ function showBuildingInfo(b, tab) {
     if (DEFS[b.type].role === 'hq' && !b.burnt) { const n = unhoused().length, c = campCap(), over = n > c;   /* 3D.30 camp beds */
       status += `<div class="card campBeds${over ? ' over' : ''}"><div class="row"><b class="sp">Sleeping at the ${d.name}</b><b class="cbN">${n}/${c}</b></div><div class="sm">${over ? `${n - c} survivor${n - c > 1 ? 's' : ''} sleep rough (tired and unhappy). Build or upgrade housing and assign residents.` : 'Everyone without housing sleeps here.'}</div>${n ? '<button class="act" id="campHouse">Assign housing</button>' : ''}</div>`; }
     if (d.fam === 'pallet' && !b.burnt) status += `<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="sp"><b>Keep at least ⚙ ${palletFloor()} scrap</b><div class="sm">Below that it stops, so repairs and upkeep come first.</div></span><button class="act" id="pfDn" style="min-width:44px">−</button><button class="act" id="pfUp" style="min-width:44px">+</button></div></div>`;
-    if (b.type === 'generator') { const off = genOff(b), n = genRun.length, d = genRun.reduce((a, g) => a + genFuel(g), 0) * 24, h = genHours(); status += `<div class="card"><b>⚡ ${off ? off.t : 'Running'}</b><div class="sm">Gives ${genPower(b)} power${off ? ' when it runs' : ''}. ${n ? `${n} generator${n > 1 ? 's burn' : ' burns'} ${Math.round(d * 10) / 10} fuel a day · ` : ''}you have ⛽ ${Math.floor(S.fuel || 0)}${n ? ` (about ${h < 48 ? Math.max(1, Math.round(h)) + ' h' : Math.floor(h / 24) + ' days'})` : ''}.</div></div>`; }
+    if (b.type === 'generator' && !b.burnt) { const off = genOff(b), n = genLit().length, d = genBurn(genLit()) * 24, h = genHours(); status += `<div class="card"><b>⚡ ${off ? off.t : 'Running'}</b><div class="sm">Gives ${genPower(b)} power${off ? ' when it runs' : ''}. ${n ? `${n} generator${n > 1 ? 's burn' : ' burns'} ${Math.round(d * 10) / 10} fuel a day · ` : ''}you have ⛽ ${Math.floor(S.fuel || 0)}${n ? ` (about ${h < 48 ? Math.max(1, Math.round(h)) + ' h' : Math.floor(h / 24) + ' days'})` : ''}.</div></div>`; }
     if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ${S.signalAgain ? `day ${S.signalAgain} or later` : `Haven level ${finalLvl()} (you: ${S.lvl || 1})`}, ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
     { const d0 = DEFS[b.type], n = d0.next && DEFS[d0.next];   /* V3D.23 upgrades */
       if (b.upg) { const u = b.upg, m = jobMiss(u); status += `<div class="card"><b>⬆ Upgrading to ${DEFS[u.to].name}</b><div class="sm">${Object.keys(m).length ? 'Waiting for ' + costShort(m) + ': builders bring it from the stockpile, idle survivors gather what is missing.' : 'All materials in: building… ' + Math.round(100 * (1 - u.cons / u.dur)) + '%'}</div><button class="act" id="bUpX">Cancel upgrade</button></div>`; }
