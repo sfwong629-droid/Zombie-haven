@@ -427,7 +427,8 @@ Code: `src/game/20e-toll-kings.js` (numbers in `TOLL`). Check: `tools/qa/toll_ki
 - **Only scrap.** Three in four are Thieves, the rest Brutes; no Firebugs any more, and they leave food and water alone. Each Thief goes to a place of his own: Supply Crates or any storage, Scrapyard, the headquarters, Workbench or Workshop, Trading Post. One sack each: .6 of the toll, at most 12% of the store; a third of that without a truck (a siege's later waves). An empty store: they leave with nothing.
 - **Caught.** A full sack slows him to 62%. Beat him and it is back; stop the truck and everything is.
 - **Tactics.** One Brute picks a fight in town. Thieves avoid places with fighters, and change if somebody turns up. A Brute holds up whoever chases a loaded Thief. At the truck, up to half of the Thieves come back to defend it. Half of the Thieves down: the rest leave. A place nobody can walk to is crossed off for all of them.
-- **Paid.** If the truck gets away with a full toll, they text that it is paid: 4 days without raids, and the Collector and any revenge wait too. Not if they are scattered or have never met the town.
+- **Words.** Each tactic has one shout a raid. What a raider says (`z.bark`) is drawn by `drawZombie` and runs out in `zai`: nothing drew it before this build, so Helix's lines (3D.736) were not seen either.
+- **Paid.** If the truck gets away with a full toll, they text that it is paid: 4 days without raids, and the Collector, any revenge, the next toll and a siege wait too, and no other raid comes before the Collector. Not if they are scattered or have never met the town.
 
 ## Strongholds in reach (25 Dec; longer game, step 2, build 1; built, not live)
 Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Code: `src/game/19c-stronghold-visits.js`.

@@ -23,7 +23,7 @@ function tollLost(z) {   /* rai: no way to the place he picked. true: he tries a
   if (!tollMan(z) || !z.goalB || (z.no || []).length > 1) return false; (z.no ||= []).push(z.goalB.x + ',' + z.goalB.y); z.goalB = null; z.path = null; z.ftkF = 0; return true; }
 function tollGrab(z) {   /* rai: at the store. The sack fills while everyone can see it, then he runs */
   z.moving = false; if (tollBad(z.goalB)) { z.goalB = null; z.sackT = null; z.mode = 'rsneak'; z.path = null; return; }   /* it burned down, or was taken down, under his hands */
-  if (z.sackT == null) { z.sackT = TOLL.fill; if (S.z.every((q) => q === z || !tollMan(q) || q.sackT == null)) tollSay(z, 'Just the scrap!'); }
+  if (z.sackT == null) { z.sackT = TOLL.fill; if (z.ftk && S.ftk) tollShout(S.ftk, z, 'fill', 'Just the scrap!'); }
   z.sackF = (1 - z.sackT / TOLL.fill) * Math.min(1, tollSack(z) / 9);   /* how full it looks: as full as it will be on his back */
   if (z.sackT-- > 0) return; const n = tollSack(z); z.sackT = null; z.mode = 'rflee'; z.path = null;
   if (n < 1) { tollSay(z, 'There\'s nothing here!'); return; }
