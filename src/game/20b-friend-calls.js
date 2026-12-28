@@ -33,7 +33,7 @@ function fcRest(owed) { S.fcall = { ...(S.fcall || {}), st: '', hx: 0, ids: null
 function fcRuin(n) {   /* n of their homes gone for a while: they stand in ruins on their map for ten days */
   const F = fac('green'); F.ruins = [...(F.ruins || []).filter((r) => S.day - r.d < 10), ...Array.from({ length: n }, () => ({ t: 'cabin', d: S.day }))]; }
 const fcCool = () => { const F = fac('green'), a = F.att || 0; F.att = Math.max(Math.min(a, 60), a - 8); };   /* a little cooler, never so cold that a friend stops calling */
-function fcQuit() { showEventPopup({ title: '🌿 LEAVE GREENWATER?', text: S.sh && S.sh.war ? 'Helix will empty the cellar.' : 'Greenwater will lose homes.', buttons: [{ label: 'Stay', rec: true, fn: () => {} }, { label: 'Leave', fn: () => { if (S.sh && S.sh.defend) shEnd(false, true); } }] }); }
+function fcQuit() { showEventPopup({ title: '🌿 LEAVE GREENWATER?', text: S.sh && S.sh.war ? 'Helix will empty the cellar. Greenwater will lose homes.' : 'Greenwater will lose homes.', buttons: [{ label: 'Stay', rec: true, fn: () => {} }, { label: 'Leave', fn: () => { if (S.sh && S.sh.defend) shEnd(false, true); } }] }); }
 function fcRefuse() { if (fcS().hx) return fwRefuse('no'); fcCool(); fcRuin(FC.ruin); fcRest(); storyLater('fcallNo', 1); saveGame(); ui(); }
 STORY.fcallNo = { chain: true, run: () => { if (!shAllyOf('green') && !fac('green').met) return; showEventPopup({ thread: 'green', msgs: ['We got through the night. Three homes didn\'t', 'Everyone\'s sleeping in the meeting house. Will snores'], title: '🌿 GREENWATER HELD ON', text: '"We got through the night. Three homes didn\'t."', buttons: [{ label: 'OK', say: 'I\'m sorry, June', fn: () => {} }] }); } };
 /* who goes: the best are already ticked, so closing the page is fine */
@@ -47,8 +47,9 @@ function fcPick() { const C = fcS(); if (C.st !== 'go') return; C.ids = (C.ids |
 const panelIs = (k) => $('infoPanel').classList.contains('show') && !!$('ib').querySelector('.fcP') && k === 'fcall';
 function fcLeave() { if (fcUp || GT) return;   /* the truck is out: they leave once it is home (asked again every hour) */
   const C = fcS(); if (!shAllyOf('green') || !facOk('green') || S.finale) { fcRest(); return; }   /* things changed since the call */
+  if (C.hx && !facLive('helix')) { fwOver('gone'); fcRest(); logEvent('🌿 Helix never came to Greenwater.', 'important'); saveGame(); return; }
   const cap = fcCap(), want = Math.min(cap, Math.max(1, (C.ids || []).length)); C.ids = (C.ids || []).filter((id) => S.sv.some((q) => q.id === id && fcFit(q))).slice(0, cap); for (const id of fcBest()) if (C.ids.length < want && !C.ids.includes(id)) C.ids.push(id);   /* someone hurt or away since: the next best takes the place, and the card says who goes */
-  if (!C.ids.length) { if (C.hx) fwOver('no'); fcRest(); fcRuin(1); logEvent('🌿 Nobody was fit to go to Greenwater. June says they will manage.', 'important'); return; }
+  if (!C.ids.length) { if (C.hx) { fwOver('no'); S.fwar.few = 1; storyLater('fwarNo', 1); } fcRest(); fcRuin(1); logEvent('🌿 Nobody was fit to go to Greenwater. June says they will manage.', 'important'); return; }
   fcUp = true; fcCallCard(C.hx ? '"They\'re getting out of the truck. There are two ways in and not enough of us."' : '"We can hear them. There are two gaps in the hedge and not enough of us."', `Going: ${C.ids.map((id) => esc(S.sv.find((q) => q.id === id).name)).join(', ')}`, [
     { label: 'We\'re coming', fn: () => { fcUp = false; fcStart(); } }, { label: 'Who goes', fn: () => { fcUp = false; fcPick(); } },
     { label: 'We can\'t', fn: () => { fcUp = false; if (!C.hx) choose('fcall', 'broke'); fcRefuse(); } }]); }

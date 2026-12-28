@@ -15104,7 +15104,7 @@ function fcRest(owed) { S.fcall = { ...(S.fcall || {}), st: '', hx: 0, ids: null
 function fcRuin(n) {   /* n of their homes gone for a while: they stand in ruins on their map for ten days */
   const F = fac('green'); F.ruins = [...(F.ruins || []).filter((r) => S.day - r.d < 10), ...Array.from({ length: n }, () => ({ t: 'cabin', d: S.day }))]; }
 const fcCool = () => { const F = fac('green'), a = F.att || 0; F.att = Math.max(Math.min(a, 60), a - 8); };   /* a little cooler, never so cold that a friend stops calling */
-function fcQuit() { showEventPopup({ title: '🌿 LEAVE GREENWATER?', text: S.sh && S.sh.war ? 'Helix will empty the cellar.' : 'Greenwater will lose homes.', buttons: [{ label: 'Stay', rec: true, fn: () => {} }, { label: 'Leave', fn: () => { if (S.sh && S.sh.defend) shEnd(false, true); } }] }); }
+function fcQuit() { showEventPopup({ title: '🌿 LEAVE GREENWATER?', text: S.sh && S.sh.war ? 'Helix will empty the cellar. Greenwater will lose homes.' : 'Greenwater will lose homes.', buttons: [{ label: 'Stay', rec: true, fn: () => {} }, { label: 'Leave', fn: () => { if (S.sh && S.sh.defend) shEnd(false, true); } }] }); }
 function fcRefuse() { if (fcS().hx) return fwRefuse('no'); fcCool(); fcRuin(FC.ruin); fcRest(); storyLater('fcallNo', 1); saveGame(); ui(); }
 STORY.fcallNo = { chain: true, run: () => { if (!shAllyOf('green') && !fac('green').met) return; showEventPopup({ thread: 'green', msgs: ['We got through the night. Three homes didn\'t', 'Everyone\'s sleeping in the meeting house. Will snores'], title: '🌿 GREENWATER HELD ON', text: '"We got through the night. Three homes didn\'t."', buttons: [{ label: 'OK', say: 'I\'m sorry, June', fn: () => {} }] }); } };
 /* who goes: the best are already ticked, so closing the page is fine */
@@ -15118,8 +15118,9 @@ function fcPick() { const C = fcS(); if (C.st !== 'go') return; C.ids = (C.ids |
 const panelIs = (k) => $('infoPanel').classList.contains('show') && !!$('ib').querySelector('.fcP') && k === 'fcall';
 function fcLeave() { if (fcUp || GT) return;   /* the truck is out: they leave once it is home (asked again every hour) */
   const C = fcS(); if (!shAllyOf('green') || !facOk('green') || S.finale) { fcRest(); return; }   /* things changed since the call */
+  if (C.hx && !facLive('helix')) { fwOver('gone'); fcRest(); logEvent('🌿 Helix never came to Greenwater.', 'important'); saveGame(); return; }
   const cap = fcCap(), want = Math.min(cap, Math.max(1, (C.ids || []).length)); C.ids = (C.ids || []).filter((id) => S.sv.some((q) => q.id === id && fcFit(q))).slice(0, cap); for (const id of fcBest()) if (C.ids.length < want && !C.ids.includes(id)) C.ids.push(id);   /* someone hurt or away since: the next best takes the place, and the card says who goes */
-  if (!C.ids.length) { if (C.hx) fwOver('no'); fcRest(); fcRuin(1); logEvent('🌿 Nobody was fit to go to Greenwater. June says they will manage.', 'important'); return; }
+  if (!C.ids.length) { if (C.hx) { fwOver('no'); S.fwar.few = 1; storyLater('fwarNo', 1); } fcRest(); fcRuin(1); logEvent('🌿 Nobody was fit to go to Greenwater. June says they will manage.', 'important'); return; }
   fcUp = true; fcCallCard(C.hx ? '"They\'re getting out of the truck. There are two ways in and not enough of us."' : '"We can hear them. There are two gaps in the hedge and not enough of us."', `Going: ${C.ids.map((id) => esc(S.sv.find((q) => q.id === id).name)).join(', ')}`, [
     { label: 'We\'re coming', fn: () => { fcUp = false; fcStart(); } }, { label: 'Who goes', fn: () => { fcUp = false; fcPick(); } },
     { label: 'We can\'t', fn: () => { fcUp = false; if (!C.hx) choose('fcall', 'broke'); fcRefuse(); } }]); }
@@ -15559,24 +15560,24 @@ function hxDraw() {   /* the words of someone who is not drawn: hidden in a buil
    call, the same page to pick who goes, the same map), with S.fcall.hx = 1. If Helix likes the town, Dr. Voss rings an hour later and asks them to stay home.
    The fight: soldiers climb out of the Helix truck in four groups. The ones with a sack go for the cellar, take a crate each and carry it to the truck; the others cover them.
    Beat a carrier and the crate is back. All five crates in the truck: lost. Greenwater keeps the barrel itself whatever happens, so the story goes on (slScene barrel).
-   S.fwar = { d: the day it was over, a: 'won' | 'lost' | 'left' | 'no' | 'helix' (stayed home because Voss asked), until: the barrel waits for the call up to this day }. ---- */
-const FW = { lvl: 12, hold: 5, crates: 5, far: 7.5, grab: 80, see: 3, n: [7, 9, 11, 14], every: 18, gapS: 9, firstS: 18, hp: 1.5, atk: .55, sly: .85, run: 1.35, haul: 1.25, warm: 25, meds: 3, cool: 20, peace: 3 };
-const fwMay = () => !(S.fwar && S.fwar.d) && !slDone('barrel') && !!facLive('helix') && shAllyOf('green') && facOk('green');
+   S.fwar = { d: the day it was over, a: 'won' | 'lost' | 'left' | 'no' | 'helix' (stayed home because Voss asked) | 'gone' (Helix was scattered before the night), few: only one home lost, until: the barrel waits for the call up to this day }. ---- */
+const FW = { lvl: 12, top: 14, hold: 5, crates: 5, far: 7.5, grab: 80, see: 3, n: [7, 9, 11, 14], every: 18, gapS: 9, firstS: 18, hp: 1.5, atk: .55, sly: .85, run: 1.35, haul: 1.25, warm: 25, meds: 3, cool: 20, peace: 3 };
+const fwMay = () => !(S.fwar && S.fwar.d) && !slDone('barrel') && !(S.sc && S.sc.cur && S.sc.cur.id === 'barrel') && !!facLive('helix') && shAllyOf('green') && facOk('green');
 const fwCanRing = () => (S.lvl || 1) >= FW.lvl && fwMay() && !hxToday() && fcCanRing();
 const fwWarm = () => { const F = facLive('helix'); return !!F && (F.ally || (F.att || 0) >= FW.warm); };
 function fwHold() {   /* June's barrel waits a few days for this call, never longer: a town that is never free for it still gets the barrel */
-  if ((S.lvl || 1) < FW.lvl || !fwMay()) return false; const W = (S.fwar ||= {}); W.until ||= S.day + FW.hold; return S.day < W.until || !!(S.fcall && S.fcall.hx && S.fcall.st); }
+  if ((S.lvl || 1) < FW.lvl || !fwMay()) return false; const W = (S.fwar ||= {}); W.until ||= S.day + FW.hold; return S.day < W.until || !!(S.fcall && S.fcall.hx && (S.fcall.st === 'go' || S.fcall.st === 'fight')); }
 function fwVoss() {   /* they like the town: he asks for a favour */
-  fcUp = true; const V = RADIO_V.helix; showEventPopup({ title: 'Helix is calling', text: '"Stay home tonight. Nobody has to know I asked."', call: { who: V.who, from: 'Helix Biotech', icon: '🧬', col: V.col, via: 'Radio call', line: '"Stay home tonight. Nobody has to know I asked."', sub: `+${FW.meds} medicine if you stay` }, buttons: [
+  fcUp = true; const V = RADIO_V.helix; showEventPopup({ title: 'Helix is calling', text: '"Stay home tonight. Nobody has to know I asked."', call: { who: V.who, from: 'Helix Biotech', icon: '🧬', col: V.col, via: 'Radio call', line: '"Stay home tonight. Nobody has to know I asked."', sub: `+${FW.meds} medicine · Greenwater loses homes` }, buttons: [
     { label: 'Stay home', fn: () => { fcUp = false; fcS().voss = 1; addLoot({ meds: FW.meds }, 'Helix Biotech'); facAdd('helix', 6); fwRefuse('helix'); } },
     { label: 'Help June', fn: () => { fcUp = false; fcS().voss = 1; saveGame(); } }] }); }
 function fwOver(a) { S.fwar = { d: S.day, a }; choose('fwar', a); }
 function fwRefuse(a) { fwOver(a); fcCool(); fcRuin(FC.ruin); fcRest(); storyLater('fwarNo', 1); saveGame(); ui(); }
 function fwTurn() {   /* you stood in their way: a friend no more */
   const F = fac('helix'), was = fwWarm(); F.ally = false; F.att = Math.max(-100, Math.min((F.att || 0) - FW.cool, -25)); F.teamNext = Math.max(F.teamNext || 0, S.day + FW.peace); S.fwar.was = was ? 1 : 0; storyLater('fwarHx', 1); }
-STORY.fwarNo = { chain: true, run: () => showEventPopup({ thread: 'green', msgs: ['They emptied the cellar. Every jar', "They were looking for something else. They didn't find it", 'Three homes burned'], title: '🌿 HELIX CAME', text: '"They emptied the cellar. Every jar."', buttons: [{ label: 'OK', say: "I'm sorry, June", fn: () => {} }] }) };
+STORY.fwarNo = { chain: true, run: () => showEventPopup({ thread: 'green', msgs: ['They emptied the cellar. Every jar', "They were looking for something else. They didn't find it", S.fwar && S.fwar.few ? 'One home burned' : 'Three homes burned'], title: '🌿 HELIX CAME', text: '"They emptied the cellar. Every jar."', buttons: [{ label: 'OK', say: "I'm sorry, June", fn: () => {} }] }) };
 STORY.fwarHx = { chain: true, run: () => { if (!facLive('helix')) return; const w = S.fwar && S.fwar.was; showEventPopup({ thread: 'helix', msgs: w ? ['We saw your people at Greenwater', 'I told everyone you were our friends. That was embarrassing for me', "We won't be asking nicely again 🙂"] : ['We saw your people at Greenwater', "We'll remember that 🙂"], title: '🧬 HELIX SAW YOU', text: '"We saw your people at Greenwater."', buttons: [{ label: 'OK', say: 'Good', fn: () => {} }] }); } };
-const fwBarrel = () => { const a = (S.fwar || {}).a; return !a ? [] : [['say', 'June', a === 'no' || a === 'helix' ? "This is what they came for. They'll be back. You weren't there that night, but you've got walls." : "This is what they came for. They'll be back, and it's not safe on the farm. Will you keep it here?"]]; };   /* why the barrel comes to the Haven */
+const fwBarrel = () => { const a = (S.fwar || {}).a; return !a || a === 'gone' ? [] : [['say', 'June', a === 'no' || a === 'helix' ? "This is what they came for. They'll be back. You weren't there that night, but you've got walls." : "This is what they came for. They'll be back, and it's not safe on the farm. Will you keep it here?"]]; };   /* why the barrel comes to the Haven */
 
 /* ---- the fight, on Greenwater's map: set up after fcSetup has closed the hedge but for its two gaps ---- */
 function fwSetup(H) { const G = H.cg, F1 = G.y1, g = H.grid, from = shWorld(G.gx, F1 + 3), way = (b) => fcWay(from, campSpot(b, { w: from }));
@@ -15589,8 +15590,8 @@ function fwSetup(H) { const G = H.cg, F1 = G.y1, g = H.grid, from = shWorld(G.gx
     if (H.gaps.every((k) => fcWay(T, shWorld(k.x - .5, F1 - 1)))) return x; for (const [a, b] of cells) g[b][a] = 'o'; } return G.gx; }, tx = at();
   H.deco.push({ k: 'ck_truck', vk: 'helix', x: tx, y: F1 + 4.5, yaw: Math.PI / 2 }); H.truck = shWorld(tx, F1 + 6);
   const nar = innerWidth < 360; H.cy += nar ? .9 : 1.1; H.cx -= nar ? .5 : .3; H.cz *= .77; H.view0 = { cx: H.cx, cy: H.cy, cz: H.cz };
-  const lv = H.lvl || FW.lvl, k = (.55 + .11 * H.units.filter((s) => !s.ally).length) * Math.min(1.2, 1 + .025 * (lv - FW.lvl)); H.wv = { i: 0, n: FW.n.map((n) => Math.max(3, Math.round(n * k))), q: [], at: H.t + 60 * FW.firstS, said: false }; }
-function fwPut(H, gate, i, boss) { const lv = H.lvl || FW.lvl, zd = zombieTypes.raider, gun = !boss && i % 5 === 4, take = !boss && i % 5 < 3, hp = Math.round(zd.hp * FW.hp * (1 + .06 * (lv - FW.lvl)) * (boss ? 3 : take ? 1 : 1.15)), T = H.truck;
+  const lv = Math.min(FW.top, H.lvl || FW.lvl), k = (.55 + .11 * H.units.filter((s) => !s.ally).length) * Math.min(1.2, 1 + .025 * (lv - FW.lvl)); H.wv = { i: 0, n: FW.n.map((n) => Math.max(3, Math.round(n * k))), q: [], at: H.t + 60 * FW.firstS, said: false }; }
+function fwPut(H, gate, i, boss) { const lv = Math.min(FW.top, H.lvl || FW.lvl), zd = zombieTypes.raider, gun = !boss && i % 5 === 4, take = !boss && i % 5 < 3, hp = Math.round(zd.hp * FW.hp * (1 + .06 * (lv - FW.lvl)) * (boss ? 3 : take ? 1 : 1.15)), T = H.truck;
   H.zs.push({ type: 'raider', human: true, fk: 'helix', fac: 'helix', name: boss ? 'Helix captain' : 'Helix soldier', wpn: gun ? 'rifle' : boss ? 'sledge' : ['machete', 'crowbar', 'bat'][i % 3], ranged: gun, room: 'y', w: { x: T.x + (i % 2 ? 1.2 : -1.2), y: T.y + .4 }, gate, take, sly: take && rnd() < FW.sly, hp, max: hp, atk: zd.atk * FW.atk * (1 + .04 * (lv - FW.lvl)) * (boss ? 1.6 : 1), spd: (zd.chase || .012) * 1.35, off: (rnd() - .5) * 1.4, mode: 'idle', stateTicks: 0, target: null, moving: false, phase: rnd() * 100, carried: 0 }); }
 const fwKept = (H) => FW.crates - H.gone;
 function fwTick(H, live) { if (H.order && !(H.order.hp > 0)) H.order = null; const W = H.wv, F1 = H.cg.y1, c = H.homes[0], june = live.find((q) => q.ally && q.name.startsWith('June')) || live.find((q) => q.ally);
@@ -15622,7 +15623,7 @@ function fwEnd(H, won, fled, hurt) {   /* fcEnd has brought everyone home */
   const n = won ? fwKept(H) : 0; fwOver(won ? 'won' : fled ? 'left' : 'lost'); fwTurn(); fcRest(won); let gift = null;
   if (won) { gift = { food: 4 + 3 * n, meds: n === FW.crates ? 4 : 2, cloth: 2 }; addLoot(gift, 'Greenwater'); facAdd('green', 12); renownGain(FC.ren, 'Greenwater defended'); } else { fcRuin(FC.ruin); if (fled) fcCool(); else facAdd('green', 4); }
   autoStaff(); statAdd('exp'); const ctx = hurt.length ? `${hurt.join(', ')} came home hurt.` : 'Everyone came home.';
-  const msgs = won ? [n === FW.crates ? "They didn't get a single jar 😭" : `They got ${FW.crates - n} of our crates. Not what they came for`, 'Gran wants to talk to you about the cellar. Soon', 'Your next boss night, we\'re there'] : fled ? ['You left. We saw', 'They took every jar. Not what they came for, though'] : ['It was too many. You still came', 'They took every jar. Not what they came for, though'];
+  const msgs = won ? [n === FW.crates ? "They didn't get a single jar 😭" : `They got ${FW.crates - n} of our crates. Not what they came for`, 'Gran wants to talk to you about the cellar. Soon', 'Your next boss night, we\'re there'] : fled ? ['You left. We saw', 'They took every jar, and three homes burned. They still didn\'t find what they came for'] : ['It was too many. You still came', 'They took every jar, and three homes burned. They still didn\'t find what they came for'];
   showEventPopup({ thread: 'green', ctx, msgs, title: won ? '🌿 GREENWATER STANDS' : '🌿 GREENWATER IS HURT', text: `${ctx} "${msgs.slice(0, 2).join('. ')}."`, gains: won ? `🥕 +${gift.food} · ✚ +${gift.meds} · 🧵 +${gift.cloth} · They join your next boss night` : '', buttons: [{ label: 'OK', say: won ? 'What did they come for?' : 'I\'m sorry, June', fn: () => {} }] });
   logEvent(won ? `🌿 The squad held Greenwater against Helix: ${n} of ${FW.crates} crates kept.` : '🌿 Helix emptied Greenwater\'s cellar.', 'important'); saveGame(); ui(); }
 
