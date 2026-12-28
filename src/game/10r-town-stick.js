@@ -86,7 +86,7 @@ function tkSkills(l, Z) {   /* the others' skills, by themselves */
     if (k === 'aim' ? !s.cmd.aim && t && t.hp > 0 && ['boss', 'brute', 'riot'].includes(t.type) : k === 'taunt' ? s.hp > s.max * .6 && near(4).some((z) => z.target && z.target !== s && z.target.hp < (z.target.max || 1) * .5) : near(5).length > 3) cmdUseAbil(s); } }
 function tkFell(o) {   /* you are down, or too badly hurt to go on: the nearest fit one of your squad, else of another */
   const at = o ? o.w : TK.last || { x: 0, y: 0 }, me = TK.sq.has(TK.lead) ? tkMe() : 0, by = (L) => L.sort((a, b) => dist(a.w, at) - dist(b.w, at))[0], F = tkOff().filter((q) => q.id !== TK.lead && !q.carrying), ok = F.filter(cmdFit), well = ok.filter((s) => s.hp > s.max * .55), own = (L) => by(L.filter((s) => tkSq(s) === me)), q = own(well) || own(ok) || by(well) || by(ok) || (o ? null : by(F)); if (!q) return; const was = S.sv.find((s) => s.id === TK.lead) || { name: '' };
-  tkTake(q.id, true); if (TK.fin) TK.fin.old = 1; TK.news = { a: slN(was), w: was.hp > 0 ? 'is badly hurt' : 'is down', b: slN(q), t: performance.now() }; SFX('down'); }
+  tkTake(q.id, true); if (TK.fin) TK.fin.old = 1; TK.news = { a: slN(was), w: was.hp > 0 && hxKept(was) ? 'has to hide' : was.hp > 0 ? 'is badly hurt' : 'is down', b: slN(q), t: performance.now() }; SFX('down'); }
 /* ---- you become somebody else: the squad you leave holds where it is ---- */
 function tkTake(id, fell) {
   const q = cmdFighters().find((s) => s.id === id); if (!q) return; if (!fell && TK.lead !== id && (!cmdFit(q) || q.carrying)) { tkNo(!cmdFit(q)); return; } tkPick(null); TK.free = false; if (TK.lead === id) return; const was = tkLead(), a = tkMe(), b = tkSq(q) ?? a, z = TK.z[b];
@@ -129,7 +129,7 @@ const tkSteers = () => !!(TK && TK.fin && TK.fin.on && TK.pick == null);   /* th
 function tkView() {
   if (!TK) return; tkDom(); const now = performance.now(), dt = Math.min(.1, (now - (TK.vt || now)) / 1000); TK.vt = now; const l = tkLead(); if (!l || CMD.paused || (!tkSteers() && (TK.free || pointers.size))) return;
   const w = l.rw || l.w, F = l.moving ? [] : tkFoes().filter((z) => dist(z.w, l.w) < 6), n = F.length || 1; let dx = F.reduce((a, z) => a + z.w.x - l.w.x, 0) / n, dy = F.reduce((a, z) => a + z.w.y - l.w.y, 0) / n; const m = Math.hypot(dx, dy) || 1, g = Math.min(1.2, m / 2) / m; dx *= g; dy *= g;
-  const p = project(w.x + dx, w.y + dy), k = 1 - Math.pow(.03, dt); cam.x += (VW / 2 - p.x) * k; cam.y += (VH * .44 - p.y) * k; clampCam(); }
+  const p = project(w.x + dx, w.y + dy), k = 1 - Math.pow(.03, dt * Math.max(1, cam.z / 1.5));   /* zoomed in close they cross the screen faster: so does the view */ cam.x += (VW / 2 - p.x) * k; cam.y += (VH * .44 - p.y) * k; clampCam(); }
 /* ---- the screen: the stronghold's own ---- */
 function tkSign(k) { const M = tkUp(k); return !M.length ? 'off' : TK.bad[k] > tick ? 'bad' : TK.job[k] === 'def' ? 'def' : TK.job[k] === 'with' ? '' : TK.z[k] || M.filter((q) => q.cmd && q.cmd.moveTo).length > M.length / 2 ? 'go' : 'hold'; }
 const tkShield = () => (window.ZHIcons ? `<span class="zi-t">${ZHIcons.svg('shield', 22)}</span>` : '🛡');
