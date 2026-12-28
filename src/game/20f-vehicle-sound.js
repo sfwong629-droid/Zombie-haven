@@ -12,7 +12,7 @@ function vehHear(t) {
   if (!fresh) {   /* what began or ended since the last look; a town just opened makes none of these sounds */
     if (D && D !== VHEAR.D && !D.back && D.i < 8 && !D.on) go(D.k, driveAt(D)); if (G && ['out', 'drive'].includes(G.ph) && !['out', 'drive', 'in'].includes(VHEAR.gph)) go(G.k, G.t.w);
     const o = VHEAR.D; if (o && o !== D && o.back && o.i >= o.path.length - 1.01) SFX(home(o.k), driveAt(o)); if (VHEAR.G && !G && VHEAR.gph === 'in') SFX(home(VHEAR.G.k), VHEAR.G.t.w);
-    if (T && T.leg === 'go' && VHEAR.leg !== 'go') SFX('truck_start', T.w); if (R && R.path && R === VHEAR.R && R.leg !== VHEAR.rleg) SFX(R.leg === 'stop' ? 'truck_stop' : 'truck_start', truckAt()); }   /* R: Greenwater's truck that fetches the fallen */
+    if (T && (T.leg === 'go' && VHEAR.leg !== 'go' || T.leg === 'out' && VHEAR.leg === 'stop')) SFX('truck_start', T.w); if (R && R.path && R === VHEAR.R && R.leg !== VHEAR.rleg) SFX(R.leg === 'stop' ? 'truck_stop' : 'truck_start', truckAt()); }   /* R: Greenwater's truck that fetches the fallen */
   VHEAR.S = S; VHEAR.D = D; VHEAR.G = G; VHEAR.gph = G ? G.ph : ''; VHEAR.leg = T ? T.leg : ''; const rolls = R && R === VHEAR.R && R.i !== VHEAR.ri; VHEAR.R = R; VHEAR.rleg = R ? R.leg : ''; VHEAR.ri = R ? R.i : 0;
   if (D && VEH_ENG[D.k]) vhEngine('drive', VEH_ENG[D.k], driveAt(D), vhGear(D.v / DRV.v));
   if (G && ['drive', 'out', 'in'].includes(G.ph)) { const m = G.k === 'moto'; vhEngine('gt', VEH_ENG[G.k] || 'truck', G.t.w, m ? vhBike(G.t) : vhGear(Math.abs(G.t.v) / GTC.v)); }

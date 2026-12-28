@@ -697,8 +697,8 @@
     get ambientNow() { return amb.kind; },
     ambient(kind) { if (AC) ambient(kind && AMB[kind] ? kind : null); },
     play(name, pan, far) {   /* pan: -1 left … 1 right, where it happens on the screen; far: 0 in view … 1 well outside it: softer and duller */
-      if (!ctx || mode === 'off' || ctx.state !== 'running' || !FX[name]) return; const now = performance.now(); if (now - (last[name] || 0) < (GAP[name] || 80)) return; last[name] = now;
-      try { FX[name](ctx, pan || far > .05 ? panTo(ctx, sfxBus, 1 - .5 * (far || 0), Math.max(-.6, Math.min(.6, pan || 0)), far > .05 ? 12000 * (3500 / 12000) ** far : 0) : sfxBus, ctx.currentTime + .01); } catch (e) { /* ignore */ }
+      if (!ctx || mode === 'off' || ctx.state !== 'running' || !FX[name]) return; const now = performance.now(); far = far || 0; const g = GAP[name] || 80, L = last[name]; if (L && now - L.t < (far < L.far - .4 ? Math.min(g, 150) : g)) return; last[name] = { t: now, far };   /* one far away does not silence the next one in view */
+      try { FX[name](ctx, pan || far > .05 ? panTo(ctx, sfxBus, 1 - .65 * far, Math.max(-.6, Math.min(.6, pan || 0)), far > .05 ? 12000 * (3500 / 12000) ** far : 0) : sfxBus, ctx.currentTime + .01); } catch (e) { /* ignore */ }
     },
     music(isNight, day) { night = !!isNight; if (day != null) dayN = day; setWant(); },
     get dayMusic() { return dayPick; }, setDayMusic(p) { dayPick = p; try { localStorage.setItem('zhDayMusic', p); } catch (e) { /* storage blocked */ } setWant(); },
