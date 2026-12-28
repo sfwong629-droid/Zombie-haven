@@ -15581,7 +15581,7 @@ function tollSpot(z) {   /* the place with scrap that is near, that none of the 
   const all = S.z.filter((q) => q.hp > 0 && tollMan(q)).flatMap((q) => q.no || []), no = (k) => (z.no || []).includes(k) || all.filter((q) => q === k).length > 1, L = world.buildings.filter((b) => !b.burnt && !no(b.x + ',' + b.y) && (TOLL_AT.some((t) => isT(b, t)) || b === campB())), taken = new Set(S.z.filter((q) => q !== z && q.hp > 0 && tollMan(q) && q.goalB).map((q) => q.goalB)), free = L.filter((b) => !taken.has(b));
   let best = null, bs = 1e9; for (const b of free.length ? free : L) { const d = Wd.doorPoint(b), s = dist(z.w, d) + TOLL.eye * tollEyes(d, 4); if (s < bs) { bs = s; best = b; } } return best; }
 const tollBad = (b) => !b || b.burnt || !world.buildings.includes(b);
-const tollSack = (z) => Math.floor(Math.min(Math.max(TOLL.min, tollAsk() * TOLL.part), S.mat * TOLL.share) * (z.ftk ? 1 : TOLL.foot));   /* what one sack holds today */
+const tollSack = (z) => Math.min(Math.floor(S.mat), Math.max(1, Math.floor(Math.min(Math.max(TOLL.min, tollAsk() * TOLL.part), S.mat * TOLL.share) * (z.ftk ? 1 : TOLL.foot))));   /* what one sack holds today: something, as long as there is any scrap */
 const tollBack = (n) => { if (n) flow('mat', 'The Toll Kings', n); };
 const tollHp = () => Math.min(1.5, .8 + .07 * (S.lvl || 1));   /* their truck: 1 at level 3, 1.5 from level 10 */
 function tollLost(z) {   /* rai: no way to the place he picked. true: he tries another, twice at most */
@@ -15598,6 +15598,7 @@ const tollRun = (z) => (z.carried > 0 && tollMan(z) ? (z.ftk ? TOLL.heavy : .85)
 const tollUp = (s) => s && s.hp > 0 && s.w && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && !insideBuilding(s);
 function tollShout(T, z, k, line) { (T.sd ||= {}); if (T.sd[k] || !z) return; T.sd[k] = 1; tollSay(z, line); }   /* each of them once a raid */
 function tollPlan(T) {   /* twice a second while the truck stands there: who does what */
+  if (S.crisis && S.crisis.k === 'siege') T.siege = 1;
   const C = S.z.filter((z) => z.ftk && !z.ab && z.hp > 0 && !z.escaped && tollMan(z) && z.mode !== 'appear'), TH = C.filter((z) => z.kind === 'thief' && !z.leader && !z.esc), BR = C.filter((z) => z.kind === 'brute' && !z.leader && !z.esc); const left = S.z.filter((z) => z.ftk && z.kind === 'thief' && z.hp > 0 && !z.escaped && !z.leader && !z.esc).length; T.th0 = Math.max(T.th0 || 0, left);
   const wake = (z) => { if (!(z.target && z.target.hp > 0 && dist(z.w, z.target.w) < 1.6)) { z.mode = 'rsneak'; z.target = null; z.path = null; } };
   if (BR.length > 1 && !BR.some((z) => z.bait)) { const z = BR[0]; z.bait = 1; wake(z); tollShout(T, z, 'decoy', 'Hey! Over here!'); }
@@ -15617,7 +15618,7 @@ function tollGuard(z) {   /* rai: a Brute, or a Thief called back to the truck. 
   if (t) { z.target = t; z.mode = 'zchase'; z.path = null; return true; }
   z.mode = 'rsneak'; if (dist(z.w, z.home) > .5) z.moving = followPath(z, z.home, v) === 'moving'; else { z.moving = false; z.path = null; } return true; }
 function tollGone(T) {   /* their truck is off the map: if a full toll is in it, that is the toll paid */
-  const F = fac('toll'), day = S.day + TOLL.calm + 1, due = F.revenge || (S.storyQ || []).some((q) => q.id === 'toll3'); if (T.k !== 'toll' || ((T.load || {}).mat || 0) < tollAsk() || !facOk('toll') || !F.met || (S.crisis && S.crisis.k === 'siege') || S.z.some((z) => z.hp > 0 && !z.escaped && !z.tk && tollMan(z))) return; S.nextRaid = Math.max(S.nextRaid, due ? day + 1.4 : S.day + S.hour / 24 + TOLL.calm); F.next = Math.max(F.next || 0, day + 1); F.paid = S.day + TOLL.calm;
+  const F = fac('toll'), day = S.day + TOLL.calm + 1, due = F.revenge || (S.storyQ || []).some((q) => q.id === 'toll3'); if (T.k !== 'toll' || ((T.load || {}).mat || 0) < tollAsk() || !facOk('toll') || !F.met || T.siege || (S.crisis && S.crisis.k === 'siege') || S.z.some((z) => z.hp > 0 && !z.escaped && !z.tk && tollMan(z))) return; S.nextRaid = Math.max(S.nextRaid, due ? day + 1.4 : S.day + S.hour / 24 + TOLL.calm); F.next = Math.max(F.next || 0, day + 1); F.paid = S.day + TOLL.calm;
   if (F.revenge) F.revenge = Math.max(F.revenge, day); for (const q of S.storyQ || []) if (q.id === 'toll3') q.day = Math.max(q.day, day);   /* a promise is a promise: the Collector waits too, and no other raid comes before him, or he would be put off again and again */
   facText('toll', [`${T.load.mat} scrap. let's call that the toll`, 'next time just pay, it\'s less running for everyone'], { more: `No raids for ${TOLL.calm} days` }); }
 
