@@ -421,7 +421,7 @@ Code: `src/game/20d-helix-night.js` (numbers in `HX`), `RAIDER_KINDS` seeker, es
 - **A night to itself.** It waits a day for a boss, a day horde, a crisis night, the Stalker, the Alpha, the Shepherd and the final stand (`hxWait`, asked from 07:00: last night's boss still counts before dawn, and below level 11 that put Helix off for good). Other raids and the day horde wait for Helix (`hxToday`). Away at 21:00 two nights running: they give up for now.
 - **Over** by 05:00 (`over`), the last ones may still be walking off. Guarding pays up to 4 medicine.
 
-## 20. Helix attacks Greenwater (built, not live)
+## 20. Helix attacks Greenwater (3D.747, live 28 Dec, version 575)
 Sik Fai, 28 Dec: "the helix could attack green water etc . The fraction could be fighting each other and one side request the player to help"; on the picture: "Yes, Helix against Greenwater". The first fight between two factions. Fights on the player's own road (Toll Kings against the Foundry) come after, shown first. The Toll Kings never attack Greenwater (story).
 - **When**: once, from level 12, before June brings the barrel, on a quiet day, with Greenwater a friend and Helix met. The barrel scene waits for it up to five days.
 - **The calls**: June asks for help. If Helix likes the town, Dr. Voss rings an hour later and asks you to stay home, for medicine.
