@@ -1193,6 +1193,7 @@ html.phone #infoPanel .sqTop #expGo { width: 100%; min-height: 50px; margin: 12p
 html.phone #infoPanel .sqQ .icon { flex: none; width: 42px; height: 42px; margin: 0; background: none; border: 0; box-shadow: none; } .sqQ .l { flex: none; min-width: 40px; font-size: 15px; text-align: right; color: rgba(255, 255, 255, .8); } .sqQ > i { flex: none; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .16); display: grid; place-items: center; font: 700 20px Manrope, system-ui, sans-serif; }
 html.phone #shTop .fcSay, #shTop .fcSay { display: block; color: #ffe9b8; margin-top: 2px; }
 html.shView #expBar { display: none !important; }   /* a trip is out while you lead a squad: its bar peeked out behind the squad's */
+html.phone .hxP .phR .tx { align-items: flex-start; } html.phone .hxP .phR .th { width: 48px; height: 44px; } html.phone .hxP .phR .th img { width: 46px; height: 40px; max-width: 46px; max-height: 40px; object-fit: contain; }   /* Hide them where? (20d-helix-night.js) */
 /* 27 Dec: a line over Explore's pale map is on dark glass (white on clear glass could not be read) */
 html.glass.phone body:has(.vmMap) #say { background: rgba(34, 42, 54, .9); }
 /* 27 Dec, second art review: "3 more" under a banner lay on a menu's title; on a 320 wide phone names in the People list were cut ("Marcu…") */
@@ -1200,3 +1201,4 @@ html.phone body:has(#infoPanel.show) .nfMore { display: none; }
 @media (max-width: 340px) { html.phone .phList .phRow { gap: 8px; } html.phone .phList .phHp { width: 26px; } html.phone .phList .pjS { font-size: 13px; } html.phone .phList .abStar { letter-spacing: -2px; margin-left: 2px; }
   html.phone .phList .phRow:has([data-dn]) .phMini { padding: 0 5px; font-size: 12.5px; } html.phone .phList .phRow:has([data-dn]) .phFace { width: 32px; height: 32px; } }
 @media (max-width: 340px) { html.glass.phone #rare { translate: 0 7px; } html.glass.phone #infoPanel.phPerson.scr .ph:has(#pBack[style*="block"]) h3 { left: 124px; right: 50px; } }   /* 27 Dec: the bag's number lay half under the clock strip */
+html.phone .clR.pk { background: #c6ff4d; font-size: 32px; }   /* 3D.736: a choice of two, neither of them hanging up */

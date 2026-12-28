@@ -240,6 +240,10 @@
   "starts": "/* ---- The factions' own trucks (Sik Fai, 26 Dec: \"Other faction should also have trucks and vehicle\", pictures approved the same day: \"they stand in the camps, friends drive in"
  },
  {
+  "file": "20d-helix-night.js",
+  "starts": "/* ---- Helix comes for one person (Sik Fai, 27 Dec, on the picture: \"Yes, build it\"; 15-STRONGHOLDS.md section 18)."
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },
