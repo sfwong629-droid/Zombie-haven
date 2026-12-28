@@ -16,6 +16,10 @@
   "starts": "/* ---------------- 27 Dec: gear that plays its own way (Riot Shield, Scythe, Fire Extinguisher, Spiked Jacket) ----------------"
  },
  {
+  "file": "03c-field-kit.js",
+  "starts": "/* ---------------- 28 Dec: things to carry that do something (Alarm Clock, Smoke Bomb, Bag of Marbles, Adrenaline Shot, Camping Lantern, Harmonica, Metal Detector, Thermos) ----------------"
+ },
+ {
   "file": "04-helpers.js",
   "starts": "/* ---------------- helpers ---------------- */"
  },

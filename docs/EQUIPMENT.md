@@ -62,6 +62,23 @@ Where they come from:
 - **The four weapons:** lumberyard (chainsaw), quarry (ice axe), houses (pitchfork), gas station and military (flare gun); all four can be crafted.
 - **Factions:** each of them is a gift or good of one of them.
 
+## Things to carry that do something (28 Dec 2026)
+
+Eight accessories. A person carries one, and it works by itself, the same in the town, in strongholds and in camps. Code: `src/game/03c-field-kit.js` (all numbers in `KIT`). Check: `tools/qa/field_kit_check.js`. Balance: `tools/balance/field_kit_dec28/results.md`.
+
+| Item | Cost | What it does |
+|---|---|---|
+| Alarm Clock | 5 | With 2 ordinary zombies on the wearer it is thrown clear of everyone; up to 6 zombies go to it and mill round it for 7 s. Struck from right beside it, one turns back. Once a minute |
+| Smoke Bomb | 6 | Under 40% health with something close by: a cloud for 7 s. Nothing but a boss finds anybody inside it. Once a day |
+| Bag of Marbles | 4 | With 2 ordinary ones on the wearer: a patch of marbles for 8 s. Whoever walks over it falls for 2 s, once each. Raiders too. Once a minute |
+| Adrenaline Shot | 8 | Under 45% health in a fight: for 8 s twice as fast, no falling back, and no hit takes the wearer down. Once a day |
+| Camping Lantern | 5 | In the dark: +2 PER for the wearer and everyone within 3 tiles. In a dark room of a stronghold the dead are seen from 5.5 tiles instead of 3. Its light is seen on the ground |
+| Harmonica | 3 | From 18:00, with two others close by and no zombie near: a tune. Everyone within 3.5 tiles gets +4 mood and is less afraid. Once a day |
+| Metal Detector | 6 | By day, out of doors, it digs up a bag once a day: 4 to 8 scrap and something else (ammo, cloth, fuel, medicine, now and then an item). 40% more scrap from a trip; one detector counts |
+| Thermos | 3 | Gets tired and thirsty half as fast |
+
+The big ones (a boss, a Brute, an Alpha, a Digger) hear no clock and do not slip. A raider is not fooled by a clock.
+
 ## Weapons
 
 `rate` is time between attacks: lower means faster (1.0 = normal).
