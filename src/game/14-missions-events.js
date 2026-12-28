@@ -908,8 +908,8 @@ function scHour() { if (!phoneOn()) return;   /* 24 Dec (longer game, step 1): t
    clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
 const PICKLE_COST = { mat: 3 }, PICKLE_DAY = 2;   /* Balance chat, 5 Dec (fix A): paid in scrap, the resource the parts icon stands for; S.parts was never earned anywhere, so no jar could be bought */
 function pickleOk() { const F = (S.fac || {}).green; return S.tins != null && !!F && F.met && F.att >= 25 && facOk('green'); }
-function pickleLeft() { const F = fac('green'); return F.pkDay === S.day ? Math.max(0, PICKLE_DAY - (F.pkN || 0)) : PICKLE_DAY; }
-function buyPickles() { if (!pickleOk()) return false; if (pickleLeft() <= 0) { say('Greenwater has no more jars today.'); return false; } if (!canPay(PICKLE_COST)) { say('A jar of pickles costs ' + PICKLE_COST.mat + ' scrap.'); return false; }
+function pickleLeft() { if (fwBare()) return 0; const F = fac('green'); return F.pkDay === S.day ? Math.max(0, PICKLE_DAY - (F.pkN || 0)) : PICKLE_DAY; }
+function buyPickles() { if (!pickleOk()) return false; if (pickleLeft() <= 0) { say(fwBare() ? 'Helix emptied Greenwater\'s cellar. No jars for a few days.' : 'Greenwater has no more jars today.'); return false; } if (!canPay(PICKLE_COST)) { say('A jar of pickles costs ' + PICKLE_COST.mat + ' scrap.'); return false; }
   const F = fac('green'); payCost(PICKLE_COST); flow('mat', 'Pickles', -PICKLE_COST.mat); if (F.pkDay !== S.day) { F.pkDay = S.day; F.pkN = 0; } F.pkN++; S.pickles = (S.pickles || 0) + 1; SFX('build'); say('A jar of pickles from Greenwater.'); ui(); return true; }
 function foodPop() {
   const old = $('foodPop'); if (old) { old.remove(); return; }

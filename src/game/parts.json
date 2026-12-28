@@ -268,6 +268,10 @@
   "starts": "/* ---- Helix comes for one person (Sik Fai, 27 Dec, on the picture: \"Yes, build it\"; 15-STRONGHOLDS.md section 18)."
  },
  {
+  "file": "20e-faction-war.js",
+  "starts": "/* ---- Helix attacks Greenwater (Sik Fai, 28 Dec: \"the helix could attack green water etc . The fraction could be fighting each other and one side request the player to help\","
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },

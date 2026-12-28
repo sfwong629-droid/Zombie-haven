@@ -6978,7 +6978,7 @@ const CK_SET = {
 function campSet(H) {
   const g = new THREE.Group(), Q = new Parts(), glow = [], flats = {}, AX = ZH.SH_AX, AY = ZH.SH_AY;
   for (const t of H.deco) { const f = CK_SET[t.k]; if (f) f(ckKit(Q, M4((AX + t.x + .5) * T, 0, (AY + t.y + .5) * T, (t.r || 0) * Math.PI / 2), glow, flats), t); }
-  for (const t of H.deco) if (t.k === 'ck_truck') { const v = facVeh(H.raid), U = v.userData; for (const q of [U.fire, U.beam]) if (q) q.removeFromParent(); for (const l of U.lamps || []) l.s.visible = false; v.position.set((AX + t.x + .5) * T, .02, (AY + t.y + .5) * T); v.rotation.y = t.yaw || 0; g.add(v); }   /* the faction's own truck, parked */
+  for (const t of H.deco) if (t.k === 'ck_truck') { const v = facVeh(t.vk || H.raid), U = v.userData; for (const q of [U.fire, U.beam]) if (q) q.removeFromParent(); for (const l of U.lamps || []) l.s.visible = false; v.position.set((AX + t.x + .5) * T, .02, (AY + t.y + .5) * T); v.rotation.y = t.yaw || 0; g.add(v); }   /* the faction's own truck, parked */
   Q.build(g, .03, true, 12); if (glow.length) g.add(new THREE.Mesh(mergeGeometries(glow), { foundry: ckHot, helix: ckCold }[H.raid] || tkGlow));
   for (const [col, list] of Object.entries(flats)) { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; m.renderOrder = 1; m.userData.noInk = true; g.add(m); }
   return g; }
