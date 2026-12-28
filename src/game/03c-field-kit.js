@@ -13,12 +13,12 @@
 const KIT = { rest: 3600, on: 2, near: 1.6, clockPull: 6, clockReach: 3.4, clockFar: [3.2, 2.7, 2.2], clockClear: 1.7, clockFor: 420, smokeAt: .4, smokeR: 1.5, smokeFor: 420, slipR: 1.15, slipFor: 480, slipDown: 120,
   rushAt: .45, rushFor: 480, rush: .5, lampR: 3, lampPer: 2, lampRoom: 5.5, tuneR: 3.5, tuneFor: 780, tuneMood: 4, tuneFear: 40, digs: .02, scrap: 1.4, warm: .5 };
 let kitOut = [], kitLamps = [];   /* what lies about in the town: { k: 'clock' | 'smoke' | 'marbles', w, t, u }; who carries a lantern there */
-const kitNow = (H) => (H ? H.t : tick), kitList = (H) => (H ? H.kit || (H.kit = []) : kitOut);
+const kitNow = (H) => (H ? H.t : tick), kitList = (H) => (H ? H.kitL || (H.kitL = []) : kitOut);
 const kitPut = (k, w, n, H) => { const o = { k, w: { x: w.x, y: w.y }, t: kitNow(H), u: kitNow(H) + n, id: k + (S.kitN = (S.kitN || 0) + 1) }; kitList(H).push(o); return o; };
 const kitWait = (q, k, H) => { const now = kitNow(H); return H ? (H.kitT || (H.kitT = {}))[k + q.id] > now : q[k + 'T'] > now; };
 const kitRest = (q, k, H) => { if (H) (H.kitT || (H.kitT = {}))[k + q.id] = H.t + KIT.rest; else q[k + 'T'] = tick + KIT.rest; };
 const kitSpent = (q, k, H) => (H && H.practice ? !!(H.kitD || {})[k + q.id] : q[k + 'Day'] === S.day), kitSpend = (q, k, H) => { if (H && H.practice) (H.kitD || (H.kitD = {}))[k + q.id] = 1; else q[k + 'Day'] = S.day; };
-const kitHid = (s, H) => { const L = H ? H.kit : kitOut; if (!L || !L.length) return false; const now = kitNow(H); for (const o of L) if (o.k === 'smoke' && now < o.u && dist(o.w, s.w) < KIT.smokeR) return true; return false; };   /* in a cloud of smoke */
+const kitHid = (s, H) => { const L = H ? H.kitL : kitOut; if (!L || !L.length) return false; const now = kitNow(H); for (const o of L) if (o.k === 'smoke' && now < o.u && dist(o.w, s.w) < KIT.smokeR) return true; return false; };   /* in a cloud of smoke */
 const rushOn = (s, H = S.sh && S.sh.units.includes(s) ? S.sh : null) => (H ? ((H.rush || {})[s.id] || 0) > H.t : (s.rushU || 0) > tick);
 const kitRate = (s, H) => (rushOn(s, H) ? KIT.rush : 1);
 function kitLamp(s) {   /* somebody with a lantern this close, in the dark */
@@ -39,10 +39,10 @@ function kitSlip(o, H) {   /* off its feet: render3d.js plays the fall and the g
   const now = kitNow(H); o.downT = now; o.stunT = o.downTo = now + KIT.slipDown; o.kdH = !!H; if (H) o.stuckT = o.stunT; o.moving = false; o.path = null; o.clk = null; if (o.mode === 'zattack') { o.mode = 'zrecover'; o.stateTicks = o.recDur = 20; }
 }
 function kitStep(H) {   /* every tick, while something lies about */
-  const L = H ? H.kit : kitOut; if (!L || !L.length) return; const now = kitNow(H); let F = null;
+  const L = H ? H.kitL : kitOut; if (!L || !L.length) return; const now = kitNow(H); let F = null;
   for (const o of L) { if (o.k === 'marbles') { F = F || gearFoes(H); for (const z of F) if (z.slip !== o.id && dist(z.w, o.w) < KIT.slipR && !gearBig(z) && !z.leap && !z.gtF && !z.on && z.mode !== 'sleep' && !OFF_GROUND.has(z.mode) && z.mode !== 'zperch' && !(z.stunT > now)) { z.slip = o.id; o.n = (o.n || 0) + 1; kitSlip(z, H); } } }
   if (!H && L.some((o) => o.k === 'smoke')) for (const z of S.z) if (z.target && z.target.w && z.type !== 'boss' && !z.lash && S.sv.includes(z.target) && kitHid(z.target)) { z.target = z.prey = z.path = null; if (['zchase', 'zattack', 'zrecover'].includes(z.mode)) { z.mode = 'idle'; z.stateTicks = 45; } }
-  const left = L.filter((o) => now < o.u && o.t <= now); if (left.length !== L.length) { if (H) H.kit = left; else kitOut = left; }
+  const left = L.filter((o) => now < o.u && o.t <= now); if (left.length !== L.length) { if (H) H.kitL = left; else kitOut = left; }
 }
 function kitTick(L, H) {   /* looked at twice a second: whose thing goes off */
   const lamps = L.filter((q) => q.hp > 0 && q.w && gearFx(q, 'lamp')); if (H) H.lamps = lamps; else kitLamps = lamps; let F = null;
