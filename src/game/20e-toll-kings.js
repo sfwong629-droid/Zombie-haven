@@ -16,13 +16,16 @@ function tollSpot(z) {   /* the place with scrap that is near, that none of the 
   const no = new Set(S.z.filter((q) => q.hp > 0 && tollMan(q)).flatMap((q) => q.no || [])), L = world.buildings.filter((b) => !b.burnt && !no.has(b.x + ',' + b.y) && (TOLL_AT.some((t) => isT(b, t)) || b === campB())), taken = new Set(S.z.filter((q) => q !== z && q.hp > 0 && tollMan(q) && q.goalB).map((q) => q.goalB)), free = L.filter((b) => !taken.has(b));
   let best = null, bs = 1e9; for (const b of free.length ? free : L) { const d = Wd.doorPoint(b), s = dist(z.w, d) + TOLL.eye * tollEyes(d, 4); if (s < bs) { bs = s; best = b; } } return best; }
 const tollBad = (b) => !b || b.burnt || !world.buildings.includes(b);
+const tollSack = (z) => Math.floor(Math.min(Math.max(TOLL.min, tollAsk() * TOLL.part), S.mat * TOLL.share) * (z.ftk ? 1 : TOLL.foot));   /* what one sack holds today */
+const tollBack = (n) => { if (n) flow('mat', 'The Toll Kings', n); };
+const tollHp = () => Math.min(1.5, .8 + .07 * (S.lvl || 1));   /* their truck: 1 at level 3, 1.5 from level 10 */
 function tollLost(z) {   /* rai: no way to the place he picked. true: he tries another, twice at most */
   if (!tollMan(z) || !z.goalB || (z.no || []).length > 1) return false; (z.no ||= []).push(z.goalB.x + ',' + z.goalB.y); z.goalB = null; z.path = null; z.ftkF = 0; return true; }
 function tollGrab(z) {   /* rai: at the store. The sack fills while everyone can see it, then he runs */
   z.moving = false; if (tollBad(z.goalB)) { z.goalB = null; z.sackT = null; z.mode = 'rsneak'; z.path = null; return; }   /* it burned down, or was taken down, under his hands */
   if (z.sackT == null) { z.sackT = TOLL.fill; if (S.z.every((q) => q === z || !tollMan(q) || q.sackT == null)) tollSay(z, 'Just the scrap!'); }
-  z.sackF = 1 - z.sackT / TOLL.fill;   /* how full it looks */
-  if (z.sackT-- > 0) return; const n = Math.floor(Math.min(Math.max(TOLL.min, tollAsk() * TOLL.part), S.mat * TOLL.share) * (z.ftk ? 1 : TOLL.foot)); z.sackT = null; z.mode = 'rflee'; z.path = null;
+  z.sackF = (1 - z.sackT / TOLL.fill) * Math.min(1, tollSack(z) / 9);   /* how full it looks: as full as it will be on his back */
+  if (z.sackT-- > 0) return; const n = tollSack(z); z.sackT = null; z.mode = 'rflee'; z.path = null;
   if (n < 1) { tollSay(z, 'There\'s nothing here!'); return; }
   S.mat -= n; flow('mat', 'The Toll Kings', -n); z.loot.mat += n; z.carried += n; floats.push({ w: { ...z.w }, t: `−${n} ` + SHORT_ICON.mat + ' stolen', col: '#ff8a7a', a: 70 }); }
 const tollRun = (z) => (z.carried > 0 && tollMan(z) ? (z.ftk ? TOLL.heavy : .85) : 1);
@@ -32,9 +35,9 @@ function tollPlan(T) {   /* twice a second while the truck stands there: who doe
   const C = S.z.filter((z) => z.ftk && !z.ab && z.hp > 0 && !z.escaped && tollMan(z) && z.mode !== 'appear'), TH = C.filter((z) => z.kind === 'thief' && !z.leader && !z.esc), BR = C.filter((z) => z.kind === 'brute' && !z.leader && !z.esc); const left = S.z.filter((z) => z.ftk && z.kind === 'thief' && z.hp > 0 && !z.escaped && !z.leader && !z.esc).length; T.th0 = Math.max(T.th0 || 0, left);
   const wake = (z) => { if (!(z.target && z.target.hp > 0 && dist(z.w, z.target.w) < 1.6)) { z.mode = 'rsneak'; z.target = null; z.path = null; } };
   if (BR.length > 1 && !BR.some((z) => z.bait)) { const z = BR[0]; z.bait = 1; wake(z); tollShout(T, z, 'decoy', 'Hey! Over here!'); }
-  const at = S.sv.filter((s) => tollUp(s) && s.target === T && dist(s.w, T.w) < 6).length;   /* somebody is at the truck: as many as they are, half the Thieves at most, come back to it; the others go on */
+  const at = S.sv.filter((s) => tollUp(s) && s.target === T && dist(s.w, T.w) < 6).length;   /* somebody is at the truck: as many as they are, half the Thieves at most (one, below level 6), come back to it; the others go on */
   if (!at) { for (const z of TH) if (z.def) { z.def = 0; wake(z); } }
-  else { const D = TH.filter((z) => z.def), F = TH.filter((z) => !z.def && !(z.carried > 0) && z.sackT == null && z.mode !== 'rflee').sort((a, b) => dist(a.w, T.w) - dist(b.w, T.w)); for (const z of F.slice(0, Math.max(0, Math.min(at, Math.ceil(T.th0 / 2)) - D.length))) { z.def = 1; z.goalB = null; wake(z); tollShout(T, z, 'def', 'The truck! Get back!'); } }
+  else { const D = TH.filter((z) => z.def), F = TH.filter((z) => !z.def && !(z.carried > 0) && z.sackT == null && z.mode !== 'rflee').sort((a, b) => dist(a.w, T.w) - dist(b.w, T.w)); for (const z of F.slice(0, Math.max(0, Math.min(at, (S.lvl || 1) < 6 ? 1 : Math.ceil(T.th0 / 2)) - D.length))) { z.def = 1; z.goalB = null; wake(z); tollShout(T, z, 'def', 'The truck! Get back!'); } }
   for (const z of BR) if (z.cov && !(tollUp(z.cov) && dist(z.w, z.cov.w) < 12)) z.cov = null;
   for (const z of TH) { if (!(z.carried > 0)) continue; const s = S.sv.find((q) => tollUp(q) && q.target === z && dist(q.w, z.w) < TOLL.cover); if (!s || BR.some((b) => b.cov === s)) continue;
     const b = BR.filter((q) => !q.cov).sort((p, q) => dist(p.w, s.w) - dist(q.w, s.w))[0]; if (b) { b.cov = s; wake(b); tollShout(T, b, 'cov', "Run! I've got this one!"); } }
@@ -43,12 +46,12 @@ function tollPlan(T) {   /* twice a second while the truck stands there: who doe
 function tollGuard(z) {   /* rai: a Brute, or a Thief called back to the truck. true: nothing else to do */
   const T = S.ftk; if (z.leader || z.esc || z.mode === 'rflee' || !z.ftk || !tollMan(z) || !T || T.leg !== 'stop' || (z.kind !== 'brute' && !z.def)) return false;
   const v = zombieTypes.raider.chase; let t = tollUp(z.cov) ? z.cov : null; if (!t && z.bait) return false;   /* the decoy goes for whoever is nearest, as Brutes always did */
-  if (!t) { let td = 1e9; for (const s of S.sv) if (tollUp(s) && (s.target === T ? dist(s.w, T.w) < 6 : dist(s.w, T.w) < TOLL.guard)) { const n = dist(s.w, z.w); if (n < td) { td = n; t = s; } } }
+  if (!t) { let td = 1e9; for (const s of S.sv) if (tollUp(s) && (s.target === T ? dist(s.w, T.w) < 6 : s.target === z ? dist(s.w, z.w) < 6 : dist(s.w, T.w) < TOLL.guard)) { const n = dist(s.w, z.w); if (n < td) { td = n; t = s; } } }
   if (t && dist(z.w, t.w) > 4.4) { const r = followPath(z, t.w, v * 1.2); z.moving = r === 'moving'; z.mode = 'rsneak'; if (r !== 'fail') return true; t = null; z.cov = null; }
   if (t) { z.target = t; z.mode = 'zchase'; z.path = null; return true; }
   z.mode = 'rsneak'; if (dist(z.w, z.home) > .5) z.moving = followPath(z, z.home, v) === 'moving'; else { z.moving = false; z.path = null; } return true; }
 function tollGone(T) {   /* their truck is off the map: if a full toll is in it, that is the toll paid */
-  const F = fac('toll'), day = S.day + TOLL.calm + 1; if (T.k !== 'toll' || ((T.load || {}).mat || 0) < tollAsk() || !facOk('toll') || !F.met) return; S.nextRaid = Math.max(S.nextRaid, S.day + S.hour / 24 + TOLL.calm);
-  if (F.revenge) F.revenge = Math.max(F.revenge, day); for (const q of S.storyQ || []) if (q.id === 'toll3') q.day = Math.max(q.day, day);   /* a promise is a promise: the Collector waits too */
+  const F = fac('toll'), day = S.day + TOLL.calm + 1, due = F.revenge || (S.storyQ || []).some((q) => q.id === 'toll3'); if (T.k !== 'toll' || ((T.load || {}).mat || 0) < tollAsk() || !facOk('toll') || !F.met) return; S.nextRaid = Math.max(S.nextRaid, due ? day + 1.4 : S.day + S.hour / 24 + TOLL.calm); F.next = Math.max(F.next || 0, day + 1); F.paid = S.day + TOLL.calm;
+  if (F.revenge) F.revenge = Math.max(F.revenge, day); for (const q of S.storyQ || []) if (q.id === 'toll3') q.day = Math.max(q.day, day);   /* a promise is a promise: the Collector waits too, and no other raid comes before him, or he would be put off again and again */
   facText('toll', [`${T.load.mat} scrap. let's call that the toll`, 'next time just pay, it\'s less running for everyone'], { more: `No raids for ${TOLL.calm} days` }); }
 
