@@ -146,12 +146,13 @@ function dropBag(w, amt, killer, extra, rar) {   /* tossed a little away from th
 }
 function fetchBag(s) {
   if (isNight()) return false;   /* idea 1 (owner, 19 Dec): at night the bags are left lying for the player to tap */
-  const bag = (S.bags || []).filter((b) => !b.opened && dist(b.w, s.w) < 4 && (!fenceOn() || fenceGap(b.w) <= FENCE.bag)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
+  const bag = (S.bags || []).filter((b) => !b.opened && !bagKeep(b) && dist(b.w, s.w) < 4 && (!fenceOn() || fenceGap(b.w) <= FENCE.bag)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
   if (!bag || threatOf(s) || S.z.some((z) => !z.ab && z.hp > 0 && z.mode !== 'zleave' && dist(z.w, s.w) < 8)) return false;   /* 3D.64 owner: no grabbing bags mid-fight */
   s.mode = 'loot'; s.lootId = bag.id; s.path = null; s.target = null; s.why = 'Grabbing the dropped bag'; return true;
 }
+const bagKeep = (b) => b.rar === 'epic' && tkOn();   /* the boss loot card would stop the clock behind the screen you lead on: that bag waits */
 function openBag(bag, s) {
-  if (bag.opened) return; bag.opened = tick; bag.f = 0; S.mat += bag.amt; if (bag.amt) flow('mat', 'Zombie drops', bag.amt); SFX('reward');
+  if (bag.opened || bagKeep(bag)) return; bag.opened = tick; bag.f = 0; S.mat += bag.amt; if (bag.amt) flow('mat', 'Zombie drops', bag.amt); SFX('reward');
   if (bag.amt) floats.push({ w: { ...bag.w }, t: '+' + bag.amt + ' ⚙', col: '#9fe0ff', a: 80, big: true });
   const ex = { ...(bag.extra || {}) }, item = ex.item; delete ex.item; addLoot(ex, 'Zombie drops'); if (item) stashAdd(item);
   Object.entries(ex).forEach(([k, v], i) => floats.push({ w: { x: bag.w.x, y: bag.w.y - .3 * (i + 1) }, t: '+' + v + ' ' + RES_ICON[k], col: RARITY[RES_RAR[k]].c, a: 90, big: true }));
@@ -163,7 +164,7 @@ function openBag(bag, s) {
    idle survivors sweep up what is left. A bag still lying after a whole day opens by itself (nothing is ever lost), and past BAG_MAX
    the oldest open first. Before: any bag opened by itself after about 1.5 game hours. */
 const BAG_AGE = 24000, BAG_DAY = 1500, BAG_MAX = 60, BAG_SCOOP = 1.3, BAG_SAFE = 1.6;
-function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * TWs()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
+function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * tapTW()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
 function tapBag(bag) {
   if (S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, bag.w) < BAG_SAFE)) { say('Too close to a zombie: let the guards clear it first.'); return true; }
   const near = (S.bags || []).filter((b) => !b.opened && dist(b.w, bag.w) < BAG_SCOOP && !S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, b.w) < BAG_SAFE));
@@ -171,22 +172,27 @@ function tapBag(bag) {
   S.bagTaps = (S.bagTaps || 0) + 1; return true;
 }
 function bagsTick() {
-  if (tick % 60 === 0 && isNight() && !S.bagHint && (S.bags || []).some((b) => !b.opened)) { S.bagHint = 1; note('important', 'The dead drop bags: tap them to pick them up', { banner: '👆 Tap the dropped bags to pick them up' }); }
+  if (tick % 60 === 0 && isNight() && !S.bagHint && !tkOn() && !(S.sh && S.sh.lead != null) && (S.bags || []).some((b) => !b.opened)) { S.bagHint = 1; note('important', 'The dead drop bags: tap them to pick them up', { banner: '👆 Tap the dropped bags to pick them up' }); }
   if (tick % 60 === 0 && !isNight()) for (const b of S.bags || []) {   /* V3D.17: a bag nobody went for gets fetched by the nearest idle survivor (idea 1: by day only) */
-    if (b.opened || tick - b.t0 < 150 || S.sv.some((q) => q.lootId === b.id && q.mode === 'loot') || zombieNear(b.w, 7)) continue;
+    if (b.opened || bagKeep(b) || tick - b.t0 < 150 || S.sv.some((q) => q.lootId === b.id && q.mode === 'loot') || zombieNear(b.w, 7)) continue;
     const q = S.sv.filter((q) => ['free', 'wait', 'walk', 'postCombat'].includes(q.mode) && !q.sleeping && !zombieNear(q.w, 7) && !insideBuilding(q) && q.hp > q.max * .3 && dist(q.w, b.w) < 14 && !threatOf(q)).sort((x, y) => dist(x.w, b.w) - dist(y.w, b.w))[0];
     if (q) { q.mode = 'loot'; q.lootId = b.id; q.path = null; q.target = null; q.dest = null; q.why = 'Picking up a dropped bag'; }
   }
   if (tick % 60 === 0 && !isNight()) for (const b of S.bags || []) if (!b.opened) b.dayT = (b.dayT || 0) + 60;   /* daylight it has lain in */
   for (const b of S.bags || []) if (!b.opened && (tick - b.t0 > BAG_AGE || b.dayT > BAG_DAY)) openBag(b);
   { const waiting = (S.bags || []).filter((b) => !b.opened); if (waiting.length > BAG_MAX) waiting.sort((a, b) => a.t0 - b.t0).slice(0, waiting.length - BAG_MAX).forEach((b) => openBag(b)); } if (S.bags && S.bags.length) S.bags = S.bags.filter((b) => !b.opened || tick - b.opened < 120); }
+let bagTops = null, bagTopT = -1;
+function bagTop(b) {   /* one marker for a heap: a tap on it picks up all within BAG_SCOOP. 27 Dec (Sik Fai: "The amount of loot icon on the screen is too much") */
+  if (bagTopT !== Math.floor(tick / 15) || !bagTops) { bagTopT = Math.floor(tick / 15); bagTops = new Map(); for (const q of S.bags || []) { if (q.opened) continue; const o = [...bagTops.keys()].find((o) => dist(o.w, q.w) < BAG_SCOOP); if (!o || q.rar !== 'common') bagTops.set(o || q, q.rar); } }   /* its colour says when there is something better in the heap */
+  return bagTops.get(b); }
 function drawBagFx() {   /* glints on waiting bags, a burst of stars when one opens */
+  if (tkOn()) return;   /* leading: a tap is an order, so no bag asks for one until it is over */
   for (const b of S.bags || []) {
     const p = project(b.w.x, b.w.y), u = hudU();
-    if (!b.opened && isNight() && window.ZHIcons) {   /* idea 1: at night a waiting bag wears a small glowing marker, so it can be found in the dark and tapped */
+    if (!b.opened && isNight() && window.ZHIcons) { const rar = bagTop(b); if (!rar) continue;   /* idea 1: at night a waiting bag wears a small glowing marker, so it can be found in the dark and tapped */
       const im = ZHIcons.img('parts'), y = p.y - 16 * u + Math.sin(tick / 9 + b.t0) * 2 * u, r = 9 * u, gl = ctx.createRadialGradient(p.x, y, 0, p.x, y, r * 2.4);
       ctx.save(); gl.addColorStop(0, 'rgba(255,236,160,.55)'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.fillRect(p.x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
-      ctx.beginPath(); ctx.arc(p.x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = b.rar === 'common' ? '#f2c14e' : '#c77dff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = rar === 'common' ? '#f2c14e' : '#c77dff'; ctx.stroke();
       if (im && im.complete) ctx.drawImage(im, p.x - r * .75, y - r * .75, r * 1.5, r * 1.5); ctx.restore(); continue; }
     if (!b.opened) { const k = ((tick + b.id.length * 13) % 70) / 70; if (k < .35) { ctx.save(); ctx.globalAlpha = Math.sin(k / .35 * Math.PI); ctx.fillStyle = '#fff6c2'; hudStar(p.x + 5 * u, p.y - 13 * u, 3.6 * u, k * 4); ctx.fill(); ctx.restore(); } continue; }
     const t = (b.f = (b.f || 0) + 1) / 60; if (t > 1.2) continue;
@@ -223,13 +229,13 @@ function drawHuman(s) {
   const hit0 = underAttack(s);
   let tagY = top - 2; const selU = selected && selected.ref === s, near = cam.z >= 1.7, fighting = ['attack', 'chase', 'recover'].includes(s.mode);   /* V3D.17: fewer markers on people */
   if (!S.cut && ((fighting && (s.hp < s.max || hit0)) || s.hp < s.max * .7 || selU || (near && s.hp < s.max))) {
-    { const u = hudU(); tagY = hpPill(s, p.x + 3 * u, top - HUD_LIFT * u, { lv: selU ? s.l || 1 : 0 }) - 3 * u; } }
+    { const u = hudU(); tagY = hpPill(s, p.x + 3 * u, top - HUD_LIFT * u, { lv: selU ? s.l || 1 : 0, col: tkOn() && TK.sq.has(s.id) ? QD.col[TK.sq.get(s.id)] : null }) - 3 * u; } }
   if (s.dummy && s.tag) { const u = hudU(), fs = Math.round(9 * u), y = top - 9 * u; ctx.save(); ctx.font = `800 ${fs}px Manrope, sans-serif`; const w = ctx.measureText(s.tag).width + 9 * u, h = 13 * u; ctx.fillStyle = 'rgba(16,22,28,.82)'; ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.tag, p.x, y + .5); ctx.restore(); }   /* 3D.152 gear test: the item's name over each dummy */
   if (s.mode === 'down' && s.bleed != null) bleedRing(s, p);
   const ic = s.activity ? EMOJI[s.activity] : (s.mode === 'chase' || s.mode === 'attack' ? '⚔️' : s.mode === 'rescueTo' || s.mode === 'rescueCarry' ? '🚑' : s.mode === 'down' ? '💀' : s.mode === 'hospital' ? '💊' : s.purpose === 'patrol' ? '🛡️' : (s.purpose || '').startsWith('scav') ? '🔍' : s.mode === 'wait' && s.idleBubble && (tick + s.phase) % 600 < 130 ? s.idleBubble : '');
   let tagT = s.mode === 'down' ? '' : s.activity ? (TAGTXT[s.activity] || s.activity) : s.mode === 'chase' || s.mode === 'attack' || s.mode === 'recover' ? 'Fighting' : s.mode === 'rescueTo' || s.mode === 'rescueCarry' ? 'Rescue' : s.mode === 'hospital' ? (s.fever ? 'Bite fever' : 'In care') : s.mode === 'goFire' ? 'Fire!' : s.purpose === 'patrol' ? 'Patrol' : (s.purpose || '').startsWith('scav') ? 'Scavenging' : '';
   if (S.cut || (!(selU || near || s.mode === 'goFire'))) tagT = '';   /* 3D.134 the opening is staged: no health bars or status tags */
-  if ((s.reloadT > 0)) { const u = hudU(), w = weaponOf(s), k = 1 - s.reloadT / Math.max(1, (w.reload || 1) * 60), cx = p.x - 16 * u, cy = (tagT ? tagY - 16 * u * HUD_SMALL : tagY) - 12 * u;   /* V3D.16 reload timer */
+  if ((s.reloadT > 0)) { const u = hudU(), w = weaponOf(s), k = 1 - s.reloadT / gearReload(s, w), cx = p.x - 16 * u, cy = (tagT ? tagY - 16 * u * HUD_SMALL : tagY) - 12 * u;   /* V3D.16 reload timer */
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 11 * u, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
     ctx.lineWidth = 4 * u; ctx.lineCap = 'round'; ctx.strokeStyle = '#f2a33a'; ctx.beginPath(); ctx.arc(cx, cy, 11 * u, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
     hudText(String(w.mag || ''), cx, cy + 4 * u, `600 ${Math.round(10 * u)}px Fredoka, sans-serif`, '#5a3f31'); ctx.restore(); }
@@ -261,7 +267,7 @@ function comboMult(s, z, w) {
   if (rnd() < comboChance(s)) { s.comboQ = 2; s.comboStep = 1; floats.push({ w: { x: z.w.x, y: z.w.y - .45 }, t: 'COMBO!', col: '#C6FF4D', a: 60, big: true }); }
   return 1;
 }
-const zHitDmg = (z, d, t) => Math.max(1, fairRound(d.atk * zPw(z) * (t && t.spec === 'Guard' ? .8 : 1) * (hasSkill(t, 'armored') ? .8 : 1) * (hasSkill(t, 'bulwark') ? .85 : 1) * (atPost(t) ? .8 : 1) * cmdHurt(t) * gearHurt(t, cmdHurt(t) < 1) /* 3D.452 Take command: Taunt */ * (1 - dmgReduce(t))));
+const zHitDmg = (z, d, t) => gearCap(t, Math.max(1, fairRound(d.atk * zPw(z) * (t && t.spec === 'Guard' ? .8 : 1) * (hasSkill(t, 'armored') ? .8 : 1) * (hasSkill(t, 'bulwark') ? .85 : 1) * (atPost(t) ? .8 : 1) * cmdHurt(t) * gearHurt(t, cmdHurt(t) < 1) /* 3D.452 Take command: Taunt */ * (1 - dmgReduce(t)))));
 function impactFx(z, w) {
   if (!w || z.type !== 'screamer') return; const k = 'scream';   /* 3D.39 owner: only the Screamer has a hit effect for now (board style B); the others looked wrong, so none */
   hitFx.push({ k, w: { x: w.x, y: w.y }, t0: tick, big: z.type === 'alpha' || z.type === 'boss' ? 1.4 : 1, a: rnd() * 6.28, bits: Array.from({ length: 9 }, () => ({ a: rnd() * 6.28, v: .5 + rnd(), s: rnd() })) });
@@ -384,7 +390,7 @@ function wreckSpots() {
 const DEBRIS_SPOTS = [[3, 3], [6, 3], [9, 2], [12, 3], [1, 8], [14, 9], [0, 17], [5, 18], [11, 18], [15, 6], [15, 18]].map(SH);
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, VW, VH); if (window.ZH3D) ZH3D.frame(); if (S.sh && S.sh.view) { shDraw(); return; } if (gtArm) gtWait(); if (ldArm) ldWait(); ldView(); if (gtCtl() && window.ZH3D && ZH3D.ready) { gtDraw(); return; }
+  ctx.clearRect(0, 0, VW, VH); if (window.ZH3D) ZH3D.frame(); shStick(); if (SLT) slDom(); if (S.sh && S.sh.view) { shDraw(); return; } if (gtArm) gtWait(); if (ldArm) ldWait(); if (slArm) slWait(); if (tkArm) tkWait(); ldView(); tkView(); if (gtCtl() && window.ZH3D && ZH3D.ready) { gtDraw(); return; }
   if ((!(window.ZH3D && ZH3D.ready))) {   /* 3D.76: say the world is still loading (big model files on a phone connection) instead of an empty screen */
     const t0 = draw.t0 || (draw.t0 = performance.now()), sec = Math.round((performance.now() - t0) / 1000);
     ctx.fillStyle = '#10241f'; ctx.fillRect(0, 0, VW, VH); ctx.textAlign = 'center'; ctx.fillStyle = '#e8f0e0'; ctx.font = '600 20px Fredoka, sans-serif';
@@ -419,14 +425,14 @@ function draw() {
   S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.frnd) S.frnd.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
   S.sv.forEach((s) => { if (!s.pet || s.gtRide || s.gtDrive || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
   if (S.trader) items.push({ ...box(S.trader.w.x, S.trader.w.y, .12), fn: drawTrader });
-  Iso.sortDrawables(items).forEach((o) => o.fn()); ftkDraw();
+  Iso.sortDrawables(items).forEach((o) => o.fn()); ftkDraw(); hxDraw();
   drawCombatFocus(); drawCmd();  drawObjMarks(); drawAlertMarks(); drawOverview();
   for (let i = shots.length - 1; i >= 0; i--) if (--shots[i].t <= 0) shots.splice(i, 1);
   drawSpits(); drawHitFx();
   for (const c of S.crates || []) if (c.grab > 0 && !c.taken) { const p = project(c.w.x, c.w.y), u = hudU(), y = p.y - 40 * u;   /* V3D.17: prying the crate loose */
     ctx.save(); ctx.beginPath(); ctx.arc(p.x, y, 12 * u, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#5a3f31'; ctx.stroke(); ctx.lineWidth = 4 * u; ctx.lineCap = 'round'; ctx.strokeStyle = '#7fbf5a'; ctx.beginPath(); ctx.arc(p.x, y, 12 * u, -Math.PI / 2, -Math.PI / 2 + c.grab * Math.PI * 2); ctx.stroke(); ctx.restore();
     const im = window.ZHIcons && ZHIcons.img && ZHIcons.img('box'); if (im && im.complete) ctx.drawImage(im, p.x - 8 * u, y - 8 * u, 16 * u, 16 * u); }
-  drawSites(); drawBagFx(); drawAbil(); for (const f of floats) { if (!f.a0) { f.a0 = f.a; f.dx = Math.random() < .5 ? -1 : 1; } floatCozy(f, project(f.w.x, f.w.y)); } drawLevelUps();
+  drawSites(); drawBagFx(); drawAbil(); for (const f of floats) { if (!f.a0) { f.a0 = f.a; f.dx = Math.random() < .5 ? -1 : 1; } if (tkOn() && !f.tk && !/^[-+]\d+$/.test(f.t)) continue;   /* leading: only hits, heals and answers to your own orders over the fight */ floatCozy(f, project(f.w.x, f.w.y)); } drawLevelUps();
   if (floats.length > 80) floats.splice(0, floats.length - 80);   /* a burst of numbers can't pile up */
   for (let i = floats.length - 1; i >= 0; i--) if (--floats[i].a <= 0) floats.splice(i, 1);
   if (debug) drawDebug();

@@ -38,7 +38,7 @@ function crateCard(c, later) { if (later && askFight()) { say('Too close to the 
   showEventPopup({ crate: c.id, valid: () => crateFree(c), title: later ? '📦 SUPPLY CRATE' : '📦 SUPPLY DROP', text: later ? 'The crate is still outside the walls.' : 'A parachute crate is coming down outside the walls.', stage: { scene: later ? 'radio' : 'drop', quiet: !!later, head: later ? 'Supply crate' : 'Supply drop!', team: t, who: t.map((q) => q.name).join(' & ') + ' can fetch it' }, short: 'The noise will wake the dead.', chips: [later ? 'Outside the walls' : 'Lands outside the walls'], buttons: [
     { label: `Send ${t.map((q) => q.name).join(' & ')}`, fn: () => { startErrand('drop', t, { crate: c.id }); centerOn(c.w.x, c.w.y); } },
     { label: 'Leave it', fn: () => { c.left = true; if (!later) say('It waits in Needs you.'); } }] }); }
-function hitCrate(px, py) { return (S.crates || []).find((c) => { if (!crateFree(c)) return false; const p = project(c.w.x, c.w.y); return Math.hypot(px - p.x, py - p.y) < Math.max(24, .45 * TWs()); }) || null; }
+function hitCrate(px, py) { return (S.crates || []).find((c) => { if (!crateFree(c)) return false; const p = project(c.w.x, c.w.y); return Math.hypot(px - p.x, py - p.y) < Math.max(24, .45 * tapTW()); }) || null; }
 /* "Wants to stay for good": the answer from the card, or later from the person's own page */
 function residentYes(s) { if (s.resident) return; s.resident = true; const top = S.requests[0], i = S.requests.findIndex((r) => r.s === s); if (i >= 0) S.requests.splice(i, 1); if (top && top.s === s) { const b = $('requestBox'); if (b) b.innerHTML = ''; }
   renownGain(4, 'New resident'); say(s.name + ' became a resident!', true); showNextRequest(); hvHead(); ui(); }

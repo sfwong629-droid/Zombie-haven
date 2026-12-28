@@ -58,14 +58,14 @@ function fdPick(p) {
 }
 function fdGap() {   /* the opening of the old pen: a gate on the first piece, so people still get out, and fence on the rest */
   let n = 0, at = null; for (let i = 0; i < 6; i++) { const g = (findGaps(1) || [])[0]; if (!g || !g.edge || !putEdge(g.edge.s, g.edge.x, g.edge.y, n || hasGate() ? 'wood' : 'gate')) break; n++; at = at || Wd.edgeMid(g.edge); Wd.bump(world); }
-  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
+  if (at) { centerOn(at.x, at.y, Math.max(Math.min(cam.z, NEAR_Z), 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
 const fdNear0 = () => (S.fd.gap && S.fd.gap.length ? { x: S.fd.gap[0], y: S.fd.gap[1] } : fdNear());   /* where the gap is, or was */
 function fdNear() { const g = (findGaps(1) || [])[0]; return g && g.edge ? Wd.edgeMid(g.edge) : { x: 15, y: 14 }; }
 /* ---- a thing put down in two taps: the tool is in hand from the start. Used for the camp and for the pick */
 function fdStep() {
   const trap = LES.b.startsWith('trap:');
   if (!sel || (trap ? sel.kind !== 'trap' : sel.type !== LES.b)) { startTool(trap ? { kind: 'trap', ttype: LES.b.slice(5) } : { kind: 'building', type: LES.b });
-    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(cam.z, 1.1)); } }
+    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); } }
   if (trap ? defPlan.size : preview && preview.ok) return [2, 2, trap ? 'Tap Confirm' : 'Tap Build', $('yesBuild'), 1];
   return [1, 2, !trap && preview ? "That spot won't work. Try another" : LES.b === 'hq' ? 'Tap any spot inside the fence' : 'Tap any open spot', null, 1];
 }
@@ -94,7 +94,7 @@ function fdHorde() {
   if (F.pick === 'wall') fdSpread();
   else if (F.pick === 'decoy') S.z.filter((z) => z.tut).forEach((z, i) => { if (i % 2) z.fdD = 1; });   /* every second one sees the Scarecrow from afar (decoyStep) */
   else if (F.pick === 'medic') for (const st of (S.sites || []).filter((q) => q.type === 'medic')) { st.got = { ...st.need }; st.cons = 1; }   /* picked late: the four have it up just in time */
-  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(cam.z, 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
+  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
 }
 function fdSpread() {   /* the gap is closed: every second Walker goes at a piece of the fence away from it, each at its own, so the four never face the whole crowd at once */
   const c = fdNear0(), top = {}; for (const e of world.edges.values()) if (e.s === 'h' && !e.broken && !e.open && (!top[e.x] || e.y < top[e.x].y)) top[e.x] = e;
