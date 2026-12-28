@@ -35,7 +35,7 @@ const skipped = () => { try { localStorage.setItem('zombieHavenOpts', JSON.strin
     await p.goto(T); await p.waitForFunction(() => document.getElementById('ptPick') && window.ZH && ZH.phTitle, null, { timeout: 90000 }); await p.waitForTimeout(500);
     await p.evaluate(() => ZH.phTitle('home')); await p.waitForSelector('#ptP0', { timeout: 10000 }); await p.click('#ptP0');
     ok(!!(await p.waitForSelector('#meIn', { timeout: 5000 }).catch(() => null)), 'the home screen New town asks the name');
-    await p.click('#meCancel'); await p.waitForTimeout(400); ok(await p.evaluate(() => !document.getElementById('hlBox') && !!document.getElementById('ptBox')), 'Cancel goes back to the phone');
+    await p.click('#meCancel'); await p.waitForTimeout(400); ok(await p.evaluate(() => !document.getElementById('hlBox') && (document.getElementById('ptBox') || { dataset: {} }).dataset.mode === 'home'), 'Cancel goes back to the home screen');
     await p.close();
     // 2b. a name already kept (28 Dec, owner: a new town did not ask): asked again, filled in, one tap goes on
     p = await Q.page(b, { w, h, look: '', expose: 'meName, phTitle' }); await p.addInitScript(() => { try { if (!sessionStorage.getItem('kept')) { sessionStorage.setItem('kept', '1'); localStorage.setItem('zombieHavenOpts', JSON.stringify({ meAsked: 1, me: 'Robin', meLast: 'Hale' })); } } catch (e) { /* */ } });
