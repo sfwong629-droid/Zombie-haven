@@ -116,7 +116,7 @@
 4. ✉️ June, after the trade: "I put a jar of pickles in too. Put the juice on any bites or cuts. It helps, believe it or not."
 
 **They don't rot** · level 2, Lena on patrol outside · ✉️ Haven · 🟢
-1. ✉️ Lena: 📷 last week's pile · "they're ready to burn"
+1. ✉️ Lena: 📷 the zombies we killed last week · "they're ready to burn"
 2. ✉️ Ben: "Oh wow. That's a lot of bodies." **v7, owner 15 Dec**
 3. ✉️ Amy: "They were grey when we killed them. Now look at the colour of them." *(new, owner 13 Dec: "2B")*
 4. ✉️ Lena: "and they don't smell. it's been a year and they never smell. it's so creepy" **v7, owner 15 Dec** *(lower-case i)*

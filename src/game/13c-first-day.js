@@ -58,16 +58,16 @@ function fdPick(p) {
 }
 function fdGap() {   /* the opening of the old pen: a gate on the first piece, so people still get out, and fence on the rest */
   let n = 0, at = null; for (let i = 0; i < 6; i++) { const g = (findGaps(1) || [])[0]; if (!g || !g.edge || !putEdge(g.edge.s, g.edge.x, g.edge.y, n || hasGate() ? 'wood' : 'gate')) break; n++; at = at || Wd.edgeMid(g.edge); Wd.bump(world); }
-  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
+  if (at) { centerOn(at.x, at.y, Math.max(Math.min(cam.z, NEAR_Z), 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
 const fdNear0 = () => (S.fd.gap && S.fd.gap.length ? { x: S.fd.gap[0], y: S.fd.gap[1] } : fdNear());   /* where the gap is, or was */
 function fdNear() { const g = (findGaps(1) || [])[0]; return g && g.edge ? Wd.edgeMid(g.edge) : { x: 15, y: 14 }; }
 /* ---- a thing put down in two taps: the tool is in hand from the start. Used for the camp and for the pick */
 function fdStep() {
   const trap = LES.b.startsWith('trap:');
   if (!sel || (trap ? sel.kind !== 'trap' : sel.type !== LES.b)) { startTool(trap ? { kind: 'trap', ttype: LES.b.slice(5) } : { kind: 'building', type: LES.b });
-    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(cam.z, 1.1)); } }
+    if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); } }
   if (trap ? defPlan.size : preview && preview.ok) return [2, 2, trap ? 'Tap Confirm' : 'Tap Build', $('yesBuild'), 1];
-  return [1, 2, !trap && preview ? "That spot won't work. Try another" : LES.b === 'hq' ? 'Tap any open spot inside the fence' : 'Tap any open spot', null, 1];
+  return [1, 2, !trap && preview ? "That spot won't work. Try another" : LES.b === 'hq' ? 'Tap any spot inside the fence' : 'Tap any open spot', null, 1];
 }
 function fdSkip(k) {   /* Skip on the pick: the four put it up themselves */
   if (k === 'fdDecoy') { const c = fdNear(), T = []; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) T.push([Math.floor(c.x) + x, Math.floor(c.y) + y]); T.sort((a, b) => dist({ x: a[0] + .5, y: a[1] + .5 }, c) - dist({ x: b[0] + .5, y: b[1] + .5 }, c)); const t = T.find(([x, y]) => trapOkTile(x, y) && !trapAt(x, y)); if (t) tryTrap(t[0], t[1], 'decoy'); }
@@ -94,7 +94,7 @@ function fdHorde() {
   if (F.pick === 'wall') fdSpread();
   else if (F.pick === 'decoy') S.z.filter((z) => z.tut).forEach((z, i) => { if (i % 2) z.fdD = 1; });   /* every second one sees the Scarecrow from afar (decoyStep) */
   else if (F.pick === 'medic') for (const st of (S.sites || []).filter((q) => q.type === 'medic')) { st.got = { ...st.need }; st.cons = 1; }   /* picked late: the four have it up just in time */
-  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(cam.z, 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
+  centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(Math.min(cam.z, NEAR_Z), 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
 }
 function fdSpread() {   /* the gap is closed: every second Walker goes at a piece of the fence away from it, each at its own, so the four never face the whole crowd at once */
   const c = fdNear0(), top = {}; for (const e of world.edges.values()) if (e.s === 'h' && !e.broken && !e.open && (!top[e.x] || e.y < top[e.x].y)) top[e.x] = e;
@@ -111,12 +111,12 @@ function fdWallStep(z) {   /* it walks to its piece and breaks it; somebody righ
 /* ---- the first morning */
 function fdMorning(k, lost) {   /* true: this was the first morning and its one card is up */
   const F = S.fd; if (!F || F.morn || F.ph === 'done' || S.day !== 2 || S.made) return false; F.morn = 1; k = Math.min(k, FD_HORDE); fdStop(); S.made = 1; F.gate = 1; if (!hasApp('explore')) appInstall('explore');
-  const ck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1c2408" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', L = [`The first night: ${k} put down, ${lost ? `${lost} lost` : 'nobody lost'}`];
-  if (F.pick === 'wall') L.push('You closed the gap in time'); else if (F.pick === 'decoy') L.push((S.decoyHits || 0) ? 'The Scarecrow kept some of them busy' : 'You put up a Scarecrow'); else if (F.pick === 'medic') L.push((F.heal || []).length ? 'Amy patched people up in the fight' : 'You put up a Medical Tent');
+  const ck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1c2408" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', L = [`${k} zombie${k === 1 ? '' : 's'} down, ${lost ? `${lost} ${lost === 1 ? 'person' : 'people'} lost` : 'nobody lost'}`];
+  if (F.pick === 'wall') L.push('Gap closed in time'); else if (F.pick === 'decoy') L.push((S.decoyHits || 0) ? 'Scarecrow kept some busy' : 'Scarecrow put up'); else if (F.pick === 'medic') L.push((F.heal || []).length ? 'Amy patched people up' : 'Medical Tent put up');
   if (S.bittenMan) L.push(S.bittenMan === 'helped' ? 'You stopped for the man on the road' : 'You left the man on the road');
   const up = (S.lvl || 1) === 1; if (up) { S.rankReady = false; delete S.updOwe; levelUpDone({ to: 2 }, true); }
   const d = (S.nextBoss || 0) - S.day, boss = d > 0 ? `Boss night in ${d} day${d === 1 ? '' : 's'}` : '';
-  showEventPopup({ title: 'You made it', report: `<div class="mdBox"><div class="mdWhen">DAY ${S.day} · 06:00</div><div class="mdH">You made it.</div>${L.map((t) => `<div class="mdCk"><i>${ck}</i>${esc(t)}</div>`).join('')}${up ? `<div class="fdLv"><b>Haven level 2</b><small>${esc(roomLine(2) || 'Bigger stores')}, and bigger stores</small></div>` : ''}${boss ? `<div class="fdBoss">${boss}</div>` : ''}<div class="fdGate">And there is somebody waiting at the gate.</div></div>`, buttons: [{ label: 'See who it is', rec: true }] });
+  showEventPopup({ title: 'You made it', report: `<div class="mdBox"><div class="mdWhen">DAY ${S.day} · 06:00</div><div class="mdH">You made it.</div>${L.map((t) => `<div class="mdCk"><i>${ck}</i>${esc(t)}</div>`).join('')}${up ? `<div class="fdLv"><b>Haven level 2</b><small>${esc(roomLine(2) || 'Bigger stores')}</small></div>` : ''}${boss ? `<div class="fdBoss">${boss}</div>` : ''}</div>`, buttons: [{ label: "See who's at the gate", rec: true }] });
   if (S.hv && S.hv.pend) { for (const it of S.hv.pend) delete it.nf; hvFlush(); }   /* a chat never opened on day 1: its texts are all there, unread, and the next ask does not wait behind them */
   hvBurst([['Lena', 'we made it.'], { w: 'photo', t: 'dawn' }, ['Lena', "don't look at my hair in this lol"], ['Lena', 'ben is there any coffee'], ['Ben', 'No coffee, sorry 😅 Only tea.']]);
   saveGame(); return true;

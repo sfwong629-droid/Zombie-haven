@@ -34,7 +34,7 @@ function tabStuck() {
 const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The first sentence is also the toast when it is built. Numbers live in the Makes / Uses table. */
   townhall: 'Meetings, but with a roof. +3 renown a day and one more Specialist and Hybrid slot.', market: 'Capitalism survived the apocalypse. A trader comes every day.', watertower: 'A very tall drink. Pumps 30 water a day with power, a quarter without.',
   garage: 'Smells of oil and bad decisions. Holds one vehicle and fixes up the wrecks your squads find.',
-  hq: 'Home, sort of. Upgrade it to unlock better buildings and more land.', hq2: 'Now with actual walls. Unlocks Timber buildings.', hq3: 'Good luck knocking on this door. Unlocks the Stone tier.',
+  hq: 'Home, sort of. Upgrade it to unlock better buildings.', hq2: 'Now with actual walls. Unlocks Timber buildings.', hq3: 'Good luck knocking on this door. Unlocks the Stone tier.',
   tent: 'Two beds and one zipper that sticks. Upgrade to a Cabin, then a Stone House.', cabin: 'Three beds and a door that shuts. Luxury.', stonehouse: 'Four beds, zero draughts. People wake up nearly cheerful.',
   house: 'One long-time resident, one front door, no roommates.', inn: 'Four beds and a guest book nobody signs.',
   bonfire: 'Light, warmth and ghost stories. Lights the camp about 4 tiles around at night.',
@@ -107,7 +107,7 @@ function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"
   $('ib').innerHTML = `<div class="phBuild"><label class="phSearch"><span class="phMag"></span><input id="bQ" type="search" placeholder="Build something" autocomplete="off"></label><div id="bRes" style="display:none"></div><div id="bMain">`
     + `<div class="phChips" id="bChips">${(sg.list.length ? [['sug', sg.mission ? 'For your mission' : 'For you']] : []).concat(BFOLD.map((f) => [f[0], f[1]])).map(([k, t]) => `<button data-chip="${k}" class="${k === bChip ? 'on' : ''}"><span>${t}</span></button>`).join('')}</div>${cur}`
     + `<div class="phSec">Manage</div><div class="phCard">${hb ? `<div class="phR tall" id="bHQ" role="button"><span class="tx"><b>${esc(DEFS[hb.type].name)}</b><small>${hb.upg ? 'Upgrading to ' + esc(DEFS[hb.upg.to].name) : hn ? `Next: ${esc(hn.name)} · ${costShort(bCost(hn))}` : 'Top tier'}</small></span>${ch}</div>` : ''}`
-    + `<div class="phR" id="bDemo" role="button"><span class="k">Demolish</span><span class="v">Buildings, roads, walls, posts</span>${ch}</div>${sp ? `<div class="phR" id="bRearm" role="button"><span class="k">Re-arm ${sp} spent trap${sp > 1 ? 's' : ''}</span><span class="v">${costShort(rearmCost())}</span>${ch}</div>` : ''}</div></div></div>`;
+    + `<div class="phR" id="bDemo" role="button"><span class="k">Demolish</span><span class="v">Anything built</span>${ch}</div>${sp ? `<div class="phR" id="bRearm" role="button"><span class="k">Re-arm ${sp} spent trap${sp > 1 ? 's' : ''}</span><span class="v">${costShort(rearmCost())}</span>${ch}</div>` : ''}</div></div></div>`;
   showPanel('Build');
   const wire = (root) => {
     root.querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => buildDetail(b.dataset.b, here); });
@@ -150,7 +150,7 @@ function buildDetail(k, back) {
   /* 3D.133 owner: "+4 food / day · -2" read as one muddle, and nobody knew what upkeep was. One small table: what it makes a day, what it uses a day
      (running cost = the scrap every building needs each midnight; unpaid buildings work at half speed). Icons, not words. */
   const mk = [], us = []; if (d.out && d.fam === 'water') mk.push(`💧 +${d.out}`); if (d.out && d.fam === 'farm') { mk.push(`🥕 +${d.out}`); if (d.waterUse) us.push(`💧 −${d.waterUse}`); }
-  if (d.fam === 'scrap') mk.push(`⚙ +${d.out}`); if (d.fam === 'lumber') mk.push(`🪵 +${d.out}`); if (d.fam === 'pallet') { mk.push(`🪵 +${d.out}`); us.push(`⚙ −${d.out * PALLET_RATE}`); } if (d.fam === 'quarry') mk.push(`🪨 +${d.out}`); { const u = UPKEEP[k] ?? .3; if (u > 0) us.push(`⚙ −${u.toFixed(1)}`); }
+  if (d.fam === 'scrap') mk.push(`⚙ +${d.out}`); if (d.fam === 'lumber') mk.push(`🪵 +${d.out}`); if (d.fam === 'pallet') mk.push(`🪵 +${d.out}`); if (d.fam === 'quarry') mk.push(`🪨 +${d.out}`); { const u = (UPKEEP[k] ?? .3) + (d.fam === 'pallet' ? d.out * PALLET_RATE : 0); if (u > 0) us.push(`⚙ −${u.toFixed(1)}`); }
   const perDay = `<div class="perDay"><div><small>Each day</small></div>${mk.length ? `<div><span>Makes</span><b class="good">${mk.join('  ')}</b></div>` : ''}${us.length ? `<div><span>Uses</span><b class="bad">${us.join('  ')}</b></div>` : ''}</div>`;
   if (d.cap > 1 && d.role === 'inn') fx.push(`🛏 beds for ${d.cap}`); if (d.tier) fx.push(['', '⛺ Camp tier', '🪵 Timber tier', '🪨 Stone tier'][d.tier]); if (d.fam === 'research') fx.push('🔬 research + crafting'); if (d.train) fx.push(`📈 trains ${STAT_NAME[d.train]}`);
   if (d.role === 'home') fx.push('🛏 +2 people'); if (d.role === 'medical') fx.push(`💊 treats ${d.cap}`); if (d.slot) { const js = STAFF_JOBS[d.fam] || [], fr = freeFor(js).length; fx.push('👷 1 worker: ' + js.join(' / ') + (fr ? ` (${fr} free)` : ' (none free)')); }
@@ -184,7 +184,7 @@ const PRIO = { emergency: ['Emergency', '#ff8a7a'], fight: ['Defending', '#ff8a7
 function unitNow(u) {
   const bn = (b) => (b && DEFS[b.type] ? 'the ' + DEFS[b.type].name : 'somewhere'), m = u.mode; let prio = 'free', dest = null, destB = null;
   if (m === 'down') prio = 'emergency';
-  else if (m === 'away') prio = 'away';
+  else if (m === 'away') prio = u.hxc ? 'emergency' : 'away';
   else if (m === 'hospital') { prio = 'care'; destB = medSite(); dest = medSite() ? bn(medSite()) : 'a safe spot'; }
   else if (['rescueTo', 'rescueCarry'].includes(m)) { prio = 'emergency'; if (m === 'rescueTo' && u.rescuing) dest = u.rescuing.name; else { destB = medSite(); dest = destB ? bn(destB) : 'a safe spot'; } }
   else if (['goFire', 'fightFire'].includes(m)) { prio = 'emergency'; destB = u.fireAt; dest = bn(u.fireAt); }
@@ -196,7 +196,7 @@ function unitNow(u) {
   else if (m === 'walk' && u.dest) dest = u.purpose === 'patrol' ? 'the north road' : u.purpose && u.purpose.startsWith('scav') ? 'outside the walls' : 'the road';
   return { prio, dest, destB };
 }
-function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? 'In care' : u.mode === 'away' ? 'On expedition' : u.why || u.mode; }
+function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? (u.fever ? 'Bite fever' : 'In care') : u.mode === 'away' ? (u.rideIn || u.hxc ? u.why : 'On expedition') : u.why || u.mode; }
 const bar = (f, col) => `<div style="height:7px;background:#1d242b;border-radius:4px;margin:3px 0;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(100 * Math.max(0, Math.min(1, f)))}%;background:${col};border-radius:4px"></i></div>`;
 function careLine(u) {   /* V2.36: rescue and treatment progress, from the real timers */
   if (u.fever) return `<div class="fvWrap">${feverLine(u)}</div>`;   /* story job 3 */
@@ -208,8 +208,8 @@ function careLine(u) {   /* V2.36: rescue and treatment progress, from the real 
 }
 function patientsHtml(b) {   // medical building: who is in care here and how far along
   const P = S.sv.filter((q) => (q.mode === 'hospital' && (q.careAt === b || (!q.careAt && medSite() === b))) || (q.facility === b && q.mode === 'useFacility')); if (!P.length) return '';
-  return `<div class="card"><b>Patients (${P.length})</b>${P.map((q) => { const tot = q.mode === 'hospital' ? (q.careTotal || careTicks()) : 0, f = tot ? 1 - (q.stateTicks || 0) / tot : null;
-    return `<div data-u="${S.sv.indexOf(q)}" style="cursor:pointer"><div class="row"><span class="sp">${esc(q.name)} <span class="sm">${q.mode === 'hospital' ? 'recovering after a collapse' : 'patching up'}</span></span><span class="sm">${f != null ? Math.round(f * 100) + '%' : ''} ›</span></div>${f != null ? bar(f, '#7fd35a') : ''}</div>`; }).join('')}</div>`;
+  return `<div class="card"><b>Patients (${P.length})</b>${P.map((q) => { const tot = q.mode === 'hospital' && !q.fever ? (q.careTotal || careTicks()) : 0, f = tot ? 1 - (q.stateTicks || 0) / tot : null;
+    return `<div data-u="${S.sv.indexOf(q)}" style="cursor:pointer"><div class="row"><span class="sp">${esc(q.name)} <span class="sm">${q.fever ? 'bite fever' : q.mode === 'hospital' ? 'recovering after a collapse' : 'patching up'}</span></span><span class="sm">${f != null ? Math.round(f * 100) + '%' : ''} ›</span></div>${f != null ? bar(f, '#7fd35a') : ''}</div>`; }).join('')}</div>`;
 }
 function nowCard(u) {   /* V2.36: the "Now" card: priority, destination, reason, workplace + shift, needs, gear */
   const n = unitNow(u), [pl, pc] = PRIO[n.prio], need = (k, v) => `<span class="need" style="flex:1">${SI(k)}<b style="color:${v >= 75 ? 'var(--bad)' : v >= 50 ? '#ffb36b' : 'var(--good)'}">${Math.round(v)}</b><span class="nbar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${v >= 75 ? 'var(--bad)' : v >= 50 ? '#ffb36b' : 'var(--good)'}"></i></span></span>`, why = u.why || activityText(u);
@@ -239,7 +239,7 @@ function unitPanel(u) {   /* 3D.134 owner: the panel was a wall of cards. Now: w
     const c = PPL_COL[(u.id || 0) % PPL_COL.length], pic = OPTS.pics !== false && window.ZH3D && ZH3D.snap && ZH3D.snap(u, { key: 'kneesup', W: 208, H: 256, half: .54, dy: .67 });
     $('ib').innerHTML = `<div class="phPoster" style="--c:${c}">${pic ? `<img src="${pic}" alt="">` : `<b>${esc((u.name || '?')[0].toUpperCase())}</b>`}<div class="phPn"><h2>${esc(fullName(u))}${u.immune ? ' 🧬' : ''}${u.resident ? ' 🏠' : ''}${u.partner ? ' 💑' : ''}</h2><small>${esc(u.job)} · Level ${u.l}${abilStar(u)}${u.spec && SPECS[u.spec] ? ' · ' + SPECS[u.spec].name : ''}</small>${persLine(u) ? `<div class="phPersL">${esc(persLine(u))} <span>${habitIcons(u)}</span></div>` : ''}</div></div>`
       + (u.mode === 'down' ? `<div class="phDown"><b>Bleeding out: ${Math.ceil((u.bleed ?? 0) / 60)} s left</b><button class="act go" id="bandage">Bandage +60 s (${(S.cloth || 0) >= 1 ? '🧵 1' : '⚙ ' + BANDAGE_COST * 2})</button></div>` : unitHurt(u) ? `<div class="phDown"><b>Hurt: ${Math.round(u.hp)} of ${u.max}</b>${medkits() >= 1 ? `<button class="act go" id="uMed">Medkit +${Math.round(u.max * .5)} (✚ ${medkits()})</button>` : '<span class="sm">No medkit. A Medical Tent heals.</span>'}</div>` : '');
-    showPanel(u.name.toUpperCase()); $('infoPanel').classList.add('phPerson'); $('ib').onscroll = () => $('infoPanel').classList.toggle('scr', $('ib').scrollTop > 150); if (keepBack) { panelBack = keepBack[0]; $('pBack').style.display = 'block'; $('pBack').dataset.t = keepBack[1]; }
+    showPanel(u.name.toUpperCase()); $('it').dataset.n = u.name; $('infoPanel').classList.add('phPerson'); $('ib').onscroll = () => $('infoPanel').classList.toggle('scr', $('ib').scrollTop > 150); if (keepBack) { panelBack = keepBack[0]; $('pBack').style.display = 'block'; $('pBack').dataset.t = keepBack[1]; }
     const bd = $('bandage'); if (bd) bd.onclick = () => { if (useBandage(u)) unitPanel(u); }; { const md = $('uMed'); if (md) md.onclick = () => { if (unitMed(u)) unitPanel(u); }; } unitExtra(u); return;
   }
   $('ib').innerHTML = `<div class="card row">${portrait(u)}<div class="sp"><div style="font-size:24px;line-height:22px">${esc(fullName(u))} ${u.immune ? '🧬' : ''}${u.resident ? '🏠' : ''}${u.partner ? '💑' : ''}</div><div class="sm">${u.job} · Lv.${u.l}${u.spec && SPECS[u.spec] ? ' · ' + SPECS[u.spec].name : ''}</div>
@@ -290,14 +290,14 @@ function nextSkillText(s, job) {   // e.g. "next: Tough at Lv.5"
   const c = (s.cls && s.cls[job]) || { l: 1 }; const nx = Object.values(SKILLS).filter((k) => k.from === job && k.at > c.l).sort((a, b) => a.at - b.at)[0];
   return nx ? `Next skill: ${nx.name} at Lv.${nx.at}` : 'All skills learned';
 }
-const itemText = (it) => !it ? '—' : [it.atk ? `ATK ${it.atk}${it.ranged ? ' (range)' : ''}` : '', it.slot === 'weapon' && it.rate ? (it.rate < .85 ? 'Fast' : it.rate > 1.2 ? 'Slow' : '') : '', it.mag ? `${it.mag} ${it.mag > 1 ? 'rounds' : 'bolt'} · ${it.reload}s reload` : '', it.def ? `DEF ${it.def}` : '', ...Object.entries(it.st || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k.toUpperCase()}`), FX_TEXT[it.fx] || ''].filter(Boolean).join(' · ');
-const FX_TEXT = { cook: 'Cooking at a kitchen: meals fill 25% more', medic: 'Treating patients: care 20% faster', fix: 'Repairs walls 50% more per visit', farm: 'Working a garden or field: 25% more food', hivis: 'Builds 25% faster', blunt: 'Brute punches do 30% less', rubble: 'Thrown rubble does half damage', wall: 'At a post: shoves every attacker back', pop: 'The first hit in 30 s does nothing (pop!)', hide: 'Standing still: zombies walk past', rest: 'Sleeps rough at full rest', bite: 'Bites do 20% less', bounce: 'Shoves attackers back', float: 'Downed: bleeds out 50% slower', charge: 'Melee: 1 in 4 hits knocks a zombie off balance', aloha: 'Friendships grow 25% faster', clang: 'Stuns the zombie that hits it (0.5 s)', carry1: 'Carries +1', carry2: 'Carries +2', build: 'Builds 30% faster', fire: 'Puts out fires faster', gas: 'Spit & gas hurt 60% less', night: '+2 PER at night', rain: 'Happy in rain', regen: 'Slowly heals', radio: 'Calls help from twice as far' };   /* 3D.28 */
+const itemText = (it) => !it ? '—' : [it.atk ? `ATK ${it.atk}${it.ranged ? ' (range)' : ''}` : '', it.slot === 'weapon' && it.rate ? (it.rate < .85 ? 'Fast' : it.rate > 1.2 ? 'Slow' : '') : '', it.mag ? (it.fx ? '' : `${it.mag} ${it.mag > 1 ? 'rounds' : 'bolt'} · `) + `${it.reload}s reload` : '', it.def ? `DEF ${it.def}` : '', ...Object.entries(it.st || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k.toUpperCase()}`), FX_TEXT[it.fx] || ''].filter(Boolean).join(' · ');
+const FX_TEXT = { shield: 'Takes half damage · Draws zombies', sweep: 'Hits up to 4 at once', spray: 'Blasts crowds back · Puts out fires faster', thorns: 'Hurts what bites it', pin: 'Pins zombies for 3 s · No ammo', pierce: 'Hits 3 in a line · No ammo', horn: 'Stuns a crowd · Once a minute', ramp: 'Cuts deeper with every hit in a row', first: 'First hit on each zombie: 3x', reach: 'Long reach · Stabs over fences', flame: 'Sets zombies on fire · Spreads · No ammo', cap: 'Big hits do little', zap: 'Gets back up on their own · Once a day', led: 'Friends close by hit 15% harder', quick: 'Reloads twice as fast', cook: 'Cooking at a kitchen: meals fill 25% more', medic: 'Treating patients: care 20% faster', fix: 'Repairs walls 50% more per visit', farm: 'Working a garden or field: 25% more food', hivis: 'Builds 25% faster', blunt: 'Brute punches do 30% less', rubble: 'Thrown rubble does half damage', wall: 'At a post: shoves every attacker back', pop: 'The first hit in 30 s does nothing (pop!)', hide: 'Standing still: zombies walk past', rest: 'Sleeps rough at full rest', bite: 'Bites do 20% less', bounce: 'Shoves attackers back', float: 'Downed: bleeds out 50% slower', charge: 'Melee: 1 in 4 hits knocks a zombie off balance', aloha: 'Friendships grow 25% faster', clang: 'Stuns the zombie that hits it (0.5 s)', carry1: 'Carries +1', carry2: 'Carries +2', build: 'Builds 30% faster', fire: 'Puts out fires faster', gas: 'Spit & gas hurt 60% less', night: '+2 PER at night', rain: 'Happy in rain', regen: 'Slowly heals', radio: 'Calls help from twice as far' };   /* 3D.28 */
 
 function statsHtml(u) {
   const rows = ['str', 'agi', 'int', 'end', 'per', 'cha'].map((k) => { const base = (u.st && u.st[k]) || 5, tot = stat(u, k), main = (JOB_STATS[u.job] || []).includes(k);
     return `<div class="statC${main ? ' main' : ''}">${SI(k)}${phoneOn() ? `<em class="stN">${SI_LABEL[k]}</em>` : ''}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
   const w = weaponOf(u), dmg = Math.round(4 + w.atk * .55 + (w.ranged ? stat(u, 'per') : stat(u, 'str')) * .6 + (professions[u.job]?.combat || 0) + skillDmg(u));
-  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ ${phoneOn() ? 'Damage ' : ''}<b>${dmg}</b></span><span>🛡 ${phoneOn() ? 'Armor ' : ''}<b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">${phoneOn() ? `gold = ${u.job}` : `gold = ${u.job} stats`}</span></div>`;
+  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ ${phoneOn() ? 'Total damage ' : ''}<b>${dmg}</b></span><span>🛡 ${phoneOn() ? 'Armor ' : ''}<b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">${phoneOn() ? `gold = ${u.job}` : `gold = ${u.job} stats`}</span></div>`;
 }
 function gearHtml(u, picking) {
   if (picking) {
@@ -321,7 +321,8 @@ function phUnitBody(u, picking, gearPick, busy) {
     return sec('Needs') + grp(bar('heart', 'Health', u.hp / u.max * 100, '#ff5b6b', Math.ceil(u.hp) + '/' + u.max) + bar('food', 'Food', 100 - hu, '#f0a24a', hu >= 100 ? 'Starving' : hu >= 75 ? 'Very hungry' : hu >= 50 ? 'Getting hungry' : 'Fed') + bar('water', 'Water', 100 - th, '#5db4ff', th >= 100 ? 'Dying of thirst' : th >= 75 ? 'Very thirsty' : th >= 50 ? 'Thirsty' : 'Fine') + bar('bed', 'Rest', 100 - fa, '#7fd6a8', fa >= 75 ? 'Exhausted' : fa >= 50 ? 'Tired' : 'Rested') + bar('happy', 'Mood', sa, '#b79bff', sa < 25 ? 'Unhappy' : sa < 50 ? 'Low' : sa < 75 ? 'Content' : 'Happy'))
       + note(esc(moodLine(u))) + '<div id="phNow">' + careLine(u) + `<div class="flWrap">${flLine(u)}</div>`
       + sec('Today') + grp(row('Now', esc(PRIO[n.prio][0] + (doing ? ' · ' + doing : ''))) + (n.dest ? row('Going to', esc(n.dest), n.destB ? 'uDest' : '') : '') + row('Works at', post ? esc('the ' + DEFS[post.type].name) + (onShift(u) ? ' · on shift' : '') : 'No workplace', post ? 'uPost' : '') + row('Lives in', home ? esc('the ' + DEFS[home.type].name) : 'No home of their own')) + '</div>'
-      + sec('Orders') + grp(`<div class="phR gTog"><span class="k on">Gather when free</span><span class="v"></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}" aria-label="Gather when free"><i></i></button></div>`);
+      + sec('Orders') + grp(`<div class="phR gTog"><span class="k on">Gather when free</span><span class="v"></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}" aria-label="Gather when free"><i></i></button></div>`)
+      + (stayAsk(u) ? '<button class="act go phWide" id="uStay">Let them stay for good</button>' : '');
   }
   if (uTab === 'gear') {
     if (gearPick) {
@@ -332,7 +333,7 @@ function phUnitBody(u, picking, gearPick, busy) {
     /* 3D.629 (owner, 22 Dec: "the weapon should be above"; "Gear is ok but icon too big"): the weapon first and widest, then what they wear in three tiles */
     const w = itemOf(u, 'weapon'), I = (n) => (window.ZHIcons ? ZHIcons.svg(n, 18) : '');
     const wear = (sl) => { const it = itemOf(u, sl); return `<div class="gT${it ? '' : ' none'}" data-slot="${sl}" role="button"><span class="gI">${itemIcon(it ? u.eq[sl] : null, sl)}</span><b>${it ? esc(it.name) : SLOT_NAME[sl]}</b></div>`; };
-    return `<div class="phCard gW" data-slot="weapon" role="button"><span class="gI">${itemIcon(w ? u.eq.weapon : null, 'weapon')}</span><span class="tx"><b>${w ? esc(w.name) : 'No weapon'}</b>${w ? `<small><span>${I('fight')}${w.atk || 0}</span>${w.ranged ? `<span>${I('ammo')}${Math.floor(S.ammo || 0)}</span>` : ''}</small>` : ''}</span><span class="gS">${w ? 'Swap' : 'Choose'}</span></div>`
+    return `<div class="phCard gW" data-slot="weapon" role="button"><span class="gI">${itemIcon(w ? u.eq.weapon : null, 'weapon')}</span><span class="tx"><b>${w ? esc(w.name) : 'No weapon'}</b>${w ? `<small><span>${I('fight')}${w.atk || 0}</span>${usesAmmo(w) ? `<span>${I('ammo')}${Math.floor(S.ammo || 0)}</span>` : ''}</small>` : ''}</span><span class="gS">${w ? 'Swap' : 'Choose'}</span></div>`
       + `<div class="gG">${['armor', 'head', 'acc'].map(wear).join('')}</div>`
       + (u.pet ? sec('Pet') + grp(tall('', esc(u.pet.name), '', '', '<button class="act phMini" data-petoff="1">Leave in town</button>'))
         : (S.pets || []).length ? sec('Pet') + grp((S.pets || []).map((p, i) => tall('', 'Adopt ' + esc(p.name), PETS[p.kind].name + ' · ' + PETS[p.kind].desc, `data-pet="${i}" role="button"`, ch)).join('')) : '');
@@ -358,7 +359,7 @@ function unitExtra(u, picking = false, gearPick = null, tab = null) {
   const ph = phoneOn();
   if (ph) body = phUnitBody(u, picking, gearPick, busy);
   else
-  if (uTab === 'stats') body = statsHtml(u) + nowCard(u) + `<div class="card row gTog"><span class="sp"><b>${window.ZHIcons ? ZHIcons.svg('wood', 20) : '🪵'} Gather</b><div class="sm">${chopOn(u) ? 'Chops and gathers when free' : 'Never gathers'}</div></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}"><i></i></button></div>`;
+  if (uTab === 'stats') body = statsHtml(u) + nowCard(u) + `<div class="card row gTog"><span class="sp"><b>${window.ZHIcons ? ZHIcons.svg('wood', 20) : '🪵'} Gather</b><div class="sm">${chopOn(u) ? 'Chops and gathers when free' : 'Never gathers'}</div></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}"><i></i></button></div>` + (stayAsk(u) ? '<button class="act go" id="uStay">Let them stay for good</button>' : '');
   else if (uTab === 'about') body = traitCard(u) + bondsHtml(u);
   else if (uTab === 'gear') {
     body = gearHtml(u, gearPick);
@@ -372,6 +373,7 @@ function unitExtra(u, picking = false, gearPick = null, tab = null) {
   box.innerHTML = (ph ? `<div class="phActs">${[['stats', 'Status'], ['gear', 'Gear'], ['skills', 'Job'], ['about', 'About']].map(([k, t]) => `<button data-tab="${k}" class="${k === uTab ? 'on' : ''}">${phG(k)}<span>${t}</span></button>`).join('')}</div>` : tabBar([['stats', 'Status'], ['gear', 'Gear'], ['skills', 'Job'], ['about', 'About']], uTab)) + body;
   const old = $('unitExtra'); if (old) old.remove(); $('ib').appendChild(box); wireSI(box); wireSI($('ib'));
   { const us = $('uSpec'); if (us) us.onclick = () => { if (promoteSpec(u)) unitPanel(u); }; box.querySelectorAll('[data-hyb]').forEach((b) => { b.onclick = () => { if (promoteHyb(u, b.dataset.hyb)) unitPanel(u); }; }); const uj = $('uJobs'); if (uj) uj.onclick = () => showJobs(() => unitPanel(u));
+    const st = $('uStay'); if (st) st.onclick = () => { residentYes(u); saveGame(); unitPanel(u); };
     const cb = $('uChop'); if (cb) cb.onclick = () => { u.chop = !chopOn(u); if (!u.chop && (u.purpose === 'gath-out' || u.mode === 'gather')) { u.gatherAt = null; enterFree(u, 10); } saveGame(); unitPanel(u); }; const nd = unitNow(u), dd = $('uDest'), pp = $('uPost'); if (dd && nd.destB) dd.onclick = () => showBuildingInfo(nd.destB); if (pp) pp.onclick = () => showBuildingInfo(u.post); }
   box.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => unitExtra(u, false, null, b.dataset.tab); });
   const cj = $('chgJob'); if (cj && !busy) cj.onclick = () => unitExtra(u, true);
@@ -398,7 +400,7 @@ function pfWire(root, again) { root.querySelectorAll('[data-pff]').forEach((b) =
    with counts, and the people grouped by what they are doing; each row a round picture (or the first letter, Settings -> Survivor pictures),
    the name, job and what they are doing, a small health bar and a chevron. The Glass look keeps the old list below. */
 const PPL_GROUPS = [['help', 'Needs help'], ['fight', 'In a fight'], ['duty', 'On duty'], ['trip', 'Out on a trip'], ['rest', 'Resting']];
-function pplGroup(s) { if (s.mode === 'down' || s.mode === 'hospital' || s.hp < s.max * .5 || (s.thirst || 0) >= 100 || (s.hunger || 0) >= 100) return 'help';   /* 3D.618: "Dying of thirst" was listed under Resting */ if (s.mode === 'away') return 'trip'; const pr = unitNow(s).prio; return pr === 'emergency' || pr === 'care' ? 'help' : pr === 'fight' ? 'fight' : pr === 'sleep' || pr === 'free' ? 'rest' : pr === 'away' ? 'trip' : 'duty'; }
+function pplGroup(s) { if (s.mode === 'down' || s.mode === 'hospital' || s.fever || s.hp < s.max * .5 || (s.thirst || 0) >= 100 || (s.hunger || 0) >= 100) return 'help';   /* 3D.618: "Dying of thirst" was listed under Resting */ if (s.mode === 'away') return s.hxc ? 'help' : 'trip'; const pr = unitNow(s).prio; return pr === 'emergency' || pr === 'care' ? 'help' : pr === 'fight' ? 'fight' : pr === 'sleep' || pr === 'free' ? 'rest' : pr === 'away' ? 'trip' : 'duty'; }
 const PPL_COL = ['#f0a24a', '#ff8fb8', '#b79bff', '#7fd6a8', '#4cc3ff', '#ff7a59', '#e6d36a'];
 function pplFace(s, cls) {   /* the person's picture, or their first letter when Survivor pictures is off (owner, 23 Nov: "just have the 'M' for marcus") */
   const c = PPL_COL[(s.id || 0) % PPL_COL.length], u3 = OPTS.pics !== false && window.ZH3D && ZH3D.portrait && ZH3D.portrait(s);
@@ -408,8 +410,8 @@ function pplFace(s, cls) {   /* the person's picture, or their first letter when
    down has Rescue and Bandage on the row itself (they were behind a swipe that nobody found: fresh-player check, 20 Dec, no. 8). */
 const PPL_FIND = 12, JOB_BADGE = { Civilian: 'person', Guard: 'shield', 'Police Officer': 'target', Medic: 'medic', Scavenger: 'stash', Engineer: 'wrench', Mechanic: 'parts', Cook: 'meal', Farmer: 'sprout' };
 function pplWord(s) {
-  if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
-  const g = pplGroup(s); return g === 'help' ? 'Hurt' : g === 'fight' ? 'Fighting' : g === 'trip' ? 'Away' : g === 'duty' ? 'Working' : unitNow(s).prio === 'sleep' ? 'Sleeping' : 'Resting';
+  if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.fever) return 'Bite fever';   /* 27 Dec (playtest): a dying patient only read "In care" */ if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
+  const g = pplGroup(s); return g === 'help' ? 'Hurt' : g === 'fight' ? 'Fighting' : g === 'trip' ? 'Away' : g === 'duty' ? 'Working' : s.mode === 'clean' ? 'Cleaning up' : unitNow(s).prio === 'sleep' ? 'Sleeping' : 'Resting';
 }
 function showPeoplePhone() {
   endBuildMode(true); closeP(); const all = S.sv.slice(), find = all.length >= PPL_FIND; if (PF.f === 'hurt' || !find) PF.f = 'all'; if (!find) PF.q = '';
@@ -423,7 +425,7 @@ function showPeoplePhone() {
   const groups = part('help', 'Needs help', H) + part('rest', H.length ? 'Everyone else' : '', R);
   $('ib').innerHTML = `<div class="phList">` + (find ? `<label class="phSearch"><span class="phMag"></span><input id="pplQ" type="search" placeholder="Search" autocomplete="off" value="${esc(PF.q || '')}"></label>`
     + `<div class="phSeg">${[['all', 'All', all.length], ['fight', 'Fighters', nF], ['work', 'Workers', all.length - nF]].map(([k, t, n]) => `<button data-pff="${k}" class="${PF.f === k ? 'on' : ''}">${t} ${n}</button>`).join('')}</div>` : '')
-    + (groups || '<p class="sm">Nobody fits this filter.</p>') + `<p class="phNone sm" style="display:none">Nobody by that name.</p><div class="phCard phRec"><div class="phR" id="pplRec" role="button"><span class="k">Town records</span><span class="v">${popText()} people</span><i class="phChv">${phG('ch', 14)}</i></div></div></div>`;
+    + (groups || '<p class="sm">Nobody fits this filter.</p>') + `<p class="phNone sm" style="display:none">Nobody by that name.</p>${trkRide().length ? `<div class="phCard phRec"><div class="phR" id="pplTrk"><span class="k">In the truck</span><span class="v" style="white-space:normal;text-align:right">${trkRide().map((q) => esc(q.name.split(' ')[0])).join(', ')}</span></div></div>` : ''}<div class="phCard phRec"><div class="phR" id="pplRec" role="button"><span class="k">Town records</span><span class="v">${popText()} people</span><i class="phChv">${phG('ch', 14)}</i></div></div></div>`;
   showPanel('People'); pfWire($('ib'), showSurvivors);
   const q = $('pplQ'), filt = () => { const v = (PF.q = q.value).trim().toLowerCase(); let any = false; $('ib').querySelectorAll('.phGrp').forEach((g) => { let n = 0; g.querySelectorAll('.phRow').forEach((r) => { const ok = !v || r.dataset.n.includes(v); r.closest('.phSw').style.display = ok ? '' : 'none'; if (ok) n++; }); g.style.display = n ? '' : 'none'; if (n) any = true; }); const no = $('ib').querySelector('.phNone'); if (no) no.style.display = any || !groups ? 'none' : ''; };
   if (q) { q.oninput = filt; if (PF.q) filt(); }
@@ -453,7 +455,7 @@ function swWire(root) {
 }
 function swAct(id, k) {
   const s = S.sv.find((x) => x.id === id); if (!s) return;
-  if (k === 'find') { closeP(); centerOn(s.w.x, s.w.y); selected = { kind: 'unit', ref: s }; return; }
+  if (k === 'find') { closeP(); shToTown(); centerOn(s.w.x, s.w.y); selected = { kind: 'unit', ref: s }; return; }
   if (k === 'job') { uTab = 'skills'; unitPanel(s); panelBack = showSurvivors; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'People'; return; }
   if (k === 'rescue') orderRescue(s); else if (k === 'bandage') useBandage(s);
   ui(); showPeoplePhone();
@@ -461,7 +463,7 @@ function swAct(id, k) {
 function showSurvivors() {
   if (phoneOn()) return showPeoplePhone();
   endBuildMode(true); closeP(); const L = pfList(S.sv.slice());
-  $('ib').innerHTML = `<div class="sm" style="margin-bottom:6px">👥 ${popText('/')} · 🛏 ${bedCount()}</div>` + pfBar() + '<div class="lst">' + (L.map((s) => `<div class="card" data-sv="${s.id}">${portrait(s)}<div class="sp" style="min-width:0"><div>${esc(fullName(s))} <span title="${TRAITS[s.trait] ? TRAITS[s.trait].name : ''}">${traitIcon(s)}</span> <span class="sm">${s.job} Lv.${s.l}</span></div>${meter(s.hp / s.max * 100, 'hp')}<div class="sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:${(s.sat || 0) < 25 ? 'var(--bad)' : '#ff9fbd'}">♥${Math.round(s.sat || 0)}</span> · ${esc(activityText(s))}</div></div><span class="sm">›</span></div>`).join('') || '<p class="sm">Nobody fits this filter.</p>') + '</div>';
+  $('ib').innerHTML = `<div class="sm" style="margin-bottom:6px">👥 ${popText('/')} · 🛏 ${bedCount()}${trkRide().length ? ` · 🛻 ${trkRide().length}` : ''}</div>` + pfBar() + '<div class="lst">' + (L.map((s) => `<div class="card" data-sv="${s.id}">${portrait(s)}<div class="sp" style="min-width:0"><div>${esc(fullName(s))} <span title="${TRAITS[s.trait] ? TRAITS[s.trait].name : ''}">${traitIcon(s)}</span> <span class="sm">${s.job} Lv.${s.l}</span></div>${meter(s.hp / s.max * 100, 'hp')}<div class="sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:${(s.sat || 0) < 25 ? 'var(--bad)' : '#ff9fbd'}">♥${Math.round(s.sat || 0)}</span> · ${esc(activityText(s))}</div></div><span class="sm">›</span></div>`).join('') || '<p class="sm">Nobody fits this filter.</p>') + '</div>';
   showPanel('People'); pfWire($('ib'), showSurvivors);
   $('ib').querySelectorAll('[data-sv]').forEach((el) => { el.onclick = () => { const s = S.sv.find((q) => q.id === +el.dataset.sv); if (s) { centerOn(s.w.x, s.w.y); unitPanel(s); panelBack = showSurvivors; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'People'; } }; });
 }
@@ -674,7 +676,7 @@ function showTown(tab) {
   const tt = $('tTrade'); if (tt) tt.onclick = showTrader;
   const tx = $('tExpand'); if (tx) tx.onclick = () => { if (expandTerritory()) showTown(); };
   { const ea = $('tExAuto'); if (ea) ea.onclick = () => { S.exAuto = S.exAuto === false; showTown(phoneOn() ? 'fight' : 'defense'); }; }
-  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; { const st = $('stBuy'); if (st) st.onclick = () => { buySteel(); showTown('defense'); }; } $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
+  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; askWire($('ib')); const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; { const st = $('stBuy'); if (st) st.onclick = () => { buySteel(); showTown('defense'); }; } $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
   { const ca = $('crisisAct'); if (ca) ca.onclick = () => { const c = S.crisis; if (c && CRISES[c.k].act && CRISES[c.k].act()) showTown('defense'); }; }
   { const w = $('tDefHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; }   /* 3D.371 */
   const tu = $('tUpg'); if (tu) tu.onclick = () => showUpgrade('rank');

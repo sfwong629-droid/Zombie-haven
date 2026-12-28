@@ -19,7 +19,7 @@ let cutLook = 'A';   /* owner, 15 Dec: look A (a bubble over the head, the name 
 const cutRead = (t) => 2500 + 45 * t.length;   /* ms a line stays: about 2.5 s + 45 ms a character */
 const sceneWho = (n) => { const x = S.cut && (S.cut.extras || []).find((q) => q.cutName === n); if (x) return x; const crew = S.sv.slice(0, 4); return crew.find((q) => (q.name || '').split(' ')[0] === n) || crew[CUT_BOY[n]] || crew[0]; };
 function playCut(id, o) {
-  const D = CUTS[id]; if (!D || (S.cut && !(o && o.chain)) || S.sh) return false; o = o || {};
+  const D = CUTS[id]; if (!D || (S.cut && !(o && o.chain)) || S.sh || gtCtl() || trkRide().length) return false; o = o || {};
   const crew = S.sv.slice(0, 4), ev = [];
   const C = S.cut = { ph: 'scene', scene: id, t: 0, line: 0, lineT: 0, z0: cutZoom(), cam0: o.cam0 || { x: cam.x, y: cam.y, z: cam.z }, extras: [], later: [], back: o.back || crew.map((q) => ({ w: { ...q.w }, mode: q.mode })), ev, last: 0, timer: 0, cur: null, hr: D.hr != null ? D.hr : null, then: o.then || null, after: o.after || null, props: null, walks: [], zw: [], zs: [] };
   if (o.from) { C.props = o.from.props; C.zs = o.from.zs; C.extras = o.from.extras; C.lift = o.from.lift; C.hr = o.from.hr; }   /* the next act: everything stays as it was until its first cut */
@@ -37,10 +37,10 @@ function playCut(id, o) {
    card {a, b, c} = a title card over the shot; dip = black for a moment while people are put in their new places, so nobody is seen jumping; choice(k) = Act 3's question */
 function shotEv(C, sh) {
   const ev = []; if (sh.dip) ev.push({ k: 'black', on: 1, ms: sh.dip === 1 ? 260 : sh.dip });
-  (sh.set || []).forEach((fn) => ev.push({ k: 'do', fn })); if (sh.cam) ev.push({ k: 'cam', cam: C.rc(sh.cam) }); if (sh.hr != null) ev.push({ k: 'do', fn: (c) => { c.hr = sh.hr; c.hrV = sh.hrV || 0; } });
+  (sh.set || []).forEach((fn) => ev.push({ k: 'do', fn })); if (sh.cam) ev.push({ k: 'do', fn: () => { C.eye = null; C.close = 0; } }, { k: 'cam', cam: C.rc(sh.cam) }); if (sh.eye) ev.push({ k: 'do', fn: () => { if (scTalk === 'eye') { const e = typeof sh.eye === 'function' ? sh.eye() : sh.eye; C.eye = { ...e, lx: e.at.x, ly: e.at.y, lh: e.at.h, tx: e.at.x, ty: e.at.y, th: e.at.h }; } else C.close = scTalk === 'close' ? 1 : 0; } }); if (sh.hr != null) ev.push({ k: 'do', fn: (c) => { c.hr = sh.hr; c.hrV = sh.hrV || 0; } });
   if (sh.dip) ev.push({ k: 'wait', ms: 140 }, { k: 'black', on: 0, ms: 0 });
   if (sh.card) ev.push({ k: 'do', fn: () => sceneCard(sh.card) });
-  (sh.do || []).forEach((fn) => ev.push({ k: 'do', fn })); ev.push({ k: 'wait', ms: (sh.pre != null ? sh.pre : .8) * 1000 });
+  (sh.do || []).forEach((fn) => ev.push({ k: 'do', fn })); ev.push({ k: 'wait', ms: (sh.pre != null ? sh.pre : .8) * 1000, still: sh.still });
   (sh.lines || []).forEach((l, i) => { if (i) ev.push({ k: 'wait', ms: 350 }); ev.push({ k: 'line', ...l }); }); ev.push({ k: 'wait', ms: (sh.post != null ? sh.post : .5) * 1000 });
   if (sh.play) ev.push({ k: 'play', fn: sh.play }); if (sh.choice) ev.push({ k: 'choice', fn: sh.choice }); return ev;
 }
@@ -70,7 +70,7 @@ function sceneUi(D) {
 #cutBox .scCh .scQ{color:#fff;text-align:center;font:800 18px/1.2 Manrope,system-ui,sans-serif;text-shadow:0 2px 6px #000}#cutBox .scCh .scT{height:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}#cutBox .scCh .scT i{display:block;height:100%;background:#E5483A;transform-origin:left;animation:scT 12s linear both}@keyframes scT{to{transform:scaleX(0)}}@media (max-height:620px){#cutBox .scIt{min-height:48px;margin-bottom:6px}#cutBox .scIt span{width:38px;height:38px}#cutBox .scTr{padding:11px 12px}#cutBox .scTr h3{font-size:18px;margin-bottom:6px}}@media (min-width:520px){#cutBox .scHc,#cutBox .scTr,#cutBox .scCh{left:50%;right:auto;width:420px;margin-left:-210px}#cutBox .scPk{left:50%;margin-left:-270px}}@media (min-width:520px) and (max-height:520px){#cutBox .scHc{left:12px;width:230px;margin-left:0}#cutBox .scTr,#cutBox .scCh{left:auto;right:12px;margin-left:0;width:270px}#cutBox .scGo{font-size:15px;white-space:normal}#cutBox .scIt b{font-size:15px}#cutBox .scPk{left:14px;margin-left:0}}`; document.head.appendChild(st); }
   const t = box.querySelector('.ttl'); if (t) { t.textContent = D.title || ''; t.classList.add('sc'); } const sub = box.querySelector('#cutSub'); if (sub) sub.remove();
   if (!document.getElementById('scBub')) box.insertAdjacentHTML('beforeend', `<div class="scB off" id="scB"><div class="scFace"><img alt="" id="scImg"></div><div class="scTxt"><div class="scNm" id="scNm"></div><div class="scTx" id="scTx"></div></div></div><div class="scBlk" id="scBlk"></div><div class="scBub off" id="scBub"><b id="scBn"></b><span id="scBt"></span></div>`);
-  if (!box.dataset.sc) { box.dataset.sc = 1; box.addEventListener('click', (e) => { if (e.target.closest('#cutSkip') || e.target.closest('.scCh')) return; const C = S.cut; if (C && !C.scene) { if (C.cur) C.lineT = Math.min(C.lineT, 20); return; } if (!C || !C.scene) return; if (C.cur && C.cur.k === 'line') { if (C.typed < C.cur.text.length) { C.typed = C.cur.text.length; C.timer = Math.min(C.timer, 900); } else C.timer = 0; } else if (!C.cur || C.cur.k !== 'choice') C.timer = Math.min(C.timer, 0); }); }   /* a tap hurries the line; nobody has to tap */
+  if (!box.dataset.sc) { box.dataset.sc = 1; box.addEventListener('click', (e) => { if (e.target.closest('#cutSkip') || e.target.closest('.scCh')) return; const C = S.cut; if (C && !C.scene) { if (C.cur) C.lineT = Math.min(C.lineT, 20); return; } if (!C || !C.scene || C.cur && C.cur.still) return; if (C.cur && C.cur.k === 'line') { if (C.typed < C.cur.text.length) { C.typed = C.cur.text.length; C.timer = Math.min(C.timer, 900); } else C.timer = 0; } else if (!C.cur || C.cur.k !== 'choice') C.timer = Math.min(C.timer, 0); }); }   /* a tap hurries the line; nobody has to tap. A shot marked still plays out: it comes straight after the tapping fight, and one tap too many threw it away */
   sceneLook();
 }
 function sceneLook() { const b = document.getElementById('scB'), u = document.getElementById('scBub'); if (!b || !u) return; b.style.display = cutLook === 'B' ? '' : 'none'; u.style.display = cutLook === 'A' ? '' : 'none'; sceneShow(); }
@@ -85,31 +85,41 @@ function sceneShow() {   /* paint the current line in the look that is on */
     let p = null; const nmOnly = !L.text; try { p = ZH3D.screenOf(q.w.x, q.w.y, nmOnly ? -.12 : q.mode === 'campfire' ? 1.12 : 1.3); } catch (e) { /* not drawn yet */ } if (p) { const R = worldEl.getBoundingClientRect(), px = R.left + p.x * R.width, py = R.top + p.y * R.height, w = u.offsetWidth || 200, x = Math.max(R.left + w / 2 + 8, Math.min(R.right - w / 2 - 8, px));   /* 24 Dec: on a PC the town is a column in the middle, not the whole window */ const hh = u.offsetHeight || 60, y = nmOnly ? Math.max(.11 * innerHeight + 8, Math.min(.85 * innerHeight - hh - 6, py + 2)) : Math.max(.11 * innerHeight + hh + 8, Math.min(.85 * innerHeight - 6, py - sceneClear(q, R, py, x, w, hh))); u.style.setProperty('--tx', Math.round(Math.max(20 - w / 2, Math.min(w / 2 - 20, px - x))) + 'px'); u.style.left = Math.round(x) + 'px'; u.style.top = Math.round(y) + 'px'; }   /* inside the picture, between the letterbox bars */ }
 }
 function sceneClear(q, R, y0, x, w, hh) {   /* W326: the bubble goes above any other head it would cover (45 px at most), its tail pointing at the speaker */
-  let up = 0; for (const o of S.sv.slice(0, 4).concat(S.cut.extras || [])) { if (o === q || !o.w) continue; let h = null; try { h = ZH3D.screenOf(o.w.x, o.w.y, o.mode === 'campfire' ? 1.0 : 1.3); } catch (e) { return 0; } if (!h) continue; const hx = R.left + h.x * R.width, hy = R.top + h.y * R.height; if (Math.abs(hx - x) < w / 2 + 6 && hy < y0 && hy > y0 - hh - 30) up = Math.max(up, y0 - hy); } return Math.min(45, up); }
+  let up = 0; for (const o of scCast(S.cut)) { if (o === q || !o.w) continue; let h = null; try { h = ZH3D.screenOf(o.w.x, o.w.y, o.mode === 'campfire' ? 1.0 : 1.3); } catch (e) { return 0; } if (!h) continue; const hx = R.left + h.x * R.width, hy = R.top + h.y * R.height; if (Math.abs(hx - x) < w / 2 + 6 && hy < y0 && hy > y0 - hh - 30) up = Math.max(up, y0 - hy); } return Math.min(45, up); }
 /* 25 Dec (owner: "All four of them were just staying there"): who does what while they talk. A line's a: is what its speaker does (ACTS in js/render3d.js; talk when it has none),
    at: who or where they look; everyone else in the picture turns to the speaker, or does what the line's others: says. Between lines the ones at a fire warm their hands. */
 const scActor = (q, act, at) => { if (q.act !== act) q.actN = (q.actN || 0) + 1; q.act = act; q.actAt = at || null; };
-const scCast = (C) => S.sv.slice(0, 4).concat(C.extras || []);
+const scCast = (C) => S.sv.slice(0, 4).concat((C.extras || []).filter((q) => !q.folk));   /* the camp's other people (scFolk) mind their own business while the four talk */
 const scStill = (q) => q.mode === 'cutIdle' || q.mode === 'campfire';
 function scAct(C, L) {
   const who = L && (L.q || sceneWho(L.who)), ot = (L && L.others) || {}, spot = (v) => (typeof v === 'string' ? sceneWho(v).w : v);
   scCast(C).forEach((q, i) => { const n = q.cutName || q.name.split(' ')[0], run = q.moving || !scStill(q);
-    if (q === who) { const to = spot(L.at) || (S.sv.slice(0, 4).find((o) => o !== q && !o.moving && dist(o.w, q.w) < 5) || {}).w; scActor(q, run ? (L.shout && q.mode !== 'gather' ? 'shout' : 'look') : L.a || (L.shout ? 'shout' : 'talk'), run && q.mode === 'gather' ? null : to); return; }
+    if (q === who) { const you = C.eye && (!L.at || L.at === 'you'), to = you ? { x: C.eye.x, y: C.eye.y } : spot(L.at === 'you' ? null : L.at) || (S.sv.slice(0, 4).find((o) => o !== q && !o.moving && dist(o.w, q.w) < 5) || {}).w; scActor(q, run ? (L.shout && q.mode !== 'gather' ? 'shout' : 'look') : L.a || (L.shout ? 'shout' : 'talk'), run && q.mode === 'gather' ? null : to); return; }
     if (q.mode === 'gather') return scActor(q, null); if (ot[n]) return scActor(q, ot[n], who && who.w);
     if (who && dist(who.w, q.w) < 7) return scActor(q, run ? 'look' : 'listen', who.w);
     scActor(q, q.mode === 'campfire' && i % 2 ? 'warm' : null); });
 }
+/* 27 Dec (Sik Fai: "Maybe we will zoom in or more of a pov view for the beginning cut scene so it looks like the character to talking to the player?"): the talk at the fires and
+   before the choice. A shot with eye: { x, y, h, fov, at } is seen through the player's eyes, from the fifth place in the ring: whoever speaks is looked at, and looks back.
+   scTalk 'close' = the same talk as close-ups from the usual side; 'far' = as before. ZHCUT.talk('eye' | 'close' | 'far') switches, for pictures. */
+let scTalk = 'eye';
+function scEye(C, dt) {   /* the head turns to the speaker, easily; dt 0 = at once */
+  const E = C.eye; if (!E) return; const L = C.cur && C.cur.k === 'line' ? C.cur : null; if (L) { const q = L.q || sceneWho(L.who), w = .9; E.tx = E.at.x + (q.w.x - E.at.x) * w; E.ty = E.at.y + (q.w.y - E.at.y) * w; E.th = q.mode === 'campfire' ? E.at.h : E.at.h + (E.stand || 0); }
+  const k = dt ? 1 - Math.exp(-dt / 420) : 1; E.lx += (E.tx - E.lx) * k; E.ly += (E.ty - E.ly) * k; E.lh += (E.th - E.lh) * k; }
+function scClose(C, L) {   /* a close-up of the one who speaks */
+  const q = L.q || sceneWho(L.who), up = q.mode === 'campfire' ? .2 : .3; C.camTo = null; C.cx = q.w.x - up; C.cy = q.w.y - up; C.cz = C.z0 * 6; centerOn(C.cx, C.cy, C.cz); }
 function scRest(C) { scCast(C).forEach((q, i) => { if (q.act !== 'scared' && q.act !== 'sad') scActor(q, q.mode === 'campfire' && i % 2 === 0 ? 'warm' : q.act === 'warm' ? 'warm' : null); }); }
-const scCalm = (C) => { for (const q of scCast(C)) { delete q.act; delete q.actAt; delete q.actN; } };   /* nothing of it goes into the town or its save */
+const scCalm = (C) => { for (const q of S.sv.slice(0, 4).concat(C.extras || [])) { delete q.act; delete q.actAt; delete q.actN; } };   /* nothing of it goes into the town or its save */
 function sceneTick() {
   const C = S.cut, now = performance.now(), dt = Math.min(120, C.last ? now - C.last : 16); C.last = now; C.t += dt;
   if (C.camTo) { C.camK = Math.min(1, C.camK + dt / 1000 / C.camTo.move); const k = C.camTo.lin ? C.camK : C.camK * C.camK * (3 - 2 * C.camK), f = C.camFrom, o = C.camTo; C.cx = f.x + (o.x - f.x) * k; C.cy = f.y + (o.y - f.y) * k; C.cz = f.z + (o.z - f.z) * k; if (C.camK >= 1) C.camTo = null; centerOn(C.cx, C.cy, C.cz); }
   if (C.hrV) { C.hr = Math.min(C.hrMax || 24, C.hr + C.hrV * dt / 1000); S.hour = Math.floor(C.hr); }
+  if (C.eye) scEye(C, dt);
   for (const l of C.later.slice()) if ((l.t -= dt) <= 0) { C.later.splice(C.later.indexOf(l), 1); try { l.fn(C); } catch (er) { console.warn('scene later', er); } }
   for (const w of C.walks) if (!w.done) {   /* W321: who is walking where. W326: they start and stop over a step, not at full speed at once; via = the points on the way */
     w.k = Math.min(1, (w.k || (w.go ? 1 : .15)) + dt / 420); const to = w.pts[0], last = w.pts.length === 1, left = Math.hypot(to.x - w.q.w.x, to.y - w.q.w.y), r = stepToward(w.q, to, w.spd * w.k * (last && !w.go ? Math.min(1, .35 + left / .5) : 1) * dt / 16.67); w.q.pv = { ...w.q.w };
     if (r) { w.pts.shift(); if (!w.pts.length) { w.done = true; w.q.moving = false; if (w.then) w.then(); } } }
-  for (const w of C.zw) if (!w.done) { w.z.pv = { ...w.z.w }; w.z.moving = true; if (stepToward(w.z, w.to, w.spd * dt / 16.67)) { w.done = true; w.z.moving = false; } }   /* W326: the scene's dead shamble in a straight line and never reach anyone */
+  for (const w of C.zw) if (!w.done) { w.z.pv = { ...w.z.w }; w.z.moving = true; if (stepToward(w.z, w.to, w.spd * dt / 16.67)) { w.done = true; w.z.moving = false; if (w.then) w.then(); } }   /* W326: the scene's dead shamble in a straight line and never reach anyone */
   if (C.ph === 'out') { if ((C.timer -= dt) <= 0) sceneEnd(false); return; }
   if (C.play) { if (C.play(dt)) return; C.play = null; C.cur = null; C.timer = 0; }   /* the player's turn (25c-escape.js) */
   if (C.cur && C.cur.k === 'line') C.typed = Math.min(C.cur.text.length, (C.typed || 0) + dt * .034);   /* about 34 characters a second */
@@ -121,7 +131,7 @@ function sceneTick() {
   else if (e.k === 'wait') { C.timer = e.ms; if (C.talked && e.ms > 600) { scRest(C); C.talked = 0; } } else if (e.k === 'black') { C.timer = e.ms; sceneBlack(e.on); }
   else if (e.k === 'play') { C.timer = 0; C.play = e.fn(C); }
   else if (e.k === 'choice') { C.timer = 12000; scQuiet = performance.now() + 1500; C.pickFn = cutChoice((k) => { if (S.cut !== C) return; C.pick = k; C.pickFn = null; C.cur = null; C.timer = 0; e.fn(C, k); }); }   /* no answer in 12 s: Keep running (below) */
-  else if (e.k === 'line') { if (e.text) { scAct(C, e); C.talked = 1; } C.typed = 0; C.timer = e.hold || cutRead(e.text) * (C.quick || 1); if (e.text) SFX('click'); }
+  else if (e.k === 'line') { if (C.close) scClose(C, e); if (e.text) { scAct(C, e); C.talked = 1; } C.typed = 0; C.timer = e.hold || cutRead(e.text) * (C.quick || 1); if (e.text) SFX('click'); }
   else if (e.k === 'do') { C.timer = 0; try { e.fn(C); } catch (er) { console.warn('scene do', er); } }
   sceneShow();
 }
@@ -144,11 +154,11 @@ function sceneSkip(C) {
 function sceneEnd(skip) {
   const C = S.cut; if (!C || !C.scene) return; const crew = S.sv.slice(0, 4);
   if (skip && S.stageOpen) return skipAll() ? openingToHello() : sceneSkip(C);   /* Skip in Acts 2 to 4. 25 Dec: only what is on screen now (sceneSkip) */
-  for (const w of C.zs || []) { const k = S.z.indexOf(w); if (k >= 0) S.z.splice(k, 1); }
+  for (const w of C.zs || []) { const k = S.z.indexOf(w); if (k >= 0) { S.z.splice(k, 1); w.escaped = true; } }
   if (C.then && !skip) { const f = C.then; S.cut = null; f(C); return; }   /* the next act, without the bars going away */
   scCalm(C); crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
   S.cut = null; cutUi(false); cam.x = C.cam0.x; cam.y = C.cam0.y; cam.z = C.cam0.z; clampCam(); updateZoomLabel(); if (window.SND) SND.music(false, S.day);
-  if (!S.mission) beginMission(); ui(); if (C.after) C.after(skip);
+  missionNext(); ui(); if (C.after) C.after(skip);
 }
 
 /* ---------------- W321 the new opening (docs/project/45-STORY-OPENING-SLOWER.md; the words are section 8, approved 15 Dec) ----------------
@@ -167,35 +177,69 @@ const SC_FOUR = ['Marcus', 'Amy', 'Lena', 'Ben'], SC_BM = 'Bandaged man';
 const scPose = (who, mode, o) => { const q = sceneWho(who); q.mode = mode; q.moving = false; Object.assign(q, o || {}); return q; };
 const scStop = (C, q) => { C.walks = C.walks.filter((w) => w.q !== q); q.moving = false; };
 function scPut(C, who, x, y, face, mode) {   /* place someone (only while the picture is black): standing there, already facing that way */
-  const q = typeof who === 'string' ? sceneWho(who) : who; scStop(C, q); q.w = { x, y }; q.pv = { x, y }; q.mode = mode || 'cutIdle'; q.path = null; q.dest = null; q.bark = null; q.faceW = face || null; q.cutFace = face || null; q.cutSnap = 1; q.act = null; q.actAt = null; return q; }
+  const q = typeof who === 'string' ? sceneWho(who) : who; scStop(C, q); q.w = { x, y }; q.pv = { x, y }; q.mode = mode || 'cutIdle'; q.path = null; q.dest = null; q.bark = null; q.faceW = face || null; q.cutFace = face || null; q.cutSnap = 1; q.act = null; q.actAt = null; if (q.para) q.para = 0; return q; }
 const scLook = (who, at) => { const q = sceneWho(who); q.faceW = typeof at === 'string' ? sceneWho(at).w : at; return q; };
 function scGo(C, who, pts, spd, o) {   /* walk or run through these points; o.go = already moving at full speed when the shot opens; o.then = what they do there */
   const q = typeof who === 'string' ? sceneWho(who) : who; o = o || {}; q.mode = o.mode || (spd >= .015 ? 'cutRun' : 'cutIdle'); q.moving = true; if (o.go) q.cutFace = { x: pts[0][0], y: pts[0][1] };
   C.walks = C.walks.filter((w) => w.q !== q); C.walks.push({ q, pts: pts.map(([x, y]) => ({ x, y })), spd, go: o.go, then: o.then }); return q; }
 const scSeat = (c, i) => { const a = [160, 203, 247, 290][i] * Math.PI / 180; return { x: c.x + Math.cos(a) * 1.05, y: c.y + Math.sin(a) * 1.05 }; };   /* four seats in a half ring on the far side of a fire: everyone faces it, and the camera sees every face. Left to right: Marcus, Lena, Amy, Ben */
+const scSeatEye = (c) => ({ x: c.x + 1.12, y: c.y + 1.12, h: 1.0, fov: 42, near: 2.2, stand: .3, at: { x: c.x - .75, y: c.y - .75, h: .82 } });   /* the fifth place: opposite the four, the fire between */
 const SC_SEAT = { Marcus: 0, Lena: 1, Amy: 2, Ben: 3 };
 const scSit = (C, who, c) => { const p = scSeat(c, SC_SEAT[who]); return scPut(C, who, p.x, p.y, { x: c.x, y: c.y }, 'campfire'); };
 const scRing = (c) => SC_FOUR.forEach((n) => scSit(S.cut, n, c));
 function scBandaged(C) {   /* the man Amy looks after at the camp, and who calls after them on the road: Denny Marsh, who comes back later (45-STORY-OPENING-SLOWER.md, section 9). A person of the scene, never in the town's list; he wears his own cook's apron, so he is known again */
   const q = mk('Denny Marsh', 'Civilian', 1, 29, 7, 9); q.denny = 1; q.cutName = SC_BM; q.mode = 'cutIdle'; q.moving = false; q.max = 100; q.hp = 20; C.extras.push(q); return q; }
 function scWalkers(C, list) { return list.map(([x, y]) => { spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y }; z.pv = { x, y }; z.mode = 'zchase'; z.moving = false; z.stateTicks = 0; z.siege = false; z.cut = true; z.target = null; C.zs.push(z); return z; }); }
-const scNoDead = (C) => { for (const z of C.zs) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); } C.zs = []; C.zw = []; };
-const scDead = (C, list, dx, spd) => { scNoDead(C); scWalkers(C, list).forEach((z, k) => C.zw.push({ z, to: { x: z.w.x + dx, y: z.w.y }, spd: (spd || SC_DEAD) * (1 + (k % 3) * .09) })); };
+const scNoDead = (C, keep = []) => { for (const z of C.zs) { if (keep.includes(z)) continue; const k = S.z.indexOf(z); if (k >= 0) { S.z.splice(k, 1); z.escaped = true; /* gone with the picture, not dropping dead in the next one */ } } C.zs = C.zs.filter((z) => keep.includes(z)); C.zw = C.zw.filter((w) => keep.includes(w.z)); };
+const scDead = (C, list, dx, spd, keep) => { scNoDead(C, keep); scWalkers(C, list).forEach((z, k) => C.zw.push({ z, to: { x: z.w.x + dx, y: z.w.y }, spd: (spd || SC_DEAD) * (1 + (k % 3) * .09) })); };
+
+/* 27 Dec (Sik Fai: "At the beginning cut scene the camp should be shown more people and the 4 of them get away while the other are running too and some being attacked"):
+   the camp's other people. They live in the scene only (C.extras, folk: their number), never in the town's list. Before the bell they sit, talk and walk about; then everybody
+   runs, and some do not get away. Six heads for the twelve of them, fetched while the phone's story plays (plWarm), so nobody pops in late. */
+const SC_F2 = { x: 31.9, y: 7.3 };   /* the camp's second fire, on the grass */
+const SC_HEADS = ['nm1', 'nm4', 'nm6', 'nw1', 'nw3', 'nw6'];
+const f2 = (deg, r = 1.05) => [SC_F2.x + Math.cos(deg * Math.PI / 180) * r, SC_F2.y + Math.sin(deg * Math.PI / 180) * r];
+const SC_FOLK = [   /* name, head, clothes, where, what they do, what they look at, and (go) which way they run when the bell rings */
+  { n: 'Walt', h: 'nm4', job: 'Mechanic', at: f2(185), sit: 1, go: [[29.6, 8.9], [27, 9.3]] }, { n: 'Joan', h: 'nw3', job: 'Guard', at: f2(240), sit: 1, go: [[30.4, 5.9], [30.2, 4], [26, 2.7]] },
+  { n: 'Pete', h: 'nm1', job: 'Engineer', at: f2(295), sit: 1, act: 'talk', go: [[30.9, 5.7], [30.1, 3.9], [26, 2.4]] }, { n: 'Carla', h: 'nw6', job: 'Medic', at: f2(20), sit: 1, go: [[33.4, 5.5], [30.8, 3.4], [27, 2.1]] },
+  { n: 'Ray', h: 'nm6', job: 'Mechanic', at: [33.1, 5.3], act: 'talk', look: [33.75, 5.65], go: [[31.2, 3.1], [26, 2.9]] }, { n: 'Dee', h: 'nw1', job: 'Scavenger', at: [33.75, 5.65], act: 'listen', look: [33.1, 5.3], go: [[31.7, 3.3], [27, 3]] },
+  { n: 'Gus', h: 'nm1', job: 'Guard', at: [28.7, 3.1], work: 1, look: [28.1, 3.7], go: [[23, 2.7]] }, { n: 'Nell', h: 'nw3', job: 'Medic', at: [30.4, 8.7], act: 'talk', look: [29.7, 8.9], go: [[27.5, 9.4]] },
+  { n: 'Hank', h: 'nm4', job: 'Scavenger', at: [29.7, 8.9], act: 'listen', look: [30.4, 8.7], go: [[26.9, 9.2]] }, { n: 'Trish', h: 'nw6', job: 'Engineer', at: [30.9, 2.3], walk: [[27.2, 2.2]], go: [[23, 2.4]] },
+  { n: 'Lou', h: 'nm6', job: 'Scavenger', at: [28.6, 6.6], act: 'warm', look: [29.2, 6.9], go: [[29.6, 7.9], [27.6, 8.9]] }, { n: 'Mina', h: 'nw1', job: 'Medic', at: [33.6, 7.0], walk: [[31.2, 5.95]], go: [[30.4, 4.6], [27, 2.6]] }];
+const scF = (C, n) => C.extras.find((q) => q.folk === n);
+const scFolkOff = (C) => { C.walks = C.walks.filter((w) => !w.q.folk); C.extras = C.extras.filter((q) => !q.folk); };
+function scFolk(C) {   /* everyone in their place, the camp still at peace */
+  SC_FOLK.forEach((F) => { const q = mk(F.n, F.job, 1, 29, 7, 9); q.look = { sex: F.h[1] === 'w' ? 'f' : 'm', skin: 1, hair: 2 }; q.headK = F.h; q.folk = F.n; q.max = q.hp = 100; C.extras.push(q);
+    scPut(C, q, F.at[0], F.at[1], F.sit ? SC_F2 : F.look ? { x: F.look[0], y: F.look[1] } : null, F.sit ? 'campfire' : F.work ? 'gather' : 'cutIdle'); if (F.work) q.gatherK = 'bin'; if (F.act) scActor(q, F.act, F.look ? { x: F.look[0], y: F.look[1] } : SC_F2); else if (F.sit) scActor(q, 'warm');
+    if (F.walk) scGo(C, q, F.walk, SC_WALK, { go: 1 }); }); }
+function scFolkRun(C) {   /* the bell: up, a look round, and away */
+  SC_FOLK.forEach((F, i) => { const q = scF(C, F.n); if (!q) return; scStop(C, q); scLater(C, 200 + (i * 7 % 5) * 170, () => { if (q.ran) return; q.mode = 'cutIdle'; q.faceW = { x: 40, y: 4 }; scActor(q, 'scared'); }); scLater(C, 1050 + (i * 5 % 7) * 210, () => { if (q.ran) return; q.act = null; scGo(C, q, F.go, SC_RUN); }); }); }
+function scRunner(C, n, pts, k, o) { const q = scF(C, n); if (!q) return null; q.ran = 1; scPut(C, q, pts[0][0], pts[0][1]); scGo(C, q, pts.slice(1), SC_RUN * (k || 1), { go: 1, ...o }); return q; }   /* running already as the picture opens */
+function scCaught(C, q, zs, ms) {   /* the dead have hold of someone: a struggle, then down, and the dead bend over them */
+  if (!q) return; scStop(C, q); q.mode = 'cutIdle'; q.act = null; q.para = 1e6; q.faceW = zs[0].w; const mine = q.held = (q.held || 0) + 1; q.by = zs; SFX('groan');
+  for (const z of zs) { C.zw = C.zw.filter((w) => w.z !== z); z.moving = false; z.mode = 'zattack'; z.target = q; }
+  scLater(C, ms, () => { if (q.held !== mine || !q.para) return; q.para = 0; q.mode = 'down'; for (const z of zs) { z.act = 'maul'; z.actN = (z.actN || 0) + 1; } }); }
+const scStay = (C, names) => { SC_FOLK.forEach((F) => { if (!names.includes(F.n)) scPut(C, scF(C, F.n), 20, 20); }); return names.flatMap((n) => scF(C, n).by || []); };   /* the next picture shows the same ground: these lie where they fell, the dead still over them; everyone else is put away */
+function scHunt(C, n, from, zs, ms, k) {   /* n runs (or stands) from[0] to the last point, where the dead close in on them as they get there; zs: where each of those starts */
+  const end = from[from.length - 1], Z = scWalkers(C, zs), q = scF(C, n); if (!q) return; let len = 0; for (let i = 1; i < from.length; i++) len += Math.hypot(from[i][0] - from[i - 1][0], from[i][1] - from[i - 1][1]);
+  const secs = Math.max(.6, len / (SC_RUN * (k || 1) * 60)); Z.forEach((z) => { const d = Math.hypot(end[0] - z.w.x, end[1] - z.w.y), t = Math.max(0, d - .55) / Math.max(d, .01); C.zw.push({ z, to: { x: z.w.x + (end[0] - z.w.x) * t, y: z.w.y + (end[1] - z.w.y) * t }, spd: Math.max(.002, d * t / secs / 60) }); });
+  if (from.length > 1) scRunner(C, n, from, k, { then: () => scCaught(C, q, Z, ms) }); else { q.ran = 1; scPut(C, q, end[0], end[1], { ...Z[0].w }); scActor(q, 'scared'); scLater(C, secs * 1000, () => scCaught(C, q, Z, ms)); } }
 
 /* ---- Act 2: the camp. One place, one fire. Who the four are, what a year has been like, and the man with the bandage. */
 const SC_DN = { x: 29.55, y: 7.0 };
 CUTS.camp = { title: '', hr: 4.72,
-  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.quick = .8; C.lift = .45; ['Marcus', 'Lena', 'Ben'].forEach((n) => scSit(C, n, SC_C)); const d = scBandaged(C); scPut(C, d, SC_DN.x, SC_DN.y, { x: SC_DN.x + .6, y: SC_DN.y - .5 }, 'campfire'); scPut(C, 'Amy', SC_DN.x + .42, SC_DN.y - .36, SC_DN, 'gather').gatherK = 'bin'; },
+  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y, f2: SC_F2 } }; C.noMusic = 1; C.quick = .8; C.lift = .45; ['Marcus', 'Lena', 'Ben'].forEach((n) => scSit(C, n, SC_C)); const d = scBandaged(C); scPut(C, d, SC_DN.x, SC_DN.y, { x: SC_DN.x + .6, y: SC_DN.y - .5 }, 'campfire'); scPut(C, 'Amy', SC_DN.x + .42, SC_DN.y - .36, SC_DN, 'gather').gatherK = 'bin'; scFolk(C); },
   shots: [
     { cam: { x: 30.2, y: 5.2, z: 1.35, to: { z: 1.55 }, secs: 7 }, card: { a: 'ONE YEAR LATER', b: 'The highway camp, before sunrise', secs: 3.8 }, pre: 3.6, post: 0 },
     { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .8, post: .9, lines: [{ who: SC_BM, text: "It's only a scratch, honest. Thank you.", a: 'worry', at: 'Amy' }] },
     { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .9, post: 0, do: [(C) => { scPose('Amy', 'cutIdle'); scLook('Amy', SC_DN); scActor(sceneWho('Amy'), 'worry', SC_DN); }] },   /* she looks at it a second too long */
-    { dip: 1, cam: { x: 30.55, y: 4.15, z: 2.55, to: { z: 2.68 }, secs: 34 }, pre: 1.5, post: .3,
+    { dip: 1, cam: { x: 30.55, y: 4.15, z: 2.55, to: { z: 2.68 }, secs: 34 }, eye: scSeatEye(SC_C), pre: 1.5, post: .3,
       set: [(C) => { scPut(C, 'Amy', 29.9, 5.9, SC_C); const p = scSeat(SC_C, SC_SEAT.Amy); scGo(C, 'Amy', [[29.35, 4.4], [29.7, 3.2], [p.x, p.y]], SC_WALK * 1.25, { go: 1, then: () => scPose('Amy', 'campfire', { faceW: { ...SC_C } }) }); }],
-      lines: [{ who: 'Lena', job: 'Scavenger', text: "we're missing a can of food. i counted them twice.", a: 'count', others: { Ben: 'warm' } }, { who: 'Marcus', job: 'Guard', text: 'Then we make it last. Everyone eats a bit less tonight.', a: 'talk', at: 'Lena', others: { Ben: 'sad' } }, { who: 'Ben', job: 'Farmer', text: "When this is over, I'm going to grow so much food we'll never have to count it again.", a: 'dream' }, { who: 'Lena', text: 'amy, do you ever miss your old job?', at: 'Amy', others: { Marcus: 'warm' } }, { who: 'Amy', job: 'Medic', text: 'No. Not even for a day. Now eat, before it gets cold.', a: 'no', at: 'Lena' }] },
-    { pre: 1, post: .1, do: [(C) => { SFX('alarm'); [['Marcus', 350], ['Lena', 700], ['Amy', 900], ['Ben', 1250]].forEach(([n, ms]) => scLater(C, ms, () => { scPose(n, 'cutIdle'); scLook(n, { x: 40, y: 4 }); scActor(sceneWho(n), 'scared'); })); }], lines: [{ who: 'Marcus', text: "That's the alarm bell! Grab your packs, we're leaving!", shout: true, hold: 2800, others: { Lena: 'scared', Amy: 'scared', Ben: 'scared' } }] },
-    { dip: 1, cam: { x: 38.2, y: 3.4, z: 1.7 }, set: [(C) => { C.lift = .85; scDead(C, [[38.9, 3.5], [39.4, 4.3], [39.9, 3.7], [40.4, 4.5], [40.8, 3.4], [41.3, 4.1]], -9, SC_DEAD * 1.15); }], pre: 1.2, post: 2.6, do: [(C) => { SFX('groan'); scLater(C, 900, () => sceneNote('Lena', 'THEY GOT THROUGH THE FENCE', meSub('run{, me}! now!'))); }], lines: [] },
-    { dip: 1, cam: { x: 35.55, y: 4.15, z: 2.2 }, set: [(C) => { C.lift = .95; scNoDead(C); scPut(C, 'Marcus', 34.3, 4.5, { x: 40, y: 4.5 }); scPut(C, 'Lena', 34.5, 3.4, { x: 40, y: 3.4 }); scPut(C, 'Amy', 33.8, 3.1, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; scPut(C, 'Ben', 33.1, 2.9, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; }], pre: .3, post: 0, lines: [], play: scHold },
+      lines: [{ who: 'Lena', job: 'Scavenger', text: "we're missing a can of food. i counted them twice.", a: 'count', others: { Ben: 'warm' } }, { who: 'Marcus', job: 'Guard', text: 'Then we make it last. Everyone eats a bit less tonight.', a: 'talk', at: 'you', others: { Ben: 'sad' } }, { who: 'Ben', job: 'Farmer', text: "When this is over, I'm going to grow so much food we'll never have to count it again.", a: 'dream' }, { who: 'Lena', text: 'amy, do you ever miss your old job?', at: 'Amy', others: { Marcus: 'warm' } }, { who: 'Amy', job: 'Medic', text: 'No. Not even for a day. Now eat, before it gets cold.', a: 'no', at: 'Lena' }] },
+    { pre: 1, post: .1, do: [(C) => { SFX('alarm'); scFolkRun(C); [['Marcus', 350], ['Lena', 700], ['Amy', 900], ['Ben', 1250]].forEach(([n, ms]) => scLater(C, ms, () => { scPose(n, 'cutIdle'); scLook(n, { x: 40, y: 4 }); scActor(sceneWho(n), 'scared'); })); }], lines: [{ who: 'Marcus', text: "That's the alarm bell! Grab your packs, we're leaving!", shout: true, hold: 2800, others: { Lena: 'scared', Amy: 'scared', Ben: 'scared' } }] },
+    { dip: 1, cam: { x: 38.2, y: 3.4, z: 1.7 }, set: [(C) => { C.lift = .85; scDead(C, [[38.9, 3.5], [39.4, 4.3], [39.9, 3.7], [40.4, 4.5], [40.8, 3.4], [41.3, 4.1]], -9, SC_DEAD * 1.15); scHunt(C, 'Lou', [[38.0, 5.1], [37.3, 4.6]], [[38.2, 3.9], [38.4, 4.9]], 1500); scRunner(C, 'Ray', [[38.6, 2.9], [34, 2.5]]); scRunner(C, 'Mina', [[39.0, 3.3], [38, 3.0], [34, 2.9]], .95); }], pre: 1.2, post: 2.6, do: [(C) => { SFX('groan'); scLater(C, 900, () => sceneNote('Lena', 'THEY GOT THROUGH THE FENCE', meSub('run{, me}! now!'))); }], lines: [] },
+    { dip: 1, cam: { x: 35.55, y: 4.15, z: 2.2 }, set: [(C) => { C.lift = .95; scNoDead(C); scPut(C, 'Marcus', 34.3, 4.5, { x: 40, y: 4.5 }); scPut(C, 'Lena', 34.5, 3.4, { x: 40, y: 3.4 }); scPut(C, 'Amy', 33.8, 3.1, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; scPut(C, 'Ben', 33.1, 2.9, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; SC_FOLK.forEach((F) => scPut(C, scF(C, F.n), 20, 20));   /* out of the picture; some run past behind Marcus and Lena */
+      C.passers = () => [['Walt', 0], ['Joan', 700], ['Pete', 2600], ['Carla', 5200], ['Nell', 5900], ['Hank', 9000]].forEach(([n, ms]) => scLater(C, ms, () => { scRunner(C, n, [[38.1, 2.25], [33, 2.15], [29, 2.7]], .95 + ms % 7 * .01, { then: () => scPut(C, scF(C, n), 20, 20) }); }));   /* called as the played piece starts, so Skip before it does not use them up */ }], pre: .3, post: 0, lines: [], play: scHold },
   ] };
 
 /* ---- Act 3: the run, up the empty highway. x falls as they go; the camera goes with them. */
@@ -221,14 +265,25 @@ const SC_HELP = [
   { pre: .3, post: 1.3, do: [(C) => { scPose('Amy', 'cutIdle'); const b = sceneWho(SC_BM); scGo(C, b, [[13.2, 5.6], [12.6, 8]], SC_LIMP * 1.5); }], lines: [{ who: 'Marcus', text: "Time's up! They're almost here, move!", a: 'shout', at: { x: 18, y: 4 } }] },
   scOnward([]), scTruck];
 CUTS.run = { title: '', hr: 4.8,
-  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.lift = .4; },
+  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y, f2: SC_F2 } }; C.noMusic = 1; C.lift = .4; C.later.length = 0; },
   shots: [
-    { dip: 1, hr: 5.2, hrV: .003, cam: scPace(23.6, 3.9, 1.9, 12.5), set: [(C) => { C.lift = .95; scRunAll(C, 23.4, 16); const b = scPut(C, SC_BM, 25.5, 4.3); scGo(C, b, [[12, 4.3]], SC_RUN * .86, { go: 1 }); b.hp = 100; scDead(C, [[29.2, 3.7], [30, 4.5], [30.6, 3.9], [31.5, 4.4], [32, 3.6]], -20); }], pre: 1.4, post: .6,
+    /* the camp is lost: the four run right through it, past the fire, while the others scatter and some are pulled down */
+    { dip: 1, hr: 4.95, cam: { x: 33.1, y: 5.5, z: 1.45, to: { x: 27.6, y: 3.7 }, secs: 8.4 }, pre: 7.6, post: 0, still: 1, set: [(C) => { C.lift = .95; scNoDead(C); scPut(C, SC_BM, 20, 20); SC_FOLK.forEach((F) => scPut(C, scF(C, F.n), 20, 20));
+      [['Marcus', 33.2, 5.45], ['Lena', 33.9, 5.7], ['Ben', 34.5, 5.35], ['Amy', 35.1, 5.65]].forEach(([n, x, y]) => { scPut(C, n, x, y); const j = y - 5.5; scGo(C, n, [[30.9 + j, 5.55 + j * .5], [30.1 + j, 4.3], [29.2, 3.1 + j], [22, 2.7 + j]], SC_RUN, { go: 1 }); });
+      scDead(C, [[36.2, 5.1], [36.6, 5.8], [37.2, 5.3], [37.7, 5.9], [35.7, 6.7], [36.4, 7.6]], -9, SC_DEAD * 1.6);
+      scHunt(C, 'Walt', [[33.4, 7.9], [32.3, 6.5]], [[31.3, 6.3], [32.9, 6.0]], 1700); scHunt(C, 'Carla', [[31.0, 8.9], [30.7, 7.4]], [[29.7, 7.9]], 2300, .8); scHunt(C, 'Pete', [[33.6, 2.3], [30.9, 2.2]], [[29.9, 1.4], [30.0, 2.1]], 2200, .8); scHunt(C, 'Nell', [[28.1, 4.7], [27.3, 5.1], [26.4, 4.9]], [[25.6, 4.4], [25.9, 5.7]], 1800, .62);
+      scRunner(C, 'Joan', [[31.9, 3.9], [29.2, 2.4], [22, 2.2]]); scRunner(C, 'Ray', [[30.2, 6.1], [27.6, 9.0], [25, 9.4]]); scRunner(C, 'Dee', [[34.6, 6.4], [31.2, 6.0], [30.3, 6.2], [28.6, 8.6]], .95); scRunner(C, 'Gus', [[30.0, 3.1], [26, 2.5], [22, 3.4]], .97); scRunner(C, 'Trish', [[29.3, 2.2], [27.5, .4], [25, -1.5]]); scRunner(C, 'Mina', [[36.2, 5.4], [31, 5.6], [30.1, 4.2], [29, 2.9], [24, 2.5]], .94); }], do: [() => { SFX('scream_a'); }], lines: [] },
+    /* the way out, up the road: the four get through, the ones behind them do not all */
+    { dip: 1, hr: 5.05, cam: { x: 23.6, y: 3.7, z: 1.75 }, pre: 6.2, post: 0, still: 1, set: [(C) => { scNoDead(C, scStay(C, ['Nell'])); SC_FOUR.forEach((n) => { const [dx, y] = SC_LANE[n]; scPut(C, n, 25.6 + dx, y); scGo(C, n, [[17 + dx, y]], SC_RUN, { go: 1 }); });
+      scDead(C, [[29.2, 3.4], [29.6, 4.4], [30.2, 3.8], [30.7, 4.7], [31, 3.1]], -9, SC_DEAD * 1.9, scF(C, 'Nell').by);
+      scHunt(C, 'Joan', [[27.3, 2.7], [24.3, 2.9]], [[23.4, 1.7], [24.9, 1.6]], 1900, .95); scHunt(C, 'Hank', [[28.0, 6.3], [25.4, 6.4], [23.7, 6.0]], [[23.0, 7.2], [24.4, 7.4]], 1500, .98);
+      scRunner(C, 'Gus', [[23.4, 5.2], [21.5, 6.2], [18, 9]]); scRunner(C, 'Trish', [[25.0, 2.6], [22.4, 1.9], [19, -1]], .97); scRunner(C, 'Mina', [[28.9, 2.7], [26, 3.0], [18, 3.9]], .96); scRunner(C, 'Ray', [[29.9, 2.5], [26, 2.9], [18, 4.3]], .98); }], do: [(C) => scLater(C, 2600, () => SFX('groan'))], lines: [] },
+    { dip: 1, hr: 5.2, hrV: .003, cam: scPace(21.6, 3.9, 1.9, 12.5) /* further up the road, past the car: not the same stretch run twice */, set: [(C) => { C.lift = .95; scRunAll(C, 21.4, 16); const b = scPut(C, SC_BM, 23.5, 4.3); scGo(C, b, [[12, 4.3]], SC_RUN * .86, { go: 1 }); b.hp = 100; const over = scStay(C, ['Nell', 'Joan', 'Hank']); scRunner(C, 'Mina', [[23.0, 3.0], [19, 2.6], [15.5, -.5]]); scRunner(C, 'Ray', [[21.6, 5.3], [18.5, 5.7], [14, 9]]);   /* the last two leave the road, each their own way */ scDead(C, [[27.2, 3.7], [28, 4.5], [28.6, 3.9], [29.5, 4.4], [30, 3.6]], -20, 0, over); }], pre: .8, post: .3,
       lines: [{ who: 'Marcus', text: 'The north fence is down. I know these roads, so stay close to me.' }, { who: 'Lena', text: "i grabbed two packs of food. that's all i could carry" }] },
-    { dip: 1, cam: { x: 17.1, y: 3.7, z: 2.15 }, set: [(C) => { const b = sceneWho(SC_BM); b.hp = 20; scPut(C, b, 17.3, 4.1); scGo(C, b, [[SC_CH + 2.9, 4.1]], SC_LIMP, { go: 1 }); SC_FOUR.forEach((n) => { const [dx, y] = SC_LANE[n]; scPut(C, n, 14.4 + dx, y); scGo(C, n, [[SC_CH + dx, y]], SC_RUN, { go: 1 }); }); scDead(C, [[19.1, 3.5], [19.4, 4.5], [20.1, 3.9], [20.6, 4.6], [21, 3.3]], -3.5, SC_LIMP * .85); }], pre: 1.2, post: .4,
+    { dip: 1, cam: { x: 17.1, y: 3.7, z: 2.15 }, set: [(C) => { scFolkOff(C); const b = sceneWho(SC_BM); b.hp = 20; scPut(C, b, 17.3, 4.1); scGo(C, b, [[SC_CH + 2.9, 4.1]], SC_LIMP, { go: 1 }); SC_FOUR.forEach((n) => { const [dx, y] = SC_LANE[n]; scPut(C, n, 14.4 + dx, y); scGo(C, n, [[SC_CH + dx, y]], SC_RUN, { go: 1 }); }); scDead(C, [[19.1, 3.5], [19.4, 4.5], [20.1, 3.9], [20.6, 4.6], [21, 3.3]], -3.5, SC_LIMP * .85); }], pre: 1.2, post: .4,
       lines: [{ who: SC_BM, text: "I'm not one of them! Please, wait for me!", shout: 1, a: 'plead', hold: 4200 }] },
-    { dip: 1, cam: { x: 11.75, y: 3.6, z: 2.4 }, set: [(C) => SC_FOUR.forEach((n) => scPut(C, n, ...SC_STOP[n], { x: 17, y: 4.1 }))], pre: .7, post: .3,
-      lines: [{ who: 'Amy', text: "He's been bitten. I'm sorry, but we can't stop for him.", a: 'no', others: { Ben: 'scared', Lena: 'worry' } }, { who: 'Marcus', text: "It's your call{, me}. Do we stop for him or keep running?", a: 'point', at: { x: 17, y: 4.1 }, others: { Amy: 'sad', Ben: 'scared' } }] },
+    { dip: 1, cam: { x: 11.75, y: 3.6, z: 2.4 }, eye: { x: 13.75, y: 3.85, h: 1.12, fov: 44, near: 2, at: { x: 11.95, y: 3.9, h: 1 } }, set: [(C) => SC_FOUR.forEach((n) => scPut(C, n, ...SC_STOP[n], { x: 17, y: 4.1 }))], pre: .7, post: .3,
+      lines: [{ who: 'Amy', text: "He's been bitten. I'm sorry, but we can't stop for him.", a: 'no', others: { Ben: 'scared', Lena: 'worry' } }, { who: 'Marcus', text: "It's your call{, me}. Do we stop for him or keep running?", a: 'point', at: scTalk === 'eye' ? 'you' : { x: 17, y: 4.1 }, others: { Amy: 'sad', Ben: 'scared' } }] },
     { cam: SC_TWO, pre: .2, post: 0, lines: [], choice(C, k) { S.bittenMan = k === 'help' ? 'helped' : 'left'; sceneShots(C, k === 'help' ? SC_HELP : SC_KEEP); } },
   ] };
 
@@ -239,7 +294,7 @@ CUTS.farm = { title: '', hr: 5.72,
   shots: [
     { dip: 500, hr: 5.8, hrV: .008, cam: { x: 14.2, y: 11.9, z: 1.15, to: { z: 1.28 }, secs: 7 }, card: { a: "BEN'S UNCLE'S FARM", b: 'Sunrise', secs: 5 }, pre: 6.2, post: 0, set: [(C) => { C.props = {}; C.lift = .1; SC_FOUR.forEach((n, i) => { const [x, y] = SC_YARD[n]; scPut(C, n, x + 2.6, y + .35); scGo(C, n, [[x, y]], SC_WALK * (n === 'Ben' ? 1.05 : .95 - i * .02), { go: 1, then: () => scLook(n, { x: 12.6, y: 10 }) }); }); }] },
     { dip: 1, cam: { x: 13.35, y: 11.15, z: 2.55 }, pre: 1.6, post: 1.4, set: [(C) => { SC_FOUR.forEach((n) => scPut(C, n, SC_YARD[n][0], SC_YARD[n][1], n === 'Ben' ? Wd.FARM.barn.boots : sceneWho('Ben').w)); }], lines: [{ who: 'Ben', text: "Those are my uncle's boots. I really thought he'd be here.", a: 'sad', at: Wd.FARM.barn.boots, others: { Amy: 'worry', Marcus: 'sad' } }] },
-    { dip: 600, hr: 5.9, hrV: .004, cam: () => { const c = cutPit(); return { x: c.x - .4, y: c.y - .4, z: 2.5, to: { z: 2.7 }, secs: 26 }; }, pre: 1.6, post: .6, set: [(C) => { const c = cutPit(); C.props = { pit: { ...c, lit: 1 } }; scRing(c); }],
+    { dip: 600, hr: 5.9, hrV: .004, cam: () => { const c = cutPit(); return { x: c.x - .4, y: c.y - .4, z: 2.5, to: { z: 2.7 }, secs: 26 }; }, eye: () => scSeatEye(cutPit()), pre: 1.6, post: .6, set: [(C) => { const c = cutPit(); C.props = { pit: { ...c, lit: 1 } }; scRing(c); }],
       lines: [{ who: 'Ben', text: "This is my uncle's fire pit. We used to sit out here every summer.", a: 'dream', others: { Lena: 'warm' } }, { who: 'Lena', text: "everyone else from the camp is gone. it's just us now.", a: 'sad', others: { Marcus: 'sad', Ben: 'warm' } }, { who: 'Amy', text: "There are five of us. That's enough to start again.", a: 'count' }] },
     { hr: 5.98, hrV: .01, pre: .8, post: 2.2, do: [() => { SFX('dawn'); if (window.SND) SND.music(false, S.day); }], lines: [{ a: 'point', who: 'Marcus', text: 'You got us out of there{, me}. So you tell us what we do next.' }] },
   ] };
@@ -279,8 +334,8 @@ function cutChoice(cb) {
   const pick = (k) => { if (done) return; done = true; el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const now = performance.now(); if (now < ready) { ready = Math.min(t0 + 2500, Math.max(ready, now + 600)); return; } pick(b.dataset.k); }; }); return pick;
 }
 /* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
-function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
-  return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
+function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD || gtCtl() || trkRide().length) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
+  return !S.z.some((z) => !z.ab && z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
 function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;
   if (!D.dusk && (S.day > 1 || S.hour >= 19)) { D.dusk = 1; if (S.day === 1 && phoneOn()) hvDusk(); }   /* W332: texts, not a scene. radioHour sends them at 19:00; this is for a town saved between then and the old scene */
@@ -289,4 +344,4 @@ function scAfterHello() { const D = S.sc2; if (D && !D.charger) { D.charger = 1;
 function scDawn(again) {   /* the first 06:00: the four by the fire, one line each, then "You made it" (morningCard) */
   const D = S.sc2; if (!D || D.dawn || S.day < 2 || S.day > 3 || !scSafe()) return false; D.dawn = 1; return playCut('dawn', { after: again }) ;
 }
-window.ZHCUT = { len: (id) => { const D = CUTS[id]; let ms = 0; D.shots.forEach((sh) => { ms += (sh.pre != null ? sh.pre : .8) * 1000; (sh.lines || []).forEach((l, i) => { if (i) ms += 350; ms += l.hold || cutRead(l.text); }); ms += (sh.post != null ? sh.post : .5) * 1000; }); return ms / 1000; }, play: (id) => playCut(id || 'test'), look: (v) => { if (v === 'A' || v === 'B') { cutLook = v; sceneLook(); } return cutLook; }, state: () => S.cut && S.cut.scene ? { scene: S.cut.scene, ph: S.cut.ph, ev: S.cut.ev.length, cur: S.cut.cur, typed: S.cut.typed } : null, hurry: () => { const C = S.cut; if (C && C.scene) C.timer = 0; }, CUTS };
+window.ZHCUT = { len: (id) => { const D = CUTS[id]; let ms = 0; D.shots.forEach((sh) => { ms += (sh.pre != null ? sh.pre : .8) * 1000; (sh.lines || []).forEach((l, i) => { if (i) ms += 350; ms += l.hold || cutRead(l.text); }); ms += (sh.post != null ? sh.post : .5) * 1000; }); return ms / 1000; }, play: (id) => playCut(id || 'test'), look: (v) => { if (v === 'A' || v === 'B') { cutLook = v; sceneLook(); } return cutLook; }, talk: (v) => (v ? (scTalk = v) : scTalk), state: () => S.cut && S.cut.scene ? { scene: S.cut.scene, ph: S.cut.ph, ev: S.cut.ev.length, cur: S.cut.cur, typed: S.cut.typed } : null, hurry: () => { const C = S.cut; if (C && C.scene) C.timer = 0; }, CUTS };

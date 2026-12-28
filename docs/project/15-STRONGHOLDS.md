@@ -375,6 +375,52 @@ Owner, 19 Dec (voice): stronghold play "closer to like Last Day on Earth... some
   - Checks: `sh_controls_check`, `sh_knockout_check`, `sh_bosses_check`, `sh_polish_check`, `sh_play_check`, `sh_ui_check` (plus the earlier ones). Probe: `tools/balance/sh_probe_lab.js`. Pictures: project files `pictures/strongholds/overnight/`.
   - Still open: the real game's Records Office at level 18 also wipes a squad of 6 (left alone); the bosses are stand-in models; the knockout doesn't move the day forward.
 
+## 14. Bigger strongholds, entrances on every side (3D.705, live 26 Dec, version 536)
+Owner, 25 Dec: "Should some of these stronghold map be bigger like hospital and prison. Maybe there should be like 2.3 of more floors etc", "Not just hospital and prison, check all the other stronghold too. Also places like helix biotech should probably have like high riser building no?" and, on the card, "Yes, all 12, grandest first". Later the same day: "The entrance direction is the same direction for all of them. Mix them up."
+- **Floors** lie side by side in one plan (`shFloor`, `shStair`; `look.holes` are real openings in a floor). The strip of floor buttons shows where the squad is. The Stronghold area moved to `SH_AX` -420 to make room.
+- **Entrances** (`SH_TURN`, `shTurn` in 19b-stronghold-maps.js) turn the finished plan. West: the Clinic, the Prison, summer. East: autumn, winter, the Line. North: Lab 7, spring, the Gate. South: the Records Office, the Mast, the Tanks. `SH_PLANS[x](lv)` still gives the plan as drawn (way in on the west); `shMakePlan` gives the turned one.
+- **Writing code for a turned place:** never assume "in from the left". `shInward(P)` is the way in, `shDeep(H, room, …)` a spot deep in a room, `P.at(x, y)` where a drawn tile went. `P.start` keeps 3 x 2 free tiles.
+- **Difficulty** was set by test fights (`tools/balance/sh_sweep.js`): the aim is about half won by a normal squad and most won by a careful one.
+- **The new fingerprint** in `tools/qa/sh_play_check.js` (`FP_BASE`) belongs to these layouts.
+- **Leaving** (3D.710): being within 1.6 tiles of `P.exit` (or the camp's `H.exit`), in sight of it, counts as out; the visit ends when everyone standing is there, not before one second (time to tap Stay) and at the latest after 20 s. Somebody carrying a thing out is waited for up to 2 minutes, only while no awake enemy is within 8 tiles of anybody (`shCarryWait`). Check: `tools/qa/sh_leave_check.js`.
+
+## 15. The six faction camps redrawn (3D.703, live 26 Dec)
+Owner, 25 Dec: "Rework they map even more to be it better asethetically", "they don't have to be all square or rectangular shape", "The landmark of the music should be part of our inside the fence map" and "The entrance direction is the same direction for all of them. Mix them up."
+- Each camp has its own outline, walls and landmark, and the landmark stands inside the walls.
+- **Gates** (`CAMP_TURN`, `campTurn` in 20-raid-camps.js): the Toll Kings west, Checkpoint Bravo north, Helix and the Foundry east, the Hollow and Greenwater south.
+- `H.cg` stays in the directions the camp was drawn in; `H.box`, the exit, the buildings and the fence are turned. `campAt(G, x, y)`, `campBack` and `campFrom(G, w)` convert.
+- Fights were tuned with `tools/balance/sh_camps.js`: Toll Kings 1.45, Foundry .9, Checkpoint Bravo .9, the Hollow 1.35 (26 Dec, after the squad learned to help each other in 3D.689; 12 raids a level and player, as often won as the camps of 3D.699). A campSpot, and where anybody starts, is always a tile that can be walked to (`campReach`).
+
+## 16. A friend calls for help (3D.707, live 26 Dec, version 538)
+Greenwater, when they are friends, calls for help. The player picks a team, and the fight plays on their farm with the Take command controls.
+- The hedge has two gaps: the gate and a second one, to the right of the gate where there is room. The zombies come in waves for the homes. Two teams, one a gap, is the way to win; a team nobody leads mostly loses from level 8.
+- People nobody sent only fight within 2 tiles, the farmers within 4.5. After 15 seconds with nothing happening the next wave comes, so a fight can't stall.
+- "Both gaps" shows both at once; a red mark at the screen's edge shows a home under attack, and a tap goes there. Your own bombs spare the homes and the hedge.
+- The call waits while the truck is out, and comes back after a load.
+- Code `src/game/20b-friend-calls.js` (numbers in `FC`), check `tools/qa/friend_call_check.js`.
+
+## 17. The factions' own trucks (3D.714, live 26 Dec, version 545)
+Each of the six factions has a truck of its own look (the Hollow a hearse pulled by two dead). It stands in their camp, comes along on a raid, and brings a friend's gift.
+- **Raid:** the truck stops outside the fence, the Thieves carry what they take to it, and it drives off with the load. Left alone a raid costs about 8 to 85 things, more in a bigger town. "Stop the truck" sends up to four fighters; a stopped truck gives everything back, also what a Thief still carries, with some scrap, and the raiders run. A leader stays to fight, and the truck waits for him. Bombs hurt it too.
+- On foot (Drifters, or when another truck is on the road) raiders also get in through a gate now and take up to about 16 things. Before this build no raider on foot got in.
+- Raiders sitting in the truck (`z.ab`) are not there for anybody: any new code that looks for raiders near a spot must skip them.
+- **Visit:** a friend's gift comes on their truck in the daytime; on a busy day it is in the store by the evening all the same. If the friendship ends, nothing comes.
+- **Camps:** one truck in every camp at every size, on tiles where nothing tall stands in front of it (`park` in `src/game/20-raid-camps.js`).
+- Code `src/game/20c-faction-trucks.js` (numbers in `FTK`), looks `facVeh` in `js/render3d.js`, check `tools/qa/faction_truck_check.js` (raid, stop, visit, camps, more).
+
+## 18. Walk to a door, and a fight is kept (3D.725, live 27 Dec, version 554)
+Owner, 27 Dec, on the two rules put to them: "Yes to both".
+- **Doors.** A tap on an unlocked door sends the nearest free one of the picked there (of everyone, when nobody is picked); it opens, or shuts, when they stand at it. Before, a tap opened it from anywhere and the room counted as seen. Any other order takes them off it. Code: `shAct` and `shUnitAI` (`pick` with `pickOp`), `shDoorSides`, in `19-strongholds.js`. Check: `sh_door_walk_check.js`.
+- **A page closed in a fight.** The whole visit is packed into the save (`S.shSnap`, about 20 to 60 KB of text) and opens again as it was, paused: `src/game/19d-fight-save.js`. The plan is not saved, it is built again from the place and the level; if it is no longer the same (a build moved a wall), or the save is older, the squad is home unhurt with nothing found. Practice is never saved. The old rule (3D.125: home on half health, the place shut for the day, a faction angry) is gone. **A new key on `S.sh`, a unit or an enemy must be plain data**, or it is left out of the save; anything a visit changes in its plan must be added to `shSnap` (`dk`, `wv`). Check: `sh_resume_check.js` (the same dice give the same fight with and without the load).
+
+## 19. Helix comes for one person (3D.736, live 27 Dec, version 563)
+Code: `src/game/20d-helix-night.js` (numbers in `HX`), `RAIDER_KINDS` seeker, escort and sweep; truck art `facVeh('helix')` in `js/render3d.js`. Check: `tools/qa/helix_night_check.js` (parts call, hide, men, yield, cart, guard, care, boss, kept, tap, door, end, odd).
+- **The day.** Helix wants the immune person (`fac('helix').immune`). From 09:00 Dr. Voss calls: hide them (you pick the building; far from the road is safer) or guard them. No answer means guard. The row "Helix comes for…" in Needs you changes it until 21:00.
+- **The night.** 21:00: the truck, up to 4 retrievers with escorts, and a column of soldiers on foot behind it (4 + the level, at most 24; never more than 57 standing with the zombies). Retrievers look inside about half of the buildings (`part`, `hxOrder`). Soldiers walk round all of them with flashlights, never inside, and take the person only if they see them outside. Each soldier belongs to a retriever: beat him and his soldiers go home. Soldiers are weak and drop little.
+- **Found.** They ride in a cart to the truck. Fighters in reach of the cart slow it to 60% (`held`): at .25 everybody was won back, at .65 about half. The truck waits for its cart. Stop it with them aboard and they are free. Lost: the lab keeps them until you raid it.
+- **A night to itself.** It waits a day for a boss, a day horde, a crisis night, the Stalker, the Alpha, the Shepherd and the final stand (`hxWait`, asked from 07:00: last night's boss still counts before dawn, and below level 11 that put Helix off for good). Other raids and the day horde wait for Helix (`hxToday`). Away at 21:00 two nights running: they give up for now.
+- **Over** by 05:00 (`over`), the last ones may still be walking off. Guarding pays up to 4 medicine.
+
 ## Strongholds in reach (25 Dec; longer game, step 2, build 1; built, not live)
 Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Code: `src/game/19c-stronghold-visits.js`.
 - **The count.** In a sealed place (Clinic, Prison, Lab 7, Records Office, Mast) the top pill shows "☠ 6 of 58": the dead put down, of all that were there, over every visit. It is read from `S.shMem`, nothing new is saved. The plant's three parts remember too, so they show it as well. The total is the dead that were in the place; any that arrive later in waves are not in it. Ready for the map build on `claude/project-thread-a5wz45`, which gives plans a layout number (`P.layout`) and drops a visit remembered from an older layout: such a visit is not counted (`shLayoutOf`); until that build is in, every layout is 1.

@@ -12,6 +12,10 @@
   "starts": "/* ---------------- simulation: tuning (tile units; 60 ticks/s fixed step) ---------------- */"
  },
  {
+  "file": "03b-new-gear.js",
+  "starts": "/* ---------------- 27 Dec: gear that plays its own way (Riot Shield, Scythe, Fire Extinguisher, Spiked Jacket) ----------------"
+ },
+ {
   "file": "04-helpers.js",
   "starts": "/* ---------------- helpers ---------------- */"
  },
@@ -56,14 +60,22 @@
   "starts": "/* ---------------- the boss that comes back (longer game, step 1) ---------------- */"
  },
  {
+  "file": "10n-boss-night.js",
+  "starts": "/* ---------------- the boss night as a story (owner, 25 Dec: \"Yes, build it\") ---------------- */"
+ },
+ {
   "file": "10d-command.js",
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
  },
  {
   "file": "10p-combat-bar.js",
   "starts": "/* ---------------- one combat menu for the town (Take command, 10d) and the strongholds and raids (19) ---------------- */"
-  },
-  {
+ },
+ {
+  "file": "10q-lead.js",
+  "starts": "/* ---------------- 26 Dec: lead a survivor by holding the ground, a playable test (Sik Fai, of the gun truck: \"i like the truck game, does the surivior take command has the same tap movement, it feels good\") ----------------"
+ },
+ {
   "file": "10o-fight-tap.js",
   "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
@@ -148,12 +160,20 @@
   "starts": "/* ---------------- levels from renown and deeds ----------------"
  },
  {
+  "file": "14c-ask-again.js",
+  "starts": "/* ---------------- a \"no\" that can become a yes ---------------- */"
+ },
+ {
   "file": "15-save.js",
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },
  {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
+ },
+ {
+  "file": "16b-trip-prize.js",
+  "starts": "/* ---------------- 25 Dec the prize of a trip: what the squad goes after, and the moment they reach for it ----------------"
  },
  {
   "file": "16b-best-gear.js",
@@ -172,6 +192,22 @@
   "starts": "/* ---- 3D.109 Vehicles (owner 11 Nov: \"Do all three\"). From the Explosives and Vehicles study: the Hand Cart is built from the"
  },
  {
+  "file": "18b-gun-truck.js",
+  "starts": "/* ---------------- 25 Dec: the truck, a small playable test (Sik Fai, on the card \"Which vehicle idea do you want to play first?\": \"Gun truck\") ----------------"
+ },
+ {
+  "file": "18c-truck.js",
+  "starts": "/* ---------------- 26 Dec: the Pickup Truck in a real attack (Sik Fai: \"Just for the survivor with gun or cross bow etc range weapon to shoot while the truck is driving\") ----------------"
+ },
+ {
+  "file": "18d-stick.js",
+  "starts": "/* ---------------- 27 Dec: a joystick for the trucks (Sik Fai, after playing the motorcycle test with it: \"Yes same joystick\") ----------------"
+ },
+ {
+  "file": "18e-bait.js",
+  "starts": "/* ---------------- 27 Dec: the motorcycle against a horde (Sik Fai, after playing the test: \"It is fun enough\") ----------------"
+ },
+ {
   "file": "19-strongholds.js",
   "starts": "/* ---- 3D.108 Strongholds as their own map (owner 11 Nov: \"Yes build them\"). The squad of up to 4 leaves the town and fights"
  },
@@ -184,12 +220,32 @@
   "starts": "/* ---------------- strongholds in reach (longer game, step 2, build 1) ----------------"
  },
  {
+  "file": "19d-fight-save.js",
+  "starts": "/* ---------------- a fight inside is kept when the page closes (27 Dec) ----------------"
+ },
+ {
   "file": "20-raid-camps.js",
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },
  {
+  "file": "20b-friend-calls.js",
+  "starts": "/* ---- A friend calls for help (Sik Fai, 25 Dec: \"sending squad to help greenwater if they are in needed\", picture approved the same day; W234, 15-STRONGHOLDS.md 10.9)."
+ },
+ {
+  "file": "20c-faction-trucks.js",
+  "starts": "/* ---- The factions' own trucks (Sik Fai, 26 Dec: \"Other faction should also have trucks and vehicle\", pictures approved the same day: \"they stand in the camps, friends drive in"
+ },
+ {
+  "file": "20d-helix-night.js",
+  "starts": "/* ---- Helix comes for one person (Sik Fai, 27 Dec, on the picture: \"Yes, build it\"; 15-STRONGHOLDS.md section 18)."
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
+ },
+ {
+  "file": "21b-squad-screen.js",
+  "starts": "/* ---------------- 26 Dec: the squad screen (Sik Fai, on the card \"Pick a squad screen to build\": \"A: faces in a row\") ----------------"
  },
  {
   "file": "22-field-aid.js",
