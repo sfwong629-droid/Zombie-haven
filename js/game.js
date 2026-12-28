@@ -3542,7 +3542,7 @@ function spawnRaid(fk = 'toll', leader = false, foot = false) {   /* foot: no tr
   setTimeout(() => barkSomeone('raiders', {}, { pri: 2 }), 600); if (!facOk('toll') && fk === 'toll' && !leader) fk = 'drifters';
   const n = Math.min(7, 3 + (S.terr || 0) + Math.floor(hDay() / 5) + (leader ? 2 : 0)) + (leader ? 3 : 0),   /* 3D.144 owner: a leader is not bigger than his people; he always has a knot of them round him */ a = rnd() < .6 ? hwyEnd() : spawnPoint();   /* 3D.101: raiders mostly ride in on the highway */   /* 3D.71: raids grow with the days, not town upgrades */
   for (let i = 0; i < n; i++) { const d = zombieTypes.raider; S.z.push({ type: 'raider', human: true, fk, w: tc(a[0] + (i % 2) * .4, a[1] + (i >> 1) * .4), home: tc(a[0], a[1]), pw: 1 + (danger() - 1) * .5, hp: Math.round(d.hp * danger()), max: Math.round(d.hp * danger()), cool: 30, phase: rnd() * 100, mode: 'appear', stateTicks: 30 + i * 20, target: null, path: null, loot: { food: 0, water: 0, mat: 0 }, carried: 0, goalB: null, evadeT: 0 }); rollRaider(S.z[S.z.length - 1], i); S.z[S.z.length - 1].fac = fk; }
-  { const R = FAC_RAID[fk]; if (R) for (const z of S.z.slice(-n)) { z.hp = z.max = Math.round(z.max * R.hp); z.pw = (z.pw || 1) * (R.pw || 1); z.plate = true; } }   /* 3D.137/138 each faction's people fight differently */
+  { const R = FAC_RAID[fk]; if (R) for (const z of S.z.slice(-n)) { z.hp = z.max = Math.round(z.max * R.hp * fhWeak(fk)); z.pw = (z.pw || 1) * (R.pw || 1) * fhWeak(fk); z.plate = true; } }   /* 3D.137/138 each faction's people fight differently */
   if (leader) { const L = S.z[S.z.length - 1]; L.kind = 'brute'; L.leader = true; L.name = (FAC_RAID[fk] || {}).lead || 'The Toll Collector'; L.hp = L.max = Math.round(L.max * 3.2); L.pw = (L.pw || 1) * 1.4; for (const q of S.z.slice(-4, -1)) { q.esc = true; q.kind = 'brute'; q.w = { x: L.w.x + (rnd() - .5) * .8, y: L.w.y + (rnd() - .5) * .8 }; q.stateTicks = L.stateTicks; } }   /* 3D.104 */
   for (const z of S.z.slice(-n)) { z.wpn = raiderWeapon(z.kind); z.pw = (z.pw || 1) * raiderHit(z.wpn); }   /* 3D.187 (W33, W55): set last, once the leader and his escort have their kind */
   for (const z of S.z.slice(-n)) z.gp = 1;   /* they slip in through a gate like anybody: since the walls went onto the lines no raider got in on foot */
@@ -9764,7 +9764,7 @@ function roadHour() {
 }
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
-  const C = scStore(); slRoad(); c6Hour();
+  const C = scStore(); slRoad(); c6Hour(); fhHour();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ['Heard you dug a hole. Gran says come to supper.']); }
@@ -10884,8 +10884,8 @@ function lnPill() {   /* the wave, in sight: one small pill under the top bar, g
   let e = $('lnPill'); if (!lnWaveOn() || !S.finale.wave || S.won) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'lnPill'; document.body.appendChild(e); } const t = `Wave ${S.finale.wave} of ${LNW.waves}`; if (e.textContent !== t) e.textContent = t; }
 function lnFriends(fk) {   /* this friend's fighters walk in from the road and stand inside the fence, where the dead press */
   const D = LN_FRIENDS[fk]; if (!D) return; const G = S.lnf || (S.lnf = { leg: 'stay', ppl: [] }); if (G.ppl.some((q) => q.fk === fk)) return; G.leg = 'stay';
-  const P = frPosts(), r = frRoad(), lv = Math.max(3, Math.min(14, (S.lvl || 1) - 2)), n0 = G.ppl.length;
-  D.who.forEach(([nm, job, wpn], i) => { const q = mk(nm, job, lv, 0, 0, n0 + i), st = P[(n0 + i) % 3]; G.ppl.push({ ...q, id: 96001 + n0 + i, human: true, frnd: true, fk, eq: { weapon: ITEMS[wpn] ? wpn : 'bat', armor: null, head: null, acc: null }, hp: q.max, post: null, stand: { x: st.x + (Math.floor((n0 + i) / 3) % 2 ? .6 : 0), y: st.y + Math.floor((n0 + i) / 3) * .5 }, w: { x: r.x - i * .5, y: r.y + (i % 2) * .4 }, mode: 'free', stateTicks: 0, target: null, path: null, moving: false }); });
+  const P = frPosts(), r = frRoad(), armed = fk === 'quar' && fhArmed(), lv = Math.max(3, Math.min(14, (S.lvl || 1) - 2)) + (armed ? 3 : 0), n0 = G.ppl.length;
+  D.who.forEach(([nm, job, wpn], i) => { const q = mk(nm, job, lv, 0, 0, n0 + i), st = P[(n0 + i) % 3]; G.ppl.push({ ...q, id: 96001 + n0 + i, human: true, frnd: true, fk, eq: { weapon: armed && ITEMS.assault ? 'assault' : ITEMS[wpn] ? wpn : 'bat', armor: null, head: null, acc: null }, hp: q.max, post: null, stand: { x: st.x + (Math.floor((n0 + i) / 3) % 2 ? .6 : 0), y: st.y + Math.floor((n0 + i) / 3) * .5 }, w: { x: r.x - i * .5, y: r.y + (i % 2) * .4 }, mode: 'free', stateTicks: 0, target: null, path: null, moving: false }); });
  }   /* no line: they just walk in */
 function lnFriendsTick() { const G = S.lnf; if (!G) return; if (!lnWaveOn() && G.leg !== 'out') G.leg = 'out';
   if (G.leg === 'stay' && tick % 180 === 0) for (const fk of new Set(G.ppl.map((q) => q.fk))) frShift({ ppl: G.ppl.filter((q) => q.fk === fk).slice(0, 3) });
@@ -11375,7 +11375,7 @@ function encPopup(t) {
   showEventPopup({ encRef: en, valid: () => !!S.trip && S.trip.enc === en, title: E.title, text: `<div class="tpC${pz ? ' pz' : ''}">${pz ? pzPic(t.prize) + (t.prize.k === 'person' && newRoom() > 0 ? '' : `<small>${pzWhy(t.prize)}</small>`) : ''}<p>${E.text}</p>${tpFaces(t)}</div>`, buttons: encButtons(t) });
 }
 function tripUpdate(now = (expNow())) {
-  const t = S.trip; if (!t) return; c6Trip();
+  const t = S.trip; if (!t) return; c6Trip(); fhTrip();
   if (t.phase === 'out') {
     let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expAllLost(t); expFinish(false); return; }   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle */ }
     if (t.phase === 'out' && t.stage >= EXP_STAGES) { t.phase = 'back'; t.home = true; t.backFrom = now; t.backPos = 1; t.backAt = now + t.dur * EXP_HOME; t.log.push('Heading home with the loot.'); }
@@ -11390,7 +11390,7 @@ function expAllLost(t) {   /* 25 Dec bug hunt: nobody came back, so nothing they
   if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
 }
 function expFinish(recalled) {
-  const t = S.trip; if (!t) return; if (t.dest === 'channel6') c6Home(); if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
+  const t = S.trip; if (!t) return; if (t.dest === 'channel6') c6Home(); if (t.dest === 'harlan') fhHome(); if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
   if (recalled && t.risk !== 'low') for (const m of [...t.members]) if (Math.random() < EXP_BACK_DEATH * expRiskMult(t))   /* 3D.171 owner: low risk never kills (stage death 0 too) */ { t.members.splice(t.members.indexOf(m), 1); t.lost.push(m.name); (t.lostSv = t.lostSv || []).push(m); t.log.push(`${m.name} fell on the way home.`); }
   if (!t.members.length) expAllLost(t);   /* 25 Dec audit: the last of them fell on the way home */
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,
@@ -15428,6 +15428,41 @@ SL_ASK.ch6 = () => { const who = hvBy('Lena'), army = facStand('quar'), far = ar
   return { who, sub: 'From the Channel 6 studio, to you', lines: [[who, 'the radio man would play every one of these. or we give day 9 to okafor and make her look at what her army did. your call']], opts: [
     { id: 'radio', label: '"Give the tapes to the radio."', gain: 'The small camps come on the Loudest Night', lose: army ? "The army's trust cools" : '', fn: () => { if (facStand('quar')) c6Army(-C6_COOL); } },
     { id: 'okafor', label: '"Give day 9 to Okafor."', gain: far && army !== 'enemy' ? "The army's trust. Her squad on the Loudest Night" : "The army's trust", lose: "The camps don't come", fn: () => { const F = fac('quar'); F.met = true; c6Army(C6_TRUST); } }] }; };
+/* ---------------- Fort Harlan (level 14; the Loudest Night, step 4, scene 2) ---------------- */
+/* Owner, 28 Dec, on the card "Build Fort Harlan as in the picture?": "Yes, build it". The same shape as the Channel 6 studio (21c): at level 14
+   the place comes on the map; on the first trip there the patrol is a card with odds, Marcus calls from the chapel (a drawn stand-in), the mess
+   card goes into Files, and Marcus asks once about the armory. The words are 22-STORY-TEXTS.md, "Fort Harlan". The second answer goes by
+   where the town stands with the army: not an enemy: "Take all of it" (the guns; the army turns on the town) or "Tell Okafor it's here" (a
+   third, and her soldiers are better armed on the Loudest Night, 15e); an enemy: "Take all of it" (the guns; Vance comes within the week)
+   or "Blow it up" (the army's raids are weaker from then on, spawnRaid). Not built: the General's order and the list of witnesses as papers
+   (nobody has written them yet).
+   State: S.sc.fh = { st: 0 known, 1 the patrol's card, 2 the call rang, 3 asked }; chose('harlan') = 'take' | 'tell' | 'blow'. Check: tools/qa/fort_harlan_check.js */
+const FH_LVL = 14, FH_ALL = { assault: 3, rifle: 3, smg: 2, ammo: 120 }, FH_THIRD = { assault: 1, rifle: 1, ammo: 40 }, FH_WEAK = .75, FH_VANCE = 4;
+EXP_DEFS.harlan = { name: 'Fort Harlan', icon: '⛔', desc: 'An army base the army does not talk about. Nobody goes to Harlan.', risks: ['high'], lock: () => ((S.lvl || 1) >= FH_LVL ? '' : 'Needs Haven level ' + FH_LVL), loot: { ammo: [8, 12], meds: [1, 2], mat: [2, 4] }, gear: 2.5, lines: ['A sign on the gate: by order of the General.', 'Dead soldiers walk their rounds, in step.', 'The chapel doors are strapped shut.'] };
+VM_P.harlan = [300, 62, 'shield']; VM_SHORT.harlan = 'Fort Harlan';
+const FH_CHAPEL = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><rect width="390" height="700" fill="#0d0c10"/><path d="M135 0h120v210l-60 50-60-50z" fill="#1d2230"/><path d="M195 20v200M150 90h90" stroke="#39425a" stroke-width="5"/><rect y="500" width="390" height="200" fill="#17131a"/>'
+  + Array.from({ length: 7 }, (_, i) => `<g transform="translate(${18 + i * 52},${390 + (i % 2) * 8})"><rect width="42" height="118" rx="5" fill="${i === 6 ? '#2b2520' : '#3b2c22'}" stroke="${i === 6 ? '#443c33' : '#6b5a3a'}" stroke-width="2"/><rect x="-3" y="34" width="48" height="8" fill="#a89a52"/><rect x="-3" y="80" width="48" height="8" fill="#a89a52"/></g>`).join('') + '</svg>';
+LIVE_CALLS.harlan = { who: 'Marcus', where: 'Fort Harlan, the chapel', len: 8, src: null, sc: FH_CHAPEL, cap: [{ at: .5, t: 'Seven boxes. Six of them knocking.' }, { at: 4.2, by: 'Lena', t: "what's wrong with the seventh" }] };
+EXP_ENC.patrol = { title: '🪖 THE PATROL', text: 'Dead soldiers walk their rounds, in step. Marcus: "They\'re still on patrol. Wait for the gap."', opts: [
+  { id: 'wait', label: 'Wait for the gap', chk: 'agi', job: { Scavenger: .1 }, win: { xp: 4 }, fail: 'hurt', winT: '{who} found the gap. The squad is in.', failT: 'The patrol turned early and caught {who}.' },
+  { id: 'fight', label: 'Fight through', chk: 'fight', win: { ammo: [3, 5], xp: 6 }, fail: 'hurt2', winT: 'The patrol is down: {got}.', failT: 'They fought in step: {who} got hurt.' }] };
+const fhDone = () => !!chose('harlan');
+function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale || S.won) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
+function fhTrip() {   /* from tripUpdate: the first trip to the fort carries the scene */
+  const t = S.trip, C = scStore(); if (!t || t.dest !== 'harlan' || fhDone() || C.ask || !t.members.length) return; const c = C.fh || (C.fh = { st: 0 });
+  if (cardOpen() || lockOn() || LV || t.enc) return;
+  if (c.st === 0 && t.stage >= 1) { c.st = 1; if (t.phase === 'out' && expEncounter(t, 'patrol')) encPopup(t); return; }
+  if (c.st === 1) { c.st = 2; if (!c.rang && !hvGone('Marcus')) { c.rang = 1; liveCall('harlan'); } return; }
+  if (c.st === 2) { c.st = 3; if (fileAdd('harlan', 1)) t.log.push('A card from the mess hall is in Files.'); slAsk('harlan'); } }
+function fhHome() { const c = scStore().fh; if (c && !fhDone() && c.st && c.st < 3) c.st = 0; }
+function fhGuns(G) { const got = []; for (const k in G) { if (k === 'ammo') addLoot({ ammo: G[k] }, 'Fort Harlan'); else if (ITEMS[k]) { stashAdd(k, G[k]); got.push(`${G[k]} ${ITEMS[k].name}`); } } logEvent(`From Fort Harlan's armory: ${got.join(', ')}, ${G.ammo} ammo.`, 'important'); }
+const fhWeak = (fk) => (fk === 'quar' && chose('harlan') === 'blow' ? FH_WEAK : 1), fhArmed = () => chose('harlan') === 'tell';   /* spawnRaid; the army's soldiers on the Loudest Night (15e) */
+SL_ASK.harlan = () => { const who = hvBy('Marcus'), foe = facStand('quar') === 'enemy', F = fac('quar');
+  return { who, sub: "From Fort Harlan's armory, to you", lines: [[who, "Enough in here to arm the town twice over. It isn't ours. Your call."]], opts: [
+    foe ? { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: 'Vance comes for them within the week', fn: () => { fhGuns(FH_ALL); F.revenge = S.day + FH_VANCE; } }
+      : { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: "The army's friendship", fn: () => { fhGuns(FH_ALL); F.met = true; F.ally = false; F.att = Math.min(F.att || 0, -60); } },
+    foe ? { id: 'blow', label: '"Blow it up."', gain: "The army's raids are weaker", lose: 'No guns', fn: () => {} }
+      : { id: 'tell', label: '"Tell Okafor it\'s here."', gain: 'A third of it. Her squad is stronger on the Loudest Night', lose: 'Two thirds of an armory', fn: () => { fhGuns(FH_THIRD); F.met = true; F.att = Math.min(100, (F.att || 0) + 20); } }] }; };
 /* ---------------- 3D.67 Medic field aid. A Medic patches the hurt where they stand and gets the downed back on their feet, but only so far:
    a field dressing heals to 60% at most (3D.286: 75%, see PATCH_CAP; 60% is now only the limit of a field wound), and someone revived in the field gets up at 30% Wounded (no healing past 60% until a medical
    building treats them). Being downed twice in a day is too serious for the field: the Medic stabilises them (the bleed stops) and carries them in.

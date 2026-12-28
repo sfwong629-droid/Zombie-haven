@@ -256,6 +256,10 @@
   "starts": "/* ---------------- the Channel 6 studio (level 12; the Loudest Night, step 4, scene 1) ---------------- */"
  },
  {
+  "file": "21d-fort-harlan.js",
+  "starts": "/* ---------------- Fort Harlan (level 14; the Loudest Night, step 4, scene 2) ---------------- */"
+ },
+ {
   "file": "22-field-aid.js",
   "starts": "/* ---------------- 3D.67 Medic field aid. A Medic patches the hurt where they stand and gets the downed back on their feet, but only so far:"
  },
