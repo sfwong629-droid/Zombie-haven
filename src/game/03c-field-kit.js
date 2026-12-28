@@ -22,7 +22,10 @@ const kitWait = (q, k, H) => { const now = kitNow(H); return H ? (H.kitT || (H.k
 const kitRest = (q, k, H) => { if (H) (H.kitT || (H.kitT = {}))[k + q.id] = H.t + KIT.rest; else q[k + 'T'] = tick + KIT.rest; };
 const kitSpent = (q, k, H) => (H && H.practice ? !!(H.kitD || {})[k + q.id] : q[k + 'Day'] === S.day || kitUsed(k)), kitSpend = (q, k, H) => { if (H && H.practice) (H.kitD || (H.kitD = {}))[k + q.id] = 1; else { q[k + 'Day'] = S.day; kitUse(k); } };
 const kitHid = (s, H) => { const L = H ? H.kitL : kitOut; if (!L || !L.length) return false; const now = kitNow(H); for (const o of L) if (o.k === 'smoke' && now < o.u && dist(o.w, s.w) < KIT.smokeR) return true; return false; };   /* in a cloud of smoke */
-const kitFelt = (z, H) => { const now = kitNow(H); if (z.hitT >= 8) { const s = (H ? H.units : S.sv).find((s) => s.hp > 0 && s.w && dist(s.w, z.w) < 1 && kitHid(s, H)); if (s) { z.felt = now + 90; if (!H) { z.target = s; z.path = null; if (z.mode === 'idle') z.mode = 'zchase'; } } } return (z.felt || 0) > now && z.felt - now <= 90; };   /* struck out of the smoke: for a moment it knows who is right there */
+function kitGrope(z, H) {   /* a visit: nobody to be seen for the smoke, so it feels its way about */
+  if (!(z.gropeT > H.t)) { z.gropeT = H.t + 50 + Math.floor(rnd() * 50); z.grope = null; for (let i = 0; i < 6 && !z.grope; i++) { const a = rnd() * 6.283, w = { x: z.w.x + Math.cos(a) * 1.1, y: z.w.y + Math.sin(a) * 1.1 }, c = shCell(w); if (shOpen(c.x, c.y, 'z') === true && gearSees(z.w, w, H)) z.grope = w; } }
+  if (z.grope && dist(z.w, z.grope) > .15) { z.mode = 'zchase'; shGo(z, z.grope, z.spd * .45, 'z'); } else { z.mode = 'idle'; z.moving = false; }
+}
 const rushOn = (s, H = S.sh && S.sh.units.includes(s) ? S.sh : null) => (H ? ((H.rush || {})[s.id] || 0) > H.t : (s.rushU || 0) > tick);
 const kitRate = (s, H) => (rushOn(s, H) ? KIT.rush : 1);
 function kitLamp(s) {   /* somebody with a lantern this close, in the dark */
@@ -45,7 +48,7 @@ function kitSlip(o, H) {   /* off its feet: render3d.js plays the fall and the g
 function kitStep(H) {   /* every tick, while something lies about */
   const L = H ? H.kitL : kitOut; if (!L || !L.length) return; const now = kitNow(H); let F = null;
   for (const o of L) { if (o.k === 'marbles') { F = F || gearFoes(H); for (const z of F) if (z.slip !== o.id && dist(z.w, o.w) < KIT.slipR && !gearBig(z) && !z.leap && !z.gtF && !z.on && z.mode !== 'sleep' && !OFF_GROUND.has(z.mode) && z.mode !== 'zperch' && !(z.stunT > now)) { z.slip = o.id; o.n = (o.n || 0) + 1; kitSlip(z, H); } } }
-  if (!H && L.some((o) => o.k === 'smoke')) for (const z of S.z) { if (z.hp > 0) kitFelt(z); if (z.target && z.target.w && z.type !== 'boss' && !z.lash && S.sv.includes(z.target) && kitHid(z.target) && !(z.felt > now && dist(z.target.w, z.w) < 1.2)) { z.target = z.prey = z.path = null; if (['zchase', 'zattack', 'zrecover'].includes(z.mode)) { z.mode = 'idle'; z.stateTicks = 45; } } }
+  if (!H && L.some((o) => o.k === 'smoke')) for (const z of S.z) if (z.target && z.target.w && z.type !== 'boss' && !z.lash && S.sv.includes(z.target) && kitHid(z.target)) { z.target = z.prey = z.path = null; if (['zchase', 'zattack', 'zrecover'].includes(z.mode)) { z.mode = 'idle'; z.stateTicks = 45; } }
   const left = L.filter((o) => now < o.u && o.t <= now); if (left.length !== L.length) { if (H) H.kitL = left; else kitOut = left; }
 }
 function kitTick(L, H) {   /* looked at twice a second: whose thing goes off */

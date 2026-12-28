@@ -77,7 +77,7 @@ Eight accessories. A person carries one, and it works by itself, the same in the
 | Metal Detector | 6 | By day, out of doors, it digs up a bag once a day: 4 to 8 scrap and something else (ammo, cloth, fuel, medicine, now and then an item). 40% more scrap from a trip; one detector counts |
 | Thermos | 3 | Gets tired and thirsty half as fast |
 
-The big ones (a boss, a Brute, an Alpha, a Digger) hear no clock and do not slip. A raider is not fooled by a clock.
+The big ones (a boss, a Brute, an Alpha, a Digger) hear no clock and do not slip. A raider is not fooled by a clock. Once a day and once a minute hold for each one the town owns: handing one round does not make it work again. The Metal Detector works for people at work too, more often after 14:00. Blows come twice as fast with the Adrenaline Shot in the pause between them, about 1.6 times over a fight.
 
 ## Weapons
 
