@@ -80,6 +80,10 @@
   "starts": "/* ---------------- 26 Dec: lead a survivor by holding the ground, a playable test (Sik Fai, of the gun truck: \"i like the truck game, does the surivior take command has the same tap movement, it feels good\") ----------------"
  },
  {
+  "file": "10r-town-stick.js",
+  "starts": "/* ---------------- 27 Dec: the stick and the squads on the town map, a playable test (Sik Fai: \"How does this work in regular map also?\", and of the same controls in a stronghold: \"It's not bad\") ----------------"
+ },
+ {
   "file": "10o-fight-tap.js",
   "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
@@ -226,6 +230,18 @@
  {
   "file": "19d-fight-save.js",
   "starts": "/* ---------------- a fight inside is kept when the page closes (27 Dec) ----------------"
+  },
+  {
+  "file": "19d-stick-lead.js",
+  "starts": "/* ---------------- 26 Dec: lead one survivor in a stronghold, a playable test (Sik Fai: \"How would the joy stick control work for the survivor? And how about the squad control\", and on the plan: \"Yes also let review and audit the joy stick idea ... melee weapon, how the survivor auto behavior interact with the joy duck control, switching Between survivor and squad? Is that easy\") ----------------"
+ },
+ {
+  "file": "19e-lead-squad.js",
+  "starts": "/* ---------------- 26 Dec: the squad while one survivor is led (19d). Sik Fai: \"I feel like the squad control is getting a little too complex and it kind of not very intuitive. The joystick element is good though I like that.\" ----------------"
+ },
+ {
+  "file": "19f-lead-squads.js",
+  "starts": "/* ---------------- 27 Dec: two or three squads while one survivor is led (19d, 19e). Sik Fai: \"What about if I want like 2 or 3 different squads? That is too simple or lack of control.\" ----------------"
  },
  {
   "file": "20-raid-camps.js",
