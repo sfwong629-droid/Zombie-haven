@@ -2533,44 +2533,25 @@ const NEWB = {   /* owner, 24 Dec: Headquarters, the Scrapyard, the Camp, the Gy
 { const old = BUILD.hq3; BUILD.oldfort = (P, w, d) => { bPlain = true; try { old(P, w, d); } finally { bPlain = false; } }; }   /* the stone Fort stays in the raid camps (campB): an enemy camp must not show the player's own Headquarters */
 if (LOOK2) Object.assign(BUILD, NEWB);
 if (LOOK2) for (const k in BACKS) { const old = BUILD[k]; BUILD[k] = (P, w, d) => { old(P, w, d); BACKS[k](P, w, d); }; }
-/* 28 Dec: the school bus that is towed in (src/game/18g-hook.js), nose to +x. home: standing in the town, with a stove pipe, a step, curtains and lit windows */
-const BUS_S = 1.14;
-function busParts(P, home) {
-  const Y = '#e6a823', D = '#2b2b2b', GL = home ? '#4a5a5e' : '#33424e', CR = '#f0dca0', RU = '#96602e';
-  bx(P, 3.3, .95, 1.15, Y, -.2, .88, 0); bx(P, 3.32, .1, 1.18, D, -.2, .62, 0); bx(P, 3.32, .05, 1.18, D, -.2, .98, 0); bx(P, 3.16, .1, 1.04, CR, -.2, 1.4, 0); bx(P, 2.9, .06, .8, CR, -.2, 1.47, 0); bx(P, 3.2, .16, 1, D, -.2, .36, 0);
-  bx(P, .62, .5, 1.02, Y, 1.72, .66, 0); bx(P, .5, .06, .9, '#d3971b', 1.7, .93, 0); bx(P, .05, .3, .6, '#4b4f52', 2.04, .66, 0); for (let i = 0; i < 4; i++) bx(P, .02, .02, .56, '#8f969a', 2.07, .56 + i * .07, 0); bx(P, .1, .13, 1.14, D, 2.08, .38, 0); bx(P, .1, .13, 1.14, D, -1.88, .38, 0); for (const k of [-1, 1]) { cy(P, .08, .08, .05, '#fff2c4', 2.05, .68, k * .4, 0, 0, Math.PI / 2); bx(P, .03, .12, .1, '#b8342a', -1.86, .72, k * .44); }
-  bx(P, .03, .4, .94, GL, 1.46, 1.13, 0, 0, 0, .06); bx(P, .04, .4, .03, D, 1.47, 1.13, 0); bx(P, .03, .52, .4, GL, -1.86, .98, 0); bx(P, .32, .12, .5, D, 1.2, 1.5, 0); for (const k of [-1, 1]) { P.put(new THREE.SphereGeometry(.05, 10, 8), '#d8432c', M4(1.38, 1.5, k * .36)); P.put(new THREE.SphereGeometry(.05, 10, 8), '#d8432c', M4(-1.78, 1.5, k * .36)); }
-  for (const k of [-1, 1]) for (let i = 0; i < 6; i++) { if (k > 0 && i === 5) continue; const x = -1.52 + i * .5; bx(P, .4, .3, .02, D, x, 1.18, k * .578); bx(P, .34, .25, .03, GL, x, 1.18, k * .58); if (home) { P.win(box(.26, .2, .02), M4(x, 1.17, k * .598)); bx(P, .08, .25, .02, i % 2 ? '#c4553a' : '#5d86a0', x - .13, 1.18, k * .606); bx(P, .08, .25, .02, i % 2 ? '#c4553a' : '#5d86a0', x + .13, 1.18, k * .606); } }
-  bx(P, .34, .82, .03, D, 1.1, .86, .58); bx(P, .13, .62, .03, GL, 1.02, .92, .592); bx(P, .13, .62, .03, GL, 1.18, .92, .592); bx(P, .04, .3, .3, '#b8342a', .55, .8, -.62);
-  for (const [x, y, z, w] of [[-1.5, .5, .583, .3], [.3, .52, .583, .22], [-.6, .5, -.583, .34], [1.75, .47, .515, .2]]) bx(P, w, .09, .012, RU, x, y, z);
-  for (const x of [-1.2, 1.5]) for (const k of [-1, 1]) { P.put(cyl(.26, .26, .2, 18).rotateX(Math.PI / 2), '#22252a', M4(x, .26, k * .5)); P.put(cyl(.12, .12, .22, 12).rotateX(Math.PI / 2), '#b9bdc0', M4(x, .26, k * .5)); }
-  if (home) { cy(P, .06, .06, .6, '#4b4f52', -1.2, 1.72, -.2); cy(P, .11, .06, .1, '#3a3d40', -1.2, 2.05, -.2); for (let i = 0; i < 2; i++) bx(P, .46, .1, .16, '#8a6038', 1.1, .3 - i * .15, .7 + i * .13); bx(P, .5, .1, .34, '#7a5a3a', -.9, 1.55, .15, .2); bx(P, .4, .12, .3, '#5f7a4e', -.2, 1.56, -.1, -.15); }
-}
 function carParts(P, i) {   /* a burnt-out car: rust, no glass, a flat tyre */
   const C = i ? '#7c8a90' : '#a05a42', D = '#33302d', RU = '#8a5230'; bx(P, 2.3, .36, 1.02, C, 0, .44, 0); bx(P, 2.1, .1, .9, D, 0, .25, 0); bx(P, 1.12, .36, .9, D, -.12, .78, 0); bx(P, 1.0, .07, .92, C, -.14, .98, 0, 0, 0, .03); for (const k of [-1, 1]) for (const [x, r] of [[-.68, -.35], [-.12, 0], [.45, .5]]) bx(P, .07, .38, .06, C, x, .8, k * .44, 0, 0, r);
   bx(P, .62, .05, .9, RU, .8, .66, 0, 0, 0, .16); bx(P, .5, .04, .5, RU, -.9, .635, .1); bx(P, .1, .13, 1.04, '#6d7276', 1.17, .36, 0); bx(P, .1, .13, 1.04, '#6d7276', -1.17, .36, .02, .05); for (const [x, z, w] of [[-.5, .512, .5], [.55, .512, .3], [.1, -.512, .6]]) bx(P, w, .13, .012, RU, x, .4, z); for (const k of [-1, 1]) cy(P, .07, .07, .04, '#4a4640', 1.16, .5, k * .36, 0, 0, Math.PI / 2);
   for (const [x, k, r] of [[-.72, -1, .2], [-.72, 1, .2], [.74, -1, .13], [.74, 1, .2]]) P.put(cyl(r, r, .16, 16).rotateX(Math.PI / 2), '#26282b', M4(x, r, k * .46)); }
-BUILD.schoolbus = (P, w, d) => { P.put(new THREE.PlaneGeometry(w * .94, d * .9).rotateX(-Math.PI / 2), '#8d7a5c', M4(0, .015, 0)); const Q = { put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeScale(BUS_S, BUS_S, BUS_S).multiply(m)), win: (g, m) => P.win(g, new THREE.Matrix4().makeScale(BUS_S, BUS_S, BUS_S).multiply(m)) }; busParts(Q, true); P.doorX = 1.1 * BUS_S; };
-/* what the hook has to do with: the bus, the wrecks and the rope */
-const hkShown = new Map(); let hkRope = null, hkDust = null;
+/* what the hook has to do with: the wrecks and the rope */
+const hkShown = new Map(); let hkRope = null;
 function hkSync() {
   const H = G.hook && G.hook(); if (!H) return; const q = G.gt && G.gt();
   for (const b of H.things) { let g = hkShown.get(b); if (b.gone) { if (g) { scene.remove(g); freeTree(g); hkShown.delete(b); renderer.shadowMap.needsUpdate = true; } continue; }
-    if (!g) { const P = new Parts(); g = new THREE.Group(); if (b.k === 'bus') busParts(P); else carParts(P, b.col); P.build(g, .028); g.scale.setScalar(b.k === 'bus' ? BUS_S : 1.12); g.traverse((m) => { if (m.isMesh) m.castShadow = false; }); g.userData.r = 0; const sh = new THREE.Mesh(new THREE.PlaneGeometry(b.k === 'bus' ? 4.3 : 2.6, 1.35).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .26, depthWrite: false })); sh.position.y = .03; sh.userData.noInk = true; g.add(sh); scene.add(g); hkShown.set(b, g); }
-    const x = b.w.x * T, z = b.w.y * T; g.userData.r += (Math.max(-.12, Math.min(.12, (b.side || 0) * -5)) - g.userData.r) * .2; g.position.set(x, groundH(x, z), z); g.rotation.set(0, -b.yaw, 0); g.children.forEach((m) => { if (!m.userData.noInk) m.rotation.x = g.userData.r; }); }
+    if (!g) { const P = new Parts(); g = new THREE.Group(); carParts(P, b.col); P.build(g, .028); g.scale.setScalar(1.12); g.traverse((m) => { if (m.isMesh) m.castShadow = false; }); g.userData.r = 0; const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.35).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .26, depthWrite: false })); sh.position.y = .03; sh.userData.noInk = true; g.add(sh); scene.add(g); hkShown.set(b, g); }
+    const x = b.w.x * T, z = b.w.y * T; g.userData.r += (Math.max(-.12, Math.min(.12, (b.side || 0) * -5)) - g.userData.r) * .2; { const j = b.hitT > 0 ? Math.sin(b.hitT * 2.3) * .035 * b.hitT / 8 : 0; g.position.set(x + j, groundH(x, z), z + j); } g.rotation.set(0, -b.yaw, 0); g.children.forEach((m) => { if (!m.userData.noInk) m.rotation.x = g.userData.r; }); }
   for (const [b, g] of hkShown) if (!H.things.includes(b)) { scene.remove(g); freeTree(g); hkShown.delete(b); }
   const on = H.on, fly = H.fly, show = q && q.t && (on || fly) && q.ph !== 'wreck';
   if (show && !hkRope) { hkRope = new THREE.Group(); const m = new THREE.MeshLambertMaterial({ color: 0x5b4a35 }); hkRope.userData.s = Array.from({ length: 8 }, () => { const o = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1, 6), m); hkRope.add(o); return o; }); const h = new THREE.Mesh(new THREE.TorusGeometry(.11, .035, 6, 14, 4.6), new THREE.MeshLambertMaterial({ color: 0x4a4f54 })); hkRope.add(h); hkRope.userData.h = h; scene.add(hkRope); }
   if (hkRope) hkRope.visible = !!show;
-  if (show) { const t = q.t, tx = (t.w.x - Math.cos(t.yaw) * .56) * T, tz = (t.w.y - Math.sin(t.yaw) * .56) * T, A = new THREE.Vector3(tx, groundH(tx, tz) + .55, tz), E = on ? { x: on.w.x + Math.cos(on.yaw) * on.s * on.L, y: on.w.y + Math.sin(on.yaw) * on.s * on.L } : fly.q.w, k = on ? 1 : fly.t / 12, B = new THREE.Vector3(E.x * T, groundH(E.x * T, E.y * T) + (on && on.z ? .2 : .42), E.y * T); if (!on) { B.lerpVectors(A, B, k); B.y += Math.sin(k * Math.PI) * .7; }
+  if (show) { const t = q.t, tx = (t.w.x - Math.cos(t.yaw) * .56) * T, tz = (t.w.y - Math.sin(t.yaw) * .56) * T, A = new THREE.Vector3(tx, groundH(tx, tz) + .55, tz), E = on ? { x: on.w.x + Math.cos(on.yaw) * on.s * on.L, y: on.w.y + Math.sin(on.yaw) * on.s * on.L } : fly.q.w, k = on ? 1 : fly.t / 12, B = new THREE.Vector3(E.x * T, groundH(E.x * T, E.y * T) + .42, E.y * T); if (!on) { B.lerpVectors(A, B, k); B.y += Math.sin(k * Math.PI) * .7; }
     const len = A.distanceTo(B), slack = on ? Math.max(0, on.rope * T + .1 - len) : .3, sag = Math.min(.42, slack * .6), N = hkRope.userData.s.length, at = (i) => { const u = i / N, v = A.clone().lerp(B, u); v.y = Math.max(groundH(v.x, v.z) + .05, v.y - Math.sin(u * Math.PI) * sag); return v; }; let a = at(0);
     hkRope.userData.s.forEach((o, i) => { const b = at(i + 1); o.position.addVectors(a, b).multiplyScalar(.5); o.scale.set(1, Math.max(.01, a.distanceTo(b)), 1); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); a = b; }); hkRope.userData.h.position.copy(B); hkRope.userData.h.rotation.set(0, -t.yaw, 0); }
-  if (H.dust) { const p = H.dust; H.dust = null; hkDust = { t: 0, l: Array.from({ length: 12 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex2, color: 0xb9a480, transparent: true, opacity: .5, depthWrite: false })), a = i / 12 * 6.283; s.position.set(p.x * T + Math.cos(a) * 2, .3, p.y * T + Math.sin(a) * 1.1); s.userData.a = a; scene.add(s); return s; }) }; }
-  if (hkDust) { hkDust.t += .025; const k = hkDust.t; for (const s of hkDust.l) { s.position.x += Math.cos(s.userData.a) * .02; s.position.z += Math.sin(s.userData.a) * .02; s.position.y += .008; s.scale.setScalar(.5 + k * 1.3); s.material.opacity = .5 * (1 - k); } if (k >= 1) { for (const s of hkDust.l) { scene.remove(s); s.material.dispose(); } hkDust = null; } }
 }
-function hkRoll() {   /* the bus rolls the last bit to where the player put it, and settles */
-  const H = G.hook && G.hook(), R = H && H.roll; if (!R) return; const v = bGroups.get(R.b); if (!v) return; const b = R.b, k = Math.min(1, R.t / 46), far = (1 - k) * (1 - k) * 1.7 * T, a = ((b.rot | 0) & 3) * Math.PI / 2, s = R.t > 46 ? Math.sin((R.t - 46) / 24 * Math.PI * 2) * .05 * (1 - (R.t - 46) / 24) : 0;
-  v.g.position.set((b.x + b.w / 2) * T - Math.cos(a) * far, -Math.abs(s), (b.y + b.h / 2) * T + Math.sin(a) * far); if (R.t > 67) v.g.position.set((b.x + b.w / 2) * T, 0, (b.y + b.h / 2) * T); renderer.shadowMap.needsUpdate = true; }
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();
@@ -2628,7 +2609,6 @@ function syncBuildings() {
   }
   for (const [b, v] of bGroups) if (!seen.has(b)) { scene.remove(v.g); if (v.lit) scene.remove(v.lit); freeTree(v.g); bGroups.delete(b); changed = true; }
   for (const [b, v] of bGroups) { const bx = (b.x + b.w / 2) * T, bz = (b.y + b.h / 2) * T; if (b.hitT > 0) { b.hitT--; v.g.position.set(bx + Math.sin(b.hitT * 2.3) * .06 * b.hitT / 12, 0, bz + Math.cos(b.hitT * 1.7) * .04 * b.hitT / 12); } else if (v.g.position.x !== bx) v.g.position.set(bx, 0, bz); }   // V3D.17: a hit building shudders
-  hkRoll();
   return changed;
 }
 
