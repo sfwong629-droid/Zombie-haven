@@ -11,7 +11,7 @@ if (window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* 
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const hearAt = (w) => { const p = S.sh && S.sh.view ? window.ZH3D && ZH3D.shProject && ZH3D.shProject(w.x, w.y, .6) : project(w.x, w.y); if (!p) return { pan: 0, d: 0 }; const x = p.x / VW - .5, y = p.y / VH - .5; return { pan: x * .9, d: 2 * Math.max(Math.abs(x), Math.abs(y)) }; };   /* where on the screen something is heard. d: 1 at the edge of the view, 2 half a screen outside it */
 const SFX = (n, w) => { if (!window.SND) return; if (!w) { SND.play(n, 0, 0); return; } const h = hearAt(w); SND.play(n, h.pan, Math.max(0, Math.min(1, (h.d - .7) / .7))); };   /* w: where in the world it happens: heard from that side, and softer further off. V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.748', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.749', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(window.ZH_STICK ? '3d=1' : location.search);

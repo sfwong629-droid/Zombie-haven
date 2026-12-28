@@ -11,7 +11,7 @@ if (window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* 
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const hearAt = (w) => { const p = S.sh && S.sh.view ? window.ZH3D && ZH3D.shProject && ZH3D.shProject(w.x, w.y, .6) : project(w.x, w.y); if (!p) return { pan: 0, d: 0 }; const x = p.x / VW - .5, y = p.y / VH - .5; return { pan: x * .9, d: 2 * Math.max(Math.abs(x), Math.abs(y)) }; };   /* where on the screen something is heard. d: 1 at the edge of the view, 2 half a screen outside it */
 const SFX = (n, w) => { if (!window.SND) return; if (!w) { SND.play(n, 0, 0); return; } const h = hearAt(w); SND.play(n, h.pan, Math.max(0, Math.min(1, (h.d - .7) / .7))); };   /* w: where in the world it happens: heard from that side, and softer further off. V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.748', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.749', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(window.ZH_STICK ? '3d=1' : location.search);
@@ -19334,21 +19334,22 @@ const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
 /* 3D.562: picking up the phone asks whose it is (the name stays with the phone, OPTS.me; Settings → Your name changes it).
    Owner, 21 Dec ("We need to ask for the player name to start. Dialogue like 'your call' should include the players name"): asked before every
-   new town while no name is kept (the home screen's New town too, not only the phone on the road), and no Skip: That's me waits for a name. */
-function meAsk(go) {
-  if (meName() || OPTS.meTest || !phoneOn()) { go(); return; }   /* meTest: the checks in tools/qa start without a name (lib.js) */
+   new town (the home screen's New town too, not only the phone on the road), and no Skip: Continue waits for a name.
+   Owner, 28 Dec ("I didn't see the same for name when I start a new town"): a name already kept no longer hides the page; it is filled in, so one tap goes on. */
+function meAsk(go, from) {   /* from: the page Cancel goes back to */
+  if (OPTS.meTest || !phoneOn()) { go(); return; }   /* meTest: the checks in tools/qa start without a name (lib.js) */
   /* owner, 21 Dec: "maybe make a page that seems like starting of a phone set up to put the first and last name": a setup page, as Hello (the
      town's name) is; the four call you by your first name (OPTS.me), the last name is kept as OPTS.meLast. Cancel goes back to the phone. */
   const old = $('hlBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'hlBox'; box.dataset.pg = 'me'; document.body.appendChild(box);
   const clean = (v) => (v || '').trim().replace(/[<>{}]/g, '').slice(0, 18);
-  box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="meCancel">Cancel</button></div><div class="hlBody"><div class="meAv"><svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><circle cx="12" cy="8.2" r="4.3"/><path d="M3.6 21.2c.6-4.6 4-7.4 8.4-7.4s7.8 2.8 8.4 7.4z"/></svg></div><h1 class="hlH1">Your Name</h1><div class="hlSub">The others will call you by your first name.</div>`
+  box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="meCancel">Cancel</button></div><div class="hlBody"><div class="meAv"><svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><circle cx="12" cy="8.2" r="4.3"/><path d="M3.6 21.2c.6-4.6 4-7.4 8.4-7.4s7.8 2.8 8.4 7.4z"/></svg></div><h1 class="hlH1">Your Name</h1><div class="hlSub">${meName() ? '' : 'The others will call you by your first name.'}</div>`
     + `<div class="hlList meList"><label class="meRow"><span>First</span><input id="meIn" maxlength="18" placeholder="First name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-label="First name"></label><label class="meRow"><span>Last</span><input id="meLast" maxlength="18" placeholder="Last name" autocomplete="family-name" autocapitalize="words" enterkeyhint="done" aria-label="Last name"></label></div></div>`
     + `<button class="hlGo" id="meOk">Continue</button>`;
-  const f = $('meIn'), l = $('meLast'), ok = $('meOk');
+  const f = $('meIn'), l = $('meLast'), ok = $('meOk'); f.value = meName(); l.value = clean(OPTS.meLast);
   const done = () => { const v = clean(f.value); if (!v) { box.querySelector('.hlSub').textContent = 'Type a first name to go on.'; f.focus(); return; } OPTS.me = v; OPTS.meLast = clean(l.value); OPTS.meAsked = 1; saveOpts(); box.remove(); go(); };
   ok.onclick = done;
   f.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); l.focus(); } }; l.onkeydown = (e) => { if (e.key === 'Enter') done(); };
-  $('meCancel').onclick = () => { box.remove(); phTitle(); }; setTimeout(() => f.focus(), 60);
+  $('meCancel').onclick = () => { box.remove(); phTitle(from); }; if (!f.value) setTimeout(() => f.focus(), 60);   /* a kept name: no keyboard over Continue */
 }
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
@@ -19594,7 +19595,7 @@ function phTitle(mode) {
       + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}${U ? app('ptUpd', ptUpdTile(), 'Update', ptUpdSub()) : ''}</div>`
       + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}${ver}</div>` : '')
       + (L ? '' : ver);
-    places.forEach(([i, x]) => { if (x && x.broken) $('ptB' + i).onclick = () => ptDamagedSheet(i); else if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i)); });
+    places.forEach(([i, x]) => { if (x && x.broken) $('ptB' + i).onclick = () => ptDamagedSheet(i); else if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i), 'home'); });
     $('ptTests').onclick = ptTestsSheet;
     if (U) { $('ptUpd').onclick = () => U.run && U.run(); ptUpdWire(); }
     if (L) $('ptCont').onclick = () => playSlot(L[0]); if (!lone) $('ptDone').onclick = () => phTitle();
