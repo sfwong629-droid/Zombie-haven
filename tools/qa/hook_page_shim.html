@@ -1,0 +1,10 @@
+<script>/* the test page: opens the hook test by itself, and stores nothing on the phone (js/game.js) */
+window.ZH_FORCE3D = true; window.ZH_GLB_TXT = true; window.ZH_HOOK = true;
+window.ZH_AGAIN = () => { if (document.getElementById('hkAgain')) return; const b = document.createElement('button'); b.id = 'hkAgain'; b.textContent = 'Couldn\u2019t load. Tap to try again.'; b.style.cssText = 'position:fixed;inset:0;z-index:99999;border:0;background:#12161b;color:#fff;font:700 18px system-ui,sans-serif;width:100%'; b.onclick = () => location.reload(); document.body.appendChild(b); };
+{ /* a download that fails or gets stuck is asked for again, and at most six run at once: one lost file used to stop the whole page */
+  const real = window.fetch.bind(window), Q = []; let busy = 0; const wait = (ms) => new Promise((go) => setTimeout(go, ms));
+  const once = async (u, o, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await real(u, { ...o, signal: c.signal }); if (r.status >= 500 || r.status === 429 || r.status === 408) throw new Error('HTTP ' + r.status); const body = await r.arrayBuffer(); return new Response(r.status === 204 || r.status === 304 ? null : body, { status: r.status, statusText: r.statusText, headers: r.headers }); } finally { clearTimeout(t); } };
+  const many = async (u, o) => { let err; for (let n = 0; n < 5; n++) { try { return await once(u, o, [20000, 30000, 45000, 60000, 90000][n]); } catch (e) { err = e; await wait(400 * 2 ** n); } } throw err; };
+  const next = () => { while (busy < 6 && Q.length) { const j = Q.shift(); busy++; many(j.u, j.o).then(j.ok, j.bad).finally(() => { busy--; next(); }); } };
+  window.fetch = (u, o) => (typeof u === 'string' && !/^(data|blob):/.test(u) ? new Promise((ok, bad) => { Q.push({ u, o, ok, bad }); next(); }) : real(u, o));
+  const iv = setInterval(() => { const R = window.ZH3D; if (R && R.ready) clearInterval(iv); else if (R && R.failed) { clearInterval(iv); window.ZH_AGAIN(); } }, 300); }</script>

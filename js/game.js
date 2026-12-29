@@ -12932,7 +12932,7 @@ const CT_CASK = '<svg viewBox="0 0 20 24" width="18" height="22" aria-hidden="tr
              It lurches and its people shoot. Off the map with the rope on, it is gone
      wrecks  what is towed has weight: it slides, swings wide and knocks down whoever it hits; the dead grab it and hang on. Let go at a gate or a hole in the fence, it is set across it:
              the dead have to break it first. Driven home with one, it is scrap */
-const HKC = { reach: 3.1, rope: .85, reel: .035, tail: .62, k: .09, c: .32, slack: .3, hang: 3, slow: .1, grab: 2.6, shake: .026, hit: .014, scrap: 12, wreck: 420, plug: 1.5, stall: 60, load: { food: 30, water: 25, mat: 60 } };
+const HKC = { reach: 3.1, rope: .85, reel: .035, tail: .62, k: .09, c: .32, slack: .3, hang: 3, slow: .1, grab: 2.6, shake: .026, hit: .014, scrap: 12, wreck: 420, plug: 1.9, stall: 60, load: { food: 30, water: 25, mat: 60 } };
 const HKB = { car: { m: .8, L: .56, W: .26, cap: .85 }, raid: { m: 2, L: .6, W: .3, cap: 1 } };   /* weight, half its length and width, and how much of its speed the truck keeps */
 var HK = null, hkArm = !!window.ZH_HOOK;
 const hkBody = (k, x, y, yaw, o) => ({ k, ...HKB[k], w: { x, y }, yaw, vx: 0, vy: 0, om: 0, hp: HKC.wreck, max: HKC.wreck, ...o });
@@ -12949,7 +12949,7 @@ function hkNear() {   /* what the hook would take now */
   for (const b of HK.things) { if (b.gone) continue; const d = Math.min(dist(hkAt(b, b.L, 0), p), dist(hkAt(b, -b.L, 0), p)); if (d < bd) { bd = d; best = b; } }
   if (ftkLive()) { const d = Math.max(0, dist(S.ftk.w, p) - .6) - .5; if (d < bd) best = S.ftk; }   /* their truck comes first */ return best; }
 function hkTap() {   /* the button */
-  if (!hkDrive() || GT.card || GT.pause || HK.fly) return; if (HK.hush > tick) return;   /* a second tap does not lift it off again */ if (HK.on) { const p = hkSpot(HK.on); if (p) { hkPlug(HK.on, p); HK.hush = tick + 45; } hkLet(); SFX('click'); return; } const q = hkNear(); if (!q) return; HK.fly = { t: 0, q }; SFX('cata_loose', GT.t.w); }
+  if (!hkDrive() || GT.card || GT.pause || HK.fly) return; if (HK.hush > tick) return;   /* a second tap does not lift it off again */ if (HK.on) { const p = hkSpot(HK.on); if (p) { hkPlug(HK.on, p); HK.hush = tick + 45; } else HK.hush = tick + 18; hkLet(); SFX('click'); return; } const q = hkNear(); if (!q) return; HK.fly = { t: 0, q }; SFX('cata_loose', GT.t.w); }
 function hkCatch(q) {
   let b = q; if (q === S.ftk) { b = hkBody('raid', 0, 0, q.yaw, { T: q, w: q.w, hold: 0, stop: 0, lurch: 200 }); if (q.leg !== 'out') ftkOut(q); } b.plug = null;
   const p = hkTail(); b.s = dist(hkAt(b, b.L, 0), p) <= dist(hkAt(b, -b.L, 0), p) ? 1 : -1; b.rope = Math.max(HKC.rope, dist(hkEnd(b), p)); HK.on = b; SFX('hit_metal', b.w); GT.t.hitT = 8;
@@ -13048,14 +13048,14 @@ function hkRaid() {   /* their truck at the end of its road by the north gate, l
   for (const [k, n] of Object.entries(HKC.load)) { const g = Math.min(n, Math.floor(S[k])); S[k] -= g; T.load[k] = g; }
   for (let i = 0; i < 3; i++) { spawn(null, null, 'raider'); const z = S.z[S.z.length - 1]; Object.assign(z, { human: true, fk: 'toll', fac: 'toll', home: { ...T.w }, loot: { food: 0, water: 0, mat: 0 }, carried: 0, goalB: null, evadeT: 0, gp: 1, ftk: 1, tk: 1, ab: 1, siege: false, w: { ...T.w }, path: null }); rollRaider(z, i); z.kind = 'thief'; z.wpn = raiderWeapon(z.kind); } ui(); }
 function hkPlan(D) {
-  HK.t++; const T = S.ftk; if (HK.st === 'raid') { if (T && T.leg === 'stop' && !D) T.t = 0;   /* it waits for the player to have the wheel */ else if (T && T.leg === 'stop') { T.leg = 'go'; T.t = FTK.go - 2; HK.load = { ...T.load }; gtNews('Raiders robbed you. Hook them!', true); SFX('horn', T.w); }
+  HK.t++; const T = S.ftk; if (HK.st === 'raid') { if (T && T.leg === 'stop' && !D) T.t = 0;   /* it waits for the player to have the wheel */ else if (T && T.leg === 'stop') { if (!HK.told) { HK.told = 1; gtNews('Raiders robbed you. Hook them!', true); SFX('horn', T.w); } T.t = 0; if (GT.hold && GT.hold.n > .2) { T.leg = 'go'; T.t = FTK.go - 2; } }   /* off they go as soon as the player drives */
       if (!T || T.leg === 'wreck') { if (D) { gtNews(T ? 'Got it all back!' : 'They got away with it.', !T); if (T) SFX('reward'); } HK.st = 'wait'; HK.t = 0; } return; }
   if (HK.st === 'wait') { if (HK.t < 260 || !D) return; const B = GT.box, e = allWalls().find((q) => q.s === 'v' && q.type === 'gate' && !q.broken && Math.abs(q.x - B.x1) < .6) || allWalls().find((q) => q.s && q.type === 'gate' && !q.broken); if (!e) { HK.st = 'free'; return; } HK.e = e; wallBroken(e); HK.hole = hkGaps().find((p) => p.e === e); HK.st = 'horde'; HK.t = 0; gtNews('Gate down! Block it with a wreck', true); return; }
   if (HK.st === 'horde') { const L = HK.herd || []; if (HK.t === 600) { const h = HK.hole, v = h.e.s === 'v', B = fenceBox(); HK.herd = []; for (let i = 0; i < 20; i++) { const w = v ? { x: h.x + (h.x > B.x1 - 1 ? 1 : -1) * (4 + rnd() * 1.5), y: h.y + (rnd() - .5) * 7 } : { x: h.x + (rnd() - .5) * 7, y: h.y + (h.y > B.y1 - 1 ? 1 : -1) * (4 + rnd() * 1.5) }; gtKeep(w); hkSpawn(i === 19 ? 'brute' : i % 6 === 5 ? 'runner' : 'walker', w); const z = S.z[S.z.length - 1]; z.siege = true; z.mode = 'zmarch'; HK.herd.push(z); } if (D) gtNews('Here they come.', true); SFX('horn'); }
     if (HK.t > 700 && tick % 20 === 0 && L.every((z) => z.hp <= 0)) { HK.st = 'free'; if (D) gtNews('It held. Take the wrecks home for scrap.'); SFX('reward'); } } }
-function hkWait() { if (!(townIn && worldOK && !titleOn)) return; hkArm = false; if (testTown()) hkTest(); }
+function hkWait() { if (!(townIn && worldOK && !titleOn && window.ZH3D && ZH3D.ready)) return; hkArm = false; if (testTown()) hkTest(); }
 function hkAgain() {   /* the truck is home: everything is set up for the next drive */
-  if (HK.st === 'horde' && (HK.herd || []).some((z) => z.hp > 0 && S.z.includes(z)) || S.z.some((z) => z.human && z.hp > 0 && !z.ab)) return; const B = fenceBox(); HK.t = 0; if (HK.st === 'raid' && S.ftk) return; if (HK.e) { HK.e.broken = false; HK.e.hp = HK.e.max; Wd.bump(world); HK.e = HK.hole = HK.herd = null; }
+  if (HK.st === 'horde' && (HK.herd || []).some((z) => z.hp > 0 && S.z.includes(z)) || S.z.some((z) => z.human && z.hp > 0 && !z.ab)) return; const B = fenceBox(); HK.t = 0; HK.told = 0; if (HK.st === 'raid' && S.ftk) return; if (HK.e) { HK.e.broken = false; HK.e.hp = HK.e.max; Wd.bump(world); HK.e = HK.hole = HK.herd = null; }
   HK.things = HK.things.filter((o) => !o.gone && !o.plug); for (const o of HK.things) o.hp = o.max; for (const [x, y, a] of [[B.x1 + 3.4, B.y0 + 6, 1.1], [B.x1 + 4.2, B.y0 + 17, -.7], [B.x0 + 8, B.y0 - 4.2, .3]]) { const o = hkBody('car', x, y, a, { col: HK.n++ % 2 }); gtKeep(o.w); if (HK.things.length < 3 && !HK.things.some((q) => dist(q.w, o.w) < 2)) HK.things.push(o); }
   for (let i = S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length; i < 9; i++) { const w = { x: B.x1 + 1.5 + rnd() * 4, y: B.y0 - 3 + rnd() * 20 }; gtKeep(w); hkSpawn(i % 5 === 4 ? 'runner' : 'walker', w); } hkRaid(); HK.st = 'raid'; }
 function hkTest() {
@@ -18986,7 +18986,7 @@ function loadScreen(on) {
   const tot = Math.max(p.started, n, 1), k = loadScreen.k = Math.max(loadScreen.k, Math.min(R && R.ready ? .99 : .95, p.done / tot)), sec = Math.round((performance.now() - loadScreen.t0) / 1000);   /* the bar never goes back; the count of files from the last full load (else about 40) is the best guess of the total */
   el.querySelector('.wlBar i').style.width = Math.round(k * 100) + '%';
   const fig = R && R.ready ? 'Waking the zombies…' : `${Math.round(k * 100)}% · ${sec} s`; const f = el.querySelector('.wlFig'); if (f.textContent !== fig) f.textContent = fig;
-  const h = el.querySelector('.wlHelp'); if (sec >= 40 && !h.dataset.on) { h.dataset.on = 1; h.innerHTML = '<div>Still loading: check your connection, or close and reopen the game.</div><button class="act out wlGo">Play anyway</button>'; h.querySelector('button').onclick = () => { worldReady.skip = true; }; }
+  const h = el.querySelector('.wlHelp'); if (sec >= 40 && !h.dataset.on) { h.dataset.on = 1; h.innerHTML = '<div>Still loading: check your connection, or close and reopen the game.</div><button class="act out wlGo">' + (window.ZH_HOOK ? 'Try again' : 'Play anyway') + '</button>'; h.querySelector('button').onclick = () => { if (window.ZH_HOOK) location.reload(); else worldReady.skip = true; }; }
 }
 /* 3D.347 bug A14 (owner: the phone gets hot): draw at most 30 frames a second. The phone's screen asks 60 times a second (120 on some),
    and every frame was drawn, three passes each with the ink outlines. The game itself still runs every screen tick; only the drawing is

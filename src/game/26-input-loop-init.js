@@ -175,7 +175,7 @@ function loadScreen(on) {
   const tot = Math.max(p.started, n, 1), k = loadScreen.k = Math.max(loadScreen.k, Math.min(R && R.ready ? .99 : .95, p.done / tot)), sec = Math.round((performance.now() - loadScreen.t0) / 1000);   /* the bar never goes back; the count of files from the last full load (else about 40) is the best guess of the total */
   el.querySelector('.wlBar i').style.width = Math.round(k * 100) + '%';
   const fig = R && R.ready ? 'Waking the zombies…' : `${Math.round(k * 100)}% · ${sec} s`; const f = el.querySelector('.wlFig'); if (f.textContent !== fig) f.textContent = fig;
-  const h = el.querySelector('.wlHelp'); if (sec >= 40 && !h.dataset.on) { h.dataset.on = 1; h.innerHTML = '<div>Still loading: check your connection, or close and reopen the game.</div><button class="act out wlGo">Play anyway</button>'; h.querySelector('button').onclick = () => { worldReady.skip = true; }; }
+  const h = el.querySelector('.wlHelp'); if (sec >= 40 && !h.dataset.on) { h.dataset.on = 1; h.innerHTML = '<div>Still loading: check your connection, or close and reopen the game.</div><button class="act out wlGo">' + (window.ZH_HOOK ? 'Try again' : 'Play anyway') + '</button>'; h.querySelector('button').onclick = () => { if (window.ZH_HOOK) location.reload(); else worldReady.skip = true; }; }
 }
 /* 3D.347 bug A14 (owner: the phone gets hot): draw at most 30 frames a second. The phone's screen asks 60 times a second (120 on some),
    and every frame was drawn, three passes each with the ink outlines. The game itself still runs every screen tick; only the drawing is
