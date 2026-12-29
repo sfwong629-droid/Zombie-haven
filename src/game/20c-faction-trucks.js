@@ -45,10 +45,10 @@ const ftkSay = (T, t, shout) => { T.bark = { t, st: shout ? 'shout' : 'talk', f:
 /* ---- the raid ---- */
 function ftkRaid(fk, from, zs) {   /* called by spawnRaid: true if they come by truck */
   if (S.ftk && S.ftk.leg === 'wreck') S.ftk = null;   /* an old wreck makes room */
-  if (!FTK_BY[fk] || S.ftk || S.truck || !zs.length) return false; let T = ftkNew(fk, 'raid', { x: from[0], y: from[1] }, FTK.gap); if (!T) { const e = hwyEnd(); T = ftkNew(fk, 'raid', { x: e[0], y: e[1] }, FTK.gap); } if (!T) return false;   /* started right by the fence: from the end of the road, then */
+  if (!FTK_BY[fk] || S.ftk || S.truck || !zs.length) return false; let gap = fk === 'foundry' ? 1 : FTK.gap, T = ftkNew(fk, 'raid', { x: from[0], y: from[1] }, gap); if (!T) { const e = hwyEnd(); T = ftkNew(fk, 'raid', { x: e[0], y: e[1] }, gap); } if (!T) return false;   /* started right by the fence: from the end of the road, then */
   T.hp = T.max = Math.round((FTK.hp + FTK.hpL * (S.lvl || 1)) * (fk === 'toll' ? tollHp() : FTK_BY[fk].hp)); S.ftk = T; for (const z of zs) { z.ftk = 1; z.tk = 1; z.ab = 1; z.w = { x: T.w.x, y: T.w.y }; if (RK(z).steal) z.hp = z.max = Math.round(z.max * FTK.tough); } if (fk === 'hollow') ftkPull(T); return true; }
 const ftkGrab = () => (S.ftk && S.ftk.leg === 'stop' ? 2 + Math.floor((S.lvl || 1) / 4) : 1);   /* with a truck to put it in, a Thief grabs two armfuls, bigger in a bigger town */
-const ftkJob = (z) => RK(z).steal || RK(z).seek;   /* the ones the others wait for */
+const ftkJob = (z) => RK(z).steal || RK(z).seek || RK(z).lift;   /* the ones the others wait for */
 const ftkRun = (z) => (z.ftk && RK(z).steal && !z.leader ? 1.2 : 1);   /* a Thief with a truck waiting makes a run for it: he does not turn away from every fighter he sees. On foot they did, and hardly ever got to the store */
 const ftkFlee = (z) => (z.ftk && RK(z).steal ? .25 : RK(z).flee);
 const ftkRetry = (z) => { if (!z.ftk || (z.ftkF = (z.ftkF || 0) + 1) > 6) return false; z.path = null; return true; };   /* somebody was in the way: try again */
@@ -57,7 +57,7 @@ function ftkAboard(z) {   /* zai: sitting in the truck. true: nothing else to do
   z.w.x = T.w.x; z.w.y = T.w.y; z.moving = false; z.mode = 'appear'; z.stateTicks = 30; z.target = null; z.path = null; return true; }
 function ftkHome(z) {   /* a raider has reached the truck: his haul goes in, and he climbs in after it. false: no truck there */
   const T = S.ftk; if (!z.ftk || !T || T.job !== 'raid' || !['stop', 'go'].includes(T.leg) || T.hp <= 0) return false; const d = dist(z.w, T.w); if (d > 1.7 && !(d < 4 && (dist(z.w, z.home) < .7 || z.ftkF > 6))) return false;   /* the last ones out stand further off: their own spot counts too. Some vanished beside the truck with what they carried */
-  let n = 0; for (const k of ['food', 'water', 'mat']) if (z.loot[k]) { T.load[k] = (T.load[k] || 0) + z.loot[k]; n += z.loot[k]; z.loot[k] = 0; } z.carried = 0; if (n && !T.said) { T.said = 1; ftkSay(T, FTK_BY[T.k].go, true); }
+  let n = 0; for (const k of ['food', 'water', 'mat']) if (z.loot[k]) { T.load[k] = (T.load[k] || 0) + z.loot[k]; n += z.loot[k]; z.loot[k] = 0; } z.carried = 0; if (z.part) { z.part = 0; const h = fdHave(); T.fdIn = (T.fdIn || 0) + 1; if (!h && fdHave()) ftkSay(T, FTK_BY[T.k].go, true); } if (n && !T.said) { T.said = 1; ftkSay(T, FTK_BY[T.k].go, true); }
   z.ab = 1; z.path = null; for (const s of S.sv) if (s.target === z) s.target = null; return true; }
 function ftkPull(T) {   /* the Hollow have no engine: two of their dead pull the hearse (they are only looks while they pull) */
   T.pull = [0, 1].map((i) => ({ type: 'walker', cv: 3 + i * 9, hp: 40, max: 40, w: { ...T.w }, phase: i * 17, mode: 'zmarch', stateTicks: 0, moving: true })); ftkHaul(T); }
@@ -75,7 +75,7 @@ function ftkWon(T, left) {   /* stopped, or left standing with nobody to drive i
   note('important', left ? 'They left their truck' : 'Truck stopped!', { icon: '🛻', at: { ...T.w }, log: `${left ? `${FACTIONS[T.k].name} left their truck behind.` : `You stopped the truck of ${FACTIONS[T.k].name}.`} ${back ? `Back in the store: ${back}. ` : ''}${bonus ? `+${bonus} scrap from the truck.` : ''}` }); ui(); }
 function ftkAway(T) {   /* off the map with what they took */
   if (T.rider) { T.rider = 0; hxLost(); }
-  for (const z of ftkCrew()) if (z.ab) { z.escaped = true; z.hp = 0; } const l = ftkList(T.load); if (l) note('important', `Their truck got away: −${l}`, { icon: '🛻', log: `${FACTIONS[T.k].name} drove off with ${l}.` }); for (const s of S.sv) ftkForget(s, T); S.ftk = null; tollGone(T); }
+  for (const z of ftkCrew()) if (z.ab) { z.escaped = true; z.hp = 0; } const l = ftkList(T.load); if (l) note('important', `Their truck got away: −${l}`, { icon: '🛻', log: `${FACTIONS[T.k].name} drove off with ${l}.` }); for (const s of S.sv) ftkForget(s, T); S.ftk = null; tollGone(T); fdOver(T); }
 function ftkSend() {   /* the button over the truck: the nearest fit fighters go for it, shooters first */
   const T = S.ftk; if (!ftkLive()) return 0; const F = S.sv.filter((q) => q.sentZ !== T && ftkFit(q)).sort((a, b) => dist(a.w, T.w) - (weaponOf(a).ranged ? 4 : 0) - dist(b.w, T.w) + (weaponOf(b).ranged ? 4 : 0)).slice(0, Math.max(0, FTK.send - ftkTeam(T).filter((q) => !ftkHelps(q)).length));
   if (!F.length && ftkTeam(T).length) return 0; if (!F.length) { say('No fighter is free to go.', true); return 0; } if (F[0]) bark(F[0], 'raid', {}, { pri: 2, line: "That's ours!", style: 'shout' });
@@ -107,18 +107,18 @@ function ftkWalk(q, to) { const d = dist(q.w, to); if (d < .06) { q.moving = fal
 
 /* ---- every tick ---- */
 function ftkTick() {
-  if (tick % 30 === 9) ftkQueue(); const T = S.ftk; if (!T) return; if (!T.path || T.path.length < 2 || !T.w || !FTK_BY[T.k]) { S.ftk = null; return; } T.t++; if (T.bark && --T.bark.f <= 0) T.bark = null; if (T.hitT > 0) T.hitT--;
+  if (tick % 30 === 9) ftkQueue(); fdTick(); const T = S.ftk; if (!T) return; if (!T.path || T.path.length < 2 || !T.w || !FTK_BY[T.k]) { S.ftk = null; return; } T.t++; if (T.bark && --T.bark.f <= 0) T.bark = null; if (T.hitT > 0) T.hitT--;
   if (T.leg === 'wreck') { if (T.t > FTK.wreck && (T.t > FTK.wreck * 3 || !ftInView(T.w))) S.ftk = null; return; }
   if (T.job === 'raid') ftkRaidTick(T); else ftkVisitTick(T); if (S.ftk === T && T.pull) ftkHaul(T); }
 function ftkRaidTick(T) {
   const C = ftkCrew(); if (T.hp <= 0) { ftkWon(T, false); return; } if (tick % 20 === 11 && ftkLive()) ftkKeep(T);
   if (!C.length) { ftkWon(T, true); return; }   /* nobody left to drive it */
-  if (T.leg === 'in') { if (!ftkStep(T, FTK.v, FTK.acc, true)) return; T.leg = 'stop'; T.t = 0; T.v = 0; if (T.k !== 'hollow') SFX('truck_stop', T.w);
+  if (T.leg === 'in') { if (!ftkStep(T, FTK.v, FTK.acc, true)) return; T.leg = 'stop'; T.t = 0; T.v = 0; if (T.k !== 'hollow') SFX('truck_stop', T.w); if (S.fdB) fdRam(T);   /* 20g-foundry-takes.js */
     C.sort((a, b) => (ftkJob(a) ? 1 : 0) - (ftkJob(b) ? 1 : 0)).forEach((z, i) => {   /* the fighters jump out first and draw the town's people; the Thieves run after them */ const p = ftkSide(T, i); z.ab = 0; z.w = { ...p }; z.home = { ...p }; z.mode = 'appear'; z.stateTicks = 8 + i * 26 + (RK(z).steal ? 90 : 0); z.path = null; }); return; }
-  if (T.leg === 'stop') { if (tick % 20) return; if (T.k === 'toll') tollPlan(T);   /* 20e-toll-kings.js */ const out = C.filter((z) => !z.ab), cart = out.some((z) => z.hxC), thief = cart || out.some((z) => ftkJob(z) && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = !(out.some((z) => z.leader) && !(T.k === 'toll' && T.t > TOLL.lead)) && (T.t > FTK.wait + (cart ? 4500 : 0) || T.t > (T.end || 1e9)) || (T.rider && (T.rT = (T.rT || 0) + 20) > 1500) || (T.k === 'helix' && S.hx && S.hx.on && T.t > 6000 && !cart);   /* the one they came for is aboard: nobody stays to fight. Otherwise a leader stays to fight it out: the truck waits for him */
+  if (T.leg === 'stop') { if (tick % 20) return; if (T.k === 'toll') tollPlan(T);   /* 20e-toll-kings.js */ const out = C.filter((z) => !z.ab), cart = out.some((z) => z.hxC), thief = cart || out.some((z) => ftkJob(z) && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = !(out.some((z) => z.leader) && !(T.k === 'toll' && T.t > TOLL.lead)) && (T.t > FTK.wait + (cart || S.fdB ? 4500 : 0) || T.t > (T.end || 1e9)) || (T.rider && (T.rT = (T.rT || 0) + 20) > 1500) || (T.k === 'helix' && S.hx && S.hx.on && T.t > 6000 && !cart);   /* the one they came for is aboard: nobody stays to fight. Otherwise a leader stays to fight it out: the truck waits for him */
     if (thief) { T.end = 0; T.th = 1; } else T.end ||= T.t + FTK.last * (T.th ? 1 : 3);   /* it does not wait long for the ones still fighting */
     if ((T.th && !thief) || late) for (const z of late ? out : rest) if (z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* the haul is in, or there is nobody left to steal: everyone back to the truck. A raid that never had a Thief gets its time to fight */
-    if (C.some((z) => z.ab) && (late || (!out.length && T.t > 120))) { T.leg = 'go'; T.t = 0; note('important', T.rider ? 'Their truck is leaving! Stop it' : ftkFull(T) ? 'Their truck is leaving with your things' : 'Their truck is leaving', { icon: '🛻', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
+    if (C.some((z) => z.ab) && (late || (!out.length && T.t > 120))) { T.leg = 'go'; T.t = 0; note('important', T.rider ? 'Their truck is leaving! Stop it' : fdHave() ? `Their truck is leaving with your ${fdNm(S.fdB)}!` : ftkFull(T) ? 'Their truck is leaving with your things' : 'Their truck is leaving', { icon: '🛻', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
   if (T.leg === 'go') { if (T.t > FTK.go) { for (const z of C) if (!z.ab) { z.ftk = 0; z.home = { x: T.tiles[0].x + .5, y: T.tiles[0].y + .5 }; z.path = null; } ftkOut(T); } return; }   /* whoever is not in by now runs for the road, with what he carries */   /* the engine takes a moment to start */
   if (ftkStep(T, FTK.out, FTK.outAcc, false)) ftkAway(T); }
 function ftkVisitTick(T) {

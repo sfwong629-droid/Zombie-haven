@@ -278,6 +278,7 @@ function downAlert(s) {
 }
 function raidAlert(n, fk) {
   if (hxOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
+  if (fk === 'foundry' && S.fdB) { const P = S.fdB; note('critical', `The Foundry wants your ${fdNm(P)}`, { key: 'raidFd', icon: '🔨', log: `${n} Foundry raiders are coming to take your ${fdNm(P)} apart and drive off with it.`, at: () => { const b = fdLive(); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : S.ftk ? S.ftk.w : null; }, live: () => S.fdB === P && !P.up, dyn: () => (P.work > 60 ? `Taking your ${fdNm(P)} apart · ${Math.min(99, Math.round(P.work / P.need * 100))}%` : `The Foundry wants your ${fdNm(P)}`) }); return; }   /* 20g-foundry-takes.js */
   const toll = fk === 'toll', alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped && tollMan(z) === toll);
   note('critical', toll ? `${n} Toll Kings want your scrap` : `${n} raiders sneaking in`, { key: toll ? 'raidToll' : 'raid', icon: '🏴', log: `${n} raiders are sneaking toward the Haven. They'll steal ${toll ? 'scrap' : 'supplies'} and fight anyone in the way.`, at: () => { const r = alive()[0]; return r ? r.w : null; }, live: () => alive().length > 0, dyn: () => { const k = alive().length; return toll ? `Toll Kings: ${k} after your scrap` : `${k} raider${k > 1 ? 's' : ''} in the area · they steal supplies`; } });
 }
