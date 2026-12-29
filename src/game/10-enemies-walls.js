@@ -73,7 +73,7 @@ function legacyCheck() {   /* daily, and when the goals panel opens */
 const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
 /* a town that was past level 13 before the change keeps its last stand */
 const finalLvl = () => ((S.lvOld || 0) >= 13 ? 13 : FINAL_LVL);
-const signalReady = () => !S.finale && !S.won && !(S.ln && (S.ln.st === 'on' || S.ln.st === 'call')) && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && (radioOk() || (phoneOn() && wpDoor())) && S.day >= (S.signalAgain || 0);   /* door to door needs no tower (21e) */
+const signalReady = () => !S.finale && !S.won && !(S.ln && (S.ln.st === 'on' || S.ln.st === 'call')) && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && (!phoneOn() ? radioOk() : wpDoor() || (radioOk() && wpProofs() >= 1)) && S.day >= (S.signalAgain || 0);   /* 29 Dec: the broadcast needs one proof to read; door to door needs no tower (21e) */
 /* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
 const popAll = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function convoyAsk() {   /* 24 Dec: one tap called three hordes; what it means was said only afterwards */
