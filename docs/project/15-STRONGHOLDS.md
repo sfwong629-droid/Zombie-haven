@@ -429,7 +429,7 @@ Sik Fai, 28 Dec: "the helix could attack green water etc . The fraction could be
 - **After**: won pays like the herd call, and Greenwater comes to your next boss night. Any squad that came makes Helix an enemy. After a no, the barrel waits for June's message, and she sells no pickles for three days. Soldiers stop getting stronger between levels 14 and 15 (audit: levels 17 to 20 were too hard). Staying home costs Greenwater three homes. Greenwater keeps the barrel itself either way, and June says why it has to move.
 Code: `src/game/20e-faction-war.js` (numbers in `FW`), state `S.fcall.hx` and `S.fwar`. Check: `tools/qa/faction_war_check.js`. Test towns: "Helix at Greenwater".
 
-## 21. The Toll Kings come for scrap (28 Dec; built, not live)
+## 21. The Toll Kings come for scrap (3D.750, live 28 Dec, version 579)
 Sik Fai, 28 Dec: "Let do it one at a time. For toll kings, they ask for parts right? So maybe they steal parts?" and "Try to make them smart too. They will have tactical". The first enemy that attacks in its own way; the Foundry (fence), Quarantine Command (gate) and the Hollow (the dead) come later, each shown first (picture: `mockups/own-way-dec27`).
 Code: `src/game/20e-toll-kings.js` (numbers in `TOLL`). Check: `tools/qa/toll_kings_check.js` (rob, tactics, save, three phone sizes).
 - **Only scrap.** Three in four are Thieves, the rest Brutes; no Firebugs any more, and they leave food and water alone. Each Thief goes to a place of his own: Supply Crates or any storage, Scrapyard, the headquarters, Workbench or Workshop, Trading Post. One sack each: .6 of the toll, at most 12% of the store; a third of that without a truck (a siege's later waves). An empty store: they leave with nothing.
