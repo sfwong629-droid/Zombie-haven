@@ -1868,7 +1868,7 @@ function nfCase(x) {   /* SHOUTED news back to a sentence, names kept */
   return o.replace(/\bi\b/g, 'I');
 }
 function notif(t, who) {
-  if (lnWaveOn()) return;   /* owner, 28 Dec ("a lot of steps and notification going into it"): nothing drops from the top while the Loudest Night is fought; the alerts stay */
+  if (lnWaveOn()) { LN_HELD.push([t, who]); if (LN_HELD.length > 4) LN_HELD.shift(); return; }   /* owner, 28 Dec ("a lot of steps and notification going into it"): nothing drops from the top while the Loudest Night is fought; the alerts stay */
   if (typeof t === 'object' && t) { who = t.who; t = t.t; }
   let txt = String(t || '').replace(/^\s*(\p{Extended_Pictographic}️?|[☠★⚠⚙⏸🕯])\s*/u, '').trim(); if (!txt) return;
   const cut = txt.match(/^(.{4,60}?)(?:\s·\s|:\s|!\s)(.+)$/); let title = nfCase(cut ? cut[1] : txt).replace(/!$/, ''), body = cut ? nfCase(cut[2]) : '';
@@ -2074,7 +2074,7 @@ function downAlert(s) {
     acts: [{ label: () => (s.ordered && s.rescuer ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !(s.ordered && s.rescuer), fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
 }
 function raidAlert(n, fk) {
-  if (hxOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
+  if (hxOwn || (S.finale && S.finale.door)) return;   /* Penhallow's guards have the wave alert (21e) */   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
   const toll = fk === 'toll', alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped && tollMan(z) === toll);
   note('critical', toll ? `${n} Toll Kings want your scrap` : `${n} raiders sneaking in`, { key: toll ? 'raidToll' : 'raid', icon: '🏴', log: `${n} raiders are sneaking toward the Haven. They'll steal ${toll ? 'scrap' : 'supplies'} and fight anyone in the way.`, at: () => { const r = alive()[0]; return r ? r.w : null; }, live: () => alive().length > 0, dyn: () => { const k = alive().length; return toll ? `Toll Kings: ${k} after your scrap` : `${k} raider${k > 1 ? 's' : ''} in the area · they steal supplies`; } });
 }
@@ -2196,7 +2196,7 @@ function followPath0(o, goal, sp) {
   if (o.job !== undefined && (o.gateW || GPM.held > 0)) { const r = gateLook(o); if (r) return r; }   /* 10l-gates.js: a swarm at a gate */
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
-  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !o.gateOut && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
+  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !o.gateOut && !isNight() && !lnWaveOn()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
   const curvy = o.job !== undefined;   /* speed study: fpGo(o, p, sp, curvy) in place of a closure made per call (it read sp when called, as fpGo is passed it) */
   if (o.job !== undefined) sp *= Math.max(.8, sMod(o, 'agi', .02)) * (hasSkill(o, 'lightFeet') ? 1.15 : 1) * (o.carrying ? (hasSkill(o, 'steadyHands') ? 1.3 : 1) * (hasSkill(o, 'strongBack') ? 1.2 : 1) : 1);   /* survivor skills */
   const gt = tileOf(goal), gk = gt.x + ',' + gt.y;
@@ -5578,7 +5578,7 @@ function chGo(z, M, f, sp) {   /* one step along the wall toward front f; there,
   if (!z.chT || g < z.chG - 4) { z.chT = tick; z.chG = g; }
   else if (tick - z.chT > CH.press + 1.8 / sp) {   /* a tile takes 1 / sp ticks */ z.chT = tick; z.chG = g; if (g <= CH.near) { const e = edgeBeside(z, f.m); if (e && M.fronts.some((q) => q.e === e && q.k === k && q.in === f.in)) { chHit(z, e, f); return true; } } if (g <= 40) z.chW = tick + 60 + (z.phase | 0) % 60; }   /* held up by the crowd in front: the piece beside it, if it stands at the wall next to the foot; farther back it stands and waits a moment */
   if (z.chW > tick && g <= 40) { z.moving = false; z.faceW = f.m; return true; }
-  if (z.alphaNear) sp *= 1.2; if (litAt(z.w)) sp *= .75; if (!z.dh && !isNight()) sp *= DAY_SLOW;   /* as followPath */
+  if (z.alphaNear) sp *= 1.2; if (litAt(z.w)) sp *= .75; if (!z.dh && !isNight() && !lnWaveOn()) sp *= DAY_SLOW;   /* as followPath */
   let t; const j = ((z.phase * 7.3) % 1 - .5) * .5;
   if (g === 0) { const v = f.e.s === 'v'; t = v ? { x: f.m.x + (x + .5 > f.m.x ? .35 : -.35), y: f.m.y + j } : { x: f.m.x + j, y: f.m.y + (y + .5 > f.m.y ? .35 : -.35) }; }
   else { let bk = k, bg = g; const m = M.go[k]; for (let d = 0; d < 8; d++) if (m & (1 << d)) { const q = k + CH_DX[d] * ROWS + CH_DY[d], c = F[q] + (d < 4 ? 10 : 14); if (F[q] < g && c <= bg + 1) { bg = c - 1; bk = q; } }
@@ -9632,6 +9632,7 @@ function showEventPopup(o) { if (testHas()) return;   /* the gun truck test: no 
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
+  if (lnWaveOn()) { const i = eventQueue.findIndex((e) => !e.auto || e.encRef); if (i > 0) eventQueue.unshift(eventQueue.splice(i, 1)[0]); }   /* a card the player tapped for, or a trip's choice, passes the ones that wait */
   if (S.cut || gtCtl() || ctOn() || (lnWaveOn() && eventQueue[0].auto && !eventQueue[0].encRef)) { clearTimeout(nextEventPopup.t);   /* in the Loudest Night only cards nobody tapped for wait; the player's own and a trip's choice still open */ nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
   if (eventQueue[0].calm && fightNear() && nowH() - (eventQueue[0].calmH ??= nowH()) >= 8) eventQueue[0].calm = false;   /* not for ever: a lone zombie in town is a fight too */
   if (eventQueue[0].calm && fightNear()) { const i = eventQueue.findIndex((q) => !q.calm); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); else { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; } }   /* 27 Dec (playtest): a Banner's party opened in the middle of an attack; it waits until the town is quiet */
@@ -11389,8 +11390,9 @@ function lnWave(k) { const f = S.finale; if (!f || !f.ln || k > LNW.waves || f.w
   lnMark();
   const L = lnFriendList(), come = k < LNW.waves ? L.slice(k - 1, k) : L.slice(k - 1); for (const fk of come) lnFriends(fk); saveGame(); }
 function lnMark() { if (alerts.has('finale')) return; note('critical', `Wave ${S.finale.wave} of ${LNW.waves}`, { key: 'finale', icon: '🚨', threats: true, live: () => lnWaveOn() && !S.won, dyn: () => `Wave ${S.finale ? S.finale.wave : LNW.waves} of ${LNW.waves} · ${lnLeft()} left` }); }   /* the one sign of the night; it changes by itself */
+const LN_HELD = [];   /* news that came in the night, shown after it (05-alerts.js notif); at most the last four */
 function lnPill() {   /* the wave, in sight: one small pill under the top bar, gone with the night */
-  let e = $('lnPill'); if (!lnWaveOn() || !S.finale.wave || S.won) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'lnPill'; document.body.appendChild(e); } const t = `Wave ${S.finale.wave} of ${LNW.waves}`; if (e.textContent !== t) e.textContent = t; }
+  let e = $('lnPill'); if (!lnWaveOn() || !S.finale.wave || S.won) { if (e) e.remove(); if (!lnWaveOn() && LN_HELD.length) for (const a of LN_HELD.splice(0)) notif(...a); return; } if (!e) { e = document.createElement('div'); e.id = 'lnPill'; document.body.appendChild(e); } const t = `Wave ${S.finale.wave} of ${LNW.waves}`; if (e.textContent !== t) e.textContent = t; }
 function lnFriends(fk) {   /* this friend's fighters walk in from the road and stand inside the fence, where the dead press */
   const D = LN_FRIENDS[fk]; if (!D) return; const G = S.lnf || (S.lnf = { leg: 'stay', ppl: [] }); if (G.ppl.some((q) => q.fk === fk)) return; G.leg = 'stay';
   const P = frPosts(), r = frRoad(), armed = fk === 'quar' && fhArmed(), lv = Math.max(3, Math.min(14, (S.lvl || 1) - 2)) + (armed ? 3 : 0), n0 = G.ppl.length;
@@ -11401,11 +11403,11 @@ function lnFriendsTick() { const G = S.lnf; if (!G) return; if (!lnWaveOn() && G
   const r = frRoad(); for (const q of G.ppl) frAI(q, G, r); G.ppl = G.ppl.filter((q) => !q.gone); if (!G.ppl.length) S.lnf = null; }
 function lnWaveTick() {   /* from lnTick: the next wave as soon as the wall is clear */
   const f = S.finale; if (!f || !f.ln || !f.wave || S.won) return; lnMark(); if (tick - (f.t0 || 0) < LNW.beat || lnLeft()) return; if (f.wave < LNW.waves) lnWave(f.wave + 1); else lnWon(); }
-function lnWon() { const f = S.finale; if (!f || !f.ln || S.won) return; f.q = []; winGame(); }   /* the ending screen carries Lena's and Amy's lines (17b) */
+function lnWon() { const f = S.finale; if (!f || !f.ln || S.won) return; f.q = []; for (const z of S.z) if (z.pg) { z.hp = 0; z.escaped = true; } winGame(); }   /* the ending screen carries Lena's and Amy's lines (17b) */
 function lnHour() {   /* from finaleHour, each game hour of the night */
   const f = S.finale; if (!f || !f.ln || S.won) return; f.hrs = (f.hrs || 0) + 1;
   const alive = popAll(), need = Math.ceil((f.pop0 || 2) / 2);
-  if (alive < need) { S.finale = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; if (!z.human && (z.type === 'boss' || z.boss)) { z.hp = 0; z.escaped = true; } if (z.pg) { z.hp = 0; z.escaped = true; } }); S.bossOn = null; S.mobLeft = 0; alerts.delete('finale');   /* the bosses came with no card: they go with the night (audit) */ renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>${lnWord("You can broadcast again", "You can try again", "You can call again")} from day ${S.signalAgain}.` }); return; }
+  if (alive < need) { S.finale = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; if (!z.human && (z.type === 'boss' || z.boss || z.mob)) { z.hp = 0; z.escaped = true; } if (z.pg) { z.hp = 0; z.escaped = true; } }); S.bossOn = null; S.mobLeft = 0; alerts.delete('finale');   /* the bosses came with no card: they go with the night (audit) */ renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>${lnWord("You can broadcast again", "You can try again", "You can call again")} from day ${S.signalAgain}.` }); return; }
   if (f.wave < LNW.waves && f.hrs >= LNW.late * f.wave) lnWave(f.wave + 1);   /* so the night cannot outlast itself: the next wave after three hours at the latest */
   else if (f.wave >= LNW.waves && f.hrs >= LNW.late * (LNW.waves + 1)) lnWon(); }
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
@@ -16618,7 +16620,7 @@ EXP_ENC.hal = { title: '📺 HAL', text: C6_HAL + "Channel 6's newsreader. He op
   { id: 'leave', label: 'Shut the door on him', safe: true, winT: 'The squad shut the studio door on Hal.' }] };
 const c6Store = () => scStore().c6 || null, c6Done = () => !!chose('ch6');
 function c6Hour() {   /* from slHour: at level 12 the studio comes on the map, once */
-  const C = scStore(); if (C.c6 || (S.lvl || 1) < C6_LVL || S.finale || S.won) return; C.c6 = { st: 0 }; vmKnow('channel6'); news('explore', 'New place', 'Channel 6 Studio', () => showExplore()); }
+  const C = scStore(); if (C.c6 || (S.lvl || 1) < C6_LVL || S.finale) return; C.c6 = { st: 0 }; vmKnow('channel6'); news('explore', 'New place', 'Channel 6 Studio', () => showExplore()); }
 function c6Trip() {   /* from tripUpdate: the first trip to the studio carries the scene */
   const t = S.trip, C = scStore(), G = C.c6; if (!phoneOn() || !t || t.dest !== 'channel6' || c6Done() || C.ask || !t.members.length) return; const c = G || (C.c6 = { st: 0 });
   if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 2 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (c6Home) */
@@ -16629,7 +16631,7 @@ function c6Home() { const c = c6Store(); if (c && !c6Done() && c.st && c.st < 3)
 const c6Army = (n) => { const F = fac('quar'); F.att = Math.max(-100, Math.min(100, (F.att || 0) + n)); };
 SL_ASK.ch6 = () => { const who = hvBy('Lena'), army = facStand('quar'), far = army === 'friend' || (fac('quar').att || 0) + C6_TRUST >= 50;
   return { who, sub: 'From the Channel 6 studio, to you', lines: [[who, 'the radio man would play every one of these. or we give day 9 to okafor and make her look at what her army did. your call']], opts: [
-    { id: 'radio', label: '"Give the tapes to the radio."', gain: 'The small camps come on the Loudest Night', lose: army ? "The army's trust cools" : '', fn: () => { if (facStand('quar')) c6Army(-C6_COOL); } },
+    { id: 'radio', label: '"Give the tapes to the radio."', gain: chose('paper') === 'amy' ? 'The small camps come, if Moth reads' : chose('paper') === 'nobody' ? 'The small camps stand with you' : 'The small camps come on the Loudest Night', lose: army ? "The army's trust cools" : '', fn: () => { if (facStand('quar')) c6Army(-C6_COOL); } },
     { id: 'okafor', label: '"Give day 9 to Okafor."', gain: far && army !== 'enemy' ? "The army's trust. Her squad on the Loudest Night" : "The army's trust", lose: "The camps don't come", fn: () => { const F = fac('quar'); F.met = true; c6Army(C6_TRUST); } }] }; };
 /* ---------------- Fort Harlan (level 14; the Loudest Night, step 4, scene 2) ---------------- */
 /* Owner, 28 Dec, on the card "Build Fort Harlan as in the picture?": "Yes, build it". The same shape as the Channel 6 studio (21c): at level 14
@@ -16648,7 +16650,7 @@ EXP_ENC.patrol = { title: '🪖 THE PATROL', text: 'Dead soldiers walk their rou
   { id: 'wait', label: 'Wait for the gap', chk: 'agi', job: { Scavenger: .1 }, win: { xp: 4 }, fail: 'hurt', winT: '{who} found the gap. The squad is in.', failT: 'The patrol turned early and caught {who}.' },
   { id: 'fight', label: 'Fight through', chk: 'fight', win: { ammo: [3, 5], xp: 6 }, fail: 'hurt2', winT: 'The patrol is down: {got}.', failT: 'They fought in step: {who} got hurt.' }] };
 const fhDone = () => !!chose('harlan');
-function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale || S.won) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
+function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
 function fhTrip() {   /* from tripUpdate: the first trip to the fort carries the scene */
   const t = S.trip, C = scStore(); if (!phoneOn() || !t || t.dest !== 'harlan' || fhDone() || C.ask || !t.members.length) return; const c = C.fh || (C.fh = { st: 0 });
   if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 1 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (fhHome) */
@@ -16671,7 +16673,7 @@ SL_ASK.harlan = () => { const who = hvBy('Marcus'), foe = facStand('quar') === '
    town's tower; the fight up the Mast in the story card is not built) | 'amy' (Amy reads every line; the small camps don't come; Moth's
    line the morning after is on the ending screen) | 'nobody' (no broadcast and no horde: the button reads "Door to door", Penhallow's
    text is on its card, and her guards come to the wall in three waves, a fight against people, with the town's friends on the wall;
-   the ending is the quiet valley). The answer can be changed from the Proof row in Files until level 20. Not built: the four door-to-door
+   the ending is the quiet valley). The answer can be changed from the Proof row in Files until the night itself. Not built: the four door-to-door
    scenes (June, Hale, Rook, Okafor). Check: tools/qa/paper_check.js */
 const WP_LVL = 15, WP_GUARDS = 2;   /* raiding parties a wave */
 slScene('paper', [WP_LVL, 20], () => !S.won && (S.banners || []).length >= 3 && slDay(17, 22), [['tx', 'Amy', 'The plant in Sunnyside is still running. Thousands of people in there, eating it every day.'], ['tx', 'Ben', 'So we tell them.'],
@@ -16682,11 +16684,11 @@ SL_ASK.paper = () => { const who = hvBy('Amy'); return { who, lines: [[who, "It'
   { id: 'amy', label: 'Amy reads it', gain: 'Nobody else holds your proofs', lose: "The small camps don't come" },
   { id: 'nobody', label: 'Nobody broadcasts', gain: 'No horns, no great horde', lose: "Sunnyside's guards come for you" }] }; };
 const wpRoad = () => chose('paper') || 'moth', wpDoor = () => wpRoad() === 'nobody', wpReader = () => (wpRoad() === 'amy' && !hvGone('Amy') ? 'Amy' : 'Moth');
-const wpProofs = () => [1, 2, 3].filter(lnProof).length, wpCanChange = () => !!slDone('paper') && (S.lvl || 1) < 20 && !S.ln && !S.finale && !S.won && !scStore().ask;
+const wpProofs = () => [1, 2, 3].filter(lnProof).length, wpCanChange = () => !!slDone('paper') && !S.ln && !S.finale && !S.won && !scStore().ask;   /* until the night itself (audit, 29 Dec: at level 20 a town with no proof had no way to door to door) */
 function wpRow() {   /* the first row of Papers in Files, once the four have talked */
   if (!slDone('paper')) return ''; const R = { moth: 'Moth reads it', amy: 'Amy reads it', nobody: 'Door to door' }[wpRoad()];
   return `<div class="phR flRow" id="wpRow" role="button"><span class="ic">📜</span><span class="tx"><b>Proof · ${wpProofs()} of 3</b><small>${chose('paper') ? R : 'Who reads it?'}</small></span></div>`; }
-function wpWire() { const r = $('wpRow'); if (r) r.onclick = () => { if (!wpCanChange()) return say((S.lvl || 1) >= 20 ? 'It is decided.' : 'Not now.'); if (fightNear()) return say('Not during a fight.'); closeP(); slAsk('paper'); }; }
+function wpWire() { const r = $('wpRow'); if (r) r.onclick = () => { if (!wpCanChange()) return say(S.ln || S.finale || S.won ? 'It is decided.' : 'Not now.'); if (fightNear()) return say('Not during a fight.'); closeP(); slAsk('paper'); }; }
 function wpAsk() {   /* from lnAsk when nobody broadcasts: the proof goes door to door */
   const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length;
   showEventPopup({ title: '🚪 DOOR TO DOOR?', text: `Penhallow: "I understand you've been visiting. How neighbourly. We'll return the call ☀️"<br><b>Her guards come to your wall.</b>`, buttons: [{ label: 'Go', rec: !hurt, fn: () => { if (!signalReady() || lnBusy()) return; S.ln = { d: S.day, st: 'done', door: 1 }; lnNight(); saveGame(); ui(); } }, { label: 'Not yet', rec: !!hurt }] }); }

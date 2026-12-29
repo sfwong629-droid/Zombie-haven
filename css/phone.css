@@ -1221,3 +1221,5 @@ html.phone .clR.pk { background: #c6ff4d; font-size: 32px; }   /* 3D.736: a choi
 .enSay { margin-top: 10px; font-size: 15px; line-height: 1.5; opacity: .92; } .enSay b { color: #f2b84a; font-weight: 700; margin-right: 6px; }
 .lnT.lena b { color: #f2b84a; }
 #lnPill { position: fixed; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 142px); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(160, 28, 28, .92); color: #fff; font: 800 14px/1 var(--f, system-ui); letter-spacing: .02em; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); pointer-events: none; white-space: nowrap; }
+.lnF > * { flex-shrink: 0; } .lnF .lnTx { flex: 1 1 0; min-height: 0; overflow-y: auto; } .lnF .lnLine { min-height: 0; }   /* 29 Dec (audit): the OK button stays on short screens; the texts scroll */
+@media (max-height: 700px) { .lnF { padding-top: calc(24px + env(safe-area-inset-top)); gap: 8px; } .lnLine p { font-size: 16px; } .lnT { font-size: 14.5px; padding: 7px 12px; } .lnGo { padding: 12px; } }

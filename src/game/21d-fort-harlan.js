@@ -15,7 +15,7 @@ EXP_ENC.patrol = { title: '🪖 THE PATROL', text: 'Dead soldiers walk their rou
   { id: 'wait', label: 'Wait for the gap', chk: 'agi', job: { Scavenger: .1 }, win: { xp: 4 }, fail: 'hurt', winT: '{who} found the gap. The squad is in.', failT: 'The patrol turned early and caught {who}.' },
   { id: 'fight', label: 'Fight through', chk: 'fight', win: { ammo: [3, 5], xp: 6 }, fail: 'hurt2', winT: 'The patrol is down: {got}.', failT: 'They fought in step: {who} got hurt.' }] };
 const fhDone = () => !!chose('harlan');
-function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale || S.won) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
+function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
 function fhTrip() {   /* from tripUpdate: the first trip to the fort carries the scene */
   const t = S.trip, C = scStore(); if (!phoneOn() || !t || t.dest !== 'harlan' || fhDone() || C.ask || !t.members.length) return; const c = C.fh || (C.fh = { st: 0 });
   if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 1 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (fhHome) */
