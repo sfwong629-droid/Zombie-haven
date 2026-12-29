@@ -28,8 +28,8 @@ function tollGrab(z) {   /* rai: at the store. The sack fills while everyone can
   if (z.sackT-- > 0) return; const n = tollSack(z); z.sackT = null; z.mode = 'rflee'; z.path = null;
   if (n < 1) { tollSay(z, 'There\'s nothing here!'); return; }
   S.mat -= n; flow('mat', 'The Toll Kings', -n); z.loot.mat += n; z.carried += n; floats.push({ w: { ...z.w }, t: `−${n} ` + SHORT_ICON.mat + ' stolen', col: '#ff8a7a', a: 70 }); }
-const tollLoot = (z) => z.carried > 0 && !z.ab && tollMan(z);   /* on the run with a sack: Take command and the Fight button know him (10d, 10o) */
-const tollRun = (z) => (z.carried > 0 && tollMan(z) ? (z.ftk ? TOLL.heavy : .85) : 1);
+const tollLoot = (z) => (z.part || (z.carried > 0 && tollMan(z))) && !z.ab;   /* on the run with a sack: Take command and the Fight button know him (10d, 10o) */
+const tollRun = (z) => (z.part ? FD.slow : z.carried > 0 && tollMan(z) ? (z.ftk ? TOLL.heavy : .85) : 1);
 const tollUp = (s) => s && s.hp > 0 && s.w && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && !insideBuilding(s);
 function tollShout(T, z, k, line) { (T.sd ||= {}); if (T.sd[k] || !z) return; T.sd[k] = 1; tollSay(z, line); }   /* each of them once a raid */
 function tollPlan(T) {   /* twice a second while the truck stands there: who does what */
