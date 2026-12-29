@@ -15795,7 +15795,7 @@ function ftkWalk(q, to) { const d = dist(q.w, to); if (d < .06) { q.moving = fal
 
 /* ---- every tick ---- */
 function ftkTick() {
-  if (tick % 30 === 9) ftkQueue(); fdTick(); const T = S.ftk; if (!T) return; if (!T.path || T.path.length < 2 || !T.w || !FTK_BY[T.k]) { S.ftk = null; return; } T.t++; if (T.bark && --T.bark.f <= 0) T.bark = null; if (T.hitT > 0) T.hitT--;
+  if (tick % 30 === 9) ftkQueue(); foundryTick(); const T = S.ftk; if (!T) return; if (!T.path || T.path.length < 2 || !T.w || !FTK_BY[T.k]) { S.ftk = null; return; } T.t++; if (T.bark && --T.bark.f <= 0) T.bark = null; if (T.hitT > 0) T.hitT--;
   if (T.leg === 'wreck') { if (T.t > FTK.wreck && (T.t > FTK.wreck * 3 || !ftInView(T.w))) S.ftk = null; return; }
   if (T.job === 'raid') ftkRaidTick(T); else ftkVisitTick(T); if (S.ftk === T && T.pull) ftkHaul(T); }
 function ftkRaidTick(T) {
@@ -16185,11 +16185,11 @@ const fdLive = () => { const P = S.fdB; return P && !P.up ? world.buildings.find
 const fdClear = () => { for (const b of world.buildings) if (b.fdQ != null) delete b.fdQ; };   /* it stands whole again */
 const fdCrew = () => S.z.filter((z) => z.hp > 0 && !z.escaped && fdMan(z) && RK(z).lift);
 const fdUsed = (b) => S.sv.some((q) => q.careAt === b || (insideBuilding(q) === b && (q.sleeping || ['down', 'hospital', 'hiding'].includes(q.mode)))) || !!(S.hx && S.hx.b === hxKey(b));
-function fdPick(from, no = []) {   /* the one they want: worth having, not far, few fighters round it */
+function foundryPick(from, no = []) {   /* the one they want: worth having, not far, few fighters round it */
   let best = null, bs = 1e9; for (const b of world.buildings) { const i = FD_TAKE.indexOf(b.type); if (i < 0 || b.burnt || b.unpaid || b.upg || b.veh || b.fire > 0 || no.includes(b.x + ',' + b.y) || fdUsed(b)) continue; const d = Wd.doorPoint(b), s = i * 1.2 + dist(from, d) * .5 + tollEyes(d, 4) * 3 + rnd() * 4; if (s < bs) { bs = s; best = b; } } return best; }
 function fdPack(b) { const { upg, ...k } = bKeep(b); return { ...(b.staff ? { who: b.staff.id } : {}), type: b.type, x: b.x, y: b.y, rot: (b.rot | 0) & 3, w: b.w, h: b.h, q: b.q, a: b.a, ...k }; }
 function fdArrive(Z) {   /* spawnRaid: who they are today */
-  const F = fac('foundry'), T = S.ftk; if (F.took || S.day < (F.fdNext || 0) || S.crisis || !T || T.k !== 'foundry' || T.job !== 'raid' || !Z.some((z) => z.ftk)) return; const b = fdPick(T.path[T.path.length - 1]); if (!b) return; T.max = Math.round(T.max * FD.hull); T.hp = T.max;
+  const F = fac('foundry'), T = S.ftk; if (F.took || S.day < (F.fdNext || 0) || S.crisis || !T || T.k !== 'foundry' || T.job !== 'raid' || !Z.some((z) => z.ftk)) return; const b = foundryPick(T.path[T.path.length - 1]); if (!b) return; T.max = Math.round(T.max * FD.hull); T.hp = T.max;
   S.fdB = { type: b.type, x: b.x, y: b.y, work: 0, need: FD.need + FD.lvl * (S.lvl || 1), no: [] }; const L = Z.filter((z) => z.ftk && !z.leader && !z.esc), n = Math.max(1, Math.floor(L.length / 3));
   L.forEach((z, i) => { z.kind = i < n ? 'brute' : 'breaker'; z.hp = z.max = Math.round(zombieTypes.raider.hp * danger() * FAC_RAID.foundry.hp * RK(z).hp); z.wpn = i < n ? 'shield' : raiderWeapon('breaker'); z.pw = (1 + (danger() - 1) * .5) * raiderHit(z.wpn); }); }
 function fdRam(T) {   /* the truck has stopped: whatever stands right in front of it is hit. Stone (its key is still 'metal') and the Electric Fence hold, and hurt the truck */
@@ -16199,33 +16199,33 @@ function fdSide(b, z) {   /* a free spot beside it, not all in the same place */
   const L = []; for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) { const in1 = (x >= b.x && x < b.x + b.w) || (y >= b.y && y < b.y + b.h); if (Iso.footprintContains(b, x + .5, y + .5) || !in1 || !Wd.walkable(world, x, y) || world.buildings.some((q) => Iso.footprintContains(q, x + .5, y + .5))) continue; L.push({ x: x + .5 + (b.x + b.w / 2 > x + .5 ? .2 : -.2) * (x < b.x || x >= b.x + b.w ? 1 : 0), y: y + .5 + (b.y + b.h / 2 > y + .5 ? .2 : -.2) * (y < b.y || y >= b.y + b.h ? 1 : 0) }); }
   const C = fdCrew(); return L.length ? L[Math.max(0, C.indexOf(z)) * 2 % L.length] : Wd.doorPoint(b); }
 function fdLost(z) {   /* no way to it, or it burned down, or a patient lies in it: another one, twice at most */
-  const P = S.fdB; if (!P || P.up) return; fdClear(); P.no.push(P.x + ',' + P.y); const b = P.no.length > 2 ? null : fdPick(z.w, P.no); for (const q of fdCrew()) { q.fdS = null; q.fdD = 0; q.path = null; q.ftkF = 0; if (!b) q.mode = 'rflee'; }
+  const P = S.fdB; if (!P || P.up) return; fdClear(); P.no.push(P.x + ',' + P.y); const b = P.no.length > 2 ? null : foundryPick(z.w, P.no); for (const q of fdCrew()) { q.fyS = null; q.fyD = 0; q.path = null; q.ftkF = 0; if (!b) q.mode = 'rflee'; }
   if (b) Object.assign(P, { type: b.type, x: b.x, y: b.y, work: 0 }); else S.fdB = null; }
 function fdGo(z) {   /* rai: a Breaker, or a shield. true: nothing else to do */
   const T = S.ftk, P = S.fdB; if (!fdMan(z) || z.leader || z.esc || z.mode === 'rflee' || !P || !T || T.leg !== 'stop') return false; if (!RK(z).lift) return fdGuard(z);
   if (P.up) { z.mode = 'rflee'; z.path = null; return false; }
   const f = S.sv.find((s) => tollUp(s) && s.target === z && dist(s.w, z.w) < 1.3); if (f) { z.target = f; z.mode = 'zchase'; z.path = null; return true; }   /* hit back, then go on */
   const b = fdLive(); if (!b || (!P.work && fdUsed(b))) { fdLost(z); return true; }
-  if (!z.fdS) z.fdS = fdSide(b, z);
-  if (dist(z.w, z.fdS) > .35 && !z.fdD) { z.mode = 'rsneak'; const r = followPath(z, z.fdS, zombieTypes.raider.chase * 1.2); z.moving = r === 'moving'; if (r === 'fail') { if ((z.ftkF = (z.ftkF || 0) + 1) < 5) { z.path = null; z.fdS = z.ftkF > 2 ? { ...Wd.doorPoint(b) } : null; } else fdLost(z); } else if (r === 'arrived') z.fdD = 1; return true; }
-  if (z.fdD && dist(z.w, z.fdS) > 1) { z.fdD = 0; z.path = null; return true; }
-  z.fdD = 1; z.goalB = b; z.moving = false; z.path = null; z.mode = 'rsmash'; if (!(z.stateTicks > 91)) z.stateTicks = 250; z.stateTicks--; tollShout(T, z, 'fd', 'Take the whole thing!'); P.work++; if (z.stateTicks % 40 === 0) { b.hitT = 8; SFX('wall_wood', { x: b.x + b.w / 2, y: b.y + b.h / 2 }); }
+  if (!z.fyS) z.fyS = fdSide(b, z);
+  if (dist(z.w, z.fyS) > .35 && !z.fyD) { z.mode = 'rsneak'; const r = followPath(z, z.fyS, zombieTypes.raider.chase * 1.2); z.moving = r === 'moving'; if (r === 'fail') { if ((z.ftkF = (z.ftkF || 0) + 1) < 5) { z.path = null; z.fyS = z.ftkF > 2 ? { ...Wd.doorPoint(b) } : null; } else fdLost(z); } else if (r === 'arrived') z.fyD = 1; return true; }
+  if (z.fyD && dist(z.w, z.fyS) > 1) { z.fyD = 0; z.path = null; return true; }
+  z.fyD = 1; z.goalB = b; z.moving = false; z.path = null; z.mode = 'rsmash'; if (!(z.stateTicks > 91)) z.stateTicks = 250; z.stateTicks--; tollShout(T, z, 'fd', 'Take the whole thing!'); P.work++; if (z.stateTicks % 40 === 0) { b.hitT = 8; SFX('wall_wood', { x: b.x + b.w / 2, y: b.y + b.h / 2 }); }
   const q = P.work > 60 ? Math.max(0, 3 - Math.floor(P.work / P.need * 4)) : null; if (q !== null) b.fdQ = q; if (P.work >= P.need) fdLift(b); return true; }
-const fdAlert = (n) => { const P = S.fdB; note('critical', `The Foundry wants your ${fdNm(P)}`, { key: 'raidFd', icon: '🔨', log: `${n} Foundry raiders are coming to take your ${fdNm(P)} apart and drive off with it.`, at: () => { const b = fdLive(); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : S.ftk ? S.ftk.w : null; }, live: () => S.fdB === P && !P.up, dyn: () => (P.work > 60 ? `Taking your ${fdNm(P)} apart · ${Math.min(99, Math.round(P.work / P.need * 100))}%` : `The Foundry wants your ${fdNm(P)}`) }); };   /* also after a load (restoreAlerts) */
+const fdAlert = (n) => { const P = S.fdB; note('critical', `The Foundry wants your ${fdNm(P)}`, { key: 'raidFd', icon: '🔨', log: `${n} Foundry raiders are coming to take your ${fdNm(P)} apart and drive off with it.`, at: () => { const b = fdLive(); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : S.ftk ? S.ftk.w : null; }, live: () => S.fdB === P && !P.up && !P.off, dyn: () => (P.work > 60 ? `Taking your ${fdNm(P)} apart · ${Math.min(99, Math.round(P.work / P.need * 100))}%` : `The Foundry wants your ${fdNm(P)}`) }); };   /* also after a load (restoreAlerts) */
 const fdUpAlert = () => { const P = S.fdB; note('critical', `They have your ${fdNm(P)}!`, { key: 'fdUp', icon: '🔨', log: `The Foundry took the ${fdNm(P)} apart and is carrying it to their truck. Stop the truck and it goes back up.`, at: () => (S.ftk ? S.ftk.w : null), live: () => !!(S.fdB && S.fdB.up), dyn: () => `They have your ${fdNm(P)}! Stop the truck` }); };
 function fdLift(b) {   /* it is in pieces: each of them takes one, and runs */
   const P = S.fdB, T = S.ftk, C = fdCrew().filter((z) => !z.ab && z.mode !== 'rflee'); P.up = fdPack(b); releasePost(b); P.parts = C.length; for (const q of S.sv) if (q.mode === 'hiding' && q.hideAt === b) slipOut(q, b); world.buildings = world.buildings.filter((q) => q !== b); Wd.bump(world); if (selected && selected.ref === b) { selected = null; closeP(); }
-  for (const z of C) { z.part = 1; z.goalB = null; z.fdS = null; z.fdD = 0; z.mode = 'rflee'; z.target = null; z.path = null; z.ftkF = 0; } tollShout(T, C[0], 'fdUp', 'Got it! Go!'); SFX('breach');
+  for (const z of C) { z.part = 1; z.goalB = null; z.fyS = null; z.fyD = 0; z.mode = 'rflee'; z.target = null; z.path = null; z.ftkF = 0; } tollShout(T, C[0], 'fdUp', 'Got it! Go!'); SFX('breach');
   fdUpAlert(); ui(); }
 const fdHave = () => { const P = S.fdB, T = S.ftk; return !!(P && P.up && T && (T.fdIn || 0) >= Math.max(1, Math.ceil(P.parts * FD.part))); };   /* enough of it is on the truck */
 function fdGuard(z) {   /* a shield: between you and the ones who work or carry, or back at the truck when you go for it */
   const T = S.ftk, P = S.fdB, b = fdLive(), v = zombieTypes.raider.chase, load = S.z.filter((q) => q.part && q.hp > 0 && !q.ab), c = b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : T.w; let t = null, td = 1e9;
   for (const s of S.sv) if (tollUp(s)) { const near = s.target === T ? dist(s.w, T.w) < 6 : load.includes(s.target) ? dist(s.w, s.target.w) < FD.cover : s.target === z ? dist(s.w, z.w) < 5 : dist(s.w, c) < FD.guard; if (near) { const d = dist(s.w, z.w); if (d < td) { td = d; t = s; } } }
   if (t) { tollShout(T, z, 'fdG', 'Hold them off!'); if (td > 4.4) { const r = followPath(z, t.w, v * 1.25); z.moving = r === 'moving'; z.mode = 'rsneak'; if (r !== 'fail') return true; } else { z.target = t; z.mode = 'zchase'; z.path = null; return true; } }
-  z.mode = 'rsneak'; const i = Math.max(0, S.z.filter((q) => fdMan(q) && q.kind === 'brute').indexOf(z)), at = b && !P.up ? (z.fdS && z.fdK === b.x + ',' + b.y ? z.fdS : (z.fdK = b.x + ',' + b.y, z.fdS = (() => { const d = Wd.doorPoint(b), k = tc(Math.floor(d.x + (i % 2 ? 1 : -1)), Math.floor(d.y + 1)); return Wd.walkable(world, Math.floor(k.x), Math.floor(k.y)) ? k : { ...d }; })())) : z.home;
-  if (dist(z.w, at) > .6) { const r = followPath(z, at, v * 1.1); z.moving = r === 'moving'; if (r === 'fail') { z.path = null; if (at === z.fdS) z.fdS = { ...Wd.doorPoint(b || c) }; } } else { z.moving = false; z.path = null; } return true; }
+  z.mode = 'rsneak'; const i = Math.max(0, S.z.filter((q) => fdMan(q) && q.kind === 'brute').indexOf(z)), at = b && !P.up ? (z.fyS && z.fdK === b.x + ',' + b.y ? z.fyS : (z.fdK = b.x + ',' + b.y, z.fyS = (() => { const d = Wd.doorPoint(b), k = tc(Math.floor(d.x + (i % 2 ? 1 : -1)), Math.floor(d.y + 1)); return Wd.walkable(world, Math.floor(k.x), Math.floor(k.y)) ? k : { ...d }; })())) : z.home;
+  if (dist(z.w, at) > .6) { const r = followPath(z, at, v * 1.1); z.moving = r === 'moving'; if (r === 'fail') { z.path = null; if (at === z.fyS) z.fyS = { ...Wd.doorPoint(b || c) }; } } else { z.moving = false; z.path = null; } return true; }
 const fdFits = (type, x, y, d, rot) => { const s0 = sel; sel = { type }; const ok = placeChk(x, y, rot).ok; sel = s0; return ok; };   /* with the Outposts and the guard posts */
-const fdBusy = (b) => { const P = S.fdB, T = S.ftk; if (!P || !T || fdLive() !== b) return false; say('The Foundry is taking it! Fight them off first.', true); return true; };   /* moved, taken down or built up under their hands, it would be a free way out of the raid */
+const fdBusy = (b) => { const P = S.fdB, T = S.ftk; if (!P || !T || P.off || fdLive() !== b) return false; say('The Foundry is taking it! Fight them off first.', true); return true; };   /* moved, taken down or built up under their hands, it would be a free way out of the raid */
 function fdBack(o, why) {   /* it goes up again: on its own spot, or the nearest free one. No room, or there is a new one and one is all a town has: what it cost */
   if (!o || !DEFS[o.type]) return false; const D = DEFS[o.type], d = Wd.rotDef(D, o.rot), nm = D.name, dup = D.one && world.buildings.concat(S.sites || []).some((b) => b.type === o.type); let at = null;
   const mv = moving && !world.buildings.includes(moving) ? moving : null; if (mv) { world.buildings.push(mv); Wd.bump(world); }   /* one in the player's hand can still go back to its spot */
@@ -16243,11 +16243,11 @@ function fdFree(why) { const F = fac('foundry'), o = F.took; if (!o) return ''; 
 function fdPeace(why) {   /* a truce, an alliance or their leader's fall while they are at it: they drop it and go */
   const P = S.fdB, F = fac('foundry'); if (!P) return; if (P.up) fdBack(P.up, why); S.fdB = null; fdClear(); F.fdNext = S.day + FD.rest; for (const z of S.z) if (fdMan(z)) { z.part = 0; if (z.hp > 0) { z.mode = 'rflee'; z.target = null; z.path = null; z.goalB = null; } } if (S.ftk && S.ftk.k === 'foundry' && S.ftk.leg === 'in') ftkOut(S.ftk); }   /* still on the road: it turns round */
 function fdDaily() { const F = (S.fac || {}).foundry; if (F && F.took && (F.goneUntil > S.day || F.ally)) fdFree(F.ally ? 'The Foundry brought it back.' : 'The Foundry scattered and left it behind.'); }
-function fdTick() {   /* every tick, before the truck's own */
+function foundryTick() {   /* every tick, before the truck's own */
   const P = S.fdB, T = S.ftk; if (!P) return; if (!T || T.k !== 'foundry' || T.job !== 'raid' || T.leg === 'wreck') { fdOver(T); return; } { const F = fac('foundry'); if (F.ally || F.goneUntil > S.day) { fdPeace(F.ally ? 'The Foundry put it back.' : 'The Foundry scattered and left it behind.'); return; } }
   if (tick % 20 === 3 && P.up && T.leg === 'stop') { const n = (T.fdIn || 0) + S.z.filter((z) => z.part && z.hp > 0 && !z.escaped).length; if (n < Math.max(1, Math.ceil(P.parts * FD.part))) { fdOver(null); }   /* too few of them left to bring it in */
     else if (fdHave()) for (const z of S.z) if (fdMan(z) && (z.leader || z.esc) && z.hp > 0 && !z.ab && z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; } }   /* it is on the truck: their leader does not stay behind to fight */
-  else if (tick % 20 === 3 && !P.up && P.work && !fdCrew().length) { fdClear(); } }
+  else if (tick % 20 === 3 && !P.up && P.work && !fdCrew().length) { fdClear(); P.work = 0; P.off = 1; } }
 /* their camp: it stands among their own (campBuild, after the camp is turned), and a squad that goes through it, or brings it down, takes it home */
 function fdCamp(H) { const F = fac('foundry'), o = H.raid === 'foundry' && !H.practice && F.took; if (!o || !DEFS[o.type]) return; const d = DEFS[o.type], sz = (a, b) => Math.max(a, b) + ',' + Math.min(a, b), k = sz(d.w, d.h), of = (dead) => H.blds.filter((b) => !b.dead === !dead && !b.special && !b.pris && !b.zcage && !b.keys && DEFS[b.type].role !== 'hq' && sz(b.bw, b.bh) === k), L0 = of(false), L = L0.length ? L0 : of(true); if (!L.length) return;   /* every lot of its size still in ruins: it stands on one of those */
   const b = L.find((q) => q.type === o.type) || L[Math.floor(L.length / 3)]; if (b.dead) Object.assign(b, { dead: false, wasRuin: false, hp: b.max }); Object.assign(b, { type: o.type, name: 'Our ' + d.name, icon: '⭐', ours: 1, loot: { mat: 4 }, items: [], looted: false }); }

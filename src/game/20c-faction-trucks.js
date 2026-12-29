@@ -107,7 +107,7 @@ function ftkWalk(q, to) { const d = dist(q.w, to); if (d < .06) { q.moving = fal
 
 /* ---- every tick ---- */
 function ftkTick() {
-  if (tick % 30 === 9) ftkQueue(); fdTick(); const T = S.ftk; if (!T) return; if (!T.path || T.path.length < 2 || !T.w || !FTK_BY[T.k]) { S.ftk = null; return; } T.t++; if (T.bark && --T.bark.f <= 0) T.bark = null; if (T.hitT > 0) T.hitT--;
+  if (tick % 30 === 9) ftkQueue(); foundryTick(); const T = S.ftk; if (!T) return; if (!T.path || T.path.length < 2 || !T.w || !FTK_BY[T.k]) { S.ftk = null; return; } T.t++; if (T.bark && --T.bark.f <= 0) T.bark = null; if (T.hitT > 0) T.hitT--;
   if (T.leg === 'wreck') { if (T.t > FTK.wreck && (T.t > FTK.wreck * 3 || !ftInView(T.w))) S.ftk = null; return; }
   if (T.job === 'raid') ftkRaidTick(T); else ftkVisitTick(T); if (S.ftk === T && T.pull) ftkHaul(T); }
 function ftkRaidTick(T) {

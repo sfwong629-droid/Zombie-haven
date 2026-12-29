@@ -10,13 +10,23 @@ joined file is exactly the game. Each area starts at a section header line of ga
 ('starts'), which is how --split finds the cuts again. To move a cut or add an area, edit parts.json and run --split.
 The areas still share one scope (game.js is a single function), so the order in parts.json matters.
 """
-import json, os, sys
+import json, os, re, sys
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GAME, DIR = os.path.join(R, 'js', 'game.js'), os.path.join(R, 'src', 'game')
 MAN = os.path.join(DIR, 'parts.json')
 
 def manifest(): return json.load(open(MAN, encoding='utf-8'))
 def joined(): return b''.join(open(os.path.join(DIR, p['file']), 'rb').read() for p in manifest())
+
+def doubled():
+    """All areas share one scope: a second top-level function of the same name silently replaces the first (29 Dec: a raid's fdTick switched off the first day)."""
+    seen, bad = {}, []
+    for p in manifest():
+        for m in re.finditer(r'^(?:async )?function\*? *([\w$]+)', open(os.path.join(DIR, p['file']), encoding='utf-8').read(), re.M):
+            if m[1] in seen: bad.append(f"{m[1]} ({seen[m[1]]}, {p['file']})")
+            seen[m[1]] = p['file']
+    if bad: print('Two functions with one name: ' + ', '.join(bad))
+    return bad
 
 def split():
     lines = open(GAME, 'rb').read().split(b'\n'); parts = manifest(); cuts = [0]
@@ -39,10 +49,11 @@ def check():
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a == ['--split']: split()
-    elif a == ['--check']: sys.exit(0 if check() else 1)
+    elif a == ['--check']: sys.exit(0 if check() and not doubled() else 1)
     elif not a:
         for p in manifest()[1:]:
             first = open(os.path.join(DIR, p['file']), 'rb').read().split(b'\n', 1)[0].decode('utf-8')
             if first != p['starts']: sys.exit(f"{p['file']} no longer starts with its header line. Put the line back, or update 'starts' in src/game/parts.json:\n  {p['starts'][:120]}")
+        if doubled(): sys.exit(1)
         open(GAME, 'wb').write(joined()); print(f'joined {len(manifest())} area files into js/game.js')
     else: sys.exit(__doc__)
