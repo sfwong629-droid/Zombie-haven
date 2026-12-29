@@ -387,7 +387,7 @@ function upgradeSpots(b, n) {
   const top = [...byT.entries()].sort((p, q) => q[1].k - p[1].k).slice(0, 2).map(([t, e]) => 'the ' + DEFS[t].name + (e.n > 1 ? 's' : '')), many = top.length > 1 || [...byT.values()].some((e) => e.n > 1);
   return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear around it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
 }
-function upgradeBuilding(b, place) {
+function upgradeBuilding(b, place) { if (fdBusy(b) || !world.buildings.includes(b)) return false;
   const c = upgradeCheck(b); if (!c.ok) { say(c.why); return false; }
   const n = DEFS[DEFS[b.type].next];
   if (!place && grows(b, n)) { const sp = upgradeSpots(b, n); if (!sp.ok) { say(sp.why, true); return false; } closeP(); startTool({ kind: 'building', type: n.key, rot: b.rot | 0, upgFrom: b }); updatePreview(b.x, b.y); say(`The ${n.name} is ${n.w}×${n.h}: place it (turn it with ↻), then Build.`, true); return false; }

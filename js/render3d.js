@@ -2536,7 +2536,7 @@ if (LOOK2) for (const k in BACKS) { const old = BUILD[k]; BUILD[k] = (P, w, d) =
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();
-function buildingKey(b) { return [b.type, b.x, b.y, b.w, b.h, (b.rot | 0) & 3, b.burnt ? 1 : 0, b.wrecked ? 1 : 0].join(','); }
+function buildingKey(b) { return [b.type, b.x, b.y, b.w, b.h, (b.rot | 0) & 3, b.burnt ? 1 : 0, b.wrecked ? 1 : 0, b.fdQ ?? ''].join(','); }
 function syncDoors() {   /* 3D.28: the game's door point (where survivors enter) follows the door drawn on each 3D building */
   const def = (P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {});
   for (const [k, D] of Object.entries(G.DEFS)) {
@@ -2585,7 +2585,7 @@ function syncBuildings() {
     seen.add(b); const k = buildingKey(b), cur = bGroups.get(b);
     if (cur && cur.key === k) continue;
     if (cur) { scene.remove(cur.g); if (cur.lit) scene.remove(cur.lit); freeTree(cur.g); }
-    const g = makeBuilding(b); scene.add(g); let lit = null; try { if (!b.burnt) { lit = doorLight(b); scene.add(lit); } } catch (e) { lit = null; }
+    const g = makeBuilding(b, b.burnt ? -1 : b.fdQ ?? -1); scene.add(g); let lit = null; try { if (!b.burnt) { lit = doorLight(b); scene.add(lit); } } catch (e) { lit = null; }
     bGroups.set(b, { g, key: k, lit }); changed = true;
   }
   for (const [b, v] of bGroups) if (!seen.has(b)) { scene.remove(v.g); if (v.lit) scene.remove(v.lit); freeTree(v.g); bGroups.delete(b); changed = true; }
@@ -5119,6 +5119,7 @@ const HELD = {   harmonica: () => accMerge(kitProp('harmonica', .22)),   /* what
   sack: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 9).scale(1, 1.15, .9), toon('#a98a5a')), n = new THREE.Mesh(new THREE.CylinderGeometry(.075, .04, .07, 10), toon('#c3a470')); n.position.y = .16; for (const m of [b, n]) { m.castShadow = true; addHull(m, .012); g.add(m); } return g; },
   bucket: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.1, .075, .15, 14, 1, true), toon2('#8f9aa3')), f = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .01, 14), toon('#6e7880')), w = new THREE.Mesh(new THREE.CircleGeometry(.092, 14).rotateX(-Math.PI / 2), toon('#6fb7dc')); f.position.y = -.07; w.position.y = .05; g.userData.water = w; for (const m of [b, f]) { m.castShadow = true; addHull(m, .01); g.add(m); } g.add(w); return g; },
   tub: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.21, .18, .24, 16, 1, true), toon2('#9a6b3f')), w = new THREE.Mesh(new THREE.CircleGeometry(.195, 16).rotateX(-Math.PI / 2), toon('#5fa9d2')); b.position.y = .12; w.position.y = .18; b.castShadow = true; addHull(b, .012); g.add(b); for (const y of [.06, .19]) { const h = new THREE.Mesh(new THREE.TorusGeometry(y > .1 ? .206 : .192, .012, 5, 20).rotateX(Math.PI / 2), toon('#5b6168')); h.position.y = y; g.add(h); } g.add(w); return g; },
+  part: () => { const g = new THREE.Group(); for (const [w, h, d, c, x, y, r] of [[.34, .26, .035, '#7d8a5a', 0, 0, .1], [.05, .5, .05, '#a57a4c', -.1, .02, .35], [.04, .46, .04, '#8b949c', .1, .02, -.28]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(c)); m.position.set(x, y, c === '#7d8a5a' ? 0 : -.04); m.rotation.z = r; m.castShadow = true; addHull(m, .012); g.add(m); } return g; },   /* a piece of a building (20g-foundry-takes.js) */
   cloth: () => { const geo = new THREE.PlaneGeometry(.3, .4, 1, 4), m = new THREE.Mesh(geo, toon2('#8d7a5c')); m.castShadow = true; m.frustumCulled = false; const g = new THREE.Group(); g.add(m); g.userData.row = null; g.userData.m = m; return g; },
   item: () => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(.15, .11, .11), toon('#c98a3d')), l = new THREE.Mesh(new THREE.BoxGeometry(.152, .04, .112), toon('#efe6d0')); m.castShadow = true; addHull(m, .01); g.add(m, l); return g; },
   cup: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.045, .036, .085, 10, 1, true), toon2('#c9d3d6')), w = new THREE.Mesh(new THREE.CircleGeometry(.04, 10).rotateX(-Math.PI / 2), toon('#6fb7dc')); w.position.y = .025; b.castShadow = true; addHull(b, .007); g.add(b, w); return g; },
@@ -5132,6 +5133,7 @@ function heldPut(a, dt) {   /* after the pose of this frame: each thing goes whe
   a.o.updateMatrixWorld(true); const L = B.handL.getWorldPosition(_h1), R = B.handR.getWorldPosition(_h2), fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), sc = a.o.scale.x; let any = false;
   for (const [k, g] of Object.entries(a.held)) { const u = g.userData; g.visible = !!u.on && a.o.visible; if (!u.on) { if (k === 'cloth') u.row = null; continue; } any = true; u.on = false; g.rotation.set(0, a.yaw, 0); g.scale.setScalar(sc);
     if (k === 'sack') { const n = u.n || 0; g.scale.setScalar(sc * (.75 + .14 * n)); if (u.back) { B.chest.getWorldPosition(g.position); g.position.x -= fx * .2 * sc; g.position.z -= fz * .2 * sc; g.position.y += .06 * sc; g.rotation.x = .25; } else { const c = (u.t || 0) % 1.17, j = bump(c, .84, .9, .92, 1.1); g.position.set(a.o.position.x + (fz * .42 + fx * .02) * sc, a.o.position.y + .15 * g.scale.x * (1 - .1 * j), a.o.position.z + (-fx * .42 + fz * .02) * sc); g.scale.y *= 1 - .12 * j; g.scale.x *= 1 + .07 * j; } }
+    else if (k === 'part') { B.chest.getWorldPosition(g.position); g.position.x -= fx * .2 * sc; g.position.z -= fz * .2 * sc; g.position.y += .08 * sc; g.rotation.order = 'YXZ'; g.rotation.x = .12; }
     else if (k === 'harmonica') { g.position.addVectors(L, R).multiplyScalar(.5); g.position.y += .06 * sc; g.rotation.y += Math.PI; }
     else if (k === 'cup') { g.position.addVectors(L, R).multiplyScalar(.5); g.position.x += fx * .02; g.position.z += fz * .02; g.rotation.order = 'YXZ'; g.rotation.x = u.tip || 0; }
     else if (k === 'pack') { if (u.down) { g.position.set(a.o.position.x + (fx * .4) * sc, a.o.position.y + .16 * sc, a.o.position.z + (fz * .4) * sc); g.rotation.y += Math.PI; } else { B.chest.getWorldPosition(g.position); g.position.x -= fx * .17 * sc; g.position.z -= fz * .17 * sc; g.position.y += .02 * sc; g.rotation.order = 'YXZ'; g.rotation.x = .1; } }
@@ -5237,6 +5239,7 @@ function fxWater(a, at, b) {   /* a bucketful on its way into the fire, and the 
 function fxBeat(a) { const x = a.o.position.x + Math.sin(a.yaw) * .5, z = a.o.position.z + Math.cos(a.yaw) * .5, y = a.o.position.y + .25; if (!fxSees(x, z)) return; for (let i = 0; i < 7; i++) fxAdd({ x: x + fr(-.15, .15), y, z: z + fr(-.15, .15), vx: fr(-.9, .9), vy: fr(.7, 1.9), vz: fr(-.9, .9), g: 3, c: FXC.glow, w: .08, w1: .03, life: fr(.35, .6), col: [1, .62, .22], add: 1 }); for (let i = 0; i < 3; i++) fxAdd({ x, y, z, vx: fr(-.5, .5), vy: fr(.3, .7), vz: fr(-.5, .5), dr: 1.6, c: i % 2, w: .2, w1: .55, life: .6, col: SMOKE_C, a: .4, out: .2 }); }
 /* raiders at a building: a Thief fills a sack and looks over the shoulder, then runs with it on the back; a Firebug strikes the wall in time with the damage and throws a torch */
 function raidAct(a, z, dt) {
+  if (z.part) held(a, 'part');
   if (z.carried > 0 && z.mode !== 'rsteal') { const g = held(a, 'sack'); g.userData.back = 1; g.userData.n = Math.min(z.carried, 9); }
   if (a.rdW === undefined && a.weapon) a.rdW = a.weapon; const steal = z.mode === 'rsteal' && !z.hxS && !a.isMov(), burn = z.mode === 'rsmash' && !a.isMov();
   if (!steal && !burn) { if (a.rdOn) { a.rdOn = 0; a.fe = null; a.rdT = 0; a.rdH = null; if (a.rdW) a.setWeapon(a.rdW); } return false; } a.rdOn = 1; a.attacking = false;
@@ -6071,12 +6074,20 @@ function ctSync(dt) {
     if (C) U.last = C.yaw; U.turn.rotation.y = yaw; if (Math.abs(yaw - (U.shY ?? 0)) > .08) { U.shY = yaw; renderer.shadowMap.needsUpdate = true; } const pull = C && C.hold && C.hold.aim ? 1 : 0, want = arm >= 1 ? .56 + pull * .1 : arm <= 0 ? -1.95 : -1.95 + 2.51 * arm; U.a += (want - U.a) * (1 - Math.exp(-dt * (arm <= 0 ? 26 : 9))); U.arm.rotation.z = U.a; U.load.visible = arm > .8 && n > 0; const k = Math.ceil(Math.max(0, n - 1) / 2); for (let i = 0; i < U.spare.length; i++) U.spare[i].visible = i < k; }
   for (const b of q.air) { let o = ctBs.find((e) => e.b === b); if (!o) { o = { b, o: ctCask() }; o.o.scale.setScalar(1.15); o.o.rotation.order = 'YXZ'; ctBs.push(o); scene.add(o.o); } const X = b.w.x * T, Z = b.w.y * T; o.o.position.set(X, groundH(X, Z) + .31 + b.up * T * .62, Z); o.o.rotation.set(b.fly ? b.spin : Math.PI / 2, -b.a + (b.fly ? .4 : 0), 0); o.o.children[0].rotation.y = b.spin * 2; if (!b.fly) o.o.children[3].visible = false; if (b.fuse > 0) o.o.scale.setScalar(1.15 + (14 - b.fuse) * .02); }
   if (ctBs.length) ctBs = ctBs.filter((e) => { if (q.air.includes(e.b)) return true; scene.remove(e.o); freeTree(e.o); return false; }); }
+let fdBox = null;
+function fdCargo() {   /* 20g-foundry-takes.js: the building the Foundry took, on a flat trailer behind their truck */
+  const R = G.S.ftk, P = G.S.fdB, on = !G.S.sh && !G.S.cut && R && R.w && R.k === 'foundry' && P && P.up && (R.fdIn || 0) >= Math.max(1, Math.ceil(P.parts * .5)), k = on ? P.up.type : '';
+  if (fdBox && fdBox.k !== k) { scene.remove(fdBox.g); freeTree(fdBox.g); fdBox = null; } if (!on) return;
+  if (!fdBox) { const o = P.up, g = new THREE.Group(), m = makeBuilding({ ...o, x: 0, y: 0, rot: 0, w: G.DEFS[o.type].w, h: G.DEFS[o.type].h, burnt: false }), s = .92 / Math.max(G.DEFS[o.type].w, 1.25), L = T * .98, W = T * .5, bed = new THREE.Mesh(new THREE.BoxGeometry(L, .07, W), toon('#4a4f55')), bar = new THREE.Mesh(new THREE.BoxGeometry(T * .4, .05, .07), toon('#33373c'));
+    m.position.set(0, .3, 0); m.scale.setScalar(s); bed.position.y = .26; bar.position.set(L / 2 + T * .16, .24, 0); for (const q of [bed, bar]) { q.castShadow = true; addHull(q, .015); g.add(q); } g.add(m); for (const x of [-.28, .1]) for (const z of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .1, 14).rotateX(Math.PI / 2), toon('#222428')); w.position.set(x * T, .15, z * W * .52); w.castShadow = true; addHull(w, .012); g.add(w); } scene.add(g); fdBox = { g, k }; }
+  const d = 1.12 * T; fdBox.g.position.set(R.w.x * T - Math.cos(R.yaw) * d, 0, R.w.y * T - Math.sin(R.yaw) * d); fdBox.g.rotation.y = -R.yaw; }
 function syncVehicles(dt) { gtSync(dt); ctSync(dt);
   const V = G.S.veh || {}, want = new Map(), trip = G.S.trip, gb = V.cart && G.world.buildings.find((b) => b.type === 'garage' && !b.unpaid && !b.burnt && !(b.veh && V[b.veh] && !V[b.veh].waiting));   /* the cart waits in an empty Garage */
   for (const q of G.vehs()) want.set(q.k, { ...q, town: true });   /* 18-vehicles.js says where each one is: in its bay, or on its way */
   if (V.cart && gb && !(trip && trip.veh === 'cart')) want.set('cart', { b: gb, x: 0, z: .02, cart: true });
   { const R = G.S.truck; if (R && R.path && R.path.length > 1) { const i = Math.min(R.path.length - 2, Math.floor(R.i)), f = Math.min(1, R.i - i), a = R.path[i], c = R.path[i + 1]; want.set('gwtruck', { town: true, out: true, go: R.leg !== 'stop', x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f, yaw: Math.atan2(c.y - a.y, c.x - a.x) }); } }   /* 3D.288 the rescue truck */
   { const R = G.S.ftk; if (R && R.w && !G.S.cut) want.set('f_' + R.k, { town: true, out: true, x: R.w.x, y: R.w.y, yaw: R.yaw, go: R.v > .001, wreck: R.leg === 'wreck' && !R.left }); }   /* 20c-faction-trucks.js: raiders or a friend */
+  fdCargo();
   for (const [k, m] of vehShown) if (!want.has(k)) { scene.remove(m); vehShown.delete(k); }
   for (const [k, o] of want) { let m = vehShown.get(k); if (!m) { m = o.town ? vehTown(k) : vehModel(k); scene.add(m); vehShown.set(k, m); }
     if (o.town) { vehMove(m, o, dt); if (o.out && m.userData.fire) { const F = m.userData.fire.userData.f2; F.lvl += ((o.wreck ? .85 : 0) - F.lvl) * Math.min(1, dt * 3); if (o.wreck) { m.userData.body.rotation.set(.09, 0, -.07); m.userData.body.getWorldQuaternion(m.userData.fire.quaternion).invert(); } }   /* the flames face the camera whichever way it stands */ continue; }

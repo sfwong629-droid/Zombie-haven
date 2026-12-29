@@ -284,6 +284,10 @@
   "starts": "/* ---- The Toll Kings come for scrap (Sik Fai, 28 Dec: \"Let do it one at a time. For toll kings, they ask for parts right? So maybe they steal parts?\"; 15-STRONGHOLDS.md section 21)."
  },
  {
+  "file": "20g-foundry-takes.js",
+  "starts": "/* ---- The Foundry takes a building (Sik Fai, 29 Dec, on a broken fence alone: \"It seems kind of petty and useless that they just break the fence. Their raid has to have some impact\"; on the picture: \"Yes, build it\"; 15-STRONGHOLDS.md section 22)."
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },
