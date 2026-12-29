@@ -22,6 +22,7 @@ function leapStart(z, wl) {   /* called where it would start breaking a piece: t
   z.faceB = to; S.leaps = (S.leaps || 0) + 1; return true;
 }
 function leapStep(z) {   /* moves it across while the clip has it in the air; lands, then goes on as before */
+  if (z.leap && z.leap.heap) { heapStep(z); return; }   /* 10r-body-heap.js: over a heap of the dead */
   const L = z.leap; z.moving = false; if (!L) { z.mode = 'idle'; return; }
   const k = LEAP.dur - z.stateTicks, t = Math.max(0, Math.min(1, (k - LEAP.up) / (LEAP.down - LEAP.up))), s = t * t * (3 - 2 * t);
   z.w.x = L.a.x + (L.b.x - L.a.x) * s; z.w.y = L.a.y + (L.b.y - L.a.y) * s; z.air = k >= LEAP.up && k < LEAP.down; z.lift = Math.sin(Math.PI * t);   /* the drawing lifts it this much more (x LEAP.lift), so it clears a person-high fence */

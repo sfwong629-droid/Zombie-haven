@@ -70,7 +70,7 @@ const RESEARCH = {
   bodyArmor: { name: 'Body Armor', rp: 35, mat: 10, desc: 'Craft the Riot Gear and Scrap Plate. Wear the scrap.' },
   gadgets: { name: 'Gadgets', rp: 30, mat: 8, desc: 'Craft stat accessories. Gizmos with stats.' },
 };
-const RECIPES = { blades: ['machete', 'nailbat', 'spear', 'shovel', 'axe', 'roadsign', 'sledge', 'scythe', 'pitchfork', 'iceaxe', 'spiked', 'chainsaw', 'katana'], firearms: ['pistol', 'revolver', 'rifle', 'shotgun', 'crossbow', 'smg', 'harpoon', 'magnum'], bodyArmor: ['biker', 'thorns', 'riot', 'shield', 'bandolier', 'defib', 'bombsuit', 'firecoat', 'hazmat', 'ghillie', 'kevlar', 'plate', 'tactical', 'military', 'swatarmor', 'football', 'army', 'riothelm', 'gasmask', 'swathelm'], gadgets: ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie', 'exting', 'airhorn', 'nailgun', 'flaregun'] };
+const RECIPES = { blades: ['machete', 'nailbat', 'spear', 'shovel', 'axe', 'roadsign', 'sledge', 'scythe', 'pitchfork', 'iceaxe', 'spiked', 'chainsaw', 'katana'], firearms: ['pistol', 'revolver', 'rifle', 'shotgun', 'crossbow', 'smg', 'harpoon', 'magnum'], bodyArmor: ['biker', 'thorns', 'riot', 'shield', 'bandolier', 'defib', 'bombsuit', 'firecoat', 'hazmat', 'ghillie', 'kevlar', 'plate', 'tactical', 'military', 'swatarmor', 'football', 'army', 'riothelm', 'gasmask', 'swathelm'], gadgets: ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie', 'exting', 'airhorn', 'harmonica', 'thermos', 'marbles', 'alarmclock', 'lantern', 'smokebomb', 'detector', 'adrenaline', 'nailgun', 'flaregun'] };
 const researched = (k) => !k || !!(S.res && S.res[k]);
 /* 3D.300 (overnight, W183 first-30-minute fix 6): a guided first research. The first project costs no scrap (the research points are
    enough), and the first Workshop's starter notes cover the cheapest project (12-people.js rpStarter), so it can start the moment it is built. */
@@ -88,6 +88,7 @@ const SEASONS = [
   { id: 'spring', name: 'Spring', icon: '🌱', wet: .45, farm: 1.1 }, { id: 'summer', name: 'Summer', icon: '☀️', wet: .25, farm: 1.15 },
   { id: 'autumn', name: 'Autumn', icon: '🍂', wet: .45, farm: 1 }, { id: 'winter', name: 'Winter', icon: '❄️', wet: .55, farm: .7, snow: true }];
 const SEASON_DAYS = 7;
+const ambKind = () => (titleOn || S.cut ? null : S.sh && S.sh.view && !S.sh.camp ? 'hold' : S.weather && S.weather.kind.startsWith('rain') ? (S.weather.kind === 'rain-heavy' ? 'storm' : 'rain') : S.weather || seasonOf().snow ? 'wind' : isNight() ? 'night' : 'day');   /* the background you hear (js/sound.js) */
 const seasonOf = (day = S.day) => SEASONS[Math.floor((day - 1) / SEASON_DAYS + 2) % 4];
 function forecastFor(day) {   /* planned once per day: 0–2 short spells of rain (or snow in winter) */
   S.fc = S.fc || {}; if (S.fc[day]) return S.fc[day]; const se = seasonOf(day), out = [];
@@ -143,7 +144,7 @@ function collectBonus(b) { statAdd('trays');
   if (!got) { say(`${RES_TITLE[r] || 'Storage'} is full: build more storage to collect.`); return true; }
   if (got < .05) { say(`${RES_TITLE[r] || 'Storage'} is full: build more storage to collect.`); return true; }
   S[r] = (S[r] || 0) + got; b.bonus = Math.max(0, b.bonus - got); b.trayFull = false; if (r !== 'rp') flow(r, TAP_COLLECT ? DEFS[b.type].name : 'Collected bonus', got); if (r === 'water' || r === 'food') { S.produced += got; dayLog[r === 'food' ? 'foodIn' : 'waterIn'] += got; }   /* 3D.164 play-test (4 testers): the day summary always read 'Food +0.0': produce collected from the trays was never counted */
-  floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${Math.round(got)} ${BONUS_RES[r]}`, col: '#C6FF4D', a: 90, big: true }); SFX('reward'); S.collected = (S.collected || 0) + 1; ui(); return true;
+  floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${Math.round(got)} ${BONUS_RES[r]}`, col: '#C6FF4D', a: 90, big: true }); SFX(getSfx(r)); S.collected = (S.collected || 0) + 1; ui(); return true;
 }
 /* the bubbles are small when zoomed in, so a finger gets at least TAP_R px around the middle; the nearest bubble wins */
 const TAP_R = 22;
@@ -185,7 +186,7 @@ function collectNight(b) {
   const room = r === 'rp' ? 1e9 : r === 'mat' ? scrapCap() - (S.mat || 0) : rareCap() - (S[r] || 0);
   if (room < ns.n) { say(`${RES_TITLE[r] || 'Storage'} is full: build more storage to collect.`); return true; }
   S[r] = (S[r] || 0) + ns.n; if (r !== 'rp') flow(r, 'Night shift', ns.n); b.ns = null; S.nsTaps = (S.nsTaps || 0) + 1;
-  floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${ns.n} ${NS_SIGN[r]}`, col: '#b9ccff', a: 90, big: true }); SFX('reward'); ui(); return true;
+  floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${ns.n} ${NS_SIGN[r]}`, col: '#b9ccff', a: 90, big: true }); SFX(getSfx(r)); ui(); return true;
 }
 function hitNight(px, py) { const now = performance.now(); return hitSign(px, py, (b) => b._ns && b._ns.ready && now - b._ns.ms < 600 ? b._ns : null, 1.6); }
 function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
@@ -356,7 +357,7 @@ function ejectFrom(b) {   /* everyone inside a building steps out of the door */
 function startFire(b, n = 30, why = '') {
   if (!world.buildings.includes(b) || b.burnt || (b.safeUntil || 0) > nowH()) return false; const was = b.fire; if (!was) barkSomeone('fire', { b: DEFS[b.type].name }, { pri: 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }); b.fire = Math.max(b.fire || 0, n); if (was) return true;
   ejectFrom(b); S.incidents = (S.incidents || 0) + 1;
-  SFX('alarm'); note('critical', `Fire at the ${DEFS[b.type].name}`, { key: 'fire' + b.x + ',' + b.y, icon: '🔥', log: `${why ? why + ': ' : ''}the ${DEFS[b.type].name} is on fire! Nearby survivors will fight it (uses a little water). If it burns down it must be repaired.`, at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => !!b.fire && world.buildings.includes(b), dyn: () => `Fire at the ${DEFS[b.type].name} · ${Math.round(b.fire)}% · ${S.sv.filter((q) => q.fireAt === b).length} fighting it` });
+  SFX('alarm_fire'); note('critical', `Fire at the ${DEFS[b.type].name}`, { key: 'fire' + b.x + ',' + b.y, icon: '🔥', log: `${why ? why + ': ' : ''}the ${DEFS[b.type].name} is on fire! Nearby survivors will fight it (uses a little water). If it burns down it must be repaired.`, at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => !!b.fire && world.buildings.includes(b), dyn: () => `Fire at the ${DEFS[b.type].name} · ${Math.round(b.fire)}% · ${S.sv.filter((q) => q.fireAt === b).length} fighting it` });
   return true;
 }
 const gapB = (a, b) => Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w), a.y - (b.y + b.h), b.y - (a.y + a.h), 0);
@@ -397,7 +398,7 @@ function breakIn() {   /* a zombie gets into a building; whoever is inside is fo
   if (!pool.length) return false; const b = pool[Math.floor(rnd() * pool.length)], a = Wd.approachPoint(b);
   ejectFrom(b); spawn(0, 0, rnd() < .3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = { x: a.x, y: a.y }; z.mode = 'idle'; z.stateTicks = 0; z.siege = false;
   S.alert = Math.max(S.alert, 900); S.incidents = (S.incidents || 0) + 1;
-  SFX('alarm'); note('critical', `Zombie inside the ${DEFS[b.type].name}`, { key: 'breakin' + b.x + ',' + b.y, icon: '🧟', log: `A zombie broke into the ${DEFS[b.type].name}! Fighters are on their way.`, at: () => z.w, live: () => z.hp > 0 && S.z.includes(z), threats: true }); return b;
+  SFX('alarm_break'); note('critical', `Zombie inside the ${DEFS[b.type].name}`, { key: 'breakin' + b.x + ',' + b.y, icon: '🧟', log: `A zombie broke into the ${DEFS[b.type].name}! Fighters are on their way.`, at: () => z.w, live: () => z.hp > 0 && S.z.includes(z), threats: true }); return b;
 }
 function incidentRoll() {   /* hourly, from day 2: about one incident every 2 days */
   if (S.day < 2 || fdOn() || world.buildings.some((b) => b.fire || b.burnt) || rnd() > 1 / 72) return;   /* about one every 3 days, never while a burnt building waits for repair */

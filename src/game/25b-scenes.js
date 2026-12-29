@@ -19,7 +19,7 @@ let cutLook = 'A';   /* owner, 15 Dec: look A (a bubble over the head, the name 
 const cutRead = (t) => 2500 + 45 * t.length;   /* ms a line stays: about 2.5 s + 45 ms a character */
 const sceneWho = (n) => { const x = S.cut && (S.cut.extras || []).find((q) => q.cutName === n); if (x) return x; const crew = S.sv.slice(0, 4); return crew.find((q) => (q.name || '').split(' ')[0] === n) || crew[CUT_BOY[n]] || crew[0]; };
 function playCut(id, o) {
-  const D = CUTS[id]; if (!D || (S.cut && !(o && o.chain)) || S.sh || gtCtl() || trkRide().length) return false; o = o || {};
+  const D = CUTS[id]; if (!D || (S.cut && !(o && o.chain)) || S.sh || gtCtl() || ctOn() || trkRide().length) return false; o = o || {};
   const crew = S.sv.slice(0, 4), ev = [];
   const C = S.cut = { ph: 'scene', scene: id, t: 0, line: 0, lineT: 0, z0: cutZoom(), cam0: o.cam0 || { x: cam.x, y: cam.y, z: cam.z }, extras: [], later: [], back: o.back || crew.map((q) => ({ w: { ...q.w }, mode: q.mode })), ev, last: 0, timer: 0, cur: null, hr: D.hr != null ? D.hr : null, then: o.then || null, after: o.after || null, props: null, walks: [], zw: [], zs: [] };
   if (o.from) { C.props = o.from.props; C.zs = o.from.zs; C.extras = o.from.extras; C.lift = o.from.lift; C.hr = o.from.hr; }   /* the next act: everything stays as it was until its first cut */
@@ -272,7 +272,7 @@ CUTS.run = { title: '', hr: 4.8,
       [['Marcus', 33.2, 5.45], ['Lena', 33.9, 5.7], ['Ben', 34.5, 5.35], ['Amy', 35.1, 5.65]].forEach(([n, x, y]) => { scPut(C, n, x, y); const j = y - 5.5; scGo(C, n, [[30.9 + j, 5.55 + j * .5], [30.1 + j, 4.3], [29.2, 3.1 + j], [22, 2.7 + j]], SC_RUN, { go: 1 }); });
       scDead(C, [[36.2, 5.1], [36.6, 5.8], [37.2, 5.3], [37.7, 5.9], [35.7, 6.7], [36.4, 7.6]], -9, SC_DEAD * 1.6);
       scHunt(C, 'Walt', [[33.4, 7.9], [32.3, 6.5]], [[31.3, 6.3], [32.9, 6.0]], 1700); scHunt(C, 'Carla', [[31.0, 8.9], [30.7, 7.4]], [[29.7, 7.9]], 2300, .8); scHunt(C, 'Pete', [[33.6, 2.3], [30.9, 2.2]], [[29.9, 1.4], [30.0, 2.1]], 2200, .8); scHunt(C, 'Nell', [[28.1, 4.7], [27.3, 5.1], [26.4, 4.9]], [[25.6, 4.4], [25.9, 5.7]], 1800, .62);
-      scRunner(C, 'Joan', [[31.9, 3.9], [29.2, 2.4], [22, 2.2]]); scRunner(C, 'Ray', [[30.2, 6.1], [27.6, 9.0], [25, 9.4]]); scRunner(C, 'Dee', [[34.6, 6.4], [31.2, 6.0], [30.3, 6.2], [28.6, 8.6]], .95); scRunner(C, 'Gus', [[30.0, 3.1], [26, 2.5], [22, 3.4]], .97); scRunner(C, 'Trish', [[29.3, 2.2], [27.5, .4], [25, -1.5]]); scRunner(C, 'Mina', [[36.2, 5.4], [31, 5.6], [30.1, 4.2], [29, 2.9], [24, 2.5]], .94); }], do: [() => { SFX('scream_a'); }], lines: [] },
+      scRunner(C, 'Joan', [[31.9, 3.9], [29.2, 2.4], [22, 2.2]]); scRunner(C, 'Ray', [[30.2, 6.1], [27.6, 9.0], [25, 9.4]]); scRunner(C, 'Dee', [[34.6, 6.4], [31.2, 6.0], [30.3, 6.2], [28.6, 8.6]], .95); scRunner(C, 'Gus', [[30.0, 3.1], [26, 2.5], [22, 3.4]], .97); scRunner(C, 'Trish', [[29.3, 2.2], [27.5, .4], [25, -1.5]]); scRunner(C, 'Mina', [[36.2, 5.4], [31, 5.6], [30.1, 4.2], [29, 2.9], [24, 2.5]], .94); }], do: [() => { SFX('scream'); }], lines: [] },
     /* the way out, up the road: the four get through, the ones behind them do not all */
     { dip: 1, hr: 5.05, cam: { x: 23.6, y: 3.7, z: 1.75 }, pre: 6.2, post: 0, still: 1, set: [(C) => { scNoDead(C, scStay(C, ['Nell'])); SC_FOUR.forEach((n) => { const [dx, y] = SC_LANE[n]; scPut(C, n, 25.6 + dx, y); scGo(C, n, [[17 + dx, y]], SC_RUN, { go: 1 }); });
       scDead(C, [[29.2, 3.4], [29.6, 4.4], [30.2, 3.8], [30.7, 4.7], [31, 3.1]], -9, SC_DEAD * 1.9, scF(C, 'Nell').by);
@@ -334,7 +334,7 @@ function cutChoice(cb) {
   const pick = (k) => { if (done) return; done = true; el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const now = performance.now(); if (now < ready) { ready = Math.min(t0 + 2500, Math.max(ready, now + 600)); return; } pick(b.dataset.k); }; }); return pick;
 }
 /* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
-function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD || gtCtl() || trkRide().length) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
+function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD || gtCtl() || ctOn() || trkRide().length) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
   return !S.z.some((z) => !z.ab && z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
 function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;

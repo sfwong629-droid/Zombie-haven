@@ -12,7 +12,7 @@ const T = { thief: ['knife', 'cleaver', 'machete', 'katana'], brute: ['nailbat',
   const bad = []; let made = 0;
   for (const [era, lvl] of [[0, 3], [1, 8], [2, 13], [3, 18]]) {
     const r = await p.evaluate(({ lvl }) => { const S = ZH.S; S.lvl = lvl; S.day = Math.max(S.day, 8); const out = [];
-      for (let i = 0; i < 40; i++) { const n0 = S.z.length; ZH.spawnRaid('toll', i % 7 === 6); for (const z of S.z.slice(n0)) out.push([z.kind, z.wpn || null, !!z.leader]); S.z.length = n0; }
+      for (let i = 0; i < 40; i++) { const n0 = S.z.length; ZH.spawnRaid(i % 2 ? 'foundry' : 'toll', i % 7 === 6); for (const z of S.z.slice(n0)) out.push([z.kind, z.wpn || null, !!z.leader]); S.z.length = n0; }
       return out; }, { lvl });
     made += r.length; const kinds = new Set(r.map((x) => x[0])), wrong = r.filter((x) => x[1] !== T[x[0]][era]);
     console.log('era ' + (era + 1) + ' (level ' + lvl + '): ' + r.length + ' raiders, kinds ' + [...kinds].sort().join(' ') + ', weapons ' + [...new Set(r.map((x) => x[0] + '=' + x[1]))].sort().join(' '));
