@@ -71,8 +71,6 @@
   };
   const FX = {   // each: (context, output, start time)
     ...Object.fromEntries(Object.entries(GUNS).map(([k, G]) => [k, (c, o, t) => gun(c, o, t, G)])),
-    bike: (c, o, t) => { tone(c, o, t, 62, .16, 'sawtooth', .035, 50); noise(c, o, t, .07, .03, 260, .8, 'lowpass'); tone(c, o, t + .13, 66, .15, 'sawtooth', .03, 52); },   /* the motorcycle (18e-bait.js): the engine turning over, and revved */
-    rev: (c, o, t) => { tone(c, o, t, 58, .55, 'sawtooth', .1, 170, .04); tone(c, o, t + .5, 170, .6, 'sawtooth', .085, 64); tone(c, o, t, 29, 1.1, 'square', .05, 40, .05); noise(c, o, t, 1, .05, 500, .6, 'lowpass'); },
     shot: (c, o, t) => gun(c, o, t, GUNS.shot_pistol),   /* any gun without its own sound */
     spray: (c, o, t) => {   /* a fire extinguisher: a hard burst of powder that hisses out */
       noise(c, o, t, .05, .3, 900, .8, 'lowpass', 300); noise(c, o, t, .42, .26, 3600, .7, 'bandpass', 1500); noise(c, o, t + .05, .5, .1, 6500, .6, 'highpass');
@@ -83,6 +81,13 @@
     zap: (c, o, t) => { tone(c, o, t, 700, .34, 'sine', .10, 1900, .02); thud(c, o, t + .36, 110, .5, .16); noise(c, o, t + .36, .10, .24, 4200, .9, 'highpass'); tone(c, o, t + .58, 980, .09, 'sine', .09, 980, .004); tone(c, o, t + .76, 980, .09, 'sine', .09, 980, .004); },   /* the Defib Vest: it charges, thumps, and the heart beats again */
     shot_nail: (c, o, t) => { noise(c, o, t, .018, .34, 3400, 1.2, 'highpass'); thud(c, o, t, 170, .24, .05); noise(c, o, t + .03, .13, .13, 5200, .8, 'highpass'); tone(c, o, t + .01, 2100, .05, 'triangle', .05, 1500, .002); },   /* a nail gun: a flat snap and a puff of air */
     shot_harpoon: (c, o, t) => { thud(c, o, t, 90, .34, .14); noise(c, o, t, .03, .26, 1500, 1.2, 'bandpass', 600); noise(c, o, t + .03, .34, .16, 1700, 1.1, 'bandpass', 420); tone(c, o, t + .02, 620, .18, 'triangle', .06, 380, .004); },   /* a harpoon gun: a heavy clunk and a long steel hiss */
+    clock: (c, o, t) => { noise(c, o, t, .05, .12, 1200, 1.2, 'bandpass'); for (let i = 0; i < 26; i++) { const u = t + .38 + i * .058; tone(c, o, u, i % 2 ? 2350 : 2090, .10, 'triangle', .085, i % 2 ? 2340 : 2080, .002); tone(c, o, u, i % 2 ? 5160 : 4720, .05, 'sine', .035, 4700, .002); } },   /* an old alarm clock: thrown, then two bells and a hammer */
+    smoke: (c, o, t) => { thud(c, o, t, 130, .34, .12); noise(c, o, t, .05, .22, 1500, .9, 'lowpass', 500); noise(c, o, t + .04, 1.5, .22, 3600, .7, 'bandpass', 900); },   /* a smoke bomb: a pop and a long hiss */
+    marbles: (c, o, t) => { for (let i = 0; i < 30; i++) { const u = t + Math.pow(i / 30, 1.5) * .95 + Math.random() * .02, f = 2300 + Math.random() * 2600; tone(c, o, u, f, .045, 'sine', .11 * (1 - i / 42), f * .97, .001); if (i % 3 === 0) noise(c, o, u, .012, .10, 4200, 2.5, 'bandpass'); } },   /* glass on the ground, a lot of it */
+    rush: (c, o, t) => { noise(c, o, t, .05, .18, 3200, 1.6, 'bandpass'); tone(c, o, t + .03, 190, .55, 'sawtooth', .06, 760, .05); for (const d of [.10, .24, .48, .60, .82, .93]) thud(c, o, t + d, d % .3 < .13 ? 85 : 70, .42, .10); },   /* a pen's click, then a heart that gets going */
+    beeps: (c, o, t) => { [[0, 880], [.26, 988], [.46, 1175], [.60, 1397], [.70, 1397], [.80, 1397]].forEach(([d, f], i) => tone(c, o, t + d, f, i > 3 ? .09 : .08, 'square', .045, f, .003)); },   /* a metal detector closing in */
+    harmonica: (c, o, t) => { const N = [[0, 440, .55], [.6, 523.25, .28], [.9, 587.33, .55], [1.5, 659.25, 1.05], [2.7, 587.33, .28], [3.0, 523.25, .28], [3.3, 440, .85], [4.4, 392, .28], [4.7, 440, 1.0], [6.0, 523.25, .5], [6.6, 587.33, .28], [6.9, 659.25, .28], [7.2, 783.99, .55], [7.8, 659.25, .9], [8.9, 587.33, .28], [9.2, 523.25, .5], [9.8, 440, .28], [10.1, 392, .28], [10.4, 440, 1.8]];   /* a slow tune of our own in A minor, two reeds a hair apart, a little breath */
+      for (const [d, f, n] of N) { for (const [k, v, w] of [[1, .055, 'sawtooth'], [1.006, .04, 'square'], [2, .012, 'sawtooth'], [f > 600 ? .75 : .667, .018, 'sawtooth']]) tone(c, o, t + d, f * k * .992, n, w, v * .7, f * k, .05); noise(c, o, t + d, n * .8, .012, f * 3, 1.5, 'bandpass'); } },
     airhorn: (c, o, t) => { for (const [d, n] of [[0, .16], [.22, .62]]) for (const f of [466, 554, 698]) tone(c, o, t + d, f, n, 'sawtooth', .055, f * .985, .012); noise(c, o, t, .84, .05, 2600, .8, 'bandpass'); },   /* two blasts, three reeds a little out of tune */
     shot_arrow: (c, o, t) => {   /* a hunting bow: a soft thwip and a low thrum of the limbs */
       noise(c, o, t, .16, .26, 1900, 2.2, 'bandpass', 380); tone(c, o, t, 105, .08, 'sine', .12, 70, .002); noise(c, o, t, .012, .08, 2600, 2);
@@ -236,6 +241,121 @@
     hit: 'hit', hurt: 'hurt', kill: 'kill', groan: 'groan', boss: 'boss', breach: 'breach', down_f: 'down_f', down_m: 'down_m', scream: 'scream_a', gatling: 'gatling_b', dig: 'dig_b' };   /* 3D.357: fights, the dead, and the Screamer's and the Gatling Boss's own sounds; the Digger's scoops (take B, review round 9) with the Digger */
   const NEW_KEYS = ['down_f', 'down_m', 'scream', 'gatling', 'dig'];   /* effects that only the remake has (no old version) */
   for (const [k, n] of Object.entries(NEW_LIVE)) FX[k] = NEWFX[n];
+  /* ---- 28 Dec: the effects Sik Fai picked on the listening page ("New sound effects"). Before, one knock ('hit') stood for every weapon, wall, trap and gate, and
+     one alarm bell for every warning. Mostly recordings (assets/audio/sfx, CREDITS.txt). A phone's speaker plays next to nothing under 300 Hz, so eq() holds that part
+     back and lifts what it can play. Until the recordings have loaded (or if they can't), the old sound plays instead (OLD_FOR). ---- */
+  const rr = (n) => Math.floor(Math.random() * n), jit = (a) => 1 + (Math.random() - .5) * a;
+  const volTo = (c, o, v) => { const g = c.createGain(); g.gain.value = v; g.connect(o); return g; };
+  const eq = (c, o, v, lo, hi) => { const a = c.createBiquadFilter(), b = c.createBiquadFilter(); a.type = 'lowshelf'; a.frequency.value = 220; a.gain.value = lo; b.type = 'peaking'; b.frequency.value = 1700; b.Q.value = .5; b.gain.value = hi; a.connect(b); b.connect(o); return volTo(c, a, v); };
+  const panTo = (c, o, v, pan, lp) => { let d = o; if (c.createStereoPanner) { d = c.createStereoPanner(); d.pan.value = pan; d.connect(o); } if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.connect(d); d = f; } return volTo(c, d, v); };
+  const snip = (c, o, t, k, v, d, rate = 1) => { const b = SFXB[k]; if (!b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + d * .6); g.gain.linearRampToValueAtTime(0, t + d); s.connect(g); g.connect(o); s.start(t, 0, d * rate + .05); };   /* the first d seconds of a recording */
+  const door = (c, o, t) => { sfx(c, o, t, 'dclose3', .18, 1.05); sfx(c, o, t + .01, 'plate2', .06, .7); };   /* a car door */
+  const PICKED = {
+    hit_blunt: (c, o, t) => { sfx(c, o, t, 'punchH' + rr(5), .2, jit(.2)); sfx(c, o, t, 'woodH' + rr(3), .16, .75 * jit(.15)); },
+    hit_fist: (c, o, t) => { sfx(c, o, t, 'punchM' + rr(5), .22, jit(.2)); },
+    hit_blade: (c, o, t) => { sfx(c, o, t, 'knife' + rr(2), .07, 1.15 * jit(.15)); sfx(c, o, t + .05, 'squish' + rr(5), .06, .75 * jit(.2)); sfx(c, o, t + .04, 'punchM' + rr(5), .1, 1.1 * jit(.1)); },
+    hit_axe: (c, o, t) => { sfx(c, o, t, 'punchH' + rr(5), .2, .85 * jit(.1)); sfx(c, o, t, 'chopf' + rr(3), .12, .75 * jit(.15)); sfx(c, o, t + .03, 'squish' + rr(5), .035, .7); },
+    hit_metal: (c, o, t) => { sfx(c, o, t, 'punchH' + rr(5), .18, jit(.15)); sfx(c, o, t, 'metalH' + rr(5), .05, .6 * jit(.12)); },
+    wall_wood: (c, o, t) => { sfx(c, o, t, 'plank' + rr(5), .2, .85 * jit(.2)); sfx(c, o, t + .02, 'woodL' + rr(3), .1, .7 * jit(.2)); if (Math.random() < .3) sfx(c, o, t + .08, 'creak' + rr(3), .02, .7 * jit(.2)); },
+    wall_metal: (c, o, t) => { sfx(c, o, t, 'plate' + rr(5), .16, 1.1 * jit(.2)); sfx(c, o, t + .01, 'chain' + (1 + rr(3)), .05, .8 * jit(.2)); },
+    wall_stone: (c, o, t) => { sfx(c, o, t, 'mining' + rr(5), .2, .9 * jit(.2)); sfx(c, o, t + .06, 'rockf' + rr(3), .05, 1.3 * jit(.2)); },
+    rotburst: (c, o, t) => {   /* the swelling (ROT_FUSE, a second) is rotswell */
+      tone(c, o, t, 95, .35, 'sine', .25, 38, .003); sfx(c, o, t, 'punchH2', .25, .7); [0, .05, .11, .2, .32].forEach((d, i) => sfx(c, o, t + d, 'squish' + i, .13 - i * .018, .62 * jit(.2))); sfx(c, o, t + .02, 'splash0', .09, .8); swell(c, o, t, .7, .1, 800, 120, .01); [.4, .55, .75].forEach((d) => sfx(c, o, t + d, 'squish' + rr(5), .025, 1.3 * jit(.3))); },
+    rotswell: (c, o, t) => { snip(c, o, t, 'bub', .06, .85, .75); tone(c, o, t, 70, .95, 'sine', .05, 130, .3); },
+    trap_log: (c, o, t) => { noise(c, o, t, .32, .07, 300, 1.5, 'bandpass', 900); sfx(c, o, t, 'creak1', .025, .7); sfx(c, o, t + .28, 'plank4', .3, .6); sfx(c, o, t + .28, 'punchH1', .28, .75); [.07, .14, .23].forEach((d) => sfx(c, o, t + .3 + d, 'punchM' + rr(5), .1, .9 * jit(.2))); },
+    trap_spikes: (c, o, t) => { sfx(c, o, t, 'knife1', .05, 1.4); sfx(c, o, t + .02, 'metalH' + rr(5), .02, .9); sfx(c, o, t + .05, 'squish' + rr(5), .08, .7 * jit(.2)); },
+    fence_zap: (c, o, t) => { snip(c, o, t, 'elec' + rr(2), .14, .32, 1.1); for (let i = 0; i < 4; i++) tone(c, o, t + i * .05, 100, .045, 'sawtooth', .05); sfx(c, o, t, 'chain' + (1 + rr(3)), .03, 1); },
+    gate_open: (c, o, t) => { sfx(c, o, t, 'latch0', .05, .9); sfx(c, o, t + .1, 'creak1', .06, .75); sfx(c, o, t + .35, 'dopen1', .1, .8); },
+    door_open: (c, o, t) => { sfx(c, o, t, 'latch0', .05, .9); sfx(c, o, t + .1, 'creak1', .06, .75); sfx(c, o, t + .35, 'dopen1', .1, .8); },   /* a stronghold's doors: the same, but each one is heard */
+    gate_shut: (c, o, t) => { sfx(c, o, t, 'creak2', .03, 1.1); sfx(c, o, t + .3, 'dclose3', .2, .75); sfx(c, o, t + .34, 'plank0', .15, .8); sfx(c, o, t + .52, 'latch0', .07, .8); },
+    gate_push: (c, o, t) => { sfx(c, o, t, 'creak2', .1, .55); sfx(c, o, t + .7, 'plank4', .3, .6); sfx(c, o, t + .72, 'metalH3', .05, .5); sfx(c, o, t + .9, 'plank1', .2, .7); sfx(c, o, t + .75, 'rockf0', .08, .9); },
+    get_food: (c, o, t) => { sfx(c, o, t, 'leaf0', .035, 1.2); sfx(c, o, t + .12, 'cloth1', .05, 1.1); samp(c, o, t + .16, 'glk', N(27), .5, .7); },
+    get_water: (c, o, t) => { sfx(c, o, t, 'pour0', .07, 1.1); samp(c, o, t + .22, 'glk', N(31), .5, .7); },
+    get_scrap: (c, o, t) => { sfx(c, o, t, 'pot2', .06, 1.1); sfx(c, o, t + .1, 'chain2', .03, 1); samp(c, o, t + .18, 'glk', N(24), .5, .7); },
+    get_wood: (c, o, t) => { sfx(c, o, t, 'woodM0', .1, .9); sfx(c, o, t + .09, 'woodM1', .1, 1.05); samp(c, o, t + .18, 'glk', N(22), .5, .7); },
+    alarm_fire: (c, o, t) => { for (let i = 0; i < 12; i++) sfx(c, o, t + i * .105, 'bell2', .1 * (i % 2 ? .8 : 1), i % 2 ? .82 : .8); snip(c, o, t + .2, 'fire0', .25, 2.2, 1.1); },
+    alarm_break: (c, o, t) => { [0, .42].forEach((d) => { sfx(c, o, t + d, 'plank4', .26, .75); sfx(c, o, t + d, 'dclose3', .12, .8); }); const b = t + .85; sfx(c, o, b, 'plank2', .3, .6); sfx(c, o, b, 'glassH1', .08, .8); [.03, .08, .15, .24].forEach((d) => sfx(c, o, b + d, 'glassL' + rr(5), .035, jit(.4))); sfx(c, o, b + .35, 'zgroan3', .14, .95); },
+    alarm_spot: (c, o, t) => { samp(c, o, t, 'timp', N(-9), .45, .9); samp(c, o, t, 'pz', N(3), .8, .4); samp(c, o, t + .09, 'pz', N(9), .9, .8); samp(c, o, t + .1, 'str', N(9), .09, .9, 0, .02, .4); samp(c, o, t + .1, 'str', N(3), .09, .9, 0, .02, .4); },
+    /* the second round of picks: the feeling of a fight, bombs, the phone, everything that drives, Helix's soldiers, the catapult, the heap at the wall */
+    hurt: (c, o, t) => { sfx(c, o, t, 'punchM' + rr(5), .18, jit(.25)); sfx(c, o, t + .01, 'cloth' + rr(4), .05, 1.2 * jit(.3)); if (Math.random() < .4) sfx(c, o, t + .02, 'squish' + rr(5), .03, .8 * jit(.2)); },
+    pop: (c, o, t) => [[0, 27], [.13, 34]].forEach(([d, n], i) => { samp(c, o, t + d, 'vibes', N(n), 1, 1.5); tone(c, o, t + d, N(n) * 2, .3 + i * .15, 'triangle', .07, null, .003); }),   /* a message on the phone: two clear notes */
+    molotov: (c, o, t) => {   /* the bottle breaks, then the fuel catches */
+      sfx(c, o, t, 'smash2', .34, jit(.08)); sfx(c, o, t + .015, 'smash3', .2, 1.12); sfx(c, o, t + .11, 'smash1', .11, 1.2);
+      noise(c, o, t + .2, .75, .3, 380, .6, 'lowpass', 1900); noise(c, o, t + .24, .5, .11, 1500, .8, 'bandpass', 600); snip(c, o, t + .3, 'fire0', .4, 2.5); [.5, .8, 1.15, 1.6, 2.1].forEach((d) => noise(c, o, t + d * jit(.1), .02, .1, 3400, 1, 'highpass')); },
+    blast: (c, o, t) => { sfx(c, o, t, 'tnt', .26, .92 * jit(.06)); sfx(c, o, t + .02, 'tnt', .12, .55); tone(c, o, t, 68, .7, 'sine', .25, 28, .004); swell(c, o, t + .15, 1.8, .05, 600, 70, .08); [.45, .62, .85, 1.1, 1.45].forEach((d, i) => sfx(c, o, t + d, 'dugg' + i % 3, .09 - i * .013, .8 * jit(.3))); },   /* and the dirt coming down */
+    thunder: (c, o, t) => { sfx(c, o, t, 'thFar', .75, 1.15); },
+    truck_start: (c, o, t) => { door(c, o, t); const e = eq(c, o, .9, -9, 7); for (let i = 0; i < 5; i++) { noise(c, e, t + .5 + i * .15, .11, .16, 420, 2, 'bandpass', 330); tone(c, e, t + .5 + i * .15, 74, .1, 'sawtooth', .07, 58); } sfx(c, e, t + 1.28, 'carst', .13, .72); },
+    car_start: (c, o, t) => { door(c, o, t); const e = eq(c, o, .9, -9, 7); for (let i = 0; i < 4; i++) { noise(c, e, t + .5 + i * .12, .09, .12, 700, 2, 'bandpass', 520); tone(c, e, t + .5 + i * .12, 110, .08, 'sawtooth', .05, 90); } sfx(c, e, t + 1, 'carst', .16, 1); },
+    moto_start: (c, o, t) => { sfx(c, o, t, 'latch0', .12, .8); for (let i = 0; i < 2; i++) { noise(c, o, t + .25 + i * .3, .12, .14, 520, 2, 'bandpass', 380); sfx(c, o, t + .25 + i * .3, 'punchM' + rr(5), .06, .7); } sfx(c, o, t + .8, 'carst', .14, 1.45); },   /* the stand, two kicks, and it catches */
+    moto_home: (c, o, t) => { snip(c, o, t, 'skid', .03, .35, 1.2); sfx(c, o, t + .75, 'latch0', .12, .75); sfx(c, o, t + .82, 'plate1', .04, 1.3); },   /* brakes, and the stand */
+    truck_stop: (c, o, t) => { snip(c, o, t, 'skid', .05, .8, .8); noise(c, o, t + .7, .5, .1, 3200, .7, 'highpass', 5200); door(c, o, t + 1.4); door(c, o, t + 1.7); },   /* tyres, the air brake, two doors */
+    veh_home: (c, o, t) => { noise(c, o, t, .5, .1, 3200, .7, 'highpass', 5200); door(c, o, t + .9); },
+    ram: (c, o, t) => { sfx(c, o, t, 'plate' + rr(5), .16, .62 * jit(.15)); sfx(c, o, t, 'punchH' + rr(5), .24, .7 * jit(.15)); sfx(c, o, t + .05, 'squish' + rr(5), .06, .75 * jit(.2)); if (Math.random() < .5) sfx(c, o, t + .16, 'punchM' + rr(5), .12, .8); },
+    wreck: (c, o, t) => {   /* the crash, bits coming off, steam, the engine giving up */
+      sfx(c, o, t, 'crash1', .3, .9); sfx(c, o, t + .05, 'metalH1', .09, .4); sfx(c, o, t + .18, 'smash3', .12, 1); [.75, 1, 1.4].forEach((d, i) => sfx(c, o, t + d, 'plate' + i, .06, .9 + i * .2)); noise(c, o, t + .6, 2.6, .022, 5200, .6, 'highpass', 2600);
+      [0, .22, .5, .62, .98].forEach((d, i) => { const q = t + 1 + d; if (AMBB.trkRun) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = AMBB.trkRun; s.playbackRate.value = .7 - i * .06; g.gain.setValueAtTime(.16, q); g.gain.setValueAtTime(.16, q + .09); g.gain.linearRampToValueAtTime(0, q + .15); s.connect(g); g.connect(o); s.start(q); s.stop(q + .16); } noise(c, o, q, .06, .1, 500, 1, 'bandpass', 200); }); },
+    garage: (c, o, t) => { snip(c, o, t, 'wrench1', .22, 1.5); snip(c, o, t + 1.8, 'drill1', .11, 1.2); [3.2, 3.6, 4].forEach((d) => sfx(c, o, t + d, 'metalH' + rr(5), .13, .8 * jit(.1))); },
+    boots: (c, o, t) => { for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) { const q = t + .06 + i * .5 + (Math.random() + Math.random() - 1) * .055, g = panTo(c, o, 1, (k - 3) * .16, 0); sfx(c, g, q, 'step' + rr(5), .17, .72 * jit(.22)); if (k < 2) sfx(c, g, q + .03, 'dugg' + rr(3), .012, 1.1 * jit(.2)); } },   /* seven soldiers, nearly in step, for two seconds */
+    radio_talk: (c, o, t) => {   /* a soldier's radio: no words to make out */
+      noise(c, o, t, .04, .2, 2400, 1, 'highpass'); snip(c, o, t, 'static', .06, .5); let q = t + .12;
+      for (let i = 0; i < 9; i++) { const L = .07 + Math.random() * .09, f = 118 * jit(.25), s = c.createOscillator(), g = c.createGain(); s.type = 'sawtooth'; s.frequency.setValueAtTime(f, q); s.frequency.linearRampToValueAtTime(f * .9, q + L); g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(.3, q + .015); g.gain.linearRampToValueAtTime(0, q + L);
+        for (const [F, Q] of [[[520, 640, 760, 430], 4], [[1300, 1750, 2100, 1100], 5]]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = F[rr(4)]; b.Q.value = Q; s.connect(b); b.connect(g); } g.connect(o); s.start(q); s.stop(q + L + .01); q += L + (Math.random() < .25 ? .12 : .02); }
+      noise(c, o, q + .05, .13, .13, 2200, 1, 'highpass'); },
+    door_ram: (c, o, t) => { sfx(c, o, t, 'plank4', .3, .7 * jit(.08)); sfx(c, o, t, 'dclose3', .22, .7); sfx(c, o, t + .02, 'metalH' + rr(5), .04, .6); },
+    door_break: (c, o, t) => { PICKED.door_ram(c, o, t); sfx(c, o, t + .02, 'plank2', .32, .55); [.08, .16, .3, .5].forEach((d, i) => sfx(c, o, t + d, 'woodL' + i % 3, .16 - i * .03, .7 * jit(.2))); },
+    cata_pull: (c, o, t) => { [0, .16, .3, .43, .55, .66, .76].forEach((d, i) => sfx(c, o, t + d, 'woodM' + i % 2, .035, 1.5 + i * .05)); sfx(c, o, t + .05, 'creak1', .09, .6); sfx(c, o, t + .5, 'creak2', .07, .7); },
+    cata_loose: (c, o, t) => { sfx(c, o, t, 'latch0', .12, .7); sfx(c, o, t + .02, 'whof', .16, .62); sfx(c, o, t + .1, 'plank4', .34, .5); sfx(c, o, t + .1, 'woodH1', .2, .5); sfx(c, o, t + .2, 'creak2', .05, .5); [.27, .4].forEach((d, i) => sfx(c, o, t + d, 'woodL1', .08 - i * .03, .55)); snip(c, o, t + .16, 'whoo', .07, .7, .8); },
+    barrel_land: (c, o, t) => { sfx(c, o, t, 'plank0', .3, .62); sfx(c, o, t, 'plate1', .1, .7); sfx(c, o, t, 'punchH0', .2, .6); sfx(c, o, t + .17, 'plank3', .12, .75); },
+    barrel_roll: (c, o, t) => { for (let q = 0, g = .085; q < .9; q += g, g *= 1.03) { sfx(c, o, t + q, 'woodL' + rr(3), .08, .55 * jit(.15)); sfx(c, o, t + q + g * .5, 'dugg' + rr(3), .03, .7 * jit(.2)); } },   /* nine tenths of a second of rolling: played again while it rolls */
+    barrel_hit: (c, o, t) => { sfx(c, o, t, 'plank' + rr(5), .17, .8 * jit(.2)); sfx(c, o, t, 'punchM' + rr(5), .2, .85 * jit(.2)); if (Math.random() < .4) sfx(c, o, t + .05, 'squish' + rr(5), .035, .8); },
+    fuse: (c, o, t) => { snip(c, o, t, 'fuse', .1, .35, 1.1); },
+    heap_climb: (c, o, t) => { [0, .2, .33, .55].forEach((d, i) => { sfx(c, o, t + d * jit(.15), 'cloth' + rr(4), .09, .8 * jit(.2)); if (i % 2) sfx(c, o, t + d, 'squish' + rr(5), .025, .6 * jit(.2)); else sfx(c, o, t + d + .04, 'punchM' + rr(5), .06, .65 * jit(.2)); }); },
+    heap_fall: (c, o, t) => { swell(c, o, t, .7, .06, 700, 160, .08); for (let i = 0; i < 9; i++) { const d = .02 + i * .085 * jit(.5), g = 1 - i * .07; sfx(c, o, t + d, 'punchH' + rr(5), .15 * g, .6 * jit(.2)); sfx(c, o, t + d + .02, 'cloth' + rr(4), .08 * g, .7 * jit(.2)); if (i % 3 === 0) sfx(c, o, t + d, 'squish' + rr(5), .05 * g, .55); } },
+    horn: (c, o, t) => { FX.caralarm(c, volTo(c, o, .6), t); },
+  };
+  const PICK_EQ = { hit_blunt: [1, -7, 11], hit_fist: [1, -5, 9], hit_metal: [1.2, -6, 9], hit_blade: [1.3, -2, 4], hit_axe: [1, -5, 5], wall_wood: [1, -5, 9], wall_metal: [1.2, -3, 6], wall_stone: [1.1, -8, 13], trap_log: [1, -5, 11], gate_push: [1, -3, 5], gate_shut: [1, -3, 5], alarm_break: [1, -4, 7], rotburst: [1, -3, 3], rotswell: [1, -3, 3], alarm_spot: [.7, 0, 0],
+    hurt: [1, -5, 9], pop: [1.7, 0, 0], molotov: [1, -3, 4], blast: [1, -4, 6], thunder: [1, -5, 9], ram: [1, -5, 8], wreck: [1, -4, 6], boots: [.7, -2, 6], radio_talk: [.8, -14, 6], door_ram: [1, -5, 7], door_break: [1, -5, 7], cata_loose: [1, -4, 6], barrel_land: [1, -5, 8], barrel_roll: [1, -2, 5], barrel_hit: [1, -5, 9], heap_climb: [1, -3, 6], heap_fall: [1, -4, 7] };   /* level, low part, phone part (dB) */
+  const OLD_FOR = { rotburst: 'alarm', gate_push: 'breach', get_food: 'reward', get_water: 'reward', get_scrap: 'reward', get_wood: 'reward', alarm_fire: 'alarm', alarm_break: 'alarm', alarm_spot: 'alarm', hurt: 'hurt', pop: 'ping', wreck: 'breach', door_break: 'breach', truck_stop: 'chime', horn: 'caralarm', cata_pull: 'chop', cata_loose: 'chop', heap_fall: 'chop' };   /* the rest: 'hit' */
+  const NO_OLD = ['thunder', 'truck_start', 'car_start', 'moto_start', 'moto_home', 'veh_home', 'garage', 'boots', 'radio_talk', 'barrel_roll', 'fuse', 'heap_climb'];   /* silent before: silent until they have loaded */
+  for (const [k, f] of Object.entries(PICKED)) { const old = NO_OLD.includes(k) ? null : FX[OLD_FOR[k] || 'hit'], q = PICK_EQ[k]; FX[k] = (c, o, t) => { if (!SFXB.punchH0 || !SFXB.tnt) { if (old) old(c, o, t); return; } f(c, q ? eq(c, o, ...q) : o, t); }; }
+  Object.assign(GAP, { hit_blunt: 90, hit_fist: 90, hit_blade: 90, hit_axe: 90, hit_metal: 90, wall_wood: 160, wall_metal: 160, wall_stone: 160, trap_log: 300, trap_spikes: 160, fence_zap: 260, gate_open: 5000, gate_shut: 900, gate_push: 1500, get_food: 300, get_water: 300, get_scrap: 300, get_wood: 300, rotburst: 200, rotswell: 700, alarm_fire: 3000, alarm_break: 3000, alarm_spot: 3000,
+    hurt: 110, pop: 200, molotov: 200, blast: 150, thunder: 9000, truck_start: 1500, car_start: 1500, moto_start: 1500, moto_home: 1500, truck_stop: 1500, veh_home: 1500, ram: 90, wreck: 1200, garage: 6000, boots: 1900, radio_talk: 4000, door_ram: 300, door_break: 800, door_open: 350, cata_pull: 500, cata_loose: 300, barrel_land: 200, barrel_roll: 850, barrel_hit: 90, fuse: 320, heap_climb: 450, heap_fall: 700, horn: 3400 });
+  /* guns: the approved shot, lifted above the fight music, with a recorded gunshot under it (his pick: B). [recording, its speed, seconds, level] */
+  const GUN_REC = { shot_pistol: ['gunB', 1.25, .28, 2.6], shot_smg: ['gunB', 1.45, .16, 3], shot_magnum: ['gunC', .9, .45, 2.3], shot_auto: ['gunC', 1.15, .25, 2.6], shot_shotgun: ['gunA', .72, .7, 1.6], shot_rifle: ['gunA', .85, .8, 2.4] };
+  for (const [k, [rec, rate, d, up]] of Object.entries(GUN_REC)) FX[k] = (c, o, t) => { gun(c, eq(c, o, up * .8, -9, 5), t, GUNS[k]); snip(c, o, t, rec, .11 * up * GUNS[k].size, d, rate * jit(.06)); if (d > .6) swell(c, o, t + .1, 1.4, .02 * up, 900, 90, .05); };
+  for (const [k, v] of [['chop', .55], ['ping', .6]]) { const f = FX[k]; FX[k] = (c, o, t) => f(c, volTo(c, o, v), t); }   /* these two were the loudest effects of all */
+  /* ---- the background of a place, under the music: 'day', 'night' (with far-off groans), 'hold' (inside a stronghold: drips, a door somewhere), 'wind' (winter), 'rain' and 'storm'
+     (heavy rain: with far-off thunder); no birds or crickets then. null for none. Loops [name, level, speed, low-pass] ---- */
+  const AMB = { day: [['birds', .12, 1, 0], ['wind', .012, 1, 900]], night: [['crick', .02, 1, 6000], ['wind', .035, .8, 900]], hold: [['wind', .06, .5, 320]], wind: [['wind', .03, .9, 900]],
+    rain: [['rain2', .03, 1, 0], ['rain1', .02, 1, 0]], storm: [['rain2', .06, 1, 0], ['rain1', .04, 1, 0]] };
+  const amb = { kind: null, g: null, src: [], next: 0 };
+  function ambBeds(c, o, t, kind, src) { for (const [k, v, rate, lp] of AMB[kind]) { const b = AMBB[k]; if (!b) continue; const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.connect(panTo(c, o, v, 0, lp)); s.start(t, Math.random() * b.duration); src.push(s); } }
+  function ambSpot(c, o, t, kind) {   /* one small sound out there; how long until the next, in seconds */
+    const pan = Math.random() * 1.6 - .8;
+    if (kind === 'night') { sfx(c, panTo(c, o, .1, pan, 700), t, 'zgroan' + rr(7), 1, .8 * jit(.2)); return 6 + Math.random() * 14; }
+    if (kind === 'hold') { if (Math.random() < .12) { const g = panTo(c, o, .12, pan, 600); FX.gate_shut(c, g, t); } else { const g = panTo(c, o, 1, pan, 0); [0, .16, .33].forEach((d, i) => tone(c, g, t + d, 1500 * jit(.1), .05, 'sine', .018 / (1 + i * 1.6), 2300, .002)); } return 2.5 + Math.random() * 5; }
+    if (kind === 'storm') { FX.thunder(c, panTo(c, o, 1, pan * .6, 0), t); return 14 + Math.random() * 22; }
+    return 1e9; }
+  function ambient(kind) {
+    if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime;
+    if (kind !== amb.kind && (!kind || AMB[kind].every(([k]) => AMBB[k]))) {
+      if (amb.g) { const g = amb.g, L = amb.src; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .8); L.forEach((s) => s.stop(t + 5)); L[0] && (L[0].onended = () => g.disconnect()); }
+      amb.kind = kind; amb.g = null; amb.src = []; if (kind) { amb.g = ctx.createGain(); amb.g.gain.setValueAtTime(0, t); amb.g.gain.setTargetAtTime(1, t, 1.2); amb.g.connect(sfxBus); ambBeds(ctx, amb.g, t, kind, amb.src); amb.next = t + 4; } }
+    if (amb.kind && t > amb.next) amb.next = t + ambSpot(ctx, amb.g, t + .02, amb.kind); }
+  /* ---- engines: one loop of the engine standing and one of it running, crossed over and turned up by how hard it works. The game calls engine() about ten times a second for
+     whatever drives (20f-vehicle-sound.js); an engine it stops calling (gone, off the screen, the game paused) fades out by itself. ---- */
+  const ENG = { truck: ['trk', .12, 7, 1.45, .62, 1.12], car: ['car', .11, 7, 1.45, .62, 1.12], moto: ['mot', .15, 6, 1.9, .55, 1.35] };   /* loops, level, phone part (dB), the idle's top speed, the run's slowest and top speed */
+  const engs = {};
+  function engineGraph(c, o, t, kind, src) { const [k, , hi] = ENG[kind], m = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; m.gain.setValueAtTime(0, t); if (p) { m.connect(p); p.connect(eq(c, o, 1, -9, hi)); } else m.connect(eq(c, o, 1, -9, hi));
+    const one = (n) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = AMBB[k + n]; s.loop = true; g.gain.setValueAtTime(0, t); s.connect(g); g.connect(m); s.start(t, Math.random()); src.push(s); return [s.playbackRate, g.gain]; }; return { m, p, idle: one('Idle'), run: one('Run') }; }
+  function engineSet(e, t, kind, h, lvl, pan) {   /* h: 0 standing … 1 flat out */
+    const [, v, , hiIdle, lo, hi] = ENG[kind], to = (q, x, k) => q.setTargetAtTime(x, t, k); h = Math.max(0, Math.min(1.2, h)); to(e.m.gain, v * lvl, .15); if (e.p) to(e.p.pan, Math.max(-.6, Math.min(.6, pan)), .1);
+    to(e.idle[0], 1 + (hiIdle - 1) * h, .12); to(e.idle[1], Math.max(0, 1 - h), .12); to(e.run[0], lo + (hi - lo) * h, .12); to(e.run[1], Math.min(1.1, h), .12); }
+  function engineOff(id) { const e = engs[id], t = ctx.currentTime; delete engs[id]; e.m.gain.cancelScheduledValues(t); e.m.gain.setTargetAtTime(0, t, .12); e.src.forEach((s) => s.stop(t + 1)); e.src[0].onended = () => { e.m.disconnect(); if (e.p) e.p.disconnect(); }; }
+  function engine(id, kind, h, lvl, pan) {
+    if (!ctx || mode === 'off' || ctx.state !== 'running' || !ENG[kind] || !AMBB[ENG[kind][0] + 'Run'] || !AMBB[ENG[kind][0] + 'Idle']) return; if (engs[id] && engs[id].kind !== kind) engineOff(id);
+    const t = ctx.currentTime, e = engs[id] ||= (() => { const src = []; return Object.assign(engineGraph(ctx, sfxBus, t, kind, src), { src, kind }); })(); e.seen = t; engineSet(e, t, kind, h, lvl, pan || 0); }
+  function engineSweep() { if (ctx) for (const id in engs) if (ctx.currentTime - engs[id].seen > .35) engineOff(id); }
   /* ---- 3D.50 music: a generative score in three moods, all synthesised (offline, original) ----
      day    folk guitar fingerpicking (Karplus-Strong strings) over soft strings, a breathy whistle tune now and then (A minor, 84 bpm)
      night  low drone, sparse music-box / piano notes in a big reverb, a faint heartbeat on the tense chord (D minor, 60 bpm)
@@ -296,7 +416,11 @@
      recorded; notes in between are re-pitched. Until they have loaded, the synth versions play instead. */
   const INST = { fid: [4, 6], gtr: [2, 5], nyl: [2, 5], bass: [1, 3], banjo: [3, 5], harp: [4, 5], vibes: [3, 5], tpt: [3, 5], str: [2, 5], mbox: [4, 6], whis: [4, 6], ep: [3, 5], cello: [2, 3], brass: [3, 4], timp: [2, 2], piano: [3, 6], flu: [4, 6], glk: [5, 7], acc: [3, 6], pz: [2, 5], obo: [4, 6], cel: [4, 7], hrn: [2, 5], tub: [4, 5] };
   const KIT = ['cajon_lo', 'cajon_hi', 'shaker_dn', 'shaker_up', 'clap', 'snare', 'hat', 'kick', 'tom', 'ride'];
-  const SFXN = ['chop', 'pizzi', ...['woodH', 'woodL', 'woodM', 'metalL'].flatMap((k) => [0, 1, 2].map((i) => k + i)), 'rooster', 'dog0', 'zgroan0', 'zgroan1', 'zgroan2', 'zgroan3', 'zgroan4', 'zgroan5', 'zgroan6', 'rockb0', 'rockb1', 'rockb2', 'rockf0', 'rockf1', 'rockf2', 'oofm0', 'ooff18', 'ooff19', 'zscream0', 'gunsm0', 'gunsm1', 'motor0', 'digg0', 'digg1', 'dugg0', 'dugg1', 'dugg2'], SFXB = {};   /* 3D.57 recorded effects; 3D.355 the rooster and the dog; 3D.357 zombies, falling stone, the survivors' grunts, the Screamer, the Gatling Boss */
+  const SFXN = ['chop', 'pizzi', ...['woodH', 'woodL', 'woodM', 'metalL'].flatMap((k) => [0, 1, 2].map((i) => k + i)), 'rooster', 'dog0', 'zgroan0', 'zgroan1', 'zgroan2', 'zgroan3', 'zgroan4', 'zgroan5', 'zgroan6', 'rockb0', 'rockb1', 'rockb2', 'rockf0', 'rockf1', 'rockf2', 'oofm0', 'ooff18', 'ooff19', 'zscream0', 'gunsm0', 'gunsm1', 'motor0', 'digg0', 'digg1', 'dugg0', 'dugg1', 'dugg2',
+    ...['punchH', 'punchM', 'plank', 'plate', 'metalH', 'mining', 'glassL', 'squish'].flatMap((k) => [0, 1, 2, 3, 4].map((i) => k + i)), 'glassH1', 'cloth1', 'knife0', 'knife1', 'creak0', 'creak1', 'creak2', 'latch0', 'dopen1', 'dclose3', 'pot2', 'chopf0', 'chopf1', 'chopf2', 'chain1', 'chain2', 'chain3', 'gunA', 'gunB', 'gunC', 'splash0', 'leaf0', 'pour0', 'bell2', 'bub', 'elec0', 'elec1', 'fire0',
+    'cloth0', 'cloth2', 'cloth3', 'smash1', 'smash2', 'smash3', 'tnt', 'fuse', 'thFar', 'carst', 'crash1', 'skid', 'wrench1', 'drill1', 'static', 'whoo', 'whof', 'step0', 'step1', 'step2', 'step3', 'step4'], SFXB = {};   /* the last three lines: the effects Sik Fai picked on the listening page, 28 Dec */
+  const AMBN = ['crick', 'wind', 'birds', 'rain1', 'rain2', 'trkIdle', 'trkRun', 'carIdle', 'carRun', 'motIdle', 'motRun'], AMBB = {};   /* seamless loops: the background of a place, and engines standing and running */
+    /* 3D.57 recorded effects; 3D.355 the rooster and the dog; 3D.357 zombies, falling stone, the survivors' grunts, the Screamer, the Gatling Boss */
   const rnd3 = () => Math.floor(Math.random() * 3);
   function sfx(c, out, t, k, vol, rate = 1) { const b = SFXB[k]; if (!b) return false; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (1 + (Math.random() - .5) * .05); const g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(out); s.start(t); return true; }
   const NOTES = [['C', 0], ['Eb', 3], ['Gb', 6], ['A', 9]], BANK = {}, KITB = {}; let bankP = null;
@@ -307,12 +431,13 @@
     /* 3D.504 packs: each instrument's notes are in ONE file (assets/audio/<folder>.pack.mp3, offsets in packs.json, made by tools/audio/pack.py), decoded once and cut
        into one AudioBuffer per note, so the rest of this file is unchanged. If packs.json (or a pack) is missing, the old per-note files load as before. */
     const slice = (big, [st, du]) => { const r = big.sampleRate, a = Math.round(st * r), n = Math.max(1, Math.min(Math.round(du * r), big.length - a)), b = c.createBuffer(1, n, r); b.getChannelData(0).set(big.getChannelData(0).subarray(a, a + n)); return b; };
+    const PV = window.ZH_PACK_TAG ?? '?v=748';   /* raised with the packs: a phone that kept the old pack must not cut it up with the new table */
     return (bankP = (async () => {
-      const PK = await fetch(AUDIO_BASE + 'packs.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const PK = await fetch(AUDIO_BASE + 'packs.json' + PV).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const jobs = [], group = (folder, names, put) => {   // names: the notes in that folder; put(name, buffer)
         const single = (n) => get(`${folder}/${n}.mp3`).then((buf) => put(n, buf)).catch(() => {}), T = PK && PK[folder];
         if (!T) { for (const n of names) jobs.push(single(n)); return; }
-        jobs.push(get(folder + '.pack.mp3').then((big) => { const cut = names.map((n) => (T[n] ? [n, slice(big, T[n])] : null)); cut.forEach((x, i) => (x ? put(x[0], x[1]) : jobs.push(single(names[i])))); }, () => Promise.all(names.map(single))));
+        jobs.push(get(folder + '.pack.mp3' + PV).then((big) => { const cut = names.map((n) => (T[n] ? [n, slice(big, T[n])] : null)); cut.forEach((x, i) => (x ? put(x[0], x[1]) : jobs.push(single(names[i])))); }, () => Promise.all(names.map(single))));
       };
       for (const [k, [a, b]] of Object.entries(INST)) {
         BANK[k] = []; const M = {};
@@ -321,6 +446,7 @@
       }
       group('kit', KIT, (k, buf) => { KITB[k] = buf; });
       group('sfx', SFXN, (k, buf) => { SFXB[k] = buf; });
+      group('amb', AMBN, (k, buf) => { AMBB[k] = buf; });
       for (let i = 0; i < jobs.length; i++) await jobs[i];   /* single-note jobs added while a pack decodes (a note missing from it) are waited for too */
     })());
   }
@@ -565,11 +691,14 @@
     unlock() {
       if (!AC || mode === 'off') return; if (!ctx) { try { ctx = new AC(); const g = build(ctx); master = g.m; sfxBus = g.s; musBus = g.mu; } catch (e) { ctx = null; return; } }
       loadBank(ctx);   /* 3D.57 recorded effects load even with music off */
-      if (ctx.state === 'suspended') quiet(ctx.resume()); if (!timer) { nextNote = ctx.currentTime + .1; timer = setInterval(scheduler, 200); }
+      if (ctx.state === 'suspended') quiet(ctx.resume()); if (!timer) { nextNote = ctx.currentTime + .1; timer = setInterval(() => { scheduler(); engineSweep(); }, 200); }
     },
-    play(name) {
-      if (!ctx || mode === 'off' || ctx.state !== 'running' || !FX[name]) return; const now = performance.now(); if (now - (last[name] || 0) < (GAP[name] || 80)) return; last[name] = now;
-      try { FX[name](ctx, sfxBus, ctx.currentTime + .01); } catch (e) { /* ignore */ }
+    engine(id, kind, h, lvl, pan) { try { engine(id, kind, h, lvl, pan); } catch (e) { /* ignore */ } }, get engines() { return Object.keys(engs); },
+    get ambientNow() { return amb.kind; },
+    ambient(kind) { if (AC) ambient(kind && AMB[kind] ? kind : null); },
+    play(name, pan, far) {   /* pan: -1 left … 1 right, where it happens on the screen; far: 0 in view … 1 well outside it: softer and duller */
+      if (!ctx || mode === 'off' || ctx.state !== 'running' || !FX[name]) return; const now = performance.now(); far = far || 0; const g = GAP[name] || 80, L = last[name]; if (L && now - L.t < (far < L.far - .4 ? Math.min(g, 150) : g)) return; last[name] = { t: now, far };   /* one far away does not silence the next one in view */
+      try { FX[name](ctx, pan || far > .05 ? panTo(ctx, sfxBus, 1 - .65 * far, Math.max(-.6, Math.min(.6, pan || 0)), far > .05 ? 12000 * (3500 / 12000) ** far : 0) : sfxBus, ctx.currentTime + .01); } catch (e) { /* ignore */ }
     },
     music(isNight, day) { night = !!isNight; if (day != null) dayN = day; setWant(); },
     get dayMusic() { return dayPick; }, setDayMusic(p) { dayPick = p; try { localStorage.setItem('zhDayMusic', p); } catch (e) { /* storage blocked */ } setWant(); },
@@ -595,7 +724,7 @@
       const buf = await c.startRendering(); return buf.getChannelData(0);
     },
     names: Object.keys(FX),
-    bank() { return loadBank(new OfflineAudioContext(1, 1, 44100)).then(() => ({ BANK, KITB, SFXB, INST, KIT, SFXN, NOTES })); },   /* for tools/qa/audio_pack_check.js */
+    bank() { return loadBank(new OfflineAudioContext(1, 1, 44100)).then(() => ({ BANK, KITB, SFXB, AMBB, INST, KIT, SFXN, AMBN, NOTES })); },   /* for tools/qa/audio_pack_check.js */
   };
   window.SND = SND;
 })();

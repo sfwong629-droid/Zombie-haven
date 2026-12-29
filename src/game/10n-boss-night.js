@@ -56,7 +56,7 @@ function bnLimp(z) {   /* a trap he walks past gets his leg */
 }
 function bnAtTown(z) {   /* he is on his way in, or in */
   bnLimp(z);
-  if (tick % 60 === 0 && !CMD && !(S.focusT > tick + 900) && fenceGap(z.w) < BN.meet) focusBoss(true);   /* every ten seconds: some have broken off to hide or to get patched up */
+  if (tick % 60 === 0 && (!CMD || tkOn()) && !(S.focusT > tick + 900) && fenceGap(z.w) < BN.meet) focusBoss(true);   /* every ten seconds: some have broken off to hide or to get patched up */
   if (!z.raid && S.hour >= BN.raid + (z.lmp ? 2 : 0) && S.hour < 6 && tick % 30 === 0 && fenceGap(z.w) < BN.reach && (!z.target || S.hour > BN.raid) && !bnSpare()) {
     const far = (q) => dist(q, z.w) + (DEFS[q.type].fam === 'storage' ? 0 : DEFS[q.type].role === 'hq' ? 6 : 3), b = [...bOf('storage'), ...bOf('canteen'), ...world.buildings.filter((q) => DEFS[q.type].role === 'hq')].filter((q) => !q.burnt).sort((p, q) => far(p) - far(q))[0], p = b && bashSpot(z, b); if (!p) return;
     z.raid = { x: b.x, y: b.y, p: { x: p.x, y: p.y }, n: 0 }; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.mode = 'zmarch';
@@ -70,7 +70,7 @@ function bnRaidStep(z) {   /* straight for a store late in the night, through a 
   if (dist(z.w, R.p) > (R.n ? 2 : .4)) { z.mode = 'zmarch'; z.target = null; zMarchStep(z, R.p, z.lmp ? BN.hobble : BN.rush); if (!R.said && fenceGap(z.w) <= 0 && dist(z.w, R.p) < 5) { R.said = 1; bnSay(z, `${bnHe(z)}'s at the stores!`); } return true; }
   z.mode = 'zbash'; z.target = null; z.bldT = b; z.bpt = R.p; z.moving = false; z.faceB = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   if (!R.said) { R.said = 1; bnSay(z, `${bnHe(z)}'s at the stores!`); }
-  if (++R.n % 50 === 0) { z.punchT = tick; impactFx(z, { x: (z.w.x * 3 + z.faceB.x) / 4, y: (z.w.y * 3 + z.faceB.y) / 4 }); SFX('hit'); }
+  if (++R.n % 50 === 0) { z.punchT = tick; impactFx(z, { x: (z.w.x * 3 + z.faceB.x) / 4, y: (z.w.y * 3 + z.faceB.y) / 4 }); SFX('wall_wood', z.w); }
   if (R.n >= BN.bash && S.hour >= BN.done) { if (bnSpare()) { R.over = 1; z.mode = 'zmarch'; z.bldT = null; z.goalT = 0; } else bnTake(z, b); } return true;
 }
 function bnTake(z, b) {

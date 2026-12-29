@@ -23,7 +23,7 @@ const C = {
     await p.goto(Q.BASE + '/index.html?3d=1&play=1&nocut=1'); await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.sv.length && ZH.step, null, { timeout: 60000 });
     const r = await p.evaluate(async (src) => { window.requestAnimationFrame = () => 0; window.ZH_NO_REVEAL = 1; const S = ZH.S; S.trip = null; S.z.length = 0; S.dh = null; S.hour = 10;
       window.clear = (z) => { S.z = S.z.filter((q) => q === z); for (const s of S.sv) { s.target = null; if (s.hp > 0 && Math.hypot(s.w.x - z.w.x, s.w.y - z.w.y) < 9) { s.w = { x: z.w.x + 14, y: z.w.y + 14 }; s.path = null; } } };
-      window.raider = (rk) => { ZH.spawnRaid('toll'); const z = S.z.find((q) => q.human); z.kind = rk; z.mode = 'rsneak'; z.hp = z.max = 500; z.esc = false; z.leader = false; S.z = [z]; return z; };
+      window.raider = (rk) => { ZH.spawnRaid('drifters'); const z = S.z.find((q) => q.human); z.kind = rk; z.mode = 'rsneak'; z.hp = z.max = 500; z.esc = false; z.leader = false; S.z = [z]; return z; };
       window.pair = () => { const s = S.sv.find((q) => q.hp > 0); s.mode = 'free'; ZH.spawn(null, null, 'walker'); const z = S.z[S.z.length - 1]; s.w = tile(); z.w = { x: s.w.x + .3, y: s.w.y }; z.path = null; S.z = [z]; return { s, z }; };
       window.S0 = (s, z) => { s.job = 'Guard'; z.hp = z.max; z.mode = 'zchase'; s.w = { x: 21.5, y: 20.5 }; window.CMDON = ZH.cmdStart(); };
       window.tile = () => { for (let y = 12; y < 60; y++) for (let x = 12; x < 60; x++) if (![-1, 0, 1].some((a) => [-1, 0, 1].some((c) => ZH.world.buildings.some((o) => x + a >= o.x - 1 && x + a <= o.x + (o.w || 2) && y + c >= o.y - 1 && y + c <= o.y + (o.h || 2))))) return { x: x + .5, y: y + .5 }; };

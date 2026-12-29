@@ -26,6 +26,6 @@ function shWake(raw, left, home) {   /* true: the squad is back inside, and ever
     const val = (v) => { if (!v || typeof v !== 'object') return v; if (typeof v.$ === 'number') return made[v.$]; if (v.$n) return Number(v.$n); return fill(Array.isArray(v) ? [] : {}, v); }, fill = (to, from) => { for (const k in from) to[k] = val(from[k]); return to; };
     d.T.forEach((o, i) => fill(made[i], o)); const H = val(d.h); if (!H || H.phase !== 'fight' || H.t !== (left || {}).t || !Array.isArray(H.zs) || !Array.isArray(H.units) || H.units.filter((u) => u && !u.ally).map((u) => u.id).join() !== home.map((u) => u.id).join() || !['doors', 'things', 'sel'].every((k) => Array.isArray(H[k])) || !H.rev || (plan ? H.doors.length !== plan.doors.length : !Array.isArray(H.grid)) || ![...H.units, ...H.zs].every((o) => o && o.w && Number.isFinite(o.w.x) && Number.isFinite(o.w.y) && Number.isFinite(o.hp))) return false;
     for (const u of H.units) if (!u.ally) u.shHome = { w: { ...u.w }, mode: 'free' };
-    S.sh = null; if (plan) shSetPlan(plan); else shUseLayout(d.dest); Object.assign(H, { plan, fx: [], view: true, paused: true, throwMode: false, holdMode: false }); S.sh = H; return true;
+    S.sh = null; if (plan) shSetPlan(plan); else shUseLayout(d.dest); Object.assign(H, { plan, fx: [], view: true, paused: true, throwMode: false, holdMode: false }); H.cz = Math.max(H.cz || 0, shZMin(H)); S.sh = H; return true;
   } catch (e) { console.warn('the fight could not be opened', e); S.sh = null; return false; }
 }

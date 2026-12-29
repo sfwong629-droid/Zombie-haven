@@ -38,27 +38,27 @@ const RADIO_L = {   /* W136 (owner, 19 Nov: approved; built 16 Dec in the dialog
   tollRev: ["you took from the Kings. the Kings collect. see you real soon 👑"], tollBack: ["miss us? we're back on the highway. the toll went up"],
   foundryRev: ["You broke our furnace. We make hammers. We have a lot of hammers."], foundryBack: ["The furnace is lit again. We've been busy. You'll see."],
   foundrySab: ["Heard you had a bad night. Terrible luck. Could happen again.", "Rough night at your place? We wouldn't know anything about that.", "Small towns have accidents all the time. It'd be a shame if you had another one."],
-  foundryJeal: ["People keep talking about the Haven. Fine. You earned it. Don't let it go to your head.", "The lads on the furnace floor keep talking about you. They're impressed. I'm watching."],
-  foundryWar: ["That's enough. We're coming to see how strong your walls really are.", "We asked nicely. Next time we ask in armour."],
+  foundryJeal: ["People keep talking about the Haven. Fine. You earned it. Don't let it go to your head.", "The guys on the furnace floor keep talking about you. They're impressed. I'm watching."],
+  foundryWar: ["That's enough. We're coming to see how strong your walls really are.", "We asked nicely. Next time we ask in armor."],
   foundryGift: ["Crate of steel at your gate. Sister towns look after each other."],
   quarMeet: ["This is Quarantine Command. All civilians are to stay indoors. ...Wait. Somebody's out there? Hold your position. We're sending a team."],
   quarDrop: ["Quarantine Command to Haven. Your numbers are clean. Supply crate at your gate.", "Clean bill of health, Haven. Crate's at the gate. Wash your hands anyway."],
   quarWarn: ["Command to Haven. Your infection numbers are going up. Treat your sick. We're asking nicely, for now.", "Command to Haven. We count the sick. You have too many. Get them treated."],
   quarCordon: ["Command to Haven. You are under cordon. Nobody leaves. Anyone who tries will be turned back. Firmly."],
   quarFire: ["Final notice, Haven. Infection is over the line. Bring it down by tomorrow night, or we burn one of your buildings. We choose which."],
-  quarBurn: ["We warned you, Haven. One building sterilised. Get your numbers down."], quarOk: ["Command to Haven. Numbers are back under the line. Cordon lifted. Good work."],
+  quarBurn: ["We warned you, Haven. One building sterilized. Get your numbers down."], quarOk: ["Command to Haven. Numbers are back under the line. Cordon lifted. Good work."],
   quarRev: ["You fired on soldiers, Haven. Captain Vance is on his way to discuss it."], quarBack: ["Quarantine Command is back on the air. New officers. Same rules."],
   quarGift: ["Command to Safe Zone Haven. Weekly crate is at your gate. Carry on."],
   helixMeet: ["Hello! Dr. Voss, Helix Biotech. We've had a look at your bite records. One of them is... interesting. We'd love a chat."],
   helixAsk: ["Helix again. Just a small blood sample. Barely a cupful. Science will thank you.", "Dr. Voss here. Our offer stands, and so does our van. It's parked quite close, actually."],
   helixTeam: ["We did ask nicely. A retrieval team is on its way. Please have our asset ready by the gate.", "Helix Asset Recovery is inbound. Nothing personal. It's in the contract you never signed."],
   helixTaken: ["Thank you for your cooperation. The asset is comfortable. Mostly."], helixStalk: ["A test subject seems to have left the lab. It has your friend's scent. We'd stay indoors for about three nights."],
-  helixRev: ["That lab was expensive. Recovery teams are authorised to be less polite."], helixBack: ["Helix Biotech has reopened its regional office. We look forward to working on you. With you."],
+  helixRev: ["That lab was expensive. Recovery teams are now authorized to be less polite."], helixBack: ["Helix Biotech has reopened its regional office. We look forward to working on you. With you."],
   helixGift: ["Partner delivery from Helix: supplies and something from the lab. Side effects are unlikely."],
   hollowMeet: ["Shhh. Do you hear them at the fence? They are not angry. They are lonely. So are some of your people. We will be listening."],
   hollowWhisper: ["Someone in your town cried last night. We heard. We always hear.", "Unhappy people leave doors open. We like doors."],
   hollowNight: ["Tonight the flock walks with a shepherd. Leave the gate. It will be easier.", "We are bringing friends tonight. So many friends."],
-  hollowRev: ["You burnt our chapel. The flock is very upset. The flock is also very large."], hollowBack: ["Did you think we were gone? We were only walking."],
+  hollowRev: ["You burned our chapel. The flock is very upset. The flock is also very large."], hollowBack: ["Did you think we were gone? We were only walking."],
   hollowAlpha: ["The Shepherd has called the Alpha. It leads the whole flock to you tonight. Be flattered."],
   greenRev: ["You took what was ours. We're coming to get it back, and we won't be bringing vegetables."], greenGift: ["June here 🌿 We left some food and water at your gate. Don't thank us. Just eat it."],
 };
@@ -179,7 +179,7 @@ function memSlides(w) {
   const sl = [{ k: 'cover', t: `Week ${w}`, s: `Day ${a} to ${z}` }].concat(pick);
   const top = N.filter((x) => x.k > 0).sort((x, y) => y.k - x.k)[0]; if (top) { const q = top.id != null && S.sv.find((s) => s.id === top.id); sl.push({ k: 'night', d: top.d, t: `${top.k} put down in one night`, s: q ? `${q.name} got ${top.n} of them` : 'Everyone pitched in', id: q ? q.id : null }); }
   const kills = N.reduce((t, x) => t + (x.k || 0), 0), joined = M.filter((m) => m.k === 'joined').length;
-  sl.push({ k: 'end', t: `Week ${w}`, s: '', rows: [[`${S.sv.length}`, 'people'], [`${world.buildings.filter((b) => !b.burnt).length}`, 'buildings'], [`${kills}`, 'put down'], [`${joined}`, 'joined']], joke: ['Same time next week. Bring snacks.', 'Nobody looked at the camera. Classic.', 'Filed under: we\'re still here.', 'Photos by whoever was holding the torch.'][w % 4] });
+  sl.push({ k: 'end', t: `Week ${w}`, s: '', rows: [[`${S.sv.length}`, 'people'], [`${world.buildings.filter((b) => !b.burnt).length}`, 'buildings'], [`${kills}`, 'put down'], [`${joined}`, 'joined']], joke: ['Same time next week. Bring snacks.', 'Nobody looked at the camera. Classic.', 'Filed under: we\'re still here.', 'Photos by whoever was holding the flashlight.'][w % 4] });
   return { w, sl };
 }
 function memWeek(now) { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w) return; if (!now && townBusy()) { S.memOwe = 1; return; }   /* in a fight it waits (townEventTick) */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
@@ -301,7 +301,7 @@ function nStack(id) {
   if (id === 'nTop') fx.appendChild(e); else { w.appendChild(e); for (const k of ['requestBox', 'say']) { const c = $(k); if (c) e.appendChild(c); } }
   return e;
 }
-function say(t, log = false, ms = 1700) { nStack('nBot'); if (log) logEvent(t, 'important'); const e = $('say'); e.textContent = t; e.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => (e.style.opacity = 0), ms); document.body.classList.add('sayOn'); clearTimeout(say.t2); const off = () => { if (+getComputedStyle(e).opacity > .05) { say.t2 = setTimeout(off, 150); return; } document.body.classList.remove('sayOn'); }; say.t2 = setTimeout(off, ms + 300); }   /* 3D.499: sayOn keeps the Search pill off the line while it shows and fades; 3D.502: it waits until the line has really faded (a busy phone could run the timers before the fade) */
+function say(t, log = false, ms = 1700) { nStack('nBot'); if (log) logEvent(t, 'important'); if (S.sh && S.sh.lead != null && t.length > 60 && ms < 4000) t = (t.match(/^.{12,}?[.!?](?=\s)/) || [t])[0];   /* steering a squad: the first sentence, the rest covered the fight */ const e = $('say'); e.textContent = t; e.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => (e.style.opacity = 0), ms); document.body.classList.add('sayOn'); clearTimeout(say.t2); const off = () => { if (+getComputedStyle(e).opacity > .05) { say.t2 = setTimeout(off, 150); return; } document.body.classList.remove('sayOn'); }; say.t2 = setTimeout(off, ms + 300); }   /* 3D.499: sayOn keeps the Search pill off the line while it shows and fades; 3D.502: it waits until the line has really faded (a busy phone could run the timers before the fade) */
 function screenToast(t, log) { note('important', t, log ? { log } : {}); }
 function renownGain(n, why = '', own = false) {   /* own: a must-do goal, a deed or a level pays it: it is not everyday renown (14b) */
   if (!isFinite(n)) n = 0; if (!isFinite(S.ren)) S.ren = 0; S.ren += Math.round(n); if (!own) lqEvery(n); n = Math.round(n); const el = $('ren'); if (el) { el.parentElement.classList.remove('renFlash'); void el.offsetWidth; el.parentElement.classList.add('renFlash'); if (GLASS) { const i = $('gauge').querySelector('.rIco'); if (i) { i.classList.remove('renFlash'); void i.offsetWidth; i.classList.add('renFlash'); } } } note(n >= 5 ? 'important' : 'routine', `★ RENOWN +${n}${why ? ' · ' + why : ''}`); ui(); }   /* V2.34: small gains only flash the Renown wheel and go to the log */

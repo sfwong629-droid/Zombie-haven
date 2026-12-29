@@ -110,7 +110,7 @@ const hxFit = (s) => s.hp > s.max * .25 && isFighter(s) && !['down', 'hospital',
 const hxSay = (o, t, shout) => { o.bark = { t, st: shout ? 'shout' : 'talk', f: 200, f0: 200, pri: 2, k: 'hx' }; };
 const hxInB = (q) => insideBuilding(q) || (q.mode === 'hiding' ? q.hideAt : null);
 function hxDoor(z, b) {   /* guarded: he breaks the door in, which takes a while and is heard; whoever can still fight comes */
-  b.hit = 10; SFX('hit'); if (z.stateTicks === HX.door) { hxSay(z, 'Open the door, please.'); S.hx.bark = { ...hxWord('They\'re at the door!'), k: hxKey(b) }; }
+  b.hit = 10; SFX('door_ram', z.w); if (z.stateTicks === HX.door) { hxSay(z, 'Open the door, please.'); S.hx.bark = { ...hxWord('They\'re at the door!'), k: hxKey(b) }; }
   S.sv.filter((s) => ftkFit(s) && !cmdLed(s) && s.target !== z && !(['attack', 'recover'].includes(s.mode))).sort((a, c) => dist(a.w, z.w) - dist(c.w, z.w)).slice(0, 2).forEach((s) => { if (insideBuilding(s)) s.w = { ...Wd.approachPoint(insideBuilding(s)) }; s.sleeping = false; s.skipZ = null; s.sentZ = z; engage(s, z); }); }
 function hxHeld(z, q) {   /* guarded: he has to get hold of them first, and the nearest guard turns on him */
   z.moving = false; z.path = null; if (!z.hxG) { hxSay(z, 'You. Come with us.'); const g = S.sv.filter((s) => s !== q && (S.hx.g || []).includes(s.id) && hxFit(s) && s.target !== z && dist(s.w, z.w) < 9).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0]; if (g) { g.skipZ = null; engage(g, z); } }
@@ -128,7 +128,7 @@ function hxSeek(z) {   /* from rai(): a retriever's turn. false: the ordinary ra
   const b = hxAt(z.hxB); z.goalB = b;
   if (H.plan === 'guard' && inB === b) { const g = S.sv.filter((s) => s !== q && hxFit(s) && !insideBuilding(s) && dist(s.w, z.w) < 3).sort((a, c) => dist(a.w, z.w) - dist(c.w, z.w))[0]; if (g) { z.target = g; z.mode = 'zchase'; z.path = null; return true; } }   /* the one they want lies in care: past the guards at the door first */
   if (z.mode === 'rsteal') { z.moving = false; if (z.stateTicks > 0) { if (H.plan === 'guard' && z.stateTicks % 200 === 0) hxDoor(z, b); z.stateTicks--; const p = q.mode === 'hiding' && inB; if (p && z.stateTicks === 90 && b !== p && dist(Wd.doorPoint(p), z.w) < 7) H.bark = { ...hxWord('Don\'t sneeze...'), k: hxKey(p) }; return true; }
-    z.mode = 'rsneak'; z.hxB = null; if (inB === b) { hxGrab(z, q); return true; } hxSay(z, ['Not in this one.', 'Empty.', 'Nobody here.', 'Next one.'][Math.floor(rnd() * 4)]); return true; }
+    if (H.plan === 'guard') SFX('door_break', z.w); z.mode = 'rsneak'; z.hxB = null; if (inB === b) { hxGrab(z, q); return true; } hxSay(z, ['Not in this one.', 'Empty.', 'Nobody here.', 'Next one.'][Math.floor(rnd() * 4)]); return true; }
   z.mode = 'rsneak'; const r = hxGo(z, Wd.doorPoint(b), d * 1.2); if (r === 'arrived') { z.mode = 'rsteal'; z.stateTicks = H.plan === 'guard' ? HX.door : HX.look; z.path = null; } else if (r === 'fail' && ++z.hxF > 3) z.hxB = null; return true; }
 const hxWord = (t) => ({ bark: { t, st: 'talk', f: 220, f0: 220 } });
 function hxEscort(z) {   /* a guard of theirs keeps by his retriever, and by the cart once they have it */
@@ -152,7 +152,7 @@ function hxCart(z, q) {
   z.hxC = 0; z.hp = 0; z.escaped = true; hxLost(); }   /* on foot, over the edge of the map */
 function hxFree(at) {   /* out of the cart, or out of the stopped truck */
   const H = S.hx, q = S.sv.find((s) => s.hxc); if (!q) return; q.hxc = 0; delete q.hxc; const t = Wd.nearestWalkable(world, Math.floor(at.x), Math.floor(at.y)); q.w = Wd.walkable(world, Math.floor(at.x), Math.floor(at.y)) || !t ? { ...at } : tc(t.x, t.y); q.pv = { ...q.w }; enterFree(q, 60); q.why = 'Free again'; for (const z of S.z) z.hxC = 0; if (S.ftk) S.ftk.rider = 0;
-  if (H) { H.got = 0; H.back = 1; H.bark = null; H.plan = 'free'; } bark(q, 'happy', {}, { pri: 2, line: 'My hero! All of you!' }); SFX('rescued'); note('important', `${q.name} is free!`, { icon: '🧬', at: { ...q.w }, log: `You got ${q.name} back from Helix.` }); for (const z of hxCrew()) if (!z.leader && !z.esc && !z.ab && z.mode !== 'rflee') { z.mode = 'rflee'; z.path = null; z.target = null; } }
+  if (H) { H.got = 0; H.back = 1; H.bark = null; H.plan = 'free'; } bark(q, 'happy', {}, { pri: 2, line: 'You saved me! All of you!' }); SFX('rescued'); note('important', `${q.name} is free!`, { icon: '🧬', at: { ...q.w }, log: `You got ${q.name} back from Helix.` }); for (const z of hxCrew()) if (!z.leader && !z.esc && !z.ab && z.mode !== 'rflee') { z.mode = 'rflee'; z.path = null; z.target = null; } }
 function hxLost() { const q = S.sv.find((s) => s.hxc); if (!q) return; delete q.hxc; if (S.hx) S.hx.lost = 1; helixTake(q); }
 function hxTick() {   /* every tick, after the trucks */
   const H = S.hx; if (!H || !H.on) return; H.t++; if (H.t > HX.end && H.t % 60 === 0) for (const z of hxCrew()) if (!z.ab && !z.hxC && z.mode !== 'rflee') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* on foot too, with their leader or not: it is over by morning */ if (hxSeen !== H && hxMe()) hxCard(hxMe());   /* after a load */ const q = S.sv.find((s) => s.hxc); if (H.bark && !(H.bark.wait-- > 0) && --H.bark.bark.f <= 0) H.bark = null;

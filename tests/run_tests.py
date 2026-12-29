@@ -70,7 +70,7 @@ async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the a
     t.ok(r['ask'] == 'eat' and r['saved'], f'an unanswered question is saved: {r}')
     r = await pg.evaluate("()=>{const S=ZH.S;document.getElementById('eventModal').innerHTML='';ZH.eventQueue.length=0;return 1}"); await pg.reload(); await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sc && ZH.S.sc.ask && ZH.S.sv.length > 0', timeout=30000)
     r = await pg.evaluate("()=>{window.requestAnimationFrame=()=>0;const S=ZH.S;S.z.length=0;S.sv.forEach(q=>{if(q.mode==='down')q.mode='free'});S.hour=12;ZH.scHour();return document.getElementById('eventModal').innerText+'|'+ZH.eventQueue.map(e=>e.ask).join()}")
-    t.ok('How do we eat' in r or 'sl_eat' in r, f'and asked again after the load: {r[:200]}')
+    t.ok('What should everyone eat' in r or 'sl_eat' in r, f'and asked again after the load: {r[:200]}')
     await ctx.close()
     # level 10 to 13, the chain with its choices, in a won town (nothing stops after the last stand)
     ctx, pg, e2 = await open_game(br, port, 'storylevels2')
@@ -79,7 +79,7 @@ async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the a
     await close_popups(pg)
     r = await pg.evaluate("()=>{const S=ZH.S,g=ZH.fac('green').att;__pick.store=1;const D=[__day(),__day(),__day(),__day(),__day()];return {D,tins:S.tins,food:S.food,dg:ZH.fac('green').att-g,msgs:ZH.fac('green').msgs.map(m=>m.t).join('|')}}")
     t.ok(r['D'][0] == ['rations'] and r['D'][1][0] == 'pit' and 'marcus' in r['D'][2] and 'nobody2' in r['D'][1] and 'store' in r['D'][3], f"level 10, one part a day, in order, in a won town: {r['D']}")
-    t.ok(r['tins'] == 0 and r['food'] == 170 and r['dg'] == 14 and 'laughed' in r['msgs'] and 'dug a hole' in r['msgs'], f'burying takes the 30 cans, Greenwater likes it and writes: {r}')
+    t.ok(r['tins'] == 0 and r['food'] == 170 and r['dg'] == 14 and 'laughed' in r['msgs'] and 'buried all your cans' in r['msgs'], f'burying takes the 30 cans, Greenwater likes it and writes: {r}')
     r = await pg.evaluate("()=>{const S=ZH.S;S.food=60;S.fPrev=60;ZH.addLoot({food:12},'trip');const t0=S.tins;ZH.choose('store','sell');const m=S.mat;const n=ZH.slSell();return {t0,n,mat:S.mat-m,tins:S.tins,hun:ZH.tinHunger()}}")
     t.ok(r['t0'] == 12 and r['n'] == 10 and r['mat'] == 15 and r['tins'] == 2, f'food found outside is cans; a trader takes ten: {r}')
     r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=11;S.fallen=[{name:'A B',job:'Guard',day:S.day-1}];const D0=__day();S.lvl=12;__pick.loft=0;const n0=S.sv.length;const D=[__day(),__day()];S.hour=9;const h=ZH.tinHunger();S.lvl=13;const E=[__day(),__day()];return {D0,D,E,h,tell:ZH.chose('tell'),n0,jar:!!S.sv.find(q=>q.name.startsWith('Marcus')).jar}}")
@@ -1438,7 +1438,7 @@ async def t_favourpay(br, port, t):   # 3D.457 bug B7: Greenwater's favour with 
     for look in ('phone', 'glass'):
         r = await pg.evaluate("""(look) => { const S = ZH.S; ZH.OPTS.look = look; S.z.length = 0; const m = document.getElementById('eventModal'); m.innerHTML = ''; m.className = ''; ZH.closeEvent && ZH.closeEvent();
           S.help = { owe: { day: S.day, food: 30, water: 20 } }; S.food = 29; S.water = 50;
-          for (let k = 0; k < 400 && !/favour/i.test(m.textContent); k++) { ZH.step(1); const bx = m.querySelectorAll('button'); if (m.innerHTML && !/favour/i.test(m.textContent) && bx.length) bx[bx.length - 1].click(); }   /* other cards first (a start-of-game card) are closed */
+          for (let k = 0; k < 400 && !/favou?r/i.test(m.textContent); k++) { ZH.step(1); const bx = m.querySelectorAll('button'); if (m.innerHTML && !/favou?r/i.test(m.textContent) && bx.length) bx[bx.length - 1].click(); }   /* other cards first (a start-of-game card) are closed */
           const bs = [...m.querySelectorAll('button')].map((b) => ({ t: (b.getAttribute('aria-label') || b.textContent).trim(), d: b.disabled }));
           const pay = bs.find((b) => /^Pay/.test(b.t)); const txt = m.textContent;
           const no = [...m.querySelectorAll('button')].find((x) => /Refuse/.test(x.getAttribute('aria-label') || x.textContent)); if (no) no.click(); for (let k = 0; k < 5 && m.innerHTML; k++) { const bx = m.querySelectorAll('button'); if (!bx.length) break; bx[bx.length - 1].click(); } return { pay, short: /short/i.test(txt), txt: txt.slice(0, 260) }; }""", look)
@@ -1638,7 +1638,7 @@ async def t_crafttap(br, port, t):   # 3D.471 bug B36 (ChatGPT playtest, 10 Dec)
 
 async def t_medspeck(br, port, t):   # 3D.472 bug B37 (ChatGPT playtest, 10 Dec): "✚ Medkit 1.2434497875801753e-14" on the command bar, and a tap said there was none
     ctx, pg, errs = await open_game(br, port, 'medspeck')
-    r = await pg.evaluate("""() => { const S = ZH.S; S.z.length = 0; S.hour = 11; const f = S.sv.find((q) => q.w); f.job = 'Guard'; f.hp = f.max;
+    r = await pg.evaluate("""() => { const S = ZH.S; ZH.OPTS.stick = false; S.z.length = 0; S.hour = 11; const f = S.sv.find((q) => q.w); f.job = 'Guard'; f.hp = f.max;
       ZH.spawn(Math.floor(f.w.x) + 3, Math.floor(f.w.y), 'walker'); for (let k = 0; k < 90 && S.z[S.z.length - 1].mode === 'appear'; k++) ZH.step(1); const out = {};
       for (const m of [1.2434497875801753e-14, 2.75, 1.25 - .25 - .25 - .25 - .25 - .1 - .1 + .2]) { S.meds = m; ZH.cmdEnd && ZH.cmdEnd(); ZH.cmdStart(); ZH.cmdPanel();
         const b = document.querySelector('#cmdPanel [data-c="med"]'); out[String(m)] = b ? { txt: b.textContent.trim(), off: b.disabled } : null; }

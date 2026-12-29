@@ -124,7 +124,7 @@ function applyLegacy() {
   const L = legacySaved(); if (!L) return; NEW_KEYS.add('zhLegacy');
   if (L.heir) L.heir = convItemId(L.heir);   /* overnight save check (20 Dec): a legacy kept before 3D.518 can hold an armour that was retired; it becomes the kept armour, as in saves */
   const e = tc(7 + OFF, 10 + OFF);
-  for (const v of L.vets || []) { for (const q0 of S.sv) if (q0.name === v.name) q0.name = freeFirst();   /* the veteran keeps the name */ const l = Math.min(5, v.l || 1), q = mk(v.name, v.job, l, e.x + rnd() * .6, e.y + rnd() * .6, S.sv.length); if (v.st) q.st = { ...v.st }; if (v.trait) q.trait = v.trait; if (v.age) q.age = v.age; q.south = !!v.south; if (Array.isArray(v.skills)) q.skills = v.skills.slice(0, 3); q.veteran = L.from; q.src = 'legacy'; setMaxHp(q); q.hp = q.max; S.sv.push(q); }
+  for (const v of L.vets || []) { v.name = String(v.name).replace(/^(Dr\.|Nurse) /, ''); for (const q0 of S.sv) if (q0.name === v.name) q0.name = freeFirst();   /* the veteran keeps the name */ const l = Math.min(5, v.l || 1), q = mk(v.name, v.job, l, e.x + rnd() * .6, e.y + rnd() * .6, S.sv.length); if (v.st) q.st = { ...v.st }; if (v.trait) q.trait = v.trait; if (v.age) q.age = v.age; q.south = !!v.south; if (Array.isArray(v.skills)) q.skills = v.skills.slice(0, 3); q.veteran = L.from; q.src = 'legacy'; setMaxHp(q); q.hp = q.max; S.sv.push(q); }
   if (L.heir && ITEMS[L.heir]) stashAdd(L.heir);
   for (const k of L.perks || []) {
     if (k === 'seeds') S.seedUntil = 20; if (k === 'friends') { const g = fac('green'); g.att = 40; } if (k === 'hoard') { S.mat += 40; S.wood = (S.wood || 0) + 20; }
@@ -138,7 +138,7 @@ function applyLegacy() {
    Each crisis rolls from those that fit the town right now. ---- */
 const CRISIS_LVL = 15, CRISIS_EVERY = 7;
 const CRISES = {
-  siege: { icon: '👑', name: 'The Toll Kings ride in force', fits: () => facOk('toll'), desc: 'Three raid waves tomorrow night, the Toll Collector in the last one. Hold until dawn.',
+  siege: { icon: '👑', name: 'The Toll Kings ride in force', fits: () => facOk('toll') && !(fac('toll').paid >= S.day), desc: 'Three raid waves tomorrow night, the Toll Collector in the last one. Hold until dawn.',
     start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && S.hour === 21 && quietOn()) { c.night++; if (S.nextBoss - c.night < 2 && S.nextBoss >= c.night) S.nextBoss = c.night + 2; } if (S.day === c.night && [21, 22, 23].includes(S.hour)) { spawnRaid('toll', S.hour === 23); c.waves = (c.waves || 0) + 1; } if (S.day === c.night + 1 && S.hour === 6) crisisEnd((c.lost || 0) === 0 ? 'won' : 'held'); } },   /* 27 Dec (playtest): a raider still about at dawn read as "people were lost"; now as the Tide: hold until dawn, nobody lost */
   blight: { icon: '🌿', name: 'Blight at Greenwater', fits: () => { const g = (S.fac || {}).green; return !!(g && g.met && g.att > -20); }, desc: "Greenwater's fields have rotted. They ask for 25 food and 6 medicine within 3 days.",
     start: (c) => { c.until = S.day + 3; c.need = { food: 25, meds: 6 }; }, act: () => { const c = S.crisis; if (S.food < c.need.food || (S.meds || 0) < c.need.meds) { say(`Greenwater needs ${c.need.food} food and ${c.need.meds} medicine.`); return false; } S.food -= c.need.food; S.meds -= c.need.meds; fac('green').att = Math.min(100, fac('green').att + 20); S.seedUntil = S.day + 7; crisisEnd('won'); return true; },

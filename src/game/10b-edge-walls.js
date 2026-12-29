@@ -64,7 +64,7 @@ function edgeGuard() {
     const fx = Math.floor(o.w.x), fy = Math.floor(o.w.y); if (!Wd.stepOk(world, ax, ay, fx, fy, z)) o.w.y = by > ay ? ay + 1 - EDGE_GAP : ay + EDGE_GAP;   /* past a wall's end: back off one axis */
   };
   for (const q of S.sv) if (q.hp > 0 && !insideBuilding(q)) keep(q, false);
-  for (const z of S.z) if (z.hp > 0 && z.mode !== 'zleap') keep(z, !z.gp);   /* gp: raiders (spawnRaid) */   /* 3D.453 a Leaper in its jump goes over */
+  for (const z of S.z) if (z.hp > 0 && z.mode !== 'zleap') keep(z, !z.gp && !z.gateOut);   /* gp: raiders (spawnRaid); gateOut: climbed in, let out at dawn (zai0) */   /* 3D.453 a Leaper in its jump goes over */
 }
 /* ---------------- 3D.359 W269 step 2: placing walls and gates on the lines ----------------
    With the wall tool in a town on lines: a tap puts a piece on the line nearest the finger (tap it again to take it away, half the cost
@@ -100,7 +100,7 @@ function edgeWhy(e, type) {   /* why a wall of this type can't stand on this lin
 const SPK_ON = new Set(['wood', 'palisade', 'metal']);
 const edgeHas = (ex, type) => !!ex && (type === 'spk' ? !!ex.spk : ex.type === type && !ex.broken);   /* 24 Dec: a piece that was knocked down is a gap: a tap or a drag puts it up again (half the price: the old one's half comes back), it no longer takes the rest of it away */
 function edgeRaise(ex, type) { if (type !== 'spk') refundCost(bCost(Wd.WALL_DEFS[ex.type]), .5); setEdgeType(ex, type); }   /* half of the old wall's cost back */
-function edgeTake(ex, type) { if (type === 'spk') ex.spk = 0; else world.edges.delete(Wd.ekey(ex.s, ex.x, ex.y)); refundCost(bCost(Wd.WALL_DEFS[type]), .5); }
+function edgeTake(ex, type) { if (type === 'spk') ex.spk = 0; else { heapDrop(ex); world.edges.delete(Wd.ekey(ex.s, ex.x, ex.y)); } refundCost(bCost(Wd.WALL_DEFS[type]), .5); }
 function edgeLocked(type) { const wd = Wd.WALL_DEFS[type]; if ((wd.need || 1) > (S.lvl || 1)) return wd.name + ' needs Haven level ' + wd.need + '.'; if (wd.rank > S.rank) return wd.name + ' needs Haven level ' + lvlOfRank(wd.rank) + '.'; if ((wd.tier || 1) > hqTier()) return wd.name + ' needs the ' + hqName(wd.tier) + '.'; return null; }
 function setEdgeType(ex, type) { if (type === 'spk') { ex.spk = 1; return; } if (!SPK_ON.has(type)) ex.spk = 0; ex.type = type; ex.broken = false; ex.open = 0; ex.hold = 0; ex.max = edgeMax(type); ex.hp = ex.max; }
 const edgeUpgrades = (ex, type) => { if (type === 'spk') return !ex.spk; if (ex.broken && ex.type === type) return true; const wd = Wd.WALL_DEFS[type], od = Wd.WALL_DEFS[ex.type]; return (type === 'gate' && ex.type !== 'gate') || (!!wd.lvl && !!od.lvl && wd.lvl > od.lvl); };

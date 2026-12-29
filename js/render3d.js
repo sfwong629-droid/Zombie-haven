@@ -1077,7 +1077,9 @@ function buildFarm() {
    along the wall line (u) and in towards the town (n). side: which way the town is. */
 const OP_DECK = 1.05;
 const opKind = (op) => { const e = G.Wd.edgeAt(G.world, op.s, op.x, op.y); return e ? e.type : 'metal'; };
+const opDeck = () => OP_DECK * wallK('metal');   /* a Stone Wall and an Electric Fence are pressed down alike, and the deck with them */
 function outpostPiece(P, op, y0, col, kind = 'metal') {
+  P = lowP(P, wallK('metal'));
   const v = op.s === 'v', x0 = (v ? op.x : op.x + .5) * T, z0 = (v ? op.y + .5 : op.y) * T, sd = op.side, ry = v ? Math.PI / 2 : 0, h = hash(op.x * 5 + 1, op.y * 3 + (v ? 2 : 0));
   const put = (g, c, u, y, n, rx = 0, rz = 0, ty = 0) => P.put(g, c, M4(v ? x0 + n * sd : x0 + u, y0 + y, v ? z0 + u : z0 + n * sd, ry + ty, rx, rz));
   const D = OP_DECK, L = T * .98, N0 = .16, N1 = 1.12, nm = (N0 + N1) / 2;
@@ -1126,6 +1128,15 @@ function buildPosts() {
 // ---------------------------------------------------------------- walls
 /* Electric Fence (owner, 22 Dec: "can we add some graphic to show the electric wall better?"): white insulators on every wire, a yellow
    stripe and a glass lamp on each post, and a yellow warning sign on every third piece. The current itself is efLive, below. */
+/* How high each kind of wall stands, against its first drawing (owner, 27 Dec: "we can make the fence and wall shorter"): the shapes below are written at
+   the first height and lowP presses them down. src/game/10r-body-heap.js WALL_K, because the zombies climb over the same height. */
+const wallK = (t) => (G && G.wallK && G.wallK[t]) || 1;
+function lowP(P, k) {   /* the same parts, k times as high */
+  if (k === 1) return P; const S = new THREE.Matrix4().makeScale(1, k, 1), on = (Q) => Q && { put: (g, c, m) => Q.put(g, c, S.clone().multiply(m)), win: (g, m) => Q.win(g, S.clone().multiply(m)) }; return { ...on(P), fine: on(P.fine) };
+}
+function atP(P, k, x, z) {   /* smaller all round, about the ground at x, z */
+  if (k === 1) return P; const S = new THREE.Matrix4().set(k, 0, 0, x * (1 - k), 0, k, 0, 0, 0, 0, k, z * (1 - k), 0, 0, 0, 1), on = (Q) => Q && { put: (g, c, m) => Q.put(g, c, S.clone().multiply(m)) }; return { ...on(P), fine: on(P.fine) };
+}
 const EF_WIRES = [.35, .7, 1.05, 1.4], EF_LAMP = 1.76, efBox = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const EF_BOLT = [[.05, .27], [-.14, -.04], [-.02, -.04], [-.06, -.25], [.14, .07], [.02, .07]];
 const efTri = (r) => new THREE.CylinderGeometry(r, r, .03, 3).rotateX(Math.PI / 2).rotateZ(Math.PI);   /* a triangle standing on its flat side */
@@ -1136,7 +1147,8 @@ function efSign(P0, x, z, ry) {   /* P.fine: thin parts that get no ink outline 
   for (const k of [1, -1]) { P.put(efTri(.47), '#ffc91f', M4(x + nx * .012 * k, .95, z + nz * .012 * k, ry, 0, up));
     P.put(new THREE.ShapeGeometry(new THREE.Shape(EF_BOLT.map(([u, v]) => new THREE.Vector2(u, v)))), '#1d1f22', M4(x + nx * .034 * k, .92, z + nz * .034 * k, ry + (k < 0 ? Math.PI : 0))); }
 }
-function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
+function wallPiece(P0, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
+  const lk = w.tall ? 1 : wallK(w.type), P = w.broken ? P0 : lowP(P0, lk);
   const s = hash(w.x, w.y);
   if (w.broken) { P.put(dode(.3, 0).scale(1.6, .45, 1.3), '#6a5a48', M4(cx, .1, cz, s * 6)); P.put(cyl(.08, .09, .7, 6), '#6f4a2c', M4(cx + .2, .12, cz - .1, s, 0, Math.PI / 2)); return; }
   const arms = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => has(w.x + dx, w.y + dy));
@@ -1150,9 +1162,9 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
     return;
   }
   if (w.type === 'efence') {   // 3D.104 Electric Fence: the same post, wires and sign as on the lines
-    linePost(P, 'efence', cx, cz, s);
+    linePost(P0, 'efence', cx, cz, s);
     for (const [dx, dy] of (arms.length ? arms : [[1, 0], [-1, 0]])) for (const y of EF_WIRES) (P.fine || P).put(box(dx ? T / 2 : .035, .035, dy ? T / 2 : .035), dmg ? '#6b6257' : '#59646c', M4(cx + dx * T / 4, y, cz + dy * T / 4));
-    if ((w.x + w.y) % 3 === 1) efSign(P, cx + (has(w.x, w.y + 1) ? 0 : T / 2), cz + (has(w.x, w.y + 1) ? T / 2 : 0), has(w.x, w.y + 1) ? Math.PI / 2 : 0);
+    if ((w.x + w.y) % 3 === 1) { const x = cx + (has(w.x, w.y + 1) ? 0 : T / 2), z = cz + (has(w.x, w.y + 1) ? T / 2 : 0); efSign(atP(P0, lk, x, z), x, z, has(w.x, w.y + 1) ? Math.PI / 2 : 0); }
     return;
   }
   if (w.type === 'metal') {
@@ -1187,6 +1199,7 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
    sets its look, a gate brings its own two) and each piece's panel running from post to post along its line. A broken piece leaves rubble and a fallen plank. */
 const LINE_RANK = { metal: 5, efence: 4, palisade: 3, wood: 1 };
 function linePost(P, type, x, z, sd) {
+  P = lowP(P, wallK(type));
   if (type === 'metal') { P.put(box(.46, 1.78, .46), '#8a8e92', M4(x, .89, z)); P.put(box(.54, .14, .54), '#6f7478', M4(x, 1.83, z)); return; }
   if (type === 'efence') {
     P.put(box(.14, 1.62, .14), '#4d555d', M4(x, .81, z)); P.put(efBox(.165, .13, .165), '#ffc91f', M4(x, 1.225, z)); P.put(efBox(.3, .08, .3), '#7d8186', M4(x, .04, z));
@@ -1209,7 +1222,8 @@ function gateArch(P, put, L, up) {   /* up: gateLift; put(shape, colour, along, 
   put(cyl(.13, .13, L + .7, 9), '#6a4528', 0, 2.77 + up, 0, 0, Math.PI / 2); for (const n of [-.15, .15]) for (let i = 0; i < 6; i++) put(box(.3, .24, .04), HZ[i % 2], (i - 2.5) * .3, 2.77 + up, n);
   for (const k of [-1, 1]) { put(box(.08, .52, .08), '#5a3b23', k * .9, 2.47 + up, 0, 0, k * -.8); put(cyl(.012, .012, .36, 6), '#3a3530', k * .8, 2.45 + up); put(box(.17, .04, .17), '#3a3530', k * .8, 2.26 + up); put(box(.17, .03, .17), '#3a3530', k * .8, 2.05 + up); put.win(box(.13, .18, .13), k * .8, 2.155 + up); }
 }
-function linePanel(P, e) {
+function linePanel(P0, e) {
+  const lk = e.type === 'gate' ? 1 : wallK(e.type), P = e.broken ? P0 : lowP(P0, lk);   /* the arch stays: a truck goes under it */
   const v = e.s === 'v', cx = (v ? e.x : e.x + .5) * T, cz = (v ? e.y + .5 : e.y) * T, ry = v ? Math.PI / 2 : 0, L = T, sd = hash(e.x * 2 + (v ? 1 : 0), e.y * 3 + 1);
   const at = (u, n = 0) => (v ? [cx + n, cz + u] : [cx + u, cz + n]), put = (g, col, u, y, n = 0, rx = 0, rz = 0) => { const [x, z] = at(u, n); P.put(g, col, M4(x, y, z, ry, rx, rz)); };
   const dmg = e.hp < e.max * .6;
@@ -1223,7 +1237,7 @@ function linePanel(P, e) {
     if (e.type === 'metal') put(dode(.26, 0).scale(1.2, .6, 1), '#8a8e92', .6, .14, -.2); return;
   }
   if (e.type === 'gate') { put.win = (g, u, y) => { const [x, z] = at(u); P.win(g, M4(x, y, z, ry)); }; gateArch(P, put, L, gateLift(e)); return; }   /* the arch; the two leaves swing (buildGates) */
-  if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(P, cx, cz, ry); return; }
+  if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(atP(P0, lk, cx, cz), cx, cz, ry); return; }
   if (e.type === 'metal') {   /* a stone wall with a darker cap; damaged: a bite out of the top */
     if (dmg) { put(box(L * .55, 1.5, .3), '#9a9a94', -L * .225, .75); put(box(L * .45, 1.0, .3), '#9a9a94', L * .275, .5); put(box(L * .55, .12, .36), '#7c7f80', -L * .225, 1.54); }
     else { put(box(L, 1.5, .3), '#9a9a94', 0, .75); put(box(L, .12, .36), '#7c7f80', 0, 1.54); for (let i = 0; i < 3; i++) put(box(.5, .04, .31), '#868682', -L / 3 + i * L / 3 + (sd - .5) * .2, .45 + (i % 2) * .5); }
@@ -1253,7 +1267,7 @@ function lineWalls(P, elist) { for (const o of lineItems(elist)) o.put(P); }
    zombies. Our people, the trader, Greenwater's medics, pets and a vehicle being driven all open it; a zombie or a raider does not. */
 const GATE = { open: 1.35, wide: 1.55, hinge: 1.08, ahead: .75, near: .3, far: 1.4, farVeh: 2.6, kOpen: 16, kShut: 7 };   /* radians (wide: for a vehicle); units from the middle; seconds before the line, tiles from it (always, at most); how fast it follows */
 let gateList = [], gateShT = 0, gateShWant = false; const gateMem = new Map(), gateGo = new WeakMap();   /* gateMem: a gate keeps its swing when the walls are redrawn; gateGo: each walker's last place and speed */
-function leafParts(P, k, M = M4(0, 0, 0)) {   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
+function leafParts(P, k, M = M4(0, 0, 0)) { P = lowP(P, wallK('gate'));   /* one leaf from its hinge at 0: k -1 reaches along +x, k 1 along -x */
   const put = (geo, c, u, y, z = 0, rz = 0) => P.put(geo, c, M.clone().multiply(M4(-k * u, y, z, 0, 0, -k * rz)));
   for (let i = 0; i < 4; i++) put(box(.25, 1.5 + (i % 2) * .07, .07), i % 2 ? '#94683d' : '#855a33', .15 + i * .262, .9);
   for (const n of [-.055, .055]) { for (const y of [.34, 1.4]) { put(box(1.06, .13, .06), '#5a3b23', .54, y, n); put(box(.42, .06, .075), '#4d5258', .2, y, n); } put(box(1.36, .11, .05), '#6f4a2c', .54, .87, n, .82); }   /* rails, straps and a brace on both faces: an open leaf shows its back */
@@ -1305,6 +1319,7 @@ function gateWalkers(dt) {   /* everyone who opens gates, in tiles, with a smoot
   const units = G.S.sh && G.S.sh.units;
   for (const [s, a] of people) if (a.o.visible && !(a.upY > .3) && !(units && units.includes(s))) add(a, a.o.position.x / T, a.o.position.z / T, s, .1);
   for (const a of pets.values()) if (a.o.visible) add(a, a.o.position.x / T, a.o.position.z / T, null, .1);
+  for (const [z, a] of zeds) if (z.gateOut && a.o.visible) add(a, a.o.position.x / T, a.o.position.z / T, z, .1);   /* one that climbed in and leaves at dawn: the town lets it out */
   for (const [k, m] of vehShown) if (k === 'gwtruck' || (G.S.drive && G.S.drive.k === k)) add(m, m.position.x / T, m.position.z / T, null, .6, k === 'gwtruck' ? null : G.S.drive);   /* long: it needs the gate open until its tail is through */
   if (gtG && G.gt() && G.gt().ph !== 'drive') add(gtG, gtG.position.x / T, gtG.position.z / T, null, .6, G.gt().way);
   return out;
@@ -1320,7 +1335,7 @@ function syncGates(dt) {
     if (o.e.open) { m.dir = o.e.openDir || 1; dir = m.dir; }   /* a swarm pushed it (src/game/10l-gates.js): it stands wide until somebody shuts it */
     if (dir && !busy) m.dir = dir;   /* nobody in the way: it swings the way this one is walking, through shut if it was still closing */
     if (dir || busy) m.wide = veh; m.hold = dir || busy ? .25 : Math.max(0, m.hold - dt);
-    const want = m.hold > 0 ? (m.wide ? GATE.wide : GATE.open) * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
+    const shut = m.a === 0; const want = m.hold > 0 ? (m.wide ? GATE.wide : GATE.open) * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; if (shut && want && !o.e.open && G.SFX && !(G.S.sh)) G.SFX('gate_open', o.v ? { x: o.n, y: o.u + .5 } : { x: o.u + .5, y: o.n });   /* js/sound.js: at most once in five seconds */ m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
     if (Math.abs(want - m.a) < .012 && Math.abs(want - m.f) < .012) m.a = m.f = want;
     if (m.a !== was) poseGate(o);
     const rest = Math.abs(want - m.a) < .1; if (rest && !m.rest) gateShWant = true; m.rest = rest; }
@@ -1359,9 +1374,9 @@ function buildEfLive(elist, tiles) {
   if (efMesh) { scene.remove(efMesh); efMesh.geometry.dispose(); efMesh = null; } efPcs = [];
   const pos = [], uv = [], idx = [], lamps = new Set(), at2 = (x, z) => x.toFixed(2) + ',' + z.toFixed(2), quad = (c, q) => { const n = pos.length / 3; for (const v of c) pos.push(...v); for (const v of q) uv.push(...v); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   for (const e of elist) if (e.type === 'gate' && !e.broken) { const v = e.s === 'v'; lamps.add(at2(e.x * T, e.y * T)); lamps.add(at2((v ? e.x : e.x + 1) * T, (v ? e.y + 1 : e.y) * T)); }   /* a gate's posts carry no lamp */
-  const lamp = (x, z) => { const k = at2(x, z); if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, EF_LAMP - .03, z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
-  const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
-    quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
+  const lamp = (x, z) => { const k = at2(x, z); if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, (EF_LAMP - .03) * wallK('efence'), z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
+  const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, k = wallK('efence'), y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
+    quad([[x0, y0 * k, z0], [x1, y0 * k, z1], [x1, y1 * k, z1], [x0, y1 * k, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
     quad([[x0 - ox, .07, z0 - oz], [x1 - ox, .07, z1 - oz], [x1 + ox, .07, z1 + oz], [x0 + ox, .07, z0 + oz]], [[a, -1, sd, 2], [b, -1, sd, 2], [b, 1, sd, 2], [a, 1, sd, 2]]);
     efPcs.push({ o, at, n: o.zapN || 0 }); };
   for (const e of elist) { if (e.type !== 'efence' || e.broken) continue; const v = e.s === 'v', x0 = e.x * T, z0 = e.y * T, x1 = v ? x0 : x0 + T, z1 = v ? z0 + T : z0;
@@ -1724,6 +1739,9 @@ const BUILD2 = {
     for (let i = 0; i < 3; i++) bx(P, .9, .03, .14, '#b08a5a', w * .25, .02 + i * .03, d * .2 + i * .05, .4 + i * .3); for (const k of [-.1, .2]) bx(P, .12, .09, .8, '#8a6a44', w * .3 + k, .05, d * .05, 1.3);
     for (let i = 0; i < 7; i++) bx(P, 1.1, .04, .12, ['#9a7a52', '#b08a5a', '#8a6a44'][i % 3], -w * .2 + (i % 2) * .05, .02 + i * .04, d * .3, (hash(i, 3) - .5) * .2);
     bx(P, .8, .05, .5, '#7a5a3a', w * .28, .55, -d * .3); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .05, .55, .05, '#5a3b23', w * .28 + x * .35, .27, -d * .3 + z * .2); cy(P, .07, .07, .12, '#8a9499', w * .28 + .2, .64, -d * .3); },
+  catapult: (P, w, d) => {   // 27 Dec: the ground it stands on; the frame, the arm and the barrels move, so they are its own model (ctModel). A site and a wreck are put together from parts
+    P.put(new THREE.CircleGeometry(Math.min(w, d) * .47, 28).rotateX(-Math.PI / 2), '#8d7a5c', M4(0, .025, 0)); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, r = Math.min(w, d) * .45; bx(P, .34, .1, .2, i % 3 ? '#8a847a' : '#9b958a', Math.cos(a) * r, .05, Math.sin(a) * r, -a + 1.57); }
+    if (!bRuin && bStage < 0) return; const W = '#9a6a3c', D = '#6e4a2a'; for (const s of [-.52, .52]) { bx(P, 2.9, .17, .17, W, 0, .16, s); bx(P, .15, 1.75, .15, W, .08, .98, s); rodP(P, -1.1, .2, s, .08, 1.7, s, .07, D); rodP(P, 1.2, .2, s, .08, 1.7, s, .07, D); } for (const x of [-1.2, 0, 1.2]) bx(P, .15, .13, 1.1, D, x, .22, 0); rodP(P, -1.9, .5, 0, 1, 1.9, 0, .08, W); },
   garage: (P, w, d) => {   // 26 Dec (Sik Fai: "one tile for one truck. If there is more truck there player will just build more truck garage"): one bay of brick and tin on one tile; the vehicle in it is the town's own (syncVehicles), nose out. The roof covers the back half, so it is seen from any side
     const ST = '#5a6066', TIN = '#8f9690', TIN2 = '#a9b0a9', BR = '#94523f', BD = '#7d4334', CON = '#8b877d', YE = '#e0b23a', H = 1.92, x0 = -w * .47, x1 = w * .47, z0 = -d * .47, z1 = d * .49, W = x1 - x0, zr = -.02, side = zr - z0, zs = (zr + z0) / 2;
     bx(P, W, .06, z1 - z0, CON, 0, .03, (z0 + z1) / 2); for (const e of [-1, 1]) bx(P, .05, .014, z1 - z0 - .5, YE, e * .86, .062, .2); P.put(new THREE.CircleGeometry(.24, 18).rotateX(-Math.PI / 2), '#6b675f', M4(.1, .066, .5, 0, 0, 0, 1, 1, .7));
@@ -2545,7 +2563,8 @@ function makeBuilding0(b) {
   } else {
     const P = new Parts(); (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); if (bRuin) { ruinParts(P, w, d); keepIn(P, w, d); } else if (bStage >= 0) stageParts(P); P.build(g, .028);
     if (LOOK2 && b.type === 'turbine' && !bRuin && bStage < 0) { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
-    if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
+    if (b.type === 'catapult' && !bRuin && bStage < 0) { const m = ctModel(); g.add(m); g.userData.cata = m; m.userData.a = .56; m.userData.arm.rotation.z = .56; }
+    if (LOOK2 && !g.userData.cata) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
   if (b.type === 'fuelburn' && !b.burnt) ovenLit(g);
   if (b.burnt && !bRuin) g.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(b.wrecked ? .55 : .35); } });
@@ -3103,13 +3122,13 @@ class Actor {
       const h = this.hist || (this.hist = []); this.ht = (this.ht || 0) + dt; h.push([this.ht, x, z]); while (h.length > 2 && this.ht - h[0][0] > .15) h.shift();
       const v = Math.min(8, Math.hypot(x - this.last.x, z - this.last.z) / dt / scale), span = this.ht - h[0][0], vn = span > .04 ? Math.hypot(x - h[0][1], z - h[0][2]) / span / scale : v;
       this.spd += (v - this.spd) * Math.min(1, dt * 5); this.movT = vn > .07 ? 0 : (this.movT ?? 9) + dt; }   /* 3D.57: slow drifts (.07+) walk too, never glide in the idle pose */   /* 3D.41 movT: time since the body last really moved (raw, no smoothing lag) */   // V3D.20 ground speed (model units / s) for stride matching
-    const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (this.vs || 1)); this.last = { x, z }; jolt(this);
+    if (heapN || this.hy) { const w = heapN ? heapTop(x, z) : 0; this.hy = (this.hy || 0) + (w - (this.hy || 0)) * Math.min(1, dt * 7); if (Math.abs(this.hy) < .004) this.hy = 0; } const gy = groundH(x, z) + (this.hy || 0); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (this.vs || 1)); this.last = { x, z }; jolt(this);
     this.sh.position.set(x, gy + .02, z); this.sh.scale.setScalar(scale);
     if (this.beam) { this.beam.position.set(x + Math.sin(this.yaw) * .25, gy + .05, z + Math.cos(this.yaw) * .25); this.beam.rotation.y = this.yaw + Math.PI; this.beam.visible = this.o.visible && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
   }
   isMov() { return !!this.last && (this.movT ?? 9) < .25; }   /* 3D.100: unknown = not moving (paused at the start, they all walked on the spot) */   /* 3D.41: moving right now, measured from the body itself */
-  show(v) { if (!v) { if (this.held) heldOff(this); this.spd = 0; this.last = null; this.movT = 9; this.hist = null; } this.o.visible = v; this.sh.visible = v; if (this.beam) this.beam.visible = v && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
-  dispose() { heldOff(this); scene.remove(this.o); scene.remove(this.sh); if (this.beam) scene.remove(this.beam); const sk = new Set(); this.o.traverse((n) => { if (n.skeleton) sk.add(n.skeleton); }); for (const k of sk) k.dispose(); accFree(this); }   /* 3D.169: each skinned model owns a bone texture; never freed, it piled up with every zombie killed (play-test crashes) */
+  show(v) { if (!v) { if (this.lmp) this.lmp.visible = false; if (this.held) heldOff(this); this.spd = 0; this.last = null; this.movT = 9; this.hist = null; } this.o.visible = v; this.sh.visible = v; if (this.beam) this.beam.visible = v && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
+  dispose() { heldOff(this); if (this.lmp) scene.remove(this.lmp); scene.remove(this.o); scene.remove(this.sh); if (this.beam) scene.remove(this.beam); const sk = new Set(); this.o.traverse((n) => { if (n.skeleton) sk.add(n.skeleton); }); for (const k of sk) k.dispose(); accFree(this); }   /* 3D.169: each skinned model owns a bone texture; never freed, it piled up with every zombie killed (play-test crashes) */
 }
 // ---------------------------------------------------------------- job hats (V3D.12): simple toon shapes parented to the head
 // bone, sized from the rig's head (bone at y .73, hair top 1.14, about .47 wide, centred slightly back)
@@ -3387,6 +3406,36 @@ function ringOf(pts, cx, cz, y0, y1, N, off) {   /* how far out the points betwe
   const q = new Float32Array(N); for (const [x, y, z] of pts) if (y >= y0 && y <= y1) { const i = ((Math.round(Math.atan2(x - cx, z - cz) / Math.PI / 2 * N) % N) + N) % N; q[i] = Math.max(q[i], Math.hypot(x - cx, z - cz)); }
   const s = [...q].map((_, i) => Math.max(q[i], (q[(i + 1) % N] + q[(i + N - 1) % N]) / 2)); return s.map((_, i) => (s[(i + N - 1) % N] + 2 * s[i] + s[(i + 1) % N]) / 4 + off);
 }
+/* 28 Dec: the things to carry of src/game/03c-field-kit.js, each drawn round its own middle, facing +z; k is the size of a head's radius. Worn by accFor, held and thrown by the game */
+function kitProp(id, k) {
+  const g = new THREE.Group(), PI = Math.PI, put = (geo, c, x = 0, y = 0, z = 0, hull = .004, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, toon(c)); m.position.set(x * k, y * k, z * k); m.rotation.set(rx, ry, rz); if (hull) addHull(m, hull); g.add(m); return m; };
+  const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a * k, b * k, h * k, n), ball = (a, n = 10) => new THREE.SphereGeometry(a * k, n, Math.max(5, n * .7 | 0)), box = (w, h, d) => new THREE.BoxGeometry(w * k, h * k, d * k), soft = (w, h, d, q = .3) => new RoundedBoxGeometry(w * k, h * k, d * k, 2, Math.min(w, h, d) * k * q), ring = (a, b, arc = PI * 2, n = 18) => new THREE.TorusGeometry(a * k, b * k, 7, n, arc);
+  if (id === 'alarmclock') {   /* two brass bells with a hammer between them, a red case, a white face at five to seven */
+    put(cyl(.30, .30, .20, 22), '#d5392e', 0, 0, 0, .004, PI / 2); put(ring(.285, .035, PI * 2, 24), '#e6b84a', 0, 0, .10); put(cyl(.255, .255, .02, 22), '#fbf6ea', 0, 0, .105, 0, PI / 2);
+    for (let i = 0; i < 12; i++) { const A = i * PI / 6; put(box(i % 3 ? .02 : .035, i % 3 ? .04 : .06, .01), '#33373d', Math.sin(A) * .205, Math.cos(A) * .205, .118, 0, 0, 0, -A); }
+    put(box(.04, .13, .012), '#23272c', -.035, .055, .125, 0, 0, 0, .55); put(box(.026, .18, .012), '#23272c', -.055, -.068, .13, 0, 0, 0, -.68 + PI); put(ball(.03, 8), '#d5392e', 0, 0, .13, 0);
+    for (const q of [-1, 1]) { put(new THREE.SphereGeometry(.135 * k, 14, 7, 0, PI * 2, 0, PI * .55), '#efc55c', q * .185, .325, 0, .004, 0, 0, -q * .5); put(ball(.032, 7), '#a87a28', q * .25, .455, 0, 0); put(cyl(.022, .035, .16, 7), '#e6b84a', q * .19, -.34, 0, .003, 0, 0, q * .45); }
+    put(cyl(.018, .018, .20, 6), '#8f989f', 0, .37, 0, 0); put(ball(.045, 8), '#8f989f', 0, .46, 0, .003); put(ring(.13, .02, PI, 12), '#8f989f', 0, .50, 0, .002); }
+  if (id === 'smokebomb') {   /* a grey-green can with a pale band, its lever and its ring */
+    put(cyl(.15, .15, .44, 16), '#8d9c78'); put(cyl(.155, .155, .10, 16), '#dfe3dc', 0, .04, 0, 0); put(cyl(.157, .157, .03, 16), '#8b5bb0', 0, -.07, 0, 0); put(cyl(.152, .152, .03, 16), '#66745a', 0, -.215, 0, 0); put(cyl(.09, .13, .06, 12), '#66745a', 0, .25, 0); put(cyl(.055, .06, .11, 10), '#aab2b8', 0, .32, 0);
+    put(box(.075, .035, .15), '#c9d0d6', 0, .375, .05, .003); put(box(.075, .30, .025), '#c9d0d6', 0, .23, .135, .003, -.14); put(ring(.075, .016, PI * 2, 14), '#e6b84a', -.115, .35, .02, .002, 0, .7); }
+  if (id === 'marbles') {   /* a leather bag, its neck open, full of glass */
+    put(new THREE.SphereGeometry(.25 * k, 14, 10).scale(1, .92, .82), '#9a6231', 0, -.06, 0); put(cyl(.20, .17, .12, 14), '#b0773f', 0, .16, 0); put(ring(.175, .028, PI * 2, 16), '#efe0bd', 0, .12, 0, .002, PI / 2); put(cyl(.17, .17, .02, 14), '#3b2617', 0, .215, 0, 0);
+    [['#3f9be0', -.09, .24, .06], ['#e24a3b', .07, .25, .07], ['#58b84a', 0, .27, -.03], ['#f2c23c', .11, .23, -.06], ['#9a5cd0', -.10, .23, -.07]].forEach(([c, x, y, z]) => { put(ball(.075, 10), c, x, y, z, .003); put(ball(.022, 6), '#ffffff', x - .02, y + .045, z + .045, 0); });
+    for (const q of [-1, 1]) { put(cyl(.014, .014, .16, 5), '#efe0bd', q * .05, .04, .19, 0, -.25, 0, q * .35); put(ball(.026, 6), '#e24a3b', q * .08, -.04, .205, 0); } }
+  if (id === 'adrenaline') {   /* a pen injector: yellow, a blue cap, a red tip, a window */
+    put(cyl(.09, .09, .46, 14), '#f3c22f'); put(cyl(.098, .098, .13, 14), '#3568b8', 0, .27, 0); put(cyl(.06, .085, .10, 12), '#e4502f', 0, -.27, 0); put(box(.075, .17, .02), '#fbf6ea', 0, .03, .085, 0); put(box(.035, .13, .012), '#e4502f', 0, .03, .098, 0); put(cyl(.093, .093, .03, 14), '#33373d', 0, -.14, 0, 0); }
+  if (id === 'lantern') {   /* a green storm lantern, its glass lit */
+    put(cyl(.20, .23, .13, 16), '#3f7a4b', 0, -.24, 0); put(cyl(.205, .205, .03, 16), '#e6b84a', 0, -.165, 0, 0); put(new THREE.SphereGeometry(.17 * k, 14, 10).scale(1, 1.05, 1), '#ffe08a', 0, -.01, 0, .003); put(ball(.07, 8).scale(1, 1.5, 1), '#fff6d0', 0, -.01, .12, 0); for (let i = 0; i < 4; i++) { const A = i * PI / 2 + PI / 4; put(cyl(.014, .014, .34, 5), '#8f989f', Math.sin(A) * .185, -.01, Math.cos(A) * .185, 0); }
+    put(cyl(.13, .21, .08, 16), '#3f7a4b', 0, .19, 0); put(cyl(.09, .11, .08, 12), '#2f5f39', 0, .26, 0); put(ring(.17, .018, PI, 14), '#8f989f', 0, .27, 0, .002); put(ball(.03, 7), '#d5392e', .23, -.24, 0, 0); }
+  if (id === 'harmonica') {   /* a red comb between two steel covers, ten holes in front */
+    put(soft(.58, .10, .16, .25), '#a5332b'); put(soft(.50, .07, .17, .45), '#d8dfe4', 0, .065, -.005); put(soft(.50, .07, .17, .45), '#c3ccd2', 0, -.065, -.005); for (let i = 0; i < 10; i++) put(box(.032, .042, .01), '#33201a', -.225 + i * .05, 0, .082, 0); put(box(.22, .02, .01), '#8f989f', 0, .075, .078, 0); for (const q of [-1, 1]) put(ball(.018, 6), '#e6b84a', q * .265, 0, .083, 0); }
+  if (id === 'detector') {   /* along y: the coil at the top, a pole, the box and the grip */
+    put(ring(.27, .05, PI * 2, 24), '#33373d', 0, .86, 0); put(ring(.14, .028, PI * 2, 18), '#f0962f', 0, .86, 0, .003); put(box(.50, .05, .05), '#33373d', 0, .86, 0, .003); put(cyl(.035, .035, 1.36, 8), '#c9d0d6', 0, .02, 0); put(cyl(.05, .05, .10, 8), '#f0962f', 0, .30, 0, .003); put(soft(.26, .30, .17, .2), '#f0962f', 0, -.38, .07); put(box(.17, .10, .02), '#a5ea7a', 0, -.33, .16, 0); for (const q of [-1, 1]) put(ball(.025, 6), '#33373d', q * .05, -.46, .16, 0); put(cyl(.055, .055, .24, 10), '#33373d', 0, -.66, 0); put(ring(.10, .03, PI, 10), '#33373d', 0, -.78, .04, .003, PI / 2); }
+  if (id === 'thermos') {   /* a steel-blue flask, a red cup for a lid */
+    put(cyl(.15, .15, .48, 16), '#3a6f94', 0, -.06, 0); put(cyl(.153, .153, .05, 16), '#c9d0d6', 0, -.28, 0, 0); put(cyl(.153, .153, .10, 16), '#f0e4c8', 0, -.02, 0, 0); put(cyl(.154, .154, .025, 16), '#d5392e', 0, -.02, 0, 0); put(cyl(.13, .15, .06, 16), '#c9d0d6', 0, .21, 0, 0); put(cyl(.13, .14, .17, 16), '#d5392e', 0, .31, 0); put(ring(.06, .02, PI, 10), '#d5392e', .13, .31, 0, .002, 0, 0, -PI / 2); }
+  return g;
+}
 function accFor(a, id) {   // -> [[bone, group], ...]
   const f = headFit(a); if (!f) return []; const out = [], PI = Math.PI, C = new THREE.Color(), r = f.r, eyeY = f.hb + (f.top - f.hb) * .3, fz = f.front;
   const mesh = (geo, c, x = 0, y = 0, z = 0, hull = .004) => { const m = new THREE.Mesh(geo, toon(c)); m.position.set(x, y, z); if (hull) addHull(m, hull); return m; };
@@ -3469,6 +3518,16 @@ function accFor(a, id) {   // -> [[bone, group], ...]
   if (id === 'airhorn') { const P = torso(); if (P) { const g = new THREE.Group(), x = P.p.x + (P.t.x1 - P.t.x0) * .28, y = P.y + (P.n.y - P.y) * .32, z = P.t.z1 + r * .13;   /* 27 Dec: a red can on the chest strap, its horn turned forwards */
     g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .40, 12), '#d2362b', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .145, r * .145, r * .11, 12), '#f3efe2', x, y - r * .02, z, 0)); g.add(mesh(new THREE.CylinderGeometry(r * .07, r * .12, r * .09, 10), '#dfe2e2', x, y + r * .24, z, 0));
     g.add(mesh(new THREE.CylinderGeometry(r * .19, r * .05, r * .34, 12).rotateX(Math.PI / 2), '#f0b428', x, y + r * .33, z + r * .13)); g.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .02, 12).rotateX(Math.PI / 2), '#5a3a12', x, y + r * .33, z + r * .30, 0)); out.push(['chest', g]); } }
+  /* 28 Dec: the field kit. Belt things hang from a plain belt, the pens and the harmonica on the chest, the detector across the back */
+  const HIP = { alarmclock: [[28, 1.25, -.2]], smokebomb: [[24, 1.2, -.14], [-24, 1.2, -.14]], marbles: [[27, 1.3, -.22]], lantern: [[30, 1.3, -.42]], thermos: [[29, 1.2, -.12]] }[id];
+  if (HIP) { const p = bonePos(a, 'pelvis'), c = bonePos(a, 'chest'); if (p && c) { const y = p.y + (c.y - p.y) * .3, W = waist(y - r * .14, y + r * .14), g = new THREE.Group(), N = W.R.length, th = r * .05; g.add(hoop(W.R, W.cx, W.cz, [[y - r * .1, y + r * .1, '#6b4226']], th));
+    const at = (deg, o) => { const A = deg * PI / 180, i = ((Math.round(deg / 360 * N) % N) + N) % N, q = W.R[i] + th + o, h = new THREE.Group(); h.position.set(W.cx + Math.sin(A) * q, y, W.cz + Math.cos(A) * q); h.rotation.y = A; g.add(h); return h; }; { const b = at(0, r * .02); b.add(mesh(soft(r * .27, r * .25, r * .05, .3), '#e3b04b')); b.add(mesh(box(r * .14, r * .12, r * .06), '#6b4226', 0, 0, r * .005, 0)); }
+    for (const [deg, k, dy] of HIP) { const deep = { alarmclock: .13, marbles: .22, lantern: .24 }[id] || .17, h = at(deg, r * deep * k), q = kitProp(id, r * k); q.position.y = r * dy; h.add(q); h.add(mesh(box(r * .12, r * .3, r * .05), '#4f3020', 0, 0, -r * (deep - .03), 0)); } out.push(['pelvis', g]); } }
+  if (id === 'adrenaline' || id === 'harmonica') { const T = torso(); if (T) { const g = new THREE.Group(), q = new THREE.Group(), w = T.t.x1 - T.t.x0; q.position.set(T.p.x + w * .25, T.y + (T.n.y - T.y) * .32, T.t.z1 + r * .06); g.add(q); const pen = id === 'adrenaline';
+    if (pen) { q.add(mesh(soft(r * .46, r * .26, r * .09, .3), '#3b4149', 0, -r * .06, -r * .02)); for (const s of [-1, 1]) { const k = kitProp(id, r); k.position.set(s * r * .115, 0, r * .07); q.add(k); } q.add(mesh(box(r * .47, r * .08, r * .24), '#23272c', 0, -r * .04, r * .03, 0)); }
+    else { const k = kitProp(id, r * 1.25); k.position.set(0, r * .10, r * .06); k.rotation.z = .16; q.add(k); q.add(mesh(soft(r * .6, r * .28, r * .14, .25), '#7a4c2a', 0, -r * .13, r * .02)); q.add(mesh(new THREE.SphereGeometry(r * .032, 6, 5), '#e3b04b', 0, -r * .18, r * .095, 0)); } out.push(['chest', g]); } }
+  if (id === 'detector') { const T = torso(); if (T) { const g = new THREE.Group(), k = kitProp(id, r), x = T.p.x, w = T.t.x1 - T.t.x0, L = (T.n.y - T.p.y) / (r * 1.45); k.scale.setScalar(Math.min(1.4, Math.max(1.15, L * 1.15))); k.position.set(x + r * .05, T.y + r * .02, T.t.z0 - r * .2); k.rotation.order = 'ZYX'; k.rotation.z = -.62; k.rotation.y = PI; g.add(k);
+    const o = r * .05, zm = (T.t.z0 + T.t.z1) / 2; g.add(strap([[x + w * .34, T.n.y - r * .08, zm], [x + w * .27, T.n.y - r * .24, T.t.z1 - r * .02], [x, T.y + r * .1, T.t.z1 + o], [x - w * .36, T.y - r * .5, T.t.z1 - r * .02], [x - w * .56, T.y - r * .72, zm + r * .1], [x - w * .5, T.y - r * .8, zm - r * .3]], r * .13, r * .05, '#33373d', 20)); out.push(['chest', g]); } }
   return out.map(([bn, g]) => [bn, accMerge(g)]);
 }
 /* 3D.560 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
@@ -3953,6 +4012,8 @@ function personAnim(a, s, dt) {
   if (anim === 'run' && a.last && a.spd < (a.name === 'run' ? .65 : .8)) anim = 'walk';   /* 3D.45 audit: 'run' at walking pace looked like a slow-motion sprint */   /* 3D.41: anything 'standing' while the body moves walks (owner: Marcus, Noah still sliding) */   /* 3D.39: the sim says 'standing' (fight stance, waiting, cooldown) but the body is moving: walk, never slide (owner video: Noah) */
   const hold = cls === 'gun' ? 'gun' : cls ? 'melee' : null;
   if (anim === 'collapse') { const down = !!a.falls, was = a.name; a.falls = G.beingCarried(s) ? 'collapse' : a.falls || fallOf(a, (s.id || 0) + (((G.S && G.S.day) || 0) * 7)); a.play(a.falls, true); if (down && a.name !== was && a.cur) a.cur.time = a.cur.getClip().duration; return; }   /* on the cart they lie straight; from one way of lying to another nobody gets up and falls again */ a.falls = null;
+  if (s.kd && (G.tick ? G.tick() : 0) < s.kd.up) { const t = G.tick ? G.tick() : 0, c = a.acts.fall_back ? 'fall_back' : fallOf(a, 1), q = a.acts[c]; a.attacking = false; if (a.name !== c) a.play(c, true, true); if (q) { const D = q.getClip().duration; q.paused = true; q.time = D * Math.max(0, Math.min(1, t < s.kd.lay ? (t - s.kd.t) / 26 : (s.kd.up - t) / (s.kd.up - s.kd.lay))); a.kdQ = q; } return; }   /* a barrel of the catapult hit them: over backwards, lying, and the same way up again */
+  if (a.kdQ) { a.kdQ.paused = false; a.kdQ = null; }
   if (s.mode === 'greet' && a.acts.wave && !a.isMov()) { a.attacking = false; a.setWeapon(null); a.play('wave'); return; }   /* 3D.134 the newcomer at the edge of town: the real wave */
   if (s.mode === 'rescueCarry') { a.setWeapon(null); a.play('rescue'); return; }
   if (s.mode === 'clean') { a.attacking = false; a.setWeapon(null); if (s.clP === 'load' || s.clP === 'drop') { const k = s.clP + s.clB + (s.clL || []).length; if (a.clK !== k) { a.clK = k; a.play(a.acts.pickup ? 'pickup' : 'idle', true, true); } else if (a.cur && !a.cur.isRunning()) a.play('idle'); } else { a.clK = null; a.play(!a.isMov() ? 'idle' : s.clC != null ? 'walk' : 'rescue'); } return; }   /* the clean-up: pushing the cart, bending down to a body */
@@ -4047,7 +4108,7 @@ function syncPeople(dt, vis) {
     if (s.cutSnap) { s.cutSnap = 0; a.last = null; a.hist = null; a.spd = 0; a.movT = 9; const f = s.cutFace || s.faceW; if (f) a.yaw = Math.atan2(f.x - s.w.x, f.y - s.w.y); }   /* W326: a scene put them here while the picture was black: they already face the right way */
     if (s.show) { const sh = s.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.190 Survivor test: turning on the spot */
     a.place(s.w.x, s.w.y, tgt && s.mode === 'attack' ? tgt : s.show ? null : (!s.moving && (s.faceW || (a.look && a.name === 'idle' && a.look))) || null, dt);   // V3D.14: chatting / at the fire: face them
-    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (OP_DECK + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0;   /* up on an Outpost; coming off it, a quick drop back to the ground */
+    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (opDeck() + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0;   /* up on an Outpost; coming off it, a quick drop back to the ground */
     setClothing(a, s); setAccessory(a, s.eq && s.eq.acc);   /* 3D.28 */
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
@@ -4125,8 +4186,8 @@ function zombieAnim(a, z, dt = 0) {
   const hit = z.mode === 'zattack', fresh = hit && (!a.wasHit || z.stateTicks > a.zst + 5); a.wasHit = hit; if (hit) a.zst = z.stateTicks;   /* a new attack: its clock starts again */
   if (a.pin) { if (a.name !== a.pin.c) a.play(a.pin.c, true, true); if (a.cur) { a.cur.paused = false; a.cur.time = a.pin.t; a.cur.paused = true; } a.attacking = false; return; }   /* 3D.548 test hook (ZH3D.zPin): a pose held for a picture */
   if (z.fuseT > 0) { const c = a.acts && (a.acts.fizzbomb_swell ? 'fizzbomb_swell' : a.acts.rot_swell ? 'rot_swell' : ''); if (c && a.name !== c) { a.play(c, true, true); if (c === 'fizzbomb_swell') a.cur.timeScale = Math.max(.7, Math.min(2.5, 1.6 * 60 / z.fuseT)); } return; }   /* 3D.85 */
-  { const kd = a.acts && a.acts.knockdown, t = G.tick ? G.tick() : 0;   /* struck by a Swinging Log (z.downT to z.stunT): it falls, lies there and gets up */
-    if (kd && z.downTo > t && z.stunT === z.downTo) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.end * Math.min(1, (t - z.downT) / (z.stunT - z.downT)); a.downed = true; a.attacking = false; return; }
+  { const kd = a.acts && a.acts.knockdown, t = z.kdH ? (G.S.sh || {}).t || 0 : G.tick ? G.tick() : 0;   /* struck by a Swinging Log (z.downT to z.stunT): it falls, lies there and gets up */
+    if (kd && z.downTo > t && z.stunT === z.downTo) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = z.layT > t ? KD.fl : KD.end * Math.max(0, Math.min(1, (t - z.downT) / (z.stunT - z.downT))); a.downed = true; a.attacking = false; return; }
     if (a.downed) { a.downed = false; if (kd) kd.paused = false; } }
   if (z.roarT > (G.tick ? G.tick() : 0) && a.acts && a.acts.scream) { if (!a.roared) { a.roared = true; a.play(a.acts.gatling_roar ? 'gatling_roar' : 'scream', true, true); } a.attacking = false; return; } a.roared = false;   /* the boss sends his horde in, or comes himself (10n-boss-night.js) */
   if (zHab(a, z, dt)) return;
@@ -4136,6 +4197,9 @@ function zombieAnim(a, z, dt = 0) {
   if (z.turned && z.mode === 'appear' && z.stateTicks > 70) { a.play('collapse', true); return; }
   if ((z.mode === 'zdig' || z.mode === 'zunder' || z.mode === 'zsurface' || z.mode === 'zbrush') && a.acts) { const c = z.mode === 'zsurface' ? 'digger_burst' : z.mode === 'zbrush' ? 'digger_brush' : 'digger_dig'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.540 the Digger's dig, its burst out of the ground and the brush-off */
   if ((z.mode === 'zraise' || z.mode === 'zpulse') && a.acts) { const c = z.mode === 'zraise' ? 'nurse_raise' : 'nurse_pulse'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.548 the Nurse gets a fallen zombie up; takes her own pulse */
+  if (z.mode === 'zleap' && z.leap && z.leap.heap && a.acts) {   /* over a heap of the dead (10r-body-heap.js): on all fours up it, then down on its face and up again */
+    const kd = a.acts.knockdown; a.attacking = false; if (z.leap.p === 2 && kd) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.fl + (KD.end - KD.fl) * (z.leap.k || 0); a.downed = true; return; }
+    if (a.acts.crawl) { a.movT = 0; a.spd = Math.max(a.spd, z.leap.p ? .5 : .8); a.play('crawl'); return; } }
   if ((z.mode === 'zleap' || z.mode === 'zperch') && a.acts) { const c = z.mode === 'zleap' ? 'leaper_jump' : 'leaper_perch'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.453 the Leaper's hurdle and gargoyle crouch */   // V3D.21: a survivor who died falls, lies still, then gets up a zombie
   if (z.mode === 'zrecover' && z.moving === false && a.attacking && !a.again && a.cur && a.cur.isRunning()) return;   /* the blow is played out: it was cut off the moment the damage landed */
   if (z.type === 'raider' && z.mode === 'zattack') { if (!a.attacking || !a.cur.isRunning()) { z.swingN = (z.swingN || 0) + 1; a.play(z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_fire' : twoSwing(a, a.weapon, z.swingN) || (z.swingN % 2 ? 'melee_swing_a' : 'melee_swing_b'), true, true); a.attacking = true; } return; }   /* 3D.114 raiders fight like people; 3D.207 with both hands on the big weapons */
@@ -4228,18 +4292,19 @@ function syncZombies(dt, vis) {
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : (z.tellT || z.burst > 0) && G.S.sh && z.faceW ? z.faceW : (z.mode === 'rsteal' || z.mode === 'rsmash') && z.goalB ? { x: z.goalB.x + z.goalB.w / 2, y: z.goalB.y + z.goalB.h / 2 } : ((z.mode === 'zbash' || z.mode === 'zhold' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
-    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else if (!(z.pat && G.S.sh && bossTell(a, z, dt)) && !(z.type === 'raider' && raidAct(a, z, dt))) zombieAnim(a, z, dt); if (a.hb || a.hbP || a.hbO) habProp(a, dt); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75; if (z.gtF) gtThrown(a, z); else if (z.gt) a.o.rotation.x = a.o.rotation.z = 0;   /* thrown by the gun truck */   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
+    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else if (!(z.pat && G.S.sh && bossTell(a, z, dt)) && !(z.type === 'raider' && raidAct(a, z, dt))) zombieAnim(a, z, dt); if (a.hb || a.hbP || a.hbO) habProp(a, dt); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.leap && z.leap.heap) heapClimber(z, a); else if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75; if (z.gtF) gtThrown(a, z); else if (z.layT && a.acts && !a.acts.knockdown) gtTip(a, z); else if (z.gt) a.o.rotation.x = a.o.rotation.z = 0;   /* thrown by the gun truck */   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (a.cart && !seen.has(z)) { scene.remove(a.cart); a.cart = null; }
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
-  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' ? !(z.hp <= 0) : !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); layOff(a); a.flinch = null; a.hb = 0; a.hbO = null; if (a.hbP) a.hbP.visible = false; if (a.held) heldOff(a); if (a.fe) a.fe = null; if (a.beam) { scene.remove(a.beam); a.beam = null; } a.play(a.gtFall || fallOf(a, z.bid ?? z.cv ?? zCount + dead.size), true, true); if (a.gtFall && a.cur) a.cur.time = a.cur.getClip().duration; /* it fell while the truck threw it */ bloodGone(z); }
+  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' ? !(z.hp <= 0) : !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); if (z.lift > 0 || heapN) { a.drop = 1; a.dropTo = z.leap && z.leap.heap && z.w ? [z.w.x, z.w.y] : null; } if (z.inHeap && a.stay) heapFall(z, a); layOff(a); a.flinch = null; a.hb = 0; a.hbO = null; if (a.hbP) a.hbP.visible = false; if (a.held) heldOff(a); if (a.fe) a.fe = null; if (a.beam) { scene.remove(a.beam); a.beam = null; } a.play(a.gtFall || fallOf(a, z.bid ?? z.cv ?? zCount + dead.size), true, true); if (a.gtFall && a.cur) a.cur.time = a.cur.getClip().duration; /* it fell while the truck threw it */ bloodGone(z); }
   for (const c of G.corpses) c.__3d = true;
   lieMade = 0;   /* at most one new lying shape a frame: a whole crowd falling at once does not stop the picture */
   for (const [a, t0] of dead) {   // fall, lie still, then sink away (the 2D corpse fades over the same time)
     const t = t0 + dt; dead.set(a, t); tickMixer(a, dt, vis);
     if (a.gtFall && t < 1) a.o.position.y += (groundH(a.o.position.x, a.o.position.z) - a.o.position.y) * Math.min(1, dt * 22);   /* thrown by the gun truck: down to the grass it lands on */
-    if (a.stay && t > LIE.still && lieMade < 1) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
+    if (a.fallTo) { if (t < 1.2) heapFalling(a, t, dt); } else if (a.drop && t < 1.2) { const p = a.o.position, k = Math.min(1, dt * 9), W = a.dropTo; if (W) { p.x += (W[0] * T - p.x) * k; p.z += (W[1] * T - p.z) * k; } p.y += (groundH(p.x, p.z) - p.y) * k; }   /* killed in the air or standing on a heap: down to what is under it */
+    if (a.stay && t > LIE.still && lieMade < 1) { dead.delete(a); lieDown(a); a.at = 'lie'; if (a.drop && a.pos.y - groundH(a.pos.x, a.pos.z) > .05) heaped.add(a); continue; }   /* it stays where it fell until it is cleared away */
     if (t < 3 && !a.dog) { const h = layBones(a).pelvis; if (h) { h.n.getWorldPosition(_mv); a.sh.position.x = _mv.x; a.sh.position.z = _mv.z; } if (a.o.rotation.x || a.o.rotation.z) level(a, dt); }   /* the shadow goes down with the body, not left where it stood */
     if (a.stay) continue;   /* waiting its turn to be made a lying shape: it stays on the ground */
     if (t > 3) a.o.position.y = -(t - 3) * .4; if (t > 4.2) { a.dispose(); dead.delete(a); }
@@ -4295,7 +4360,7 @@ function syncPets(dt, vis) {
    Once a body's fall has played (LIE.still seconds) its pose is frozen into a plain shape (lieDown). The town keeps CLEAN.max of them; stronghold kills sink as before.
    A body with an id (bid) is drawn in one of three places: on the ground, on a cart (somebody's, or one left standing), or on the pile. */
 const LIE = { still: 2.9, sink: 1.2, cell: .03 };
-const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
+let heapN = 0; const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
 function bodyFell(z, a) { a.stay = z.bid != null; a.bid = z.bid; a.sc0 = a.o.scale.x; if (a.stay) bodyA.set(z.bid, a); }
 /* a frozen body is a plain shape: its lying pose is worked out once for each kind of model, made lighter (corners closer than LIE.cell are joined),
    and every body of that kind is drawn together with the rest (an InstancedMesh for each shape and material). Its live figure, with its bones,
@@ -4335,26 +4400,27 @@ function lieDown(a) {   /* freeze the body as it lies now */
 }
 function lieMat(a) { a.m.compose(a.pos, _lq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ')), _ls.setScalar(a.sc)); lieDirty = true; }
 function bodyPut(a, x, y, z, yaw, tx = 0, tz = 0) {   /* a frozen body somewhere else, its middle at x, z */
-  const c = Math.cos(yaw) * a.sc, n = Math.sin(yaw) * a.sc, h = a.hip; a.rot = [tx, yaw, tz]; a.pos.set(x - (h.x * c + h.z * n), y, z - (-h.x * n + h.z * c)); lieMat(a);
+  const c = Math.cos(yaw) * a.sc, n = Math.sin(yaw) * a.sc, h = a.hip; a.rot = [tx, yaw, tz]; a.tint = 0; a.pos.set(x - (h.x * c + h.z * n), y, z - (-h.x * n + h.z * c)); lieMat(a);
 }
 function lieUp(a, wait) { a.sinkT = -wait; a.y0 = a.pos.y; sinking.push(a); }   /* it sinks into the ground */
 function lyingTick(dt) { lieClock += dt;
   for (let i = sinking.length - 1; i >= 0; i--) { const a = sinking[i]; a.sinkT += dt; if (a.sinkT <= 0) continue; a.pos.y = a.y0 - a.sinkT * .4; lieMat(a); if (a.sinkT > LIE.sink) sinking.splice(i, 1); }
 }
 function fallOf(a, seed) { if ((a.src && (a.src.crawl || a.src.four))) return 'collapse'; const L = FALLS.filter((c) => a.acts[c]); return L.length ? L[(seedOf(seed * 7 + 3) * L.length) | 0] : 'collapse'; }   /* the same body falls the same way after a reload */
+const _lc = new THREE.Color();
 const lieFree = (q) => { const g = q.gv; if (!g) return; for (const c in g.attributes) if (c !== 'lieV') g.deleteAttribute(c); g.index = null; g.dispose(); q.gv = null; };   /* its own numbers only: the corners are shared with other sets */
 function lieDraw() {   /* every lying body into its shape's set */
   if (!lieDirty) return; lieDirty = false; for (const q of lieSets.values()) q.n = 0;
   const L = lying.concat(sinking); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charOf(p.m) : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
     if (!pass) { q.need = (q.need || 0) + 1; q.g = p.g; q.m = m; continue; }
     if (!q.im || q.im.instanceMatrix.count < q.need) { if (q.im) { scene.remove(q.im); q.im.dispose(); } const n = Math.ceil(q.need * 1.5) + 3; let g = q.g; if (p.v !== undefined) { lieFree(q); g = q.gv = new THREE.BufferGeometry(); for (const c in q.g.attributes) g.setAttribute(c, q.g.attributes[c]); g.setIndex(q.g.index); g.setAttribute('lieV', q.v = new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); } q.im = new THREE.InstancedMesh(g, q.m, n); q.im.receiveShadow = true; scene.add(q.im); }
-    if (q.v) q.v.setX(q.n, p.v); q.im.setMatrixAt(q.n++, a.m); }
-  for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieFree(q); lieSets.delete(k); continue; } q.im.count = q.n; if (q.v) q.v.needsUpdate = true; q.im.instanceMatrix.needsUpdate = true; q.im.boundingSphere = null; }
+    if (a.tint && !q.im.instanceColor) q.im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.im.instanceMatrix.count * 3).fill(1), 3); if (q.im.instanceColor) q.im.setColorAt(q.n, _lc.setScalar(a.tint || 1)); if (q.v) q.v.setX(q.n, p.v); q.im.setMatrixAt(q.n++, a.m); }
+  for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieFree(q); lieSets.delete(k); continue; } q.im.count = q.n; if (q.v) q.v.needsUpdate = true; q.im.instanceMatrix.needsUpdate = true; if (q.im.instanceColor) q.im.instanceColor.needsUpdate = true; q.im.boundingSphere = null; }
 }
 function bodyMake(b) {   /* a body with no figure yet (after a reload, or one of Lena's): made lying down */
   const z = { type: b.t, mk: b.mk, bk: b.bk, cv: b.cv || 0, turned: b.tn ? { fem: b.tn > 1 } : null }; if (MALE.v2 && zWaiting(z)) return null;
   const a = newZed(z); a.bid = b.i; a.stay = true; const sc = zedScale(a, z); a.place(b.x || 0, b.y || 0, null, 0, sc); a.sc0 = sc; a.yaw = (b.i * 2.399) % 6.283; a.o.rotation.y = a.yaw; a.play(fallOf(a, b.i), true, true);
-  if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); return a;
+  if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); a.made = true; return a;
 }
 const lieDrop = (a) => { const i = lying.indexOf(a); if (i >= 0) { lying.splice(i, 1); lieDirty = true; } };
 function syncBodies(dt) {
@@ -4376,7 +4442,103 @@ function syncBodies(dt) {
       if (k && Math.hypot(k.position.x - x, k.position.z - z) < 2.5) { g.position.copy(k.position); g.rotation.y = k.rotation.y; } else { g.position.set(x, groundH(x, z), z); g.rotation.y = (c.i * 2.399) % 6.283; } } onCart(c.L, g); }
   if (cartsG.size > stand.length) for (const [i, g] of cartsG) if (!stand.some((c) => c.i === i)) { scene.remove(g); cartsG.delete(i); }
   syncBurn(S.burn && S.burn.st ? S.pile : S.burn); syncOvens();   /* no ring of stones for the furnace, unless a pile still stands outside */
-  syncPile(dt, P, need, missed); lieDraw();
+  syncHeaps(dt); syncPile(dt, P, need, missed); lieDraw();
+}
+/* the heaps against the wall (src/game/10r-body-heap.js). One kill is one body. Owner, 27 Dec: "It looks like the body is moving and gathering by itself?":
+   a body stays where it falls. As it dies it picks how it goes down, no farther than its own half length from its feet (heapFall): turned a little, toward the wall,
+   across the ones already there; it comes to rest on whatever lies under it (rest, on a small map of how high the heap is) and never moves again. Only when one
+   under it is carted off or gets up do those above it sink. The heap grows because the living step up on it (heapPress) and die there. */
+const HEAP_D = .45, HEAP_W = .4, HEAP_C = .1, HEAP_NX = 24, HEAP_NU = 56;   /* how much a fall leans to the wall and to the middle of the piece, the map's cell (units), and its size */
+const heapG = new Map(), heaped = new Set();   /* heaped: the bodies moved off the ground, until they are down again */
+const heapRnd = (s) => { let a = s | 0; return () => { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; };
+function lieBox(a) {   /* how a lying shape lies: its middle, the way its body points, half its length and width, its thickness */
+  const k = a.parts[0].g; if (k.userData.lie) return k.userData.lie; let n = 0, x = 0, z = 0, y0 = 1e9; const each = (fn) => { for (const q of a.parts) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i += 2) fn(P.getX(i), P.getY(i), P.getZ(i)); } };
+  each((px, py, pz) => { n++; x += px; z += pz; y0 = Math.min(y0, py); }); x /= n; z /= n; let xx = 0, zz = 0, xz = 0; each((px, py, pz) => { xx += (px - x) ** 2; zz += (pz - z) ** 2; xz += (px - x) * (pz - z); });
+  const an = .5 * Math.atan2(2 * xz, xx - zz), c = Math.cos(an), s = Math.sin(an), L = [], W = [], H = []; each((px, py, pz) => { L.push(Math.abs((px - x) * c + (pz - z) * s)); W.push(Math.abs((pz - z) * c - (px - x) * s)); H.push(py - y0); });
+  const at = (A, f) => A.sort((p, q) => p - q)[(A.length * f) | 0];
+  return (k.userData.lie = { x, z, y0, an, l: at(L, .95) * a.sc, w: at(W, .8) * a.sc, h: at(H, .8) * a.sc });
+}
+/* the map of a heap: how high it stands over the ground at d out from the wall and u along it. from: start as a copy of another one */
+function heapLay(from) {
+  const M = from ? from.M.slice() : new Float32Array(HEAP_NX * HEAP_NU), get = (d, u) => { const i = Math.floor(d / HEAP_C), j = Math.floor((u + HEAP_NU * HEAP_C / 2) / HEAP_C); return i < 0 || i >= HEAP_NX || j < 0 || j >= HEAP_NU ? 0 : M[i * HEAP_NU + j]; };
+  const stamp = (q) => { for (let i = 0; i < HEAP_NX; i++) for (let j = 0; j < HEAP_NU; j++) { const x = (i + .5) * HEAP_C - q.d, y = (j + .5 - HEAP_NU / 2) * HEAP_C - q.u, p = (x * q.c + y * q.s) / q.l, r = (y * q.c - x * q.s) / q.w; if (Math.abs(p) > 1.1 || Math.abs(r) > .95) continue; const v = q.y + p * q.pp + r * q.qq + q.h * .95 * (1 - .4 * r * r) * (1 - .25 * p * p); if (v > M[i * HEAP_NU + j]) M[i * HEAP_NU + j] = v; } };
+  const near = (b, yaw) => Math.abs(Math.cos(yaw)) * b.l * 1.05 + Math.abs(Math.sin(yaw)) * b.w * .8 + .09;   /* no hand through the wall */
+  const rest = (b, d, u, yaw) => { const l = b.l * .82, w = b.w * .7, c = Math.cos(yaw), s = Math.sin(yaw), S = []; for (const p of [-1, -.5, 0, .5, 1]) for (const q of [-1, 0, 1]) S.push([p, q, get(Math.max(0, d + p * l * c - q * w * s), u + p * l * s + q * w * c)]);
+    let gp = 0, gq = 0; for (const [p, q, v] of S) { gp += p * v; gq += q * v; } const pp = Math.max(-.5 * l, Math.min(.5 * l, gp / 7.5)), qq = Math.max(-.7 * w, Math.min(.7 * w, gq / 10)), O = S.map(([p, q, v]) => v - p * pp - q * qq).sort((x, y) => x - y), y = Math.max(0, O[10]); return { d, u, y, yaw, pp, qq, l, w, c, s, h: b.h, gap: y - O[3] }; };   /* how a body lies there: leaning with what is under it */
+  const top = (d, u) => (get(d, u) * 2 + get(d - .12, u) + get(d + .12, u) + get(d, u - .12) + get(d, u + .12)) / 6;
+  return { M, get, stamp, near, rest, top };
+}
+const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hn = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0), _hc = new THREE.Vector3();
+function heapMid(a) { const L = lieBox(a); return _hc.set(L.x, L.y0, L.z).multiplyScalar(a.sc).applyQuaternion(_hq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ'))); }   /* from a body's own zero point to the middle of its underside */
+function heapMove(a, key, x, y, z, rot, now) {   /* start a body's slide: its middle to x, y, z, turned to rot */
+  const m = heapMid(a), f = [a.pos.x + m.x, a.pos.y + m.y, a.pos.z + m.z, ...a.rot], near = (p, q) => p + Math.atan2(Math.sin(q - p), Math.cos(q - p)); a.hk = key; a.hf = f; a.hg = [x, y, z, near(f[3], rot[0]), near(f[4], rot[1]), near(f[5], rot[2])]; a.ht = now ? .999 : 0;
+}
+function heapSlide(a, dt) { if (a.ht >= 1) return; a.ht = Math.min(1, a.ht + dt); const t = a.ht * a.ht * (3 - 2 * a.ht), m = a.hf.map((v, i) => v + (a.hg[i] - v) * t); a.rot = [m[3], m[4], m[5]]; const c = heapMid(a); a.pos.set(m[0] - c.x, m[1] - c.y, m[2] - c.z); lieMat(a); }
+function heapRot(L, V, o, q, flat) {   /* the turn that lays a body (its own direction L.an) along q.yaw in the heap's d and u, leaning with the slope */
+  const dx = V ? o * q.c : q.s, dz = V ? q.s : o * q.c, sx = V ? -o * q.s : q.c, sz = V ? q.c : -o * q.s, k = flat ? .3 : 1; _hn.set(-(dx * q.pp / q.l + sx * q.qq / q.w) * k, 1, -(dz * q.pp / q.l + sz * q.qq / q.w) * k).normalize();
+  _hq.setFromAxisAngle(_hy, L.an - Math.atan2(dz, dx)); _hq2.setFromUnitVectors(_hy, _hn).multiply(_hq); _le.setFromQuaternion(_hq2, 'YXZ'); return [_le.x, _le.y, _le.z];
+}
+let heapSh = null;
+function heapShade(g, w, d) {   /* the dark, wet ground under a heap, laid over the ground's bumps: w and d its size (units) */
+  if (!heapSh) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), G2 = q.createRadialGradient(32, 32, 4, 32, 32, 32); G2.addColorStop(0, 'rgba(20,9,8,.8)'); G2.addColorStop(.6, 'rgba(24,10,9,.55)'); G2.addColorStop(1, 'rgba(26,11,10,0)'); q.fillStyle = G2; q.fillRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; heapSh = new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); }
+  const P = new THREE.PlaneGeometry(w, d, 20, 20).rotateX(-Math.PI / 2), A = P.attributes.position, o = g.position; for (let i = 0; i < A.count; i++) A.setY(i, groundH(o.x + A.getX(i), o.z + A.getZ(i)) - o.y + .05); const m = new THREE.Mesh(P, heapSh); m.renderOrder = 1; m.scale.y = 1; g.add(m); return m;
+}
+function heapLimits(h) {   /* the heap stops at a wall that meets this one at a corner */
+  const V = h.e.s === 'v', x = V ? (h.o > 0 ? h.e.x : h.e.x - 1) : h.e.x, y = V ? h.e.y : (h.o > 0 ? h.e.y : h.e.y - 1), E = (s, a, b) => { const e = G.Wd.edgeAt(G.world, s, a, b); return e && !e.broken; }; return [(V ? E('h', x, y) : E('v', x, y)) ? -T / 2 + .1 : -9, (V ? E('h', x, y + 1) : E('v', x + 1, y)) ? T / 2 - .1 : 9];
+}
+const heapDU = (h, x, z) => (h.e.s === 'v' ? [(x - h.e.x * T) * h.o, z - h.m.y * T] : [(z - h.e.y * T) * h.o, x - h.m.x * T]), heapXZ = (h, d, u) => (h.e.s === 'v' ? [h.e.x * T + h.o * d, h.m.y * T + u] : [h.m.x * T + u, h.e.y * T + h.o * d]);   /* a place out from the wall and along it, and back */
+const heapYaw = (h, dx, dz) => (h.e.s === 'v' ? Math.atan2(dz, h.o * dx) : Math.atan2(dx, h.o * dz));   /* a direction, in the heap's d and u */
+const heapTurn = (h, tw) => (h.e.s === 'v' ? -h.o : h.o) * tw;   /* a turn in the heap's d and u, as a turn of the figure */
+function heapGroup(h) {
+  let g = heapG.get(h.key); if (g) return g; g = new THREE.Group(); scene.add(g); heapG.set(h.key, g); const [x, z] = heapXZ(h, .7, 0), V = h.e.s === 'v'; g.position.set(x, groundH(x, z), z); const U = g.userData; U.h = h; U.sh = heapShade(g, V ? 2.4 : 3.4, V ? 3.4 : 2.4); U.Z = heapLay(); U.P = []; U.fall = []; return g;
+}
+function heapTop(x, z) {   /* how high the heaps stand here: whoever is there stands on them */
+  let y = 0; for (const g of heapG.values()) { const U = g.userData, [d, u] = heapDU(U.h, x, z); if (d > 0 && d < HEAP_NX * HEAP_C && Math.abs(u) < HEAP_NU * HEAP_C / 2) y = Math.max(y, U.Z.top(d, u)); } return y;
+}
+function heapPick(Y, b, { d0, u0, yaw, lim, R, top }) {   /* how a body (b: half length, half width, thickness) goes down from d0, u0, facing yaw (in the heap's d and u): of 64 ways the one closest to the wall and to the middle */
+  let best = null; for (let k = 0; k < 64; k++) { const tw = (R() - .5) * 2.4, yw = yaw + tw, r = Math.sqrt(R()) * b.l * .95, an = R() * 6.283, d = Math.max(Y.near(b, yw), d0 + Math.cos(an) * r), u = Math.max(lim[0] + .2, Math.min(lim[1] - .2, u0 + Math.sin(an) * r)), q = Y.rest(b, d, u, yw);
+    const score = (d / HEAP_D) ** 1.5 * 1.1 + (u / HEAP_W) ** 2 * .9 + q.gap * .6 - q.y * 2 + Math.max(0, q.y + b.h * .6 - top) * 9 + Math.abs(tw) * .06 + Math.max(0, Math.hypot(d - d0, u - u0) - b.l) * 3; if (!best || score < best.score) best = { ...q, score, tw }; }
+  return best;
+}
+function heapFall(z, a) {   /* one dies at a heap: how it goes down from where it stands */
+  const h = G.heaps().find((q) => q.L.some((b) => b.i === z.bid)); if (!h) return; const U = heapGroup(h).userData, sc = a.o.scale.x, b = { l: .55 * sc, w: .22 * sc, h: .24 * sc }, p = a.o.position, [d0, u0] = heapDU(h, p.x, p.z), Y = heapLay(U.Z); U.fall = U.fall.filter((q) => dead.has(q.a)); for (const q of U.fall) Y.stamp(q.q);
+  const best = heapPick(Y, b, { d0, u0, yaw: heapYaw(h, Math.sin(a.yaw), Math.cos(a.yaw)), lim: heapLimits(h), R: heapRnd(z.bid * 7919 + 13), top: h.top }), yw = a.yaw + heapTurn(h, best.tw);
+  U.fall.push({ a, q: best }); const [x, zz] = heapXZ(h, best.d, best.u); a.fallTo = { x0: p.x, z0: p.z, x, z: zz, y: groundH(x, zz) + best.y - Math.min(.09, best.y * .25), yaw: a.yaw + Math.atan2(Math.sin(yw - a.yaw), Math.cos(yw - a.yaw)) };
+}
+function heapClimber(z, a) {   /* on all fours up the dead, over the top on its belly, down head first (heapStep): turned about the middle of its body, so that it hugs what it climbs */
+  const L = z.leap, o = a.o, r = -(L.r || 0), sc = o.scale.x, y = groundH(z.w.x * T, z.w.y * T) + (L.p === 0 ? Math.max(z.lift, a.hy || 0) : z.lift); if (L.p === 2) { o.position.y = y; o.rotation.set(0, a.yaw, 0, 'YXZ'); return; }
+  const m = .16 * sc, f = Math.sin(r) * m; o.rotation.set(r, a.yaw, 0, 'YXZ'); o.position.y = y + m * (1 - Math.cos(r)); o.position.x -= Math.sin(a.yaw) * f; o.position.z -= Math.cos(a.yaw) * f;
+}
+function heapFalling(a, t, dt) {   /* on its way down: its hips go to where it will lie, and it turns as it goes */
+  const F = a.fallTo, p = a.o.position, k = Math.min(1, dt * (3 + t * 9)), H = layBones(a).pelvis; let hx = p.x, hz = p.z; if (H) { H.n.getWorldPosition(_mv); hx = _mv.x; hz = _mv.z; } p.x += (F.x - hx) * k; p.z += (F.z - hz) * k; p.y += (F.y - p.y) * k; a.o.rotation.y += (F.yaw - a.o.rotation.y) * k;
+}
+const thrownB = new Map();   /* bodies on their way through the air, off a heap that was broken apart (pileBreak) */
+function heapThrow(a) {
+  const b = (G.S.dead || []).find((q) => q.i === a.bid); a.hk = null; heaped.delete(a); if (!b) return; a.tint = 0; const m = heapMid(a), k = ((a.bid * 7919) % 97) / 97; thrownB.set(a, { t: 0, n: .45 + .3 * k, x: a.pos.x + m.x, y: a.pos.y + m.y, z: a.pos.z + m.z, x1: b.x * T, z1: b.y * T, r: a.rot.slice(), yaw: a.rot[1] + (k - .5) * 5, roll: (k < .5 ? -1 : 1) * 6.283, up: .7 + .8 * k });
+}
+function throwTick(dt) {
+  for (const [a, q] of thrownB) { if (!a.parts || a.at !== 'lie' || bodyA.get(a.bid) !== a) { thrownB.delete(a); continue; } q.t = Math.min(1, q.t + dt / q.n); const t = q.t, x = q.x + (q.x1 - q.x) * t, z = q.z + (q.z1 - q.z) * t, g = groundH(x, z), s = 1 - t;
+    a.rot = [q.r[0] * s, q.r[1] + (q.yaw - q.r[1]) * t, q.r[2] * s + q.roll * t]; const c = heapMid(a), lift = Math.abs(Math.sin(q.roll * t)) * .12; a.pos.set(x - c.x, Math.max(g, q.y * s + g * t) + 4 * q.up * t * s + lift - c.y, z - c.z); if (t >= 1) { a.rot[0] = a.rot[2] = 0; const e = heapMid(a); a.pos.set(x - e.x, g - e.y, z - e.z); thrownB.delete(a); } lieMat(a); }
+}
+function syncHeaps(dt) {
+  if (thrownB.size) throwTick(dt);
+  if (!G.heaps || (G.S.sh && G.S.sh.view)) { heapN = 0; return; } const H = G.heaps(); heapN = H.length; if (!H.length && !heapG.size && !heaped.size) return; const seen = new Set(), up = new Set();
+  for (const h of H) { seen.add(h.key); const V = h.e.s === 'v', g = heapGroup(h), U = g.userData, left = h.fire ? Math.max(0, Math.min(1, (h.fire - G.tick()) / 260)) : 1, sink = h.fire ? .4 : 1; U.h = h; U.t = 0;
+    if (h.fire && !U.f) { U.f = [fire2(0, .3, 0, 1.2, { light: false }), fire2(V ? .1 : -.8, .15, V ? -.8 : .1, .8, { light: false }), fire2(V ? .1 : .8, .15, V ? .8 : .1, .8, { light: false })]; for (const q of U.f) { q.userData.f2.lvl = 0; g.add(q); } nrmSkipT = 0; } if (U.f) for (const q of U.f) q.userData.f2.lvl = h.fire ? Math.min(1, (1 - left) * 6, left * 5 + .1) : 0;
+    const L = h.L.map((b) => bodyA.get(b.i)).filter((a) => a && a.parts && !dead.has(a) && a.at === 'lie'), key = L.map((a) => a.bid).join() + (h.fire ? 'f' : ''); for (const a of L) { up.add(a); heaped.add(a); }
+    if (U.key !== key) { const t0 = performance.now(), on = new Set(L), gone = U.P.some((p) => !on.has(p.a)), again = gone || U.lit !== !!h.fire; U.key = key; U.lit = !!h.fire;
+      const place = (p) => { const q = p.q, a = p.a, [x, z] = heapXZ(h, q.d, q.u), e = .5 * q.l, at = (k) => groundH(...heapXZ(h, q.d + k * e * q.c, q.u + k * e * q.s)); if (h.fire && !a.char) { a.char = true; lieDirty = true; } heapMove(a, h.key, x, Math.max(at(0), at(1), at(-1)) + q.y * sink - Math.min(.09, q.y * .25), z, heapRot(lieBox(a), V, h.o, q, h.fire), a.made); a.made = false; };
+      if (again) { if (gone) { const Z = U.Z = heapLay(); U.P = U.P.filter((p) => on.has(p.a)); for (const p of U.P) { p.q = Z.rest(lieBox(p.a), p.q.d, p.q.u, p.q.yaw); Z.stamp(p.q); } } for (const p of U.P) place(p); }   /* one is gone: those above it sink to what is left */
+      const in0 = new Set(U.P.map((p) => p.a)), lim = heapLimits(h);
+      for (const a of L) { if (in0.has(a)) continue; const B = lieBox(a), m = heapMid(a), f = B.an - a.rot[1], yaw = heapYaw(h, Math.cos(f), Math.sin(f)), [d, u] = heapDU(h, a.pos.x + m.x, a.pos.z + m.z), p = { a, q: a.made ? heapPick(U.Z, B, { d0: d, u0: u, yaw, lim, R: heapRnd(a.bid * 7919 + 13), top: h.top }) : U.Z.rest(B, Math.max(U.Z.near(B, yaw), d), Math.max(lim[0], Math.min(lim[1], u)), yaw) };   /* made: after a load it is laid as it would have fallen */ U.Z.stamp(p.q); U.P.push(p); place(p); }
+      for (const { a, q } of U.P) a.tint = 1 - .5 * Math.max(0, Math.min(1, (U.Z.get(q.d, q.u) - q.y - q.h * 1.4) / .5));   /* the ones underneath lie in shadow */ lieDirty = true;
+      U.ms = performance.now() - t0; let s = 0; for (const [d, u] of [[.3, 0], [.5, 0], [.4, .25], [.4, -.25]]) s += U.Z.top(d, u) / 4; U.high = s; }
+    for (const a of L) if (a.hk === h.key) heapSlide(a, dt / (h.fire ? 3 : .35)); const s = Math.min(1, .35 + L.length * .09); U.sh.scale.set(s, 1, s); }
+  for (const a of heaped) { if (up.has(a)) continue; if (!a.parts || a.at !== 'lie' || bodyA.get(a.bid) !== a) { a.hk = null; heaped.delete(a); continue; }   /* its wall is down, or too few are left: back to the ground */
+    if (a.hk !== 'down' && G.flung && G.flung(a.bid)) { heapThrow(a); continue; }
+    if (a.hk !== 'down') { a.tint = 0; const m = heapMid(a), x = a.pos.x + m.x, z = a.pos.z + m.z; heapMove(a, 'down', x, groundH(x, z), z, [0, a.rot[1], 0], false); } heapSlide(a, dt / .6); if (a.ht >= 1) { a.hk = null; heaped.delete(a); } }
+  for (const [k, g] of heapG) if (!seen.has(k)) { const U = g.userData; U.t = (U.t || 0) + dt; if (U.f) for (const q of U.f) q.userData.f2.lvl = Math.max(0, q.userData.f2.lvl - dt); if (U.t > 1.4) { scene.remove(g); U.sh.geometry.dispose(); for (const q of U.f || []) { const n = fire2List.indexOf(q); if (n >= 0) fire2List.splice(n, 1); q.traverse((o) => { if (o.isSprite || o.material) o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); }); } heapG.delete(k); } }
 }
 const cartsG = new Map(); let burnG = null;
 /* the burn spot: a ring of stones round a bare dark patch; it is there from the first clean-up on, with or without a pile on it */
@@ -4544,7 +4706,7 @@ function syncBags(dt) {
   const seen = new Set();
   for (const b of G.S.bags || []) {
     seen.add(b); let e = bagMeshes.get(b);
-    if (!e) { e = { g: makeBag(), t: 0, spin: Math.random() * 6 }; bagMeshes.set(b, e); if (b.rar && b.rar !== 'common') rarRing(e.g, b.rar); } pulseRing(e.g, e.t);
+    if (!e) { e = { g: makeBag(), t: 0, spin: Math.random() * 6 }; bagMeshes.set(b, e); if (b.rar && b.rar !== 'common') rarRing(e.g, b.rar); } pulseRing(e.g, e.t); if (e.g.userData.ring) for (const q of e.g.userData.ring) q.visible = !(G.leading && G.leading());   /* no beams over a fight you lead */
     e.t += dt; const g = e.g; g.position.set(b.w.x * T, groundH(b.w.x * T, b.w.y * T), b.w.y * T); g.rotation.y = e.spin;
     if (!b.opened) {   // fall in from above with two bounces, then a gentle wobble
       const t = e.t, fall = t < .35 ? 1.4 * (1 - (t / .35) ** 2) : t < .55 ? .22 * Math.sin((t - .35) / .2 * Math.PI) : t < .68 ? .06 * Math.sin((t - .55) / .13 * Math.PI) : 0;
@@ -4939,6 +5101,7 @@ const FEELS = {
   beat: { d: 99, f: (t) => { const c = t % 1.05, up = bump(c, .0, .34, .4, .56), dn = bump(c, .42, .58, .66, 1.02); return { c: [.12 - .3 * up + .42 * dn, 0, 0], h: [-.1 * up + .1 * dn, 0, AW(t, .5, .04)], l: [1, 'c', .1, .12 + .34 * up - .1 * dn, .24 + .1 * dn - .06 * up, .8], r: [1, 'c', -.1, .12 + .34 * up - .1 * dn, .24 + .1 * dn - .06 * up, .8], p: [.05 + .2 * dn, .02 + .06 * dn, 0, .02 * dn] }; } },
   stuff: { d: 99, f: (t) => { const c = t % 1.17, out = bump(c, .0, .26, .36, .62), bag = bump(c, .5, .78, .88, 1.17), look = bump((t % 3.51), 2.5, 2.8, 3.15, 3.5) * (Math.floor(t / 3.51) % 2 ? 1 : -1); return { c: [.3 + .16 * out + .1 * bag, .62 * bag - .1 * out, 0], h: [.14 * (1 - Math.abs(look)), 1.05 * look + .15 * bag, 0], l: [1, 'c', .09 + .09 * bag, -.05 - .16 * bag, .2 + .15 * out, .8], r: [1, 'c', -.09 + .14 * bag, -.05 - .14 * bag, .2 + .17 * out, .8], p: [.26 + .06 * bag, .13 + .04 * bag, .03 * bag, .05] }; } },
   hurl: { d: 99, arms: 1, f: (t) => { const w = bump(t, .04, .3, .34, .5), f = bump(t, .34, .48, .56, .85); return { c: [-.2 * w + .3 * f, -.5 * w + .4 * f, 0], h: [-.1 * w, .2 * w, 0], r: [Math.max(w, f), -.5 + .35 * f, .75 - .1 * f, -.35 * w + .8 * f, -.15, 1 - .5 * f, -.25 * w + 1 * f], p: [0, .03 * f, 0, .03 * w - .04 * f] }; } },
+  tune: { d: 99, f: (t) => { const q = bump(Math.min(t, 1.2), 0, .5, 9, 10), s = Math.sin(t * 1.9), w = Math.sin(t * 3.8); return { c: [-.03 + .03 * w, 0, .05 * s], h: [.10 + .05 * w, .12 * s, .05 * s], l: [1, 'h', .10 + .035 * s, -.045 - .29 * (1 - q), .185, .8], r: [1, 'h', -.10 + .035 * s, -.045 - .29 * (1 - q), .185, .8] }; } },   /* a harmonica at the lips, slid from side to side */
   sip: { d: 99, f: (t) => { const c = t % 3.4, q = bump(c, .02, .34, 1.7, 2.1), w = bump(c, 2.3, 2.55, 2.85, 3.15); return { c: [-.1 * q, 0, 0], h: [-.32 * q - .08 * w, 0, .1 * w], l: [1, 'h', .035, -.04 - .22 * (1 - q), .22 + .08 * (1 - q), .7], r: [1, 'h', -.035, -.04 - .22 * (1 - q), .22 + .08 * (1 - q), .7] }; } },
   stroke: { d: 4.6, f: (t) => { const k = bump(t, 0, .6, 3.9, 4.6), q = AW(t, .75, .09); return { c: [.62 * k, .1 * k, 0], h: [.05 * k, 0, AW(t, .5, .1) * k], r: [k, 'c', -.02 + q * .5, -.1 + Math.abs(q) * .25, .46 + q * .5, .5], l: [k * .9, 'c', .13, -.2, .16, .7], p: [.42 * k, .2 * k, 0, .03 * k] }; } },
   show: { d: 3.4, f: (t) => { const k = bump(t, 0, .4, 2.9, 3.4), q = AW(t, .7, .1); return { c: [-.03 * k, .16 * q / .1 * k, 0], h: [.06 * k, .12 * q / .1 * k, .06 * k], l: [k, 'c', .075, .03, .36, .7], r: [k, 'c', -.075, .03, .36, .7], p: [.03 * k, 0, 0, 0] }; } },
@@ -4952,7 +5115,7 @@ const FEELS = {
    Looks only: everything here reads the game (what is burning, what a thief has taken, how long a boss still warns) and changes none of it. */
 const setFeel = (a, o, k, t) => { if (!a.fe || a.fe.k !== k) a.fe = { k, at: null, t: 0, d: 99, pri: 9 }; a.fe.t = t; a.actS = o; };   /* one of FEELS, held at its own moment t */
 const TOON2 = {}, toon2 = (c) => { if (!TOON2[c]) { TOON2[c] = toon(c).clone(); TOON2[c].side = THREE.DoubleSide; } return TOON2[c]; };   /* seen from inside too: a colour of its own, the plain one is shared by the whole town */
-const HELD = {   /* what is carried in or beside the hands: made once a person, drawn upright in the scene */
+const HELD = {   harmonica: () => accMerge(kitProp('harmonica', .22)),   /* what is carried in or beside the hands: made once a person, drawn upright in the scene */
   sack: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 9).scale(1, 1.15, .9), toon('#a98a5a')), n = new THREE.Mesh(new THREE.CylinderGeometry(.075, .04, .07, 10), toon('#c3a470')); n.position.y = .16; for (const m of [b, n]) { m.castShadow = true; addHull(m, .012); g.add(m); } return g; },
   bucket: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.1, .075, .15, 14, 1, true), toon2('#8f9aa3')), f = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .01, 14), toon('#6e7880')), w = new THREE.Mesh(new THREE.CircleGeometry(.092, 14).rotateX(-Math.PI / 2), toon('#6fb7dc')); f.position.y = -.07; w.position.y = .05; g.userData.water = w; for (const m of [b, f]) { m.castShadow = true; addHull(m, .01); g.add(m); } g.add(w); return g; },
   tub: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.21, .18, .24, 16, 1, true), toon2('#9a6b3f')), w = new THREE.Mesh(new THREE.CircleGeometry(.195, 16).rotateX(-Math.PI / 2), toon('#5fa9d2')); b.position.y = .12; w.position.y = .18; b.castShadow = true; addHull(b, .012); g.add(b); for (const y of [.06, .19]) { const h = new THREE.Mesh(new THREE.TorusGeometry(y > .1 ? .206 : .192, .012, 5, 20).rotateX(Math.PI / 2), toon('#5b6168')); h.position.y = y; g.add(h); } g.add(w); return g; },
@@ -4969,6 +5132,7 @@ function heldPut(a, dt) {   /* after the pose of this frame: each thing goes whe
   a.o.updateMatrixWorld(true); const L = B.handL.getWorldPosition(_h1), R = B.handR.getWorldPosition(_h2), fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), sc = a.o.scale.x; let any = false;
   for (const [k, g] of Object.entries(a.held)) { const u = g.userData; g.visible = !!u.on && a.o.visible; if (!u.on) { if (k === 'cloth') u.row = null; continue; } any = true; u.on = false; g.rotation.set(0, a.yaw, 0); g.scale.setScalar(sc);
     if (k === 'sack') { const n = u.n || 0; g.scale.setScalar(sc * (.75 + .14 * n)); if (u.back) { B.chest.getWorldPosition(g.position); g.position.x -= fx * .2 * sc; g.position.z -= fz * .2 * sc; g.position.y += .06 * sc; g.rotation.x = .25; } else { const c = (u.t || 0) % 1.17, j = bump(c, .84, .9, .92, 1.1); g.position.set(a.o.position.x + (fz * .42 + fx * .02) * sc, a.o.position.y + .15 * g.scale.x * (1 - .1 * j), a.o.position.z + (-fx * .42 + fz * .02) * sc); g.scale.y *= 1 - .12 * j; g.scale.x *= 1 + .07 * j; } }
+    else if (k === 'harmonica') { g.position.addVectors(L, R).multiplyScalar(.5); g.position.y += .06 * sc; g.rotation.y += Math.PI; }
     else if (k === 'cup') { g.position.addVectors(L, R).multiplyScalar(.5); g.position.x += fx * .02; g.position.z += fz * .02; g.rotation.order = 'YXZ'; g.rotation.x = u.tip || 0; }
     else if (k === 'pack') { if (u.down) { g.position.set(a.o.position.x + (fx * .4) * sc, a.o.position.y + .16 * sc, a.o.position.z + (fz * .4) * sc); g.rotation.y += Math.PI; } else { B.chest.getWorldPosition(g.position); g.position.x -= fx * .17 * sc; g.position.z -= fz * .17 * sc; g.position.y += .02 * sc; g.rotation.order = 'YXZ'; g.rotation.x = .1; } }
     else if (k === 'item') { g.position.addVectors(L, R).multiplyScalar(.5); g.position.y += .02; }
@@ -4981,6 +5145,12 @@ function heldPut(a, dt) {   /* after the pose of this frame: each thing goes whe
 }
 /* thirsty people at a well, a barrel or the water store: they draw it, then stand and drink it from a cup */
 const WATERS = new Set(['well', 'water', 'barrel']);
+function tuneAct(a, s, dt) {   /* the Harmonica, while its tune lasts */
+  if (!(s.tuneU > (G.tick ? G.tick() : 0)) || a.isMov() || G.S.cut || !['free', 'campfire', 'wait'].includes(s.mode)) { a.tnT = null; return false; }
+  a.tnT = (a.tnT ?? 0) + dt; if (!/^idle|sit/.test(a.name || '')) return false; a.md = ''; a.look = null; setFeel(a, s, 'tune', a.tnT); held(a, 'harmonica');
+  if ((a.tnN = (a.tnN || 0) + dt) > .42) { a.tnN = 0; const x = a.o.position.x + Math.sin(a.yaw) * .35, z = a.o.position.z + Math.cos(a.yaw) * .35, y = a.o.position.y + 1.25 * a.o.scale.x; if (fxSees(x, z)) fxNote(x, y, z); }
+  return true;
+}
 function drinkAct(a, s, dt) {
   const b = s.facility; if (s.mode !== 'useFacility' || !b || !WATERS.has(b.type) || a.isMov() || G.S.cut || (G.S.water || 0) < .5) { a.dkT = null; return false; }
   a.dkT = (a.dkT ?? 0) + dt; const t = a.dkT - .4;   /* a drink takes 100 ticks */ a.dkS = t > 0; if (t <= 0 || !/^idle/.test(a.name) || mateOf(s)) return false; a.md = ''; a.look = null; setFeel(a, s, 'sip', t); held(a, 'cup').userData.tip = -.9 * bump(t % 3.4, .2, .6, 1.7, 2); return true;
@@ -5023,7 +5193,38 @@ function fxHorn(a) {   /* the Air Horn: two rings of pale puffs running outwards
   const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y + .35; if (!fxSees(x, z)) return;
   for (let i = 0; i < 48; i++) { const w = i / 24 * Math.PI * 2, v = 4.6; fxAdd({ x: x + Math.sin(w) * .3, y, z: z + Math.cos(w) * .3, vx: Math.sin(w) * v, vz: Math.cos(w) * v, vy: 0, dr: 2.2, dl: i < 24 ? 0 : .22, c: FXC.glow, w: .16, w1: .30, life: .42, col: [1, .86, .42], a: .7, out: .6 }); }
 }
+const lampM = new THREE.MeshBasicMaterial({ color: 0xffc56a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+function kitShow(a, s) {   /* 28 Dec: the lantern's light on the ground, the shot of adrenaline, the detector's beep */
+  const H = G.S.sh && G.S.sh.view ? G.S.sh : null, lit = s.hp > 0 && a.o.visible && s.eq && s.eq.acc === 'lantern' && (glowNow > .05 || (H && !H.camp));
+  if (lit && !a.lmp) { if (!lampM.map) { lampM.map = haloMat.map; lampM.needsUpdate = true; } a.lmp = new THREE.Mesh(poolG, lampM); a.lmp.renderOrder = 2; scene.add(a.lmp); nrmSkip.push(a.lmp); } if (a.lmp) { a.lmp.visible = !!lit; if (lit) { const f = 1 + .03 * Math.sin(performance.now() / 170 + (s.i || 0) * 2), d = 3.6 * T * f; lampM.opacity = .5 * Math.max(H && !H.camp ? .8 : 0, glowNow); a.lmp.scale.set(d, 1, d); a.lmp.position.set(a.o.position.x, a.o.position.y + .055, a.o.position.z); } }
+  if (a.o.visible && G.rush && G.rush(s)) { const x = a.o.position.x, z = a.o.position.z, y = a.o.position.y, t = performance.now(); if (fxSees(x, z)) {
+    if (Math.random() < .8) { const w = fr(0, 6.28), r = fr(.22, .42); fxAdd({ x: x + Math.sin(w) * r, y: y + fr(.05, .8), z: z + Math.cos(w) * r, vy: fr(1.6, 2.6), c: FXC.streak, w: fr(.45, .7), as: .26, st: 1, life: fr(.26, .42), col: [1, .5, .18], add: .9, a: 1 }); }
+    if (!(t - (a.rbT || 0) < 520)) { a.rbT = t; for (let k = 0; k < 2; k++) fxAdd({ x, y: y + .05, z, flat: 1, c: FXC.ripple, w: .5, w1: 1.5 - k * .35, life: .42, dl: k * .13, col: [1, .55, .2], a: 1, out: .4, rot: 0 }); }   /* a heartbeat at their feet */ } }
+  if (a.dgN === undefined) a.dgN = s.digN || 0; else if ((s.digN || 0) !== a.dgN) { a.dgN = s.digN || 0; const x = a.o.position.x, z = a.o.position.z; for (let i = 0; i < 3; i++) fxAdd({ x, y: a.o.position.y + .05, z, flat: 1, c: FXC.ripple, w: .4, w1: 2.4, life: .8, dl: i * .28, col: [.66, .95, .5], a: .9, out: .3, rot: 0 }); }
+}
+/* what lies about: a clock on its way and ringing, smoke, marbles (03c-field-kit.js) */
+let noteM = null; const notes = [];
+function fxNote(x, y, z) {   /* a note of music on its way up */
+  if (!noteM) noteM = ['#ffd964', '#9fe0ff', '#ffa9b8'].map((c, i) => { const v = document.createElement('canvas'); v.width = v.height = 64; const q = v.getContext('2d'); q.lineJoin = q.lineCap = 'round'; for (const [col, w] of [['#2b2520', 9], [c, 0]]) { q.strokeStyle = q.fillStyle = col; const el = (ex, ey) => { q.beginPath(); q.ellipse(ex, ey, 8, 6, -.4, 0, 6.3); q.fill(); if (w) { q.lineWidth = w; q.stroke(); } }, ln = (...p) => { q.lineWidth = 5 + w; q.beginPath(); p.forEach(([a, b], k) => (k ? q.lineTo(a, b) : q.moveTo(a, b))); q.stroke(); }; if (i === 1) { el(18, 48); el(44, 43); ln([24, 47], [24, 18], [50, 13], [50, 42]); } else { el(26, 46); ln([32, 45], [32, 13], [44, 24]); } } const t = new THREE.CanvasTexture(v); t.colorSpace = THREE.SRGBColorSpace; return t; });
+  if (notes.length > 24) return; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteM[(Math.random() * 3) | 0], transparent: true, depthWrite: false })); m.position.set(x, y, z); m.renderOrder = 6; scene.add(m); nrmSkip.push(m); /* no ink round it from its first frame */ notes.push({ m, t: 0, vx: fr(-.3, .3), vz: fr(-.3, .3), w: fr(0, 6) });
+}
+function stepNotes(dt) { for (let i = notes.length - 1; i >= 0; i--) { const n = notes[i], k = (n.t += dt) / 1.7; if (k >= 1) { scene.remove(n.m); n.m.material.dispose(); notes.splice(i, 1); continue; } n.m.position.x += (n.vx + .3 * Math.sin(n.t * 5 + n.w)) * dt; n.m.position.z += n.vz * dt; n.m.position.y += .7 * dt; n.m.scale.setScalar(.34 * Math.min(1, k * 6)); n.m.material.rotation = .25 * Math.sin(n.t * 4 + n.w); n.m.material.opacity = Math.min(1, (1 - k) * 2.5); } }
+const kitMesh = new Map(), MARB_C = ['#3f9be0', '#e24a3b', '#58b84a', '#f2c23c', '#9a5cd0', '#f5f5f0'];
+function syncKit(dt) {
+  if (notes.length) stepNotes(dt);   const seen = new Set(); for (const o of G.kit ? G.kit() : []) { seen.add(o.id); let e = kitMesh.get(o.id); if (!e) { e = { t: 0, n: 0, g: null }; kitMesh.set(o.id, e); }
+    e.t += dt; const x = o.w.x * T, z = o.w.y * T, y = groundH(x, z), left = (o.u - (G.kitNow ? G.kitNow(o) : 0)) / 60;
+    if (o.k === 'clock') { if (!e.g) { e.g = accMerge(kitProp('alarmclock', .5)); e.g.traverse((m) => { if (m.isMesh && !m.userData.hull) m.castShadow = true; }); scene.add(e.g); } const f = Math.min(1, e.t / .45), fx = o.from ? o.from.x * T : x, fz = o.from ? o.from.y * T : z, up = .19;
+      e.g.position.set(fx + (x - fx) * f, y + up + Math.sin(f * Math.PI) * 1.1 + (f < 1 ? .5 * (1 - f) : Math.abs(Math.sin(e.t * 21)) * .035), fz + (z - fz) * f); e.g.rotation.set(f < 1 ? f * 12.566 : 0, .785, f < 1 ? 0 : .13 * Math.sin(e.t * 46)); if (f >= 1 && (e.n -= dt) <= 0 && left > .2 && fxSees(x, z)) { e.n = .55; for (const q of [0, .16]) fxAdd({ x, y: y + .04, z, flat: 1, c: FXC.ripple, w: .5, w1: 2.6, life: .7, dl: q, col: [1, .82, .3], a: .85, out: .25, rot: 0 }); for (let i = 0; i < 6; i++) { const w = i * 1.047 + fr(-.2, .2); fxAdd({ x: x + Math.sin(w) * .22, y: y + .48, z: z + Math.cos(w) * .22, vx: Math.sin(w) * 1.6, vz: Math.cos(w) * 1.6, vy: .9, dr: 3, c: FXC.streak, st: 1, w: .24, as: .3, life: .26, col: [1, .86, .36], a: 1 }); } } }
+    else if (o.k === 'marbles') { if (!e.g) { const L = [], C = new THREE.Color(), R = 1.05 * T; e.P = []; for (let i = 0; i < 44; i++) { const w = i * 2.39996, d = R * Math.sqrt((i + .5) / 44) * fr(.9, 1.06); e.P.push([Math.sin(w) * d, Math.cos(w) * d, fr(.05, .075), fr(0, 6.28)]); }
+        e.g = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 7), new THREE.MeshToonMaterial({ gradientMap: grad }), 44); e.g.castShadow = true; e.g.frustumCulled = false; for (let i = 0; i < 44; i++) e.g.setColorAt(i, C.set(MARB_C[i % 6])); scene.add(e.g); }
+      const f = Math.min(1, e.t / .5), k = 1 - (1 - f) * (1 - f), end = Math.min(1, Math.max(0, left / .6)); for (let i = 0; i < 44; i++) { const [px, pz, r, w] = e.P[i], j = .05 * Math.sin(e.t * .7 + w); _km.makeScale(r * end + 1e-4, r * end + 1e-4, r * end + 1e-4); _km.setPosition(x + px * k + j, y + r + Math.abs(Math.sin(f * 9.4)) * .22 * (1 - f), z + pz * k - j); e.g.setMatrixAt(i, _km); } e.g.instanceMatrix.needsUpdate = true; }
+    else if (o.k === 'smoke' && fxSees(x, z, 3)) { const R = 1.4 * T; if (!e.n) { e.n = 1; for (let i = 0; i < 26; i++) { const w = i * 2.4, v = fr(1.6, 3.4); fxAdd({ x, y: y + .25, z, vx: Math.sin(w) * v, vz: Math.cos(w) * v, vy: fr(.1, .7), dr: 2, c: i % 2, w: .4, w1: fr(1.1, 1.6), life: fr(1.2, 2), col: i % 4 ? [.80, .81, .84] : [.70, .62, .80], a: .8, inn: .05, out: .35 }); } }
+      e.a = Math.min(4, (e.a || 0) + dt * 15); while (e.a >= 1) { e.a--; if (left < 1) continue; const w = fr(0, 6.28), d = Math.sqrt(Math.random()) * R; fxAdd({ x: x + Math.sin(w) * d, y: y + fr(.15, .75), z: z + Math.cos(w) * d, vx: fr(-.15, .15), vz: fr(-.15, .15), vy: fr(.05, .28), vr: fr(-.3, .3), c: Math.random() * 2 | 0, w: fr(.6, .8), w1: fr(1.1, 1.5), life: fr(1.4, 2.1), col: Math.random() < .25 ? [.70, .63, .80] : [.82, .83, .86], a: .62, inn: .25, out: .4 }); } } }
+  for (const [id, e] of kitMesh) if (!seen.has(id)) { if (e.g) { scene.remove(e.g); e.g.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } kitMesh.delete(id); }
+}
+const _km = new THREE.Matrix4();
 function gearShow(a, s) {   /* also the horn */
+  kitShow(a, s);
   if (a.hrnN === undefined) a.hrnN = s.hornN || 0; else if ((s.hornN || 0) !== a.hrnN) { a.hrnN = s.hornN || 0; fxHorn(a); }   /* a blast or a sweep just landed (03b-new-gear.js counts them) */
   if (a.sprN === undefined) { a.sprN = s.sprayN || 0; a.swpN = s.sweepN || 0; return; }
   if ((s.sprayN || 0) !== a.sprN) { a.sprN = s.sprayN || 0; if (a.weapon === 'exting') fxSpray(a); } if ((s.sweepN || 0) !== a.swpN) { a.swpN = s.sweepN || 0; if (a.weapon === 'scythe') fxSweep(a); } if (a.sawN === undefined) a.sawN = s.sawN || 0; else if ((s.sawN || 0) !== a.sawN) { a.sawN = s.sawN || 0; if (a.weapon === 'chainsaw') fxSaw(a, s.sawK || 1); }
@@ -5036,10 +5237,10 @@ function fxWater(a, at, b) {   /* a bucketful on its way into the fire, and the 
 function fxBeat(a) { const x = a.o.position.x + Math.sin(a.yaw) * .5, z = a.o.position.z + Math.cos(a.yaw) * .5, y = a.o.position.y + .25; if (!fxSees(x, z)) return; for (let i = 0; i < 7; i++) fxAdd({ x: x + fr(-.15, .15), y, z: z + fr(-.15, .15), vx: fr(-.9, .9), vy: fr(.7, 1.9), vz: fr(-.9, .9), g: 3, c: FXC.glow, w: .08, w1: .03, life: fr(.35, .6), col: [1, .62, .22], add: 1 }); for (let i = 0; i < 3; i++) fxAdd({ x, y, z, vx: fr(-.5, .5), vy: fr(.3, .7), vz: fr(-.5, .5), dr: 1.6, c: i % 2, w: .2, w1: .55, life: .6, col: SMOKE_C, a: .4, out: .2 }); }
 /* raiders at a building: a Thief fills a sack and looks over the shoulder, then runs with it on the back; a Firebug strikes the wall in time with the damage and throws a torch */
 function raidAct(a, z, dt) {
-  if (z.carried > 0 && z.mode !== 'rsteal') { const g = held(a, 'sack'); g.userData.back = 1; g.userData.n = z.carried; }
+  if (z.carried > 0 && z.mode !== 'rsteal') { const g = held(a, 'sack'); g.userData.back = 1; g.userData.n = Math.min(z.carried, 9); }
   if (a.rdW === undefined && a.weapon) a.rdW = a.weapon; const steal = z.mode === 'rsteal' && !z.hxS && !a.isMov(), burn = z.mode === 'rsmash' && !a.isMov();
   if (!steal && !burn) { if (a.rdOn) { a.rdOn = 0; a.fe = null; a.rdT = 0; a.rdH = null; if (a.rdW) a.setWeapon(a.rdW); } return false; } a.rdOn = 1; a.attacking = false;
-  if (steal) { a.setWeapon(null); a.play('idle'); a.rdT = (a.rdT || 0) + dt; setFeel(a, z, 'stuff', a.rdT); const g = held(a, 'sack'); g.userData.back = 0; g.userData.n = z.carried || 0; g.userData.t = a.rdT; { const c = a.rdT % 1.17; if (c > .3 && c < .86) held(a, 'item'); } return true; }
+  if (steal) { a.setWeapon(null); a.play('idle'); a.rdT = (a.rdT || 0) + dt; setFeel(a, z, 'stuff', a.rdT); const g = held(a, 'sack'); g.userData.back = 0; g.userData.n = z.sackT != null ? 9 * (z.sackF || 0) : Math.min(z.carried || 0, 9); g.userData.t = a.rdT; { const c = a.rdT % 1.17; if (c > .3 && c < .86) held(a, 'item'); } return true; }
   const n = z.stateTicks | 0, beat = Math.floor(n / 40), left = n % 40; if (n > 42) { if (a.fe) a.fe = null; if (left <= 14 && a.rdH !== beat) { a.rdH = beat; const two = twoSwing(a, a.weapon, beat); a.play(two || (beat % 2 ? 'melee_swing_a' : 'melee_swing_b'), true, true); } else if (!/swing|stab/.test(a.name) || (a.cur && !a.cur.isRunning())) a.play(twoIdle(a, a.weapon)); if (n < 90 && !twoSwing(a, a.weapon, beat)) held(a, 'torch'); }   /* a hand free for it */
   else { if (!/swing|stab/.test(a.name) || (a.cur && !a.cur.isRunning())) a.play(twoIdle(a, a.weapon)); const t = (42 - n) / 60; setFeel(a, z, 'hurl', t); if (t < .42) held(a, 'torch'); else if (a.rdH !== -1) { a.rdH = -1; if (z.goalB) fxTorch(a, z.goalB); } }
   if (a.held && a.held.torch && Math.random() < dt * 30) { const p = a.held.torch.position; if (fxSees(p.x, p.z)) fxFlame(p.x + Math.sin(a.yaw) * .05, p.y + .13, p.z + Math.cos(a.yaw) * .05, .2, { life: .22 }); }
@@ -5145,7 +5346,7 @@ function feel(a, s, dt) {   /* choose what the body shows: a scene first, then w
   const calm = CALM.has(s.mode), arm = FREE_ARMS.test(a.name), busy = !calm && !(s.mode === 'work' || s.mode === 'gather' || s.mode === 'hammer' || s.mode === 'pitch' || s.mode === 'useFacility' || s.mode === 'fieldAid' || s.mode === 'hide');
   if (!wait) for (const e of TOWN.ev) if (e.n > (a.evT || 0)) { a.evT = e.n; if (a.evT0 == null) { a.evT0 = 1; if (TOWN.t - e.t > 1) continue; } if (e.by === s || busy || TOWN.t - e.t > 2 || (e.w && nearD(e.w, s.w) > e.r) || (!calm && e.k !== 'boom')) continue; const w = REACT[e.k](a, s); feelGo(a, w, e.w ? e.by || e.w : e.k === 'win' && mvRnd() < .6 ? nearPal(s) : null, e.k === 'boom' || e.k === 'down' ? mvRnd() * .1 + (e.w ? nearD(e.w, s.w) * .035 : 0) : .2 + mvRnd() * .9, 3); }   /* the nearest first; after a win some turn to a friend */
   if (s.mode === 'fightFire' && fireAct(a, s, dt)) return;
-  if (drinkAct(a, s, dt)) return;
+  if (drinkAct(a, s, dt) || tuneAct(a, s, dt)) return;
   if (a.fe && a.fe.d === 99) a.fe = null;   /* the fire is out, or they are called away */
   if (busy) { if (a.fe && a.fe.pri < 9) a.fe = null; a.md = ON_THE_WAY.has(s.mode) ? moodOf(a, s) : ''; a.look = null; return; }
   const mate = mateOf(s) || (s.aidBy && s.aidBy.aidTo === s && s.aidBy.aidT > 0 ? s.aidBy : null);
@@ -5470,7 +5671,7 @@ function syncOpening() {
     const FP = new Parts(), wl = new Set(), tiles = [];   /* the town's wood fence: the east side (open where the dead come through) and the south side */
     for (let y = 1; y <= 9; y++) tiles.push([40, y, y === 3 || y === 4]); for (let x = 25; x <= 39; x++) tiles.push([x, 10, false]);
     for (const [x, y] of tiles) wl.add(x + ',' + y); const has = (x, y) => wl.has(x + ',' + y);
-    for (const [x, y, br] of tiles) wallPiece(FP, { x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
+    for (const [x, y, br] of tiles) wallPiece(FP, { tall: true, x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
     const pool = (x, z, r, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, .07, z); m.renderOrder = 2; openG.add(m); };
     ring(X(0), Z(0)); flame(X(0), Z(0), .8, 3.6); if (c.f2) { ring(c.f2.x * T, c.f2.y * T, 1); flame(c.f2.x * T, c.f2.y * T, .7, 3.4, 0, { light: false }); }   /* the second fire's light on the ground is a picture: one real light in the scene is enough for a phone */   /* W326: a fire on the road the four can sit round, in place of the burning drums */
     for (const [dx, dz] of [[-3.0, 1.2]]) pool(X(dx), Z(dz), 3.2, .32);   /* the lamps' light, so the tents read in the dark */
@@ -5633,8 +5834,10 @@ function gtFxRun(dt) {   /* what flies about: puffs, shells, sparks */
   for (const p of gtFx.puffs) { if (p.t > p.d) continue; p.t += dt; const k = Math.min(1, p.t / p.d); p.o.position.x += p.v[0] * dt; p.o.position.y += p.v[1] * dt * (1 - k * .5); p.o.position.z += p.v[2] * dt; p.o.scale.setScalar(p.s0 + (p.s1 - p.s0) * Math.sqrt(k)); p.o.material.opacity = p.a * (1 - k) * Math.min(1, k * 8 + .3); }
   for (const b of gtFx.bits) { if (b.t > b.d) continue; b.t += dt; b.v[1] -= 9 * dt; const o = b.o; o.position.x += b.v[0] * dt; o.position.y += b.v[1] * dt; o.position.z += b.v[2] * dt; o.rotation.x += b.sp * dt; o.rotation.z += b.sp * .7 * dt; if (o.position.y < b.y0) { o.position.y = b.y0; b.v[1] *= -.35; b.v[0] *= .5; b.v[2] *= .5; } if (b.t > b.d) o.scale.setScalar(.001); }
 }
+function gtTip(a, z) {   /* knocked down by a barrel, with no fall of its own (a dog): on its side, and up again */
+  const t = G.tick ? G.tick() : 0, k = z.stunT === z.downTo ? Math.max(0, Math.min(1, (z.stunT - t) / 25)) : 0; a.o.rotation.z = k * 1.45; a.o.position.y += k * .14; if (k && a.name !== 'idle') a.play('idle'); }
 function gtThrown(a, z) {   /* hit by the truck: up and over, falling as it flies, so it lands lying down */
-  const f = z.gtF, k = Math.min(1, f.t / f.n); a.o.position.y += z.gtUp; a.o.rotation.z = Math.sin(k * Math.PI) * Math.sign(z.gtRoll || 1) * .7; a.o.rotation.x = -Math.sin(k * Math.PI) * .6; if (!f.kill || !a.acts) return;
+  const f = z.gtF, k = Math.min(1, f.t / f.n); a.o.position.y += z.gtUp; a.o.rotation.z = Math.sin(k * Math.PI) * Math.sign(z.gtRoll || 1) * .7; a.o.rotation.x = -Math.sin(k * Math.PI) * .6; if (f.lie && !f.kill && a.acts && a.acts.knockdown) { const c = a.acts.knockdown; if (a.name !== 'knockdown') a.play('knockdown', true, true); c.paused = true; c.time = KD.fl * (.25 + .75 * k); a.downed = true; return; } if (f.lie && !f.kill) { a.o.rotation.x = 0; a.o.rotation.z = k * 1.45; return; } if (!f.kill || !a.acts) return;
   if (!a.gtFall) { a.gtFall = fallOf(a, seenFalls++); a.play(a.gtFall, true, true); } else if (a.name !== a.gtFall) a.play(a.gtFall, true, true); if (a.cur) a.cur.time = a.cur.getClip().duration * (.12 + .88 * k); }
 let seenFalls = 1;
 /* hands on something: each arm is turned from the hand back (a few passes) until the hand is at its place; undone before the next pose */
@@ -5852,7 +6055,23 @@ function vehMove(m, o, dt) {   /* wheels that turn and steer, a body that leans 
   if (U.lamps) { const lit = o.go || (U.k === 'gwtruck' && o.out), nt = lit ? Math.max(.12, glowNow) : 0; for (const l of U.lamps) { l.m.material.color.set(lit ? 0xfff4d2 : 0x8f8a7c); l.s.material.opacity = nt * .75; } for (const l of U.tails) l.s.material.opacity = lit ? .4 : 0; }   /* Greenwater's truck keeps them on while it stands loading */
   if (U.blue) { const b = performance.now() / 1000 * 2.2; U.blue.forEach((l, i) => { l.material.opacity = o.out && !o.wreck ? Math.max(0, Math.sin(b * Math.PI + i * Math.PI)) ** 2 * (.3 + .6 * glowNow) : 0; }); }
 }
-function syncVehicles(dt) { gtSync(dt);
+/* a timber frame that turns, a long arm with a box of stones at the short end, a barrel in the cradle, spare ones beside it */
+function ctModel() {
+  const g = new THREE.Group(), U = g.userData, turn = new THREE.Group(), arm = new THREE.Group(), W = '#9a6a3c', D = '#6e4a2a', I = '#4e555c', add = (p, geo, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, toon(c)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; addHull(m, .014); p.add(m); return m; };
+  for (const s of [-1, 1]) { add(turn, box(2.9, .17, .17), W, 0, .16, s * .52); add(turn, box(.15, 1.75, .15), W, .08, .98, s * .5, 0, 0, .1); add(turn, box(.13, 1.9, .13), D, -.62, .92, s * .5, 0, 0, -.62); add(turn, box(.13, 1.75, .13), D, .72, .86, s * .5, 0, 0, .66); for (const x of [-1.05, 1.05]) { add(turn, cyl(.27, .27, .1, 16), D, x, .27, s * .68, Math.PI / 2); add(turn, cyl(.07, .07, .14, 8), I, x, .27, s * .7, Math.PI / 2); } }
+  for (const x of [-1.2, 0, 1.2]) add(turn, box(.15, .13, 1.1), D, x, .22, 0); add(turn, cyl(.06, .06, 1.2, 10), I, 0, 1.78, 0, Math.PI / 2); add(turn, cyl(.12, .12, .8, 12), '#c9b58a', -1.12, .48, 0, Math.PI / 2);
+  arm.position.set(0, 1.78, 0); add(arm, box(3, .15, .15), W, -.72, 0, 0); add(arm, box(.5, .5, .6), D, .78, -.34, 0); for (const [x, y, z] of [[.68, -.06, .1], [.88, -.06, -.12], [.8, .02, .04]]) add(arm, new THREE.DodecahedronGeometry(.17, 0), '#8d8f90', x, y, z); add(arm, box(.52, .07, .52), D, -2.12, .08, 0); for (const s of [-1, 1]) add(arm, box(.52, .2, .06), D, -2.12, .18, s * .25);
+  U.load = ctCask(); U.load.position.set(-2.12, .34, 0); U.load.rotation.x = Math.PI / 2; arm.add(U.load); turn.add(arm); g.add(turn); U.turn = turn; U.arm = arm; U.a = 0;
+  U.spare = []; for (const [x, z, y] of [[1.62, 1.6, 0], [1.02, 1.66, 0], [1.32, 1.63, .66], [-1.62, 1.6, 0], [-1.02, 1.66, 0], [-1.32, 1.63, .66]]) { const b = ctCask(); b.position.set(x, y + .34, z); g.add(b); U.spare.push(b); } return g; }
+function ctCask() { const g = new THREE.Group(), m = new THREE.Mesh(cyl(.27, .27, .66, 16), toon('#a8432c')); m.castShadow = true; addHull(m, .016); g.add(m); for (const y of [-.2, .2]) { const h = new THREE.Mesh(cyl(.285, .285, .05, 16), toon('#4e555c')); h.position.y = y; g.add(h); } const l = new THREE.Mesh(box(.3, .16, .01), toon('#ffd23f')); l.position.set(0, 0, .27); g.add(l); return g; }
+/* 27 Dec: the town's catapult (18f-catapult.js) turns to where the player aims, throws, and shows how many barrels are left; the barrels on their way */
+let ctBs = [];
+function ctSync(dt) {
+  const q = G.cata && G.cata(); if (!q) return; for (const [b, v] of bGroups) { const g = v.g.userData.cata; if (!g) continue; const U = g.userData, C = q.ct && q.ct.b === b ? q.ct : null, n = q.n(b), yaw = -(C ? C.yaw : U.last ?? 0) - v.g.rotation.y, arm = C ? C.arm : n ? 1 : 0;
+    if (C) U.last = C.yaw; U.turn.rotation.y = yaw; if (Math.abs(yaw - (U.shY ?? 0)) > .08) { U.shY = yaw; renderer.shadowMap.needsUpdate = true; } const pull = C && C.hold && C.hold.aim ? 1 : 0, want = arm >= 1 ? .56 + pull * .1 : arm <= 0 ? -1.95 : -1.95 + 2.51 * arm; U.a += (want - U.a) * (1 - Math.exp(-dt * (arm <= 0 ? 26 : 9))); U.arm.rotation.z = U.a; U.load.visible = arm > .8 && n > 0; const k = Math.ceil(Math.max(0, n - 1) / 2); for (let i = 0; i < U.spare.length; i++) U.spare[i].visible = i < k; }
+  for (const b of q.air) { let o = ctBs.find((e) => e.b === b); if (!o) { o = { b, o: ctCask() }; o.o.scale.setScalar(1.15); o.o.rotation.order = 'YXZ'; ctBs.push(o); scene.add(o.o); } const X = b.w.x * T, Z = b.w.y * T; o.o.position.set(X, groundH(X, Z) + .31 + b.up * T * .62, Z); o.o.rotation.set(b.fly ? b.spin : Math.PI / 2, -b.a + (b.fly ? .4 : 0), 0); o.o.children[0].rotation.y = b.spin * 2; if (!b.fly) o.o.children[3].visible = false; if (b.fuse > 0) o.o.scale.setScalar(1.15 + (14 - b.fuse) * .02); }
+  if (ctBs.length) ctBs = ctBs.filter((e) => { if (q.air.includes(e.b)) return true; scene.remove(e.o); freeTree(e.o); return false; }); }
+function syncVehicles(dt) { gtSync(dt); ctSync(dt);
   const V = G.S.veh || {}, want = new Map(), trip = G.S.trip, gb = V.cart && G.world.buildings.find((b) => b.type === 'garage' && !b.unpaid && !b.burnt && !(b.veh && V[b.veh] && !V[b.veh].waiting));   /* the cart waits in an empty Garage */
   for (const q of G.vehs()) want.set(q.k, { ...q, town: true });   /* 18-vehicles.js says where each one is: in its bay, or on its way */
   if (V.cart && gb && !(trip && trip.veh === 'cart')) want.set('cart', { b: gb, x: 0, z: .02, cart: true });
@@ -6525,7 +6744,7 @@ function campFenceKey(H) { return Object.values(H.fence || {}).map((f) => (f.dea
 function campFence(H) {   /* 3D.121 the camp fence from the town's own wall pieces; a broken section is rubble you can walk through */
   const g = new THREE.Group(), FP = new Parts(), AX = ZH.SH_AX, AY = ZH.SH_AY, F = H.fence || {}, has = (x, y) => { const f = F[(x - AX) + ',' + (y - AY)]; return !!f && !f.dead; };
   if (H.raid === 'toll') { tollFence(H, FP); FP.build(g, .03); return g; } if (CK_WALL[H.raid]) { const gw = []; campWall(H, FP, gw); FP.build(g, .03); if (gw.length) g.add(new THREE.Mesh(mergeGeometries(gw), CK_GLOWM[H.raid] || tkGlow)); return g; }
-  for (const f of Object.values(F)) wallPiece(FP, { x: AX + f.x, y: AY + f.y, type: f.type, hp: f.hp, max: f.max, broken: f.dead }, has, (AX + f.x + .5) * T, (AY + f.y + .5) * T);
+  for (const f of Object.values(F)) wallPiece(FP, { tall: true, x: AX + f.x, y: AY + f.y, type: f.type, hp: f.hp, max: f.max, broken: f.dead }, has, (AX + f.x + .5) * T, (AY + f.y + .5) * T);
   FP.build(g, .03); return g; }
 const hotLineM = new THREE.MeshBasicMaterial({ color: 0xff8a34, polygonOffset: true, polygonOffsetFactor: -5 }), hotIronM = new THREE.MeshLambertMaterial({ color: 0x5e4c44, polygonOffset: true, polygonOffsetFactor: -2 });
 const coneMat = new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: .28, depthWrite: false });
@@ -6759,7 +6978,7 @@ const CK_SET = {
 function campSet(H) {
   const g = new THREE.Group(), Q = new Parts(), glow = [], flats = {}, AX = ZH.SH_AX, AY = ZH.SH_AY;
   for (const t of H.deco) { const f = CK_SET[t.k]; if (f) f(ckKit(Q, M4((AX + t.x + .5) * T, 0, (AY + t.y + .5) * T, (t.r || 0) * Math.PI / 2), glow, flats), t); }
-  for (const t of H.deco) if (t.k === 'ck_truck') { const v = facVeh(H.raid), U = v.userData; for (const q of [U.fire, U.beam]) if (q) q.removeFromParent(); for (const l of U.lamps || []) l.s.visible = false; v.position.set((AX + t.x + .5) * T, .02, (AY + t.y + .5) * T); v.rotation.y = t.yaw || 0; g.add(v); }   /* the faction's own truck, parked */
+  for (const t of H.deco) if (t.k === 'ck_truck') { const v = facVeh(t.vk || H.raid), U = v.userData; for (const q of [U.fire, U.beam]) if (q) q.removeFromParent(); for (const l of U.lamps || []) l.s.visible = false; v.position.set((AX + t.x + .5) * T, .02, (AY + t.y + .5) * T); v.rotation.y = t.yaw || 0; g.add(v); }   /* the faction's own truck, parked */
   Q.build(g, .03, true, 12); if (glow.length) g.add(new THREE.Mesh(mergeGeometries(glow), { foundry: ckHot, helix: ckCold }[H.raid] || tkGlow));
   for (const [col, list] of Object.entries(flats)) { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; m.renderOrder = 1; m.userData.noInk = true; g.add(m); }
   return g; }
@@ -6830,7 +7049,7 @@ function frame() {
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); syncFx(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) { tickFire2(dt); steadyLights(); } syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncKit(adt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); syncFx(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) { tickFire2(dt); steadyLights(); } syncRain(dt); syncSnow(dt);
   { const bg0 = shFloorClip(H_view()); hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); drawFx(null); } } finally { lodOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } showOff(); } quietWork(now);
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
@@ -6848,7 +7067,7 @@ function fxPuffs(a, d) { if (fxSees(a.x, a.z)) for (let i = 0; i < 7; i++) fxAdd
 function syncShots(dt) {
   for (const sh of G.shots || []) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
-    const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
+    const a = shotPt(sh.a, .74 + (sh.up ? opDeck() : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     { const m = bossMuzzle(sh.a); if (m) a.copy(m).addScaledVector(dir, .1); else a.addScaledVector(dir, .32); }   // from the weapon, not the chest
     if (sh.flare) { fxPuffs(a, dir); const o = new THREE.Group(); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, flare: 1, dur: Math.max(.26, a.distanceTo(b) / 10), arc: Math.min(.5, a.distanceTo(b) * .08) }); } else if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(sh.nail ? .7 : 1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
     else fxGun(a, b, dir);
@@ -7201,7 +7420,8 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); lodOn(); const bg0 = shFloorClip(H_view()); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', w > 600 ? .74 : .62); } catch (e) { return null; }
 }
-window.ZH3D = { lod: LOD, warmHeads: (L) => L.forEach((k) => HEADS[k] && wardLoad('h', k)), lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid + (q.v ?? ''))).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
+window.ZH3D = { lod: LOD, warmHeads: (L) => L.forEach((k) => HEADS[k] && wardLoad('h', k)), heapInfo: () => [...heapG.values()].map((g) => ({ ms: g.userData.ms, high: g.userData.high, at: (g.userData.P || []).map((p) => [p.a.bid, ...p.a.hg.slice(0, 3)]), box: (g.userData.P || []).map((p) => { const L = lieBox(p.a); return [L.l, L.w, L.h, p.q.y, p.q.d, p.q.u, p.q.pp / p.q.l].map((v) => +v.toFixed(2)); }), slid: (g.userData.P || []).map((p) => [Math.hypot(p.a.hg[0] - p.a.hf[0], p.a.hg[2] - p.a.hf[2]), p.a.hg[1] - p.a.hf[1], p.a.fallTo ? Math.hypot(p.a.hg[0] - p.a.fallTo.x0, p.a.hg[2] - p.a.fallTo.z0) : 0, p.a.hg[4] - p.a.hf[4]]) })), lieBlack: () => { let n = 0; for (const q of lieSets.values()) if (q.im && q.im.instanceColor) for (let i = 0; i < q.im.count; i++) if (q.im.instanceColor.getX(i) < .3) n++; return n; }, geos: () => renderer.info.memory.geometries   /* tools/qa: where each body lies, how long the layout took, how high it stands */, bodyY: (i) => { const a = bodyA.get(i); if (!a || !a.pos || !a.parts) return null; const m = heapMid(a); return a.pos.y + m.y - groundH(a.pos.x + m.x, a.pos.z + m.z); },   /* tools/qa/body_heap_check.js: how high a lying body is */
+  lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid + (q.v ?? ''))).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
   roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
   gateClash: (k, e) => {   /* tools/qa/gate_arch_check.js: what of the gate or fence stands inside a vehicle's way, the arch's lowest point over the way, the top of the vehicle with its riders, how long the wheel tracks are, and how far off the ground */

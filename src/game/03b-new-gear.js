@@ -87,7 +87,7 @@ function gearHorn(L, H) {   /* the Air Horn on the belt, looked at twice a secon
     F = F || gearFoes(H).filter((o) => !gearBig(o)); const near = F.filter((o) => dist(o.w, q.w) < NEWFX.hornReach && !o.gtF && !((o.hornU || 0) > now && o.hornU <= now + NEWFX.hornDaze) && gearFrom(q, o.w, H)); if (near.filter((o) => dist(o.w, q.w) < NEWFX.hornNear && o.mode !== 'sleep').length < NEWFX.horn) continue;
     if (H) H.hornT[q.id] = now + NEWFX.hornRest; else q.hornT = now + NEWFX.hornRest; q.hornN = (q.hornN || 0) + 1; SFX('airhorn'); for (const o of near) { o.path = null; o.hornU = now + NEWFX.hornDaze;   /* one horn at a time: a friend's waits until these are over it */ if (o.on) o.stunT = now + NEWFX.hornDaze;   /* one that hangs on the truck */ gearDaze(o, NEWFX.hornDaze); } if (H) shFx(q.w, '📣', '#ffd56b'); else emote(q, '📣', 90, true); }
 }
-const gearCap = (t, dmg) => (t && t.job !== undefined && gearFx(t, 'cap') ? Math.min(dmg, S.sh && S.sh.units.includes(t) ? NEWFX.capH : NEWFX.cap) : dmg);
+const gearCap = (t, dmg) => { if (!t || t.job === undefined) return dmg; if (gearFx(t, 'cap')) dmg = Math.min(dmg, S.sh && S.sh.units.includes(t) ? NEWFX.capH : NEWFX.cap); return rushOn(t) ? Math.max(0, Math.min(dmg, Math.ceil(t.hp) - 1)) : dmg; };   /* the Bomb Suit; and nobody goes down on adrenaline (03c-field-kit.js) */
 const gearReload = (s, w, d) => Math.round((w.reload || d || 1) * 60 * (s && s.job !== undefined && gearFx(s, 'quick') ? NEWFX.quick : 1));   /* ticks to load again */
 function gearLed(s, H) {   /* what the Sheriff's Coat of a friend close by does for s */
   const L = H ? H.units : GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv; for (const q of L) if (q !== s && q.hp > 0 && q.w && s.w && gearFx(q, 'led') && dist(q.w, s.w) < NEWFX.ledReach && (H || !['down', 'hospital', 'away'].includes(q.mode))) return NEWFX.led; return 1;
@@ -107,8 +107,8 @@ function gearShove(L, H) {   /* those the blast has hit slide back over a few ti
 }
 function gearBitten(t, z, H) { if (z.hp > 0 && z.type !== 'spitter' && z.type !== 'thrower' && !z.ranged && dist(z.w, t.w) < 1.6 && gearFx(t, 'thorns')) gearExtra(z, t, NEWFX.prick, H); }
 function gearTick() {   /* town, every tick */
-  gearShove(S.z, null); gearZap(S.sv, null); if (tick % NEWFX.drawEach) return; gearBurn(null, GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv); gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
-  for (const q of S.sv) { if (q.hp <= 0 || !q.w || !['chase', 'attack', 'recover'].includes(q.mode) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
+  gearShove(S.z, null); gearZap(S.sv, null); kitStep(null); if (tick % NEWFX.drawEach) return; kitTick(S.sv, null); gearBurn(null, GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv); gearHorn(GT && GT.real && GT.ph === 'drive' ? [...S.sv, ...GT.crew] : S.sv, null); let L = null;
+  for (const q of S.sv) { if (q.hp <= 0 || !q.w || !(['chase', 'attack', 'recover'].includes(q.mode) || (q.mode === 'walk' && CMD && tkLead() && q.cmd && q.purpose === 'cmd')) || wFx(q) !== 'shield' || insideBuilding(q)) continue;
     L = L || gearFoes(null); let on = L.filter((o) => o.target === q).length;
     for (const o of L) if (on >= NEWFX.hold) break; else if (!o.human && !gearBig(o) && o.mode === 'zchase' && o.target && o.target !== q && o.target.hp > 0 && wFx(o.target) !== 'shield' && dist(o.w, q.w) < NEWFX.draw && !wallCut(o.w, q.w)) { o.target = q; o.path = null; on++; } }
 }

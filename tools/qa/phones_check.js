@@ -24,7 +24,7 @@ const btn44 = (sel) => `[...document.querySelectorAll('${sel}')].every((e) => { 
     const tapMk = async () => { for (let k = 0; k < 20; k++) { if (await p.evaluate(() => { const m = document.querySelector('#fpMks .fpMk'); if (m) m.click(); return !!m; })) return; await Q.clearCards(p); await p.waitForTimeout(300); } };
     await tapMk(); await p.waitForSelector('#fpBox');
     const C = await p.evaluate(`({ t: document.getElementById('fpBox').innerText, paused: ZH.menuPaused(), btn: ${btn44('#fpBox .fpBb button')}, mk: (document.getElementById('fpMks') || {}).innerHTML || '' })`);
-    ok(/No service/.test(C.t) && /\d\d:\d\d/.test(C.t) && /To Mum/.test(C.t) && /beans beans beans/.test(C.t) && /Found phone/.test(C.t) && /Walker · it's locked/.test(C.t) && /Keep/.test(C.t) && C.paused && C.btn, `${n}: its lock screen: ${JSON.stringify(C)}`);
+    ok(/No service/.test(C.t) && /\d\d:\d\d/.test(C.t) && /To Mom/.test(C.t) && /beans beans beans/.test(C.t) && /Found phone/.test(C.t) && /Walker · it's locked/.test(C.t) && /Keep/.test(C.t) && C.paused && C.btn, `${n}: its lock screen: ${JSON.stringify(C)}`);
     await p.waitForTimeout(300); await p.screenshot({ path: path.join(out, `phones_built_${n}_C.png`) });
     await p.evaluate(() => document.getElementById('fpClose').click()); await p.waitForTimeout(500);
     await Q.clearCards(p); await p.waitForTimeout(400); ok(await p.evaluate(() => !document.getElementById('fpBox') && ZH.S.phones.length === 1 && !!document.querySelector('#fpMks .fpMk')), `${n}: Close leaves it lying`);

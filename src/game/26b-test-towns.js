@@ -19,13 +19,16 @@ function showTestTowns(msg) {
     list.querySelectorAll('[data-tt]').forEach((el) => { el.onclick = () => ttLoad(+el.dataset.tt, keep, idx); });
   }).catch((e) => { list.innerHTML = `<div class="card sm" id="ttMsg">The test towns could not be loaded (${esc(String(e && e.message || e))}).</div>`; });
 }
+async function ttPut(lvl, idx) {   /* a ready-made town into slot 3; answers { ok, why }; file: 1 when the file itself was the trouble */
+  const t = idx.towns.find((q) => q.lvl === lvl); let o;
+  try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { return { ok: false, file: 1, why: 'Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').' }; }
+  const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { return { ok: false, file: 1, why: 'The level ' + lvl + ' town file is damaged.' }; }
+  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl;
+  return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv));
+}
 async function ttLoad(lvl, keep, idx) {
   if (keep && ttArm !== lvl) { ttArm = lvl; askAt = performance.now(); showTestTowns(); return; } if (keep && tooFast()) return;
-  const t = idx.towns.find((q) => q.lvl === lvl); let o;
-  try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { showTestTowns('Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').'); return; }
-  const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { showTestTowns('The level ' + lvl + ' town file is damaged.'); return; }
-  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl;
-  const w = importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv)); ttArm = null; if (!w.ok) { showTestTowns(w.why); return; }
+  const w = await ttPut(lvl, idx); if (!w.file) ttArm = null; if (!w.ok) { showTestTowns(w.why); return; }
   playSlot(TT_SLOT);
 }
 /* 3D.423 W274 step 2: jump buttons in a test town. A small "Test" button (only in a test town, hidden while a menu is open) opens a sheet of
@@ -38,7 +41,9 @@ const TT_JUMPS = [
   { k: 'roam', ic: '🧟', t: 'Daytime roamers', s: 'A group comes to the fence', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 10; const n = roamGroup(4); return n ? `${n} zombies are coming to the fence. A banner says which side.` : 'No room for a roaming group right now (too many zombies about).'; } },
   { k: 'dayhorde', ic: '☀️', t: 'Day horde', s: 'Warned now, at the fence in an hour', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 8; S.dh = null; S.z = S.z.filter((z) => !z.dh); dhStart(S.hour + 1); return `Day horde: about ${S.dh.n} from the ${dhSideName[S.dh.side]} at ${String(S.dh.at).padStart(2, '0')}:00.`; } },
   ...[100, 200, 300, 400, 500].map((n) => ({ k: 'h' + n, ic: '🧟', t: 'Horde of ' + n, s: n === 500 ? 'The biggest crowd the game was tested with' : n + ' zombies come at night from every side', go: () => ttHorde(n) })),   /* 3D.594 (owner, 20 Dec: "where can I test the 300 zombie"); 3D.596 100, 200 and 400 too ("Can you generate town with 100, 200, and 400 zombie test also") */
+  { k: 'heap', ic: '🧗', t: 'Body pile', s: 'Watch it grow, then they climb', go: () => heapTest() },
   { k: 'fcall', ic: '🌿', t: 'A friend calls', s: 'Greenwater needs a squad tonight', go() { const F = fac('green'); F.met = true; F.ally = true; F.att = Math.max(70, F.att || 0); F.goneUntil = 0; S.fcall = { st: '', next: 0, d: 0 }; fcRing(); return 'Say yes and pick who goes.'; } },
+  { k: 'fwar', ic: '🧬', t: 'Helix at Greenwater', s: 'June asks for help against Helix', go() { const F = fac('green'); F.met = true; F.ally = true; F.att = Math.max(70, F.att || 0); F.goneUntil = 0; const X = fac('helix'); X.met = true; X.goneUntil = 0; S.fwar = null; S.fcall = { st: '', next: 0, d: 0, hx: 1 }; if (S.hour < 9 || S.hour > 16) S.hour = 10; fcRing(); return 'Say yes and pick who goes.'; } },
   { k: 'gtruck', ic: '🛻', t: 'Truck', s: 'Drive, shoot and run them over', go: () => gtStart() },   /* 18b-gun-truck.js */
   { k: 'lead', ic: '🏃', t: 'Lead a survivor', s: 'Hold to run, they shoot as they go', go: () => ltStart() },   /* 10q-lead.js */
   { k: 'raid', ic: '🏴', t: 'Raiders', s: 'Toll Kings at the gate', go() { spawnRaid('toll'); return 'Raiders are coming in off the highway.'; } },
@@ -46,13 +51,13 @@ const TT_JUMPS = [
   { k: 'strong', ic: '⚔', t: 'Stronghold ready', s: 'A lead on the map, ready to plan', go() { const d = ttStrong(); if (!d) return 'No stronghold this town can reach.'; leadsTidy(); S.leads = (S.leads || []).filter((l) => l.dest !== d); S.leads.push({ id: 'tt' + Date.now(), dest: d, risk: 'high', text: 'Test town: a way in.', untilH: nowH() + 48 }); setTimeout(() => showExplore(), 50); return `${EXP_DEFS[d].name} is on the map as a lead: tap it, then Plan a trip.`; } },
 ];
 /* 3D.594: the speed study's horde (tools/perf/bench.js horde300/horde500) as a test-town jump: it turns 22:00 and n zombies of the common kinds come in from the map's edges, at their normal strength, so it is a real fight as well as a speed test */
-function ttHorde(n) { S.hour = 22; const kinds = ['walker', 'runner', 'walker', 'burnt']; for (let i = 0; i < n; i++) spawn(null, null, kinds[i % 4]); return `🧟 A horde of ${n}: it is 22:00 and they are coming from every side.`; }
-/* 3D.596: every survivor gets SWAT armour and helmet, dog tags and a top weapon (in turn: assault rifle, katana, shotgun, hunting rifle, magnum, machete), full health and full ammo. Their old gear goes to the stash. */
+function ttHorde(n) { S.hour = 22; S.heapN = heapNight(); S.heapTold = S.heapOver = null;   /* the dead pile up at the wall as on a boss night (10r-body-heap) */ const kinds = ['walker', 'runner', 'walker', 'burnt']; for (let i = 0; i < n; i++) spawn(null, null, kinds[i % 4]); return `🧟 A horde of ${n}: it is 22:00 and they are coming from every side.`; }
+/* 3D.596: every survivor gets SWAT armor and helmet, dog tags and a top weapon (in turn: assault rifle, katana, shotgun, hunting rifle, magnum, machete), full health and full ammo. Their old gear goes to the stash. */
 const TT_WPN = ['assault', 'katana', 'shotgun', 'rifle', 'magnum', 'machete'];
 function ttGearUp() { let n = 0; for (const q of S.sv) { if (q.hp <= 0 && q.mode === 'down') continue; q.eq = q.eq || {}; const want = { weapon: TT_WPN[n % TT_WPN.length], armor: 'swatarmor', head: 'swathelm', acc: 'dogtags' };
     for (const [k, id] of Object.entries(want)) { if (!ITEMS[id]) continue; const old = q.eq[k]; if (old && old !== 'pipe' && old !== id) stashAdd(old); q.eq[k] = id; (q.mine = q.mine || {})[k] = id; }   /* mine: the Armory leaves it on */
     const w = ITEMS[q.eq.weapon]; if (w && w.mag) { q.ammo = w.mag; q.dry = false; q.reloadT = 0; }   /* 3D.598 (owner, 20 Dec: "The top gear button should also max out the ammo"): a full magazine each, free; before, each gun was loaded from the town's stock before it was filled, so in a town with little ammo the guns came up empty */ setMaxHp(q); q.hp = q.max; n++; }
-  S.ammo = ammoCap(); S.testTown.freeAmmo = true; return `🛡 ${n} people in SWAT armour and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to.`; }
+  S.ammo = ammoCap(); S.testTown.freeAmmo = true; return `🛡 ${n} people in SWAT armor and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to.`; }
 const ttGuest = () => guest;   /* for the check */
 function ttJump(k) { const j = TT_JUMPS.find((q) => q.k === k); if (!j || !testTown()) return ''; ttSheetClose(); const m = j.go(); say(m, true); ui(); return m; }
 function ttSheetClose() { const o = $('ttSheet'); if (o) o.remove(); }
@@ -76,7 +81,7 @@ const TT_TOOLS = [
   { k: 'day', ic: '⏭', t: 'Skip a day', s: 'The game runs fast for 24 hours', go: () => ttRun(24) },
   { k: 'fill', ic: '📦', t: 'Fill the stock', s: 'Every store up to its cap', go() { S.food = supplyCap(); S.water = supplyCap(); S.wood = matCap(); S.stone = matCap(); S.mat = scrapCap(); S.cloth = rareCap(); S.meds = rareCap(); S.fuel = rareCap(); S.ammo = ammoCap(); return 'The stores are full.'; } },
   { k: 'level', ic: '⬆', t: 'Level up', s: 'The next level now, no conditions', go() { if ((S.lvl || 1) >= LV_MAX) return 'Already at the top level.'; const to = (S.lvUp && S.lvUp.to) || (S.lvl || 1) + 1; S.lvUp = { to, left: 1, total: 1, rt: true, banner: false }; levelUpDone(); return `The Haven is level ${S.lvl}.`; } },
-  { k: 'gear', ic: '🛡', t: 'Gear everyone up', s: 'Top armour, helmet and weapon for all', go: ttGearUp },   /* 3D.596 (owner, 20 Dec: "I also want a town with geared up surivior to see how they handle the zombies horde") */
+  { k: 'gear', ic: '🛡', t: 'Gear everyone up', s: 'Top armor, helmet and weapon for all', go: ttGearUp },   /* 3D.596 (owner, 20 Dec: "I also want a town with geared up surivior to see how they handle the zombies horde") */
   { k: 'spawn', ic: '🧟', t: 'Spawn zombies', s: 'Any kind, just outside the town', sub: true },
 ];
 const ttOne = (k) => k === 'boss' || (zombieTypes[k].hp || 0) >= 200;   /* a boss or an alpha comes alone */
