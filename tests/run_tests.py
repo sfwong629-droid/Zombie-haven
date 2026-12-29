@@ -644,7 +644,7 @@ async def t_replay(br, port, t):   # V2.46: starts, difficulty, legacy goals, th
     r = await pg.evaluate("""()=>{const S=ZH.S;S.legacy={};S.day=31;const m=S.mat,ren=S.ren;ZH.legacyCheck();return {month:S.legacy.month,mat:S.mat-m,ren:S.ren-ren,ready:ZH.signalReady()}}""")
     t.ok(r['month'] == 31 and r['mat'] >= 10 and r['ren'] >= 15 and not r['ready'], f"a legacy goal pays out once and the signal still needs level 20 {r}")
     await pg.evaluate(PLACE, 'radio')   # 3D.58: calling the convoy needs a powered Radio Tower
-    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.lvl=20;S.legacy={month:1,town:1,land:1,giants:1};const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
+    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.lvl=20;S.legacy={month:1,town:1,land:1,giants:1};S.keyItems=Object.assign(S.keyItems||{},{proof1:1});/* 3D.752: the broadcast needs one proof */const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
     t.ok(r['ready'] and r['f'], f"at level 20 with 4 legacy goals the convoy can be called {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;let mobs=0;for(let n=1;n<=3;n++){S.finale.night=n-1;S.hour=21;ZH.finaleTest();mobs=Math.max(mobs,S.z.filter(z=>z.mob).length)}const boss=S.z.some(z=>z.type==='boss');S.hour=6;ZH.finaleTest();
       return {mobs,boss,won:!!S.won,score:S.won&&S.won.score,rec:JSON.parse(localStorage.getItem('zhRecords')||'{}')}}""")
