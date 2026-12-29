@@ -1,7 +1,7 @@
 // tools/qa/offline_icon_check.js SITE_DIR [OLD_SITE_DIR] — the Home Screen icon of the offline copy (owner, 28 Dec: "It shows a Z for the icon").
-// Every icon a page of the site has ever named must be there: assets/icon/ (from 3D.660) and icon-180.png, icon-512.png (before it). With OLD_SITE_DIR,
+// The icon must be at both places the site's pages have named since 3D.658: assets/icon/ (from 3D.660) and icon-180.png, icon-512.png (before it). With OLD_SITE_DIR,
 // a copy built from a commit before 3D.660, a browser saves the old site, the site is then swapped for the new one, and the page it opens next is checked:
-// the icon that page names must load from the site itself, as iOS asks for it, not through the saver. Exit 0 ok, 1 a check failed.
+// the icon that page names must be on the site itself (asked for from outside the browser; how iOS picks its icon can't be tested here). Exit 0 ok, 1 a check failed.
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const NEW = path.resolve(process.argv[2] || '/tmp/zh-offline'), OLD = process.argv[3] && path.resolve(process.argv[3]), PORT = 8798, BASE = `http://localhost:${PORT}/Zombie-haven/`;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
