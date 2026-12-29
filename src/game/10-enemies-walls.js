@@ -68,7 +68,7 @@ const LEGACY = [
 const LEGACY_NEED = 4, FINALE_NIGHTS = 3;
 const legacyDone = () => LEGACY.filter((g) => (S.legacy || {})[g.id]).length;
 function legacyCheck() {   /* daily, and when the goals panel opens */
-  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach Haven level ${finalLvl()} to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
+  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? lnWord('The radio tower can broadcast (Goals).', 'You can go door to door (Goals).', 'The radio tower can call for the convoy (Goals).') : `Complete ${LEGACY_NEED} and reach Haven level ${finalLvl()} ${lnWord('to broadcast', 'to go door to door', 'to call for the convoy')}.`}`, gains: '+15 Renown · +10 scrap' }); } }
 }
 const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
 /* a town that was past level 13 before the change keeps its last stand */

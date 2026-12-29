@@ -30,7 +30,7 @@ function trophyList() {
   for (const x of S.nemLog || []) out.push({ k: 'nem', icon: '💀', name: x.nm, sub: 'It got away ' + nemTimes(x.n), n: 1, d: x.d, how: '' });   /* the bosses that came back and were beaten */
   out.push({ k: 'crisis', icon: '🏅', name: 'Crises', sub: 'Weathered', n: S.medals || 0, how: 'Come through a town crisis' });
   out.push({ k: 'banner', icon: '🏴', name: 'Banners', sub: 'Earned', n: (S.banners || []).length, how: 'Earn a Banner' });
-  out.push({ k: 'convoy', icon: '🚚', name: 'The Convoy', sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: 'Call the convoy and hold out' });
+  out.push({ k: 'convoy', icon: '🚚', name: lnWord('The Loudest Night', 'Door to Door', 'The Convoy'), sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: lnWord('Broadcast and hold the wall', 'Carry the proof and hold the wall', 'Call the convoy and hold out') });
   return out;
 }
 /* 3D.399 (W249, phone idea 11; owner, 28 Nov: "then do the wallet" … "Do it like you suggested"): More → Wallet, the trophies as cards in a stack
@@ -48,7 +48,7 @@ function walStory(t) {
   if (t.k === 'boss') return `${t.n} Mutant Boss${t.n > 1 ? 'es' : ''} put down. ${WAL_JOKE.boss}`;
   if (t.k === 'crisis') return `${t.n} town crisis${t.n > 1 ? 'es' : ''} weathered. ${WAL_JOKE.crisis}`;
   if (t.k === 'banner') return `${t.n} Banner${t.n > 1 ? 's' : ''} raised over the Haven. ${WAL_JOKE.banner}`;
-  if (t.k === 'convoy') return `The convoy was called and the Haven held out. ${WAL_JOKE.convoy}`;
+  if (t.k === 'convoy') return phoneOn() ? 'The valley was told and the Haven held.' : `The convoy was called and the Haven held out. ${WAL_JOKE.convoy}`;
   return t.how + '.';
 }
 function walWon(t) {   /* the days we know; otherwise the count */

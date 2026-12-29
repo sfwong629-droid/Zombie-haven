@@ -3472,7 +3472,7 @@ const LEGACY = [
 const LEGACY_NEED = 4, FINALE_NIGHTS = 3;
 const legacyDone = () => LEGACY.filter((g) => (S.legacy || {})[g.id]).length;
 function legacyCheck() {   /* daily, and when the goals panel opens */
-  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach Haven level ${finalLvl()} to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
+  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? lnWord('The radio tower can broadcast (Goals).', 'You can go door to door (Goals).', 'The radio tower can call for the convoy (Goals).') : `Complete ${LEGACY_NEED} and reach Haven level ${finalLvl()} ${lnWord('to broadcast', 'to go door to door', 'to call for the convoy')}.`}`, gains: '+15 Renown · +10 scrap' }); } }
 }
 const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
 /* a town that was past level 13 before the change keeps its last stand */
@@ -8549,8 +8549,8 @@ function goalsPhone() {
   const left = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return Math.max(1, Math.ceil((m - n) / 36e5)); }, G = S.goals || {};
   const leg = LEGACY.filter((g) => !(S.legacy || {})[g.id]).map((g) => { const [a, b] = g.prog(); return line(g.desc, `${Math.min(a, b)}/${b}`); }).join('') + doneRow(legacyDone()) + line('Difficulty', `${DF().icon} ${DF().name}${modTag()}`, true);
   const tower = world.buildings.some((b) => b.type === 'radio'), need = [S.signalAgain ? ['The radio can call again', S.day >= S.signalAgain, `Day ${S.signalAgain}`] : [`Haven level ${finalLvl()}`, (S.lvl || 1) >= finalLvl(), `Now ${S.lvl}`], [`${LEGACY_NEED} legacy goals`, legacyDone() >= LEGACY_NEED, `${legacyDone()}/${LEGACY_NEED}`], ['Radio Tower on air', radioOk(), tower ? 'No power' : 'None']];
-  const sig = S.won ? `<div class="phPad">Convoy on day ${S.won.day}. Score ${S.won.score}.</div>` : S.finale ? `<div class="phPad">Hold out until dawn after night ${FINALE_NIGHTS}.</div>`
-    : need.map(([t, ok, v]) => line(t, ok ? tick : v, ok)).join('') + `<div class="phPad">Then call the convoy: ${FINALE_NIGHTS} horde nights, and the ending.</div>`;
+  const sig = S.won ? `<div class="phPad">${S.won.ln ? 'Held' : 'Convoy'} on day ${S.won.day}. Score ${S.won.score}.</div>` : S.finale ? `<div class="phPad">${S.finale.ln ? `Wave ${S.finale.wave} of ${LNW.waves}.` : `Hold out until dawn after night ${FINALE_NIGHTS}.`}</div>`
+    : need.map(([t, ok, v]) => line(t, ok ? tick : v, ok)).join('') + `<div class="phPad">${lnWord('Then the broadcast: one night, three waves.', 'Then door to door: three waves of guards.', `Then call the convoy: ${FINALE_NIGHTS} horde nights, and the ending.`)}</div>`;
   const end = !S.won && ((S.lvl || 1) >= finalLvl() || !!S.finale), sigRow = fold('sig', '📻', 'The Signal', S.won ? 'Done' : S.finale ? `Night ${S.finale.night}/${FINALE_NIGHTS}` : `${need.filter((q) => q[1]).length}/${need.length}`, sig);   /* 27 Dec (playtest): at the last level nothing said how the story ends; the Signal moves up to Now */
   const T = trophyList(), sv = legacySaved(), lq = lqSum(), lqD = lq && Object.keys((S.lq || {}).done || {}).length, gifts = (S.lvGifts || []).length;
   /* 24 Dec: the level's bar and its deeds, one row that opens the level screen */
@@ -9129,6 +9129,9 @@ const LOG_RULES = [
   [/^🌅 Dawn: (\d+) zombies/, '☀️', '$1 zombies walked off at dawn'],
   [/^A horde of (\d+) zombies comes at the Haven from the (.+?)\./, '🧟', 'Horde of $1, from the $2'],
   [/^(.+?) has appeared! /, '👑', '$1 came'],
+  [/^Wave (\d) of (\d)/, '🚨', 'Wave $1 of $2'],   /* the Loudest Night (15e) */
+  [/^New place\. (.+)$/, '🧭', 'New place: $1'],   /* the Channel 6 studio, Fort Harlan (21c, 21d) */
+  [/^From Fort Harlan's armory: (.+)\.$/, '🔫', 'Fort Harlan: $1'],
   [/^More of them are coming out of the dark/, '🧟', 'Another wave'],
   [/^With its leader dead/, '☠️', 'The horde broke'],
   [/^(\d+) zombies are coming to the fence from the (.+?)\./, '🧟', '$1 zombies, from the $2'],
@@ -11322,6 +11325,7 @@ function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a bui
    State: S.ln = { d, st: 'on' | 'done' }; a town loaded in the middle hears it again from the start. Check: tools/qa/broadcast_check.js */
 let LN = null;
 const lnOpen = () => !!(LN && $('lnBox')), lnBusy = () => !!(S.ln && S.ln.st !== 'done'), lnProof = (n) => !!((S.keyItems || {})['proof' + n]);
+const lnWord = (b, d, c) => (!phoneOn() ? c : wpDoor() ? d : b);   /* the ending's name in UI text: the broadcast, door to door (21e), or the old convoy in the glass look */
 const lnBtn = () => (!phoneOn() ? '📻 Call for the convoy' : wpDoor() ? '🚪 Door to door' : '📻 Broadcast');   /* the button on Goals and on the Radio Tower */
 const LN_TEXTS = [['green', 'June', 'About time, hon.'], ['foundry', 'Hale', 'All right. You proved it.'], ['toll', 'Rook', "whole valley knows now. guess I'm out of business"]];
 const lnTexts = () => LN_TEXTS.filter(([k]) => ['friend', 'neutral'].includes(facStand(k)));
@@ -11400,7 +11404,7 @@ function lnWon() { const f = S.finale; if (!f || !f.ln || S.won) return; f.q = [
 function lnHour() {   /* from finaleHour, each game hour of the night */
   const f = S.finale; if (!f || !f.ln || S.won) return; f.hrs = (f.hrs || 0) + 1;
   const alive = popAll(), need = Math.ceil((f.pop0 || 2) / 2);
-  if (alive < need) { S.finale = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; }); alerts.delete('finale'); renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>You can broadcast again from day ${S.signalAgain}.` }); return; }
+  if (alive < need) { S.finale = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; }); alerts.delete('finale'); renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>${lnWord("You can broadcast again", "You can try again", "You can call again")} from day ${S.signalAgain}.` }); return; }
   if (f.wave < LNW.waves && f.hrs >= LNW.late * f.wave) lnWave(f.wave + 1);   /* so the night cannot outlast itself: the next wave after three hours at the latest */
   else if (f.wave >= LNW.waves && f.hrs >= LNW.late * (LNW.waves + 1)) lnWon(); }
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
@@ -12100,7 +12104,7 @@ function trophyList() {
   for (const x of S.nemLog || []) out.push({ k: 'nem', icon: '💀', name: x.nm, sub: 'It got away ' + nemTimes(x.n), n: 1, d: x.d, how: '' });   /* the bosses that came back and were beaten */
   out.push({ k: 'crisis', icon: '🏅', name: 'Crises', sub: 'Weathered', n: S.medals || 0, how: 'Come through a town crisis' });
   out.push({ k: 'banner', icon: '🏴', name: 'Banners', sub: 'Earned', n: (S.banners || []).length, how: 'Earn a Banner' });
-  out.push({ k: 'convoy', icon: '🚚', name: 'The Convoy', sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: 'Call the convoy and hold out' });
+  out.push({ k: 'convoy', icon: '🚚', name: lnWord('The Loudest Night', 'Door to Door', 'The Convoy'), sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: lnWord('Broadcast and hold the wall', 'Carry the proof and hold the wall', 'Call the convoy and hold out') });
   return out;
 }
 /* 3D.399 (W249, phone idea 11; owner, 28 Nov: "then do the wallet" … "Do it like you suggested"): More → Wallet, the trophies as cards in a stack
@@ -12118,7 +12122,7 @@ function walStory(t) {
   if (t.k === 'boss') return `${t.n} Mutant Boss${t.n > 1 ? 'es' : ''} put down. ${WAL_JOKE.boss}`;
   if (t.k === 'crisis') return `${t.n} town crisis${t.n > 1 ? 'es' : ''} weathered. ${WAL_JOKE.crisis}`;
   if (t.k === 'banner') return `${t.n} Banner${t.n > 1 ? 's' : ''} raised over the Haven. ${WAL_JOKE.banner}`;
-  if (t.k === 'convoy') return `The convoy was called and the Haven held out. ${WAL_JOKE.convoy}`;
+  if (t.k === 'convoy') return phoneOn() ? 'The valley was told and the Haven held.' : `The convoy was called and the Haven held out. ${WAL_JOKE.convoy}`;
   return t.how + '.';
 }
 function walWon(t) {   /* the days we know; otherwise the count */
@@ -16620,9 +16624,9 @@ function c6Hour() {   /* from slHour: at level 12 the studio comes on the map, o
   const C = scStore(); if (C.c6 || (S.lvl || 1) < C6_LVL || S.finale || S.won) return; C.c6 = { st: 0 }; vmKnow('channel6'); news('explore', 'New place', 'Channel 6 Studio', () => showExplore()); }
 function c6Trip() {   /* from tripUpdate: the first trip to the studio carries the scene */
   const t = S.trip, C = scStore(), G = C.c6; if (!t || t.dest !== 'channel6' || c6Done() || C.ask || !t.members.length) return; const c = G || (C.c6 = { st: 0 });
-  if (cardOpen() || lockOn() || LV || t.enc) return;
+  if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 2 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (c6Home) */
   if (c.st === 0 && t.stage >= 1) { c.st = 1; if (!c.rang && !hvGone('Lena')) { c.rang = 1; liveCall('ch6'); } return; }
-  if (c.st === 1) {   /* straight after the call */ c.st = 2; if (t.phase === 'out' && expEncounter(t, 'hal')) encPopup(t); return; }
+  if (c.st === 1) {   /* straight after the call */ c.st = 2; if (expEncounter(t, 'hal')) encPopup(t); return; }
   if (c.st === 2) { c.st = 3; fileAdd('ch6', 4); fileAdd('ch6', 5); t.log.push("Hal's desk diary and the note on his door are in Files."); slAsk('ch6'); } }
 function c6Home() { const c = c6Store(); if (c && !c6Done() && c.st && c.st < 3) c.st = 0; }   /* the squad came home before the end: the next trip there carries on (the call rings once) */
 const c6Army = (n) => { const F = fac('quar'); F.att = Math.max(-100, Math.min(100, (F.att || 0) + n)); };
@@ -16652,8 +16656,8 @@ const fhDone = () => !!chose('harlan');
 function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale || S.won) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
 function fhTrip() {   /* from tripUpdate: the first trip to the fort carries the scene */
   const t = S.trip, C = scStore(); if (!t || t.dest !== 'harlan' || fhDone() || C.ask || !t.members.length) return; const c = C.fh || (C.fh = { st: 0 });
-  if (cardOpen() || lockOn() || LV || t.enc) return;
-  if (c.st === 0 && t.stage >= 1) { c.st = 1; if (t.phase === 'out' && expEncounter(t, 'patrol')) encPopup(t); return; }
+  if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 1 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (fhHome) */
+  if (c.st === 0 && t.stage >= 1) { c.st = 1; if (expEncounter(t, 'patrol')) encPopup(t); return; }
   if (c.st === 1) { c.st = 2; if (!c.rang && !hvGone('Marcus')) { c.rang = 1; liveCall('harlan'); } return; }
   if (c.st === 2) { c.st = 3; if (fileAdd('harlan', 1)) t.log.push('A card from the mess hall is in Files.'); slAsk('harlan'); } }
 function fhHome() { const c = scStore().fh; if (c && !fhDone() && c.st && c.st < 3) c.st = 0; }
@@ -18465,7 +18469,7 @@ function showBuildingInfo(b, tab) {
     if (d.fam === 'pallet' && !b.burnt) status += `<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="sp"><b>Keep at least ⚙ ${palletFloor()} scrap</b><div class="sm">Below that it stops, so repairs and upkeep come first.</div></span><button class="act" id="pfDn" style="min-width:44px">−</button><button class="act" id="pfUp" style="min-width:44px">+</button></div></div>`;
     if (b.type === 'generator' && !b.burnt) { const off = genOff(b), n = genLit().length, d = genBurn(genLit()) * 24, h = genHours(); status += `<div class="card"><b>⚡ ${off ? off.t : 'Running'}</b><div class="sm">Gives ${genPower(b)} power${off ? ' when it runs' : ''}. ${n ? `${n} generator${n > 1 ? 's burn' : ' burns'} ${Math.round(d * 10) / 10} fuel a day · ` : ''}you have ⛽ ${Math.floor(S.fuel || 0)}${n ? ` (about ${h < 48 ? Math.max(1, Math.round(h)) + ' h' : Math.floor(h / 24) + ' days'})` : ''}.</div></div>`; }
     if (b.type === 'catapult' && !b.burnt) status += `<div class="card"><b>Barrels ${ctN(b)} of ${CTC.rack}</b></div>`;
-    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ${S.signalAgain ? `day ${S.signalAgain} or later` : `Haven level ${finalLvl()} (you: ${S.lvl || 1})`}, ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">' + lnBtn() + '</button>' : ''}</div>`;
+    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? (S.won.ln ? 'The night is over' : 'The convoy came') : S.finale ? (S.finale.ln ? 'Hold the wall!' : 'Signal on air: hold out!') : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? (S.finale.ln ? `Wave ${S.finale.wave} of ${LNW.waves}.` : `Night ${S.finale.night} of ${FINALE_NIGHTS}.`) : `${lnWord('To broadcast', 'To go door to door', 'To call the convoy')}: ${S.signalAgain ? `day ${S.signalAgain} or later` : `Haven level ${finalLvl()} (you: ${S.lvl || 1})`}, ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">' + lnBtn() + '</button>' : ''}</div>`;
     { const d0 = DEFS[b.type], n = d0.next && DEFS[d0.next];   /* V3D.23 upgrades */
       if (b.upg) { const u = b.upg, m = jobMiss(u); status += `<div class="card"><b>⬆ Upgrading to ${DEFS[u.to].name}</b><div class="sm">${Object.keys(m).length ? 'Waiting for ' + costShort(m) + ': builders bring it from the stockpile, idle survivors gather what is missing.' : 'All materials in: building… ' + Math.round(100 * (1 - u.cons / u.dur)) + '%'}</div><button class="act" id="bUpX">Cancel upgrade</button></div>`; }
       else if (n) { const c = upgradeCheck(b); status += `<div class="card"><b>⬆ ${n.name}</b> <span class="sm">${costShort(bCost(n))}</span><div class="sm">${esc(BDESC[n.key] || '')}${phoneOn() && n.out && d.out ? ` ${n.out} a day before bonuses, now ${d.out || 0}.` : ''}</div><button class="act${c.ok ? ' go' : ''}" id="bUp" ${c.ok ? '' : 'disabled'}>${c.ok ? 'Upgrade' + (canPay(bCost(n)) ? '' : ' (start now, gather the rest)') : '🔒 ' + esc(c.why)}</button></div>`; } }
