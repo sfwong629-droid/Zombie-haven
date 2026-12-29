@@ -276,10 +276,10 @@ function downAlert(s) {
     dyn: () => `${s.name} is down · ${Math.max(0, Math.ceil((s.bleed || 0) / 60))} s left · ` + (s.rescuer ? (s.rescuer.carrying === s ? `${s.rescuer.name} is bringing them in` : `${s.rescuer.name} is on the way`) : 'no rescuer: ' + noRescueWhy(s)),
     acts: [{ label: () => (s.ordered && s.rescuer ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !(s.ordered && s.rescuer), fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
 }
-function raidAlert(n) {
+function raidAlert(n, fk) {
   if (hxOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
-  const alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped);
-  note('critical', `${n} raiders sneaking in`, { key: 'raid', icon: '🏴', log: `${n} raiders are sneaking toward the Haven. They'll steal supplies and fight anyone in the way.`, at: () => { const r = alive()[0]; return r ? r.w : null; }, live: () => alive().length > 0, dyn: () => { const k = alive().length; return `${k} raider${k > 1 ? 's' : ''} in the area · they steal supplies`; } });
+  const toll = fk === 'toll', alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped && tollMan(z) === toll);
+  note('critical', toll ? `${n} Toll Kings want your scrap` : `${n} raiders sneaking in`, { key: toll ? 'raidToll' : 'raid', icon: '🏴', log: `${n} raiders are sneaking toward the Haven. They'll steal ${toll ? 'scrap' : 'supplies'} and fight anyone in the way.`, at: () => { const r = alive()[0]; return r ? r.w : null; }, live: () => alive().length > 0, dyn: () => { const k = alive().length; return toll ? `Toll Kings: ${k} after your scrap` : `${k} raider${k > 1 ? 's' : ''} in the area · they steal supplies`; } });
 }
 /* wall breach: one alert per broken piece until it is repaired; "Repair first" queues it ahead of other damage (still needs scrap and no zombie
  * within reach, the normal repair rules); "Send defender" sends the best free fighter at the closest zombie */

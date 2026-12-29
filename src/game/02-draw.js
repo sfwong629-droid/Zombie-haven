@@ -352,6 +352,7 @@ function drawZombie(zm) {
     zm.eq = { weapon: zm.wpn };
     const top = p.y - CHAR_H * tw - 3; hitSpark(zm); hpPill(zm, p.x, top - HUD_LIFT * hudU(), { col: '#f6c445' });
     if (zm.carried) stampText('⚙' + zm.carried, p.x, top - 4, `600 ${Math.round(14 * .95 * hudU())}px Fredoka, Nunito, sans-serif`, '#ffe06b');
+    if (zm.bark && !S.cut) drawBark(zm, p, top - (HUD_LIFT + 8) * hudU());   /* 28 Dec: raiders had words (Helix, 3D.736) and nothing drew them */
     return;
   }
   if (zm.dead != null) return; const top = p.y - CHAR_H * TWs() * (ZSCALE[zm.type] || 1);

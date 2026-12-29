@@ -138,7 +138,7 @@ function applyLegacy() {
    Each crisis rolls from those that fit the town right now. ---- */
 const CRISIS_LVL = 15, CRISIS_EVERY = 7;
 const CRISES = {
-  siege: { icon: '👑', name: 'The Toll Kings ride in force', fits: () => facOk('toll'), desc: 'Three raid waves tomorrow night, the Toll Collector in the last one. Hold until dawn.',
+  siege: { icon: '👑', name: 'The Toll Kings ride in force', fits: () => facOk('toll') && !(fac('toll').paid >= S.day), desc: 'Three raid waves tomorrow night, the Toll Collector in the last one. Hold until dawn.',
     start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && S.hour === 21 && quietOn()) { c.night++; if (S.nextBoss - c.night < 2 && S.nextBoss >= c.night) S.nextBoss = c.night + 2; } if (S.day === c.night && [21, 22, 23].includes(S.hour)) { spawnRaid('toll', S.hour === 23); c.waves = (c.waves || 0) + 1; } if (S.day === c.night + 1 && S.hour === 6) crisisEnd((c.lost || 0) === 0 ? 'won' : 'held'); } },   /* 27 Dec (playtest): a raider still about at dawn read as "people were lost"; now as the Tide: hold until dawn, nobody lost */
   blight: { icon: '🌿', name: 'Blight at Greenwater', fits: () => { const g = (S.fac || {}).green; return !!(g && g.met && g.att > -20); }, desc: "Greenwater's fields have rotted. They ask for 25 food and 6 medicine within 3 days.",
     start: (c) => { c.until = S.day + 3; c.need = { food: 25, meds: 6 }; }, act: () => { const c = S.crisis; if (S.food < c.need.food || (S.meds || 0) < c.need.meds) { say(`Greenwater needs ${c.need.food} food and ${c.need.meds} medicine.`); return false; } S.food -= c.need.food; S.meds -= c.need.meds; fac('green').att = Math.min(100, fac('green').att + 20); S.seedUntil = S.day + 7; crisisEnd('won'); return true; },
