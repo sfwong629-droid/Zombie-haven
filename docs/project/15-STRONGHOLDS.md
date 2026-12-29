@@ -438,7 +438,7 @@ Code: `src/game/20e-toll-kings.js` (numbers in `TOLL`). Check: `tools/qa/toll_ki
 - **Words.** Each tactic has one shout a raid. What a raider says (`z.bark`) is drawn by `drawZombie` and runs out in `zai`: nothing drew it before this build, so Helix's lines (3D.736) were not seen either.
 - **Paid.** If the truck gets away with a full toll, they text that it is paid: 4 days without raids, and the Collector, any revenge, the next toll and a siege wait too, and no other raid comes before the Collector. Not if they are scattered or have never met the town.
 
-## 22. The Foundry takes a building (3D.753)
+## 22. The Foundry takes a building (3D.753, live 29 Dec, version 581)
 Sik Fai, 29 Dec, on the picture where the Foundry only breaks the fence: "It seems kind of petty and useless that they just break the fence. Their raid has to have some impact". On the next picture (`mockups/foundry-dec28/foundry-takes-a-building.png`): "Yes, build it".
 Code: `src/game/20g-foundry-takes.js` (numbers in `FD`, what they would want in `FD_TAKE`). Check: `tools/qa/foundry_take_check.js` (take, stop, odd, camp, save, three phone sizes; `ZH_TOWN=L5` for one town). Test towns: the button "Foundry raid".
 - **The raid.** The truck rams at most two pieces of the fence or gate in front of it; stone and the Electric Fence hold, and hurt the truck. Two in three are Breakers, the rest carry shields. The Breakers take one building apart (it is drawn in its building stages, `b.fdQ`), each carries a piece to the truck, and it stands on a trailer once half of the pieces are there. The shields go for whoever comes near the work, a carrier or the truck. Nothing else is stolen.
