@@ -63,6 +63,10 @@ def main():
     m.update({'start_url': './', 'scope': './'})   # the icons (assets/icon/) are in the manifest already
     json.dump(m, open(os.path.join(out, 'manifest.webmanifest'), 'w'))
     shutil.copy2(os.path.join(SRC, 'offline.js'), os.path.join(out, 'offline.js'))
+    # A phone that opened the site before 3D.660 may still show its saved old page, which asks for the icon at these two places
+    # (without them iOS draws a letter, "Z" for Zombie Haven). Not in the saver's list, so no phone downloads them for offline play.
+    for s in (180, 512):
+        shutil.copy2(os.path.join(R, f'assets/icon/icon-{s}.png'), os.path.join(out, f'icon-{s}.png'))
     # the saver, with every file's hash
     lst = []
     for p in files:
