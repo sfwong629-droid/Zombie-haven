@@ -73,7 +73,7 @@ function legacyCheck() {   /* daily, and when the goals panel opens */
 const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
 /* a town that was past level 13 before the change keeps its last stand */
 const finalLvl = () => ((S.lvOld || 0) >= 13 ? 13 : FINAL_LVL);
-const signalReady = () => !S.finale && !S.won && !(S.ln && (S.ln.st === 'on' || S.ln.st === 'call')) && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
+const signalReady = () => !S.finale && !S.won && !(S.ln && (S.ln.st === 'on' || S.ln.st === 'call')) && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && (radioOk() || (phoneOn() && wpDoor())) && S.day >= (S.signalAgain || 0);   /* door to door needs no tower (21e) */
 /* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
 const popAll = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function convoyAsk() {   /* 24 Dec: one tap called three hordes; what it means was said only afterwards */
@@ -109,7 +109,7 @@ function scoreOf() {
 const REC_KEY = 'zhRecords';
 function records() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
 function winGame() {
-  if (S.won || !popAll()) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: popAll(), lost }; if (S.finale && S.finale.ln) { S.won.ln = 1; if (S.finale.door) S.won.door = 1; else if (wpRoad() === 'amy') S.won.amy = 1; } S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
+  if (S.won || !popAll()) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: popAll(), lost }; if (S.finale && S.finale.ln) { S.won.ln = 1; if (S.finale.door) S.won.door = 1; else if (wpReader() === 'Amy') S.won.amy = 1; } S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
   const k = recKey(), R = records(), prev = R[k], best = !testTown() && (!prev || sc > prev.score); if (best) {   /* 3D.379 a test town sets no record */ R[k] = { score: sc, day: S.day, name: S.townName || 'The Haven', t: Date.now() }; try { localStorage.setItem(REC_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
   renownGain(50, S.won.ln ? 'The valley heard it' : 'The convoy arrived'); S.won.scr = 1; saveGame();
   showEnding({ note: testTown() ? 'Test town: no record kept.' : best ? 'New best for this set-up!' : `Best so far: ${prev.score}` });   /* 17b-ending.js */
@@ -140,7 +140,7 @@ const isNight = () => S.hour >= 20 || S.hour < 6;   /* V2.12: dangerous nights, 
    slow and weak: half speed (06-movement-survivors.js followPath) and half the hit on people, walls and buildings, so the town's fighters
    can clear the streets and people can mend. Raiders (people) are not affected. */
 const DAY_SLOW = .5, DAY_WEAK = .5;
-const zPw = (z) => (z.pw || 1) * (!z.human && !z.dh && !isNight() ? DAY_WEAK : 1);   /* 3D.426: not the day horde */
+const zPw = (z) => (z.pw || 1) * (!z.human && !z.dh && !isNight() && !lnWaveOn() ? DAY_WEAK : 1);   /* the Loudest Night is fought at any hour (15e) */   /* 3D.426: not the day horde */
 /* 3D.68 boss-night balance. The boss probe showed the boss rarely downs anyone itself: what broke towns was that every zombie killed on a
    boss night was replaced within a second, so the fighters wore down until everyone was hiding or down and nobody could reach the downed
    for hours. Now nothing new joins while the boss lives, killing the boss breaks the horde (its followers flee and the rest of the night is
@@ -167,7 +167,7 @@ function monsterGeneration() {
   if (fdOn()) return;   /* the first day has no strays, and the first night its own horde (13c-first-day.js) */
   bnTick();   /* 10n-boss-night.js: he sends them in, then comes himself */
   if ((S.mobLeft || 0) > 0) {   /* 3D.199: the rest of the big horde streams in behind the boss */
-    if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
+    if ((!night && !lnWaveOn()) || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
     else if (tick % mobGap() === 0 && activeZ() < mobCap()) { mobZombie(S.mobAt || spawnPoint()); S.mobLeft--;   /* 3D.274: the limit counts everyone standing, not only the horde */ S.nightSpawned = (S.nightSpawned || 0) + 1; } }
   if (quietOn()) return;   /* half the town is down: halfDownWatch */
   if (night && (S.bossOn != null || nowD() < (S.calmUntil || 0))) return;   /* 3D.68: no fresh zombies while the boss lives, nor after it falls */
@@ -462,7 +462,7 @@ function eventSchedule() {   /* called every game hour */
   if (S.hour === 6) { const n = activeZ(); if (n >= 8) note('important', `☀ DAWN SWEEP: ${n} ZOMBIES LEFT IN TOWN`, { log: `${n} zombies are still about from the night. In daylight they are slow and weak: the fighters go out after them.` }); }   /* 3D.299 A12 tuning */
   /* A12 tuning 3 (owner, 23 Nov: "Keep tuning"; then "Boss should not lose HP"): while a boss from last night still stands, no new ordinary
      night crowd comes: his leftovers are the night. (A first version also wore him down in daylight; taken out on the owner's word.) */
-  if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.leap && z.leap.heap && !z.mob && !z.horde && z.type !== 'boss') z.dawn = true;   /* on its way over the wall just now: it leaves once it is down */ else if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde || heapInside(z))) { const own = z.type === 'boss' || z.mob || z.horde, p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; bnLeft(z); z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); if (own) n++; }
+  if (S.hour === 6 && !lnWaveOn()) { S.bossOn = null; S.vanguard = null; let n = 0;   /* not in the Loudest Night: its dead do not walk off at dawn (audit, 29 Dec) */ for (const z of S.z) if (z.leap && z.leap.heap && !z.mob && !z.horde && z.type !== 'boss') z.dawn = true;   /* on its way over the wall just now: it leaves once it is down */ else if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde || heapInside(z))) { const own = z.type === 'boss' || z.mob || z.horde, p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; bnLeft(z); z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); if (own) n++; }
     if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); so does a zombie that climbed in over a pile; every other zombie stays until killed */
 }
 function alertPack(z, target) {   /* V2.12: zombies near one that spots a survivor join the chase */

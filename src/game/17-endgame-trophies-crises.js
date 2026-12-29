@@ -30,7 +30,7 @@ function trophyList() {
   for (const x of S.nemLog || []) out.push({ k: 'nem', icon: '💀', name: x.nm, sub: 'It got away ' + nemTimes(x.n), n: 1, d: x.d, how: '' });   /* the bosses that came back and were beaten */
   out.push({ k: 'crisis', icon: '🏅', name: 'Crises', sub: 'Weathered', n: S.medals || 0, how: 'Come through a town crisis' });
   out.push({ k: 'banner', icon: '🏴', name: 'Banners', sub: 'Earned', n: (S.banners || []).length, how: 'Earn a Banner' });
-  out.push({ k: 'convoy', icon: '🚚', name: lnWord('The Loudest Night', 'Door to Door', 'The Convoy'), sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: lnWord('Broadcast and hold the wall', 'Carry the proof and hold the wall', 'Call the convoy and hold out') });
+  out.push({ k: 'convoy', icon: '🚚', name: S.won ? (S.won.door ? 'Door to Door' : S.won.ln ? 'The Loudest Night' : 'The Convoy') : lnWord('The Loudest Night', 'Door to Door', 'The Convoy'), sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: lnWord('Broadcast and hold the wall', 'Carry the proof and hold the wall', 'Call the convoy and hold out') });
   return out;
 }
 /* 3D.399 (W249, phone idea 11; owner, 28 Nov: "then do the wallet" … "Do it like you suggested"): More → Wallet, the trophies as cards in a stack

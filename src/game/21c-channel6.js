@@ -23,7 +23,7 @@ const c6Store = () => scStore().c6 || null, c6Done = () => !!chose('ch6');
 function c6Hour() {   /* from slHour: at level 12 the studio comes on the map, once */
   const C = scStore(); if (C.c6 || (S.lvl || 1) < C6_LVL || S.finale || S.won) return; C.c6 = { st: 0 }; vmKnow('channel6'); news('explore', 'New place', 'Channel 6 Studio', () => showExplore()); }
 function c6Trip() {   /* from tripUpdate: the first trip to the studio carries the scene */
-  const t = S.trip, C = scStore(), G = C.c6; if (!t || t.dest !== 'channel6' || c6Done() || C.ask || !t.members.length) return; const c = G || (C.c6 = { st: 0 });
+  const t = S.trip, C = scStore(), G = C.c6; if (!phoneOn() || !t || t.dest !== 'channel6' || c6Done() || C.ask || !t.members.length) return; const c = G || (C.c6 = { st: 0 });
   if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 2 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (c6Home) */
   if (c.st === 0 && t.stage >= 1) { c.st = 1; if (!c.rang && !hvGone('Lena')) { c.rang = 1; liveCall('ch6'); } return; }
   if (c.st === 1) {   /* straight after the call */ c.st = 2; if (expEncounter(t, 'hal')) encPopup(t); return; }

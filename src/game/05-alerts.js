@@ -83,7 +83,7 @@ function notif(t, who) {
 }
 function nfPush(o, tries = 0) {   /* W330: a notification with its own place to go. It waits for an open card, a lesson or a scene to end; o.ok says whether it still matters by then */
   if (typeof document === 'undefined' || titleOn || SVT) return; o.town = o.town || S; if (o.town !== S) return;
-  if ((cardOpen() || LES || S.cut || lnWaveOn()) && tries < 240) return void setTimeout(() => nfPush(o, tries + 1), 700);   /* 28 Dec: other news waits while the Loudest Night is fought (15e) */ if (o.ok && !o.ok()) return;
+  if (lnWaveOn()) return void setTimeout(() => nfPush(o, tries), 700); if ((cardOpen() || LES || S.cut) && tries < 240) return void setTimeout(() => nfPush(o, tries + 1), 700);   /* 28 Dec: other news waits while the Loudest Night is fought (15e) */ if (o.ok && !o.ok()) return;
   NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
 }

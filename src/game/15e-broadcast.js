@@ -23,7 +23,7 @@ function lnScript() {   /* what is read tonight: [who, words, the proof it light
   L.push([R, "So stop eating the cans. All of you. Greenwater's pickles help. I'm sorry it took me this long.", 0, true]); return L; }
 function lnAsk() {   /* from convoyAsk, in the phone look */
   if (!signalReady() || lnBusy()) return; if (wpDoor()) return wpAsk(); const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
-  showEventPopup({ title: '📻 BROADCAST NOW?', text: `The Loudest Night follows.${hurt ? `<br><b>${hurt} of your people ${hurt > 1 ? 'are' : 'is'} badly hurt.</b>` : ''}`, buttons: [{ label: 'Broadcast', rec: !hurt, fn: () => lnStart() }, { label: 'Not yet', rec: !!hurt }] }); }
+  showEventPopup({ title: '📻 BROADCAST NOW?', text: `The Loudest Night starts at once: three waves.${hurt ? `<br><b>${hurt} of your people ${hurt > 1 ? 'are' : 'is'} badly hurt.</b>` : ''}`, buttons: [{ label: 'Broadcast', rec: !hurt, fn: () => lnStart() }, { label: 'Not yet', rec: !!hurt }] }); }
 function lnStart() { if (!signalReady() || lnBusy()) return false; S.ln = { d: S.day, st: 'on' }; saveGame(); lnSheet(); return true; }
 /* Owner, 28 Dec ("There seems to be a lot of steps and notification going into it", then "Yes, the shorter way"): the sheet plays by itself, each line stays
    long enough to read (lnPace); the friends' texts and Lena's line come in the same sheet, with no notification and no call to answer; one tap (Skip, then OK) closes it. */
@@ -43,7 +43,7 @@ function lnSheet() {
   draw(); LN.tm = setTimeout(step, lnPace()); if (typeof SFX === 'function') SFX('radio'); }
 function lnHeard() {   /* it has been read: the texts are kept in Messages without a sound, and the night starts at once */
   const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return;
-  for (const [k, , t] of T) { txLog(k, 'them', t); const F = fac(k); F.un = (F.un || 0) + 1; } S.ln = { d: S.ln.d, st: 'done' }; lnNight(); ui(); }
+  for (const [k, , t] of T) { const F = fac(k); if ((F.msgs || []).some((m) => m.t === t)) continue; txLog(k, 'them', t); F.un = (F.un || 0) + 1; }   /* once, also on a second broadcast */ S.ln = { d: S.ln.d, st: 'done' }; if (!lnNight()) { S.ln = null; say('The tower has no power.', true); } ui(); }
 function lnTick() {   /* each tick: the friends at the fence, the next wave; the sheet again after a load */
   lnFriendsTick(); if (tick % 20) return; lnWaveTick(); lnPill(); if (S.ln && S.ln.st === 'on' && !S.finale && !S.won && !lnOpen() && !modalOpen && !titleOn) lnSheet(); }
 /* ---------------- one night in three waves (the Loudest Night, step 3) ----------------
@@ -89,6 +89,6 @@ function lnWon() { const f = S.finale; if (!f || !f.ln || S.won) return; f.q = [
 function lnHour() {   /* from finaleHour, each game hour of the night */
   const f = S.finale; if (!f || !f.ln || S.won) return; f.hrs = (f.hrs || 0) + 1;
   const alive = popAll(), need = Math.ceil((f.pop0 || 2) / 2);
-  if (alive < need) { S.finale = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; }); alerts.delete('finale'); renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>${lnWord("You can broadcast again", "You can try again", "You can call again")} from day ${S.signalAgain}.` }); return; }
+  if (alive < need) { S.finale = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; if (!z.human && (z.type === 'boss' || z.boss)) { z.hp = 0; z.escaped = true; } if (z.pg) { z.hp = 0; z.escaped = true; } }); S.bossOn = null; S.mobLeft = 0; alerts.delete('finale');   /* the bosses came with no card: they go with the night (audit) */ renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>${lnWord("You can broadcast again", "You can try again", "You can call again")} from day ${S.signalAgain}.` }); return; }
   if (f.wave < LNW.waves && f.hrs >= LNW.late * f.wave) lnWave(f.wave + 1);   /* so the night cannot outlast itself: the next wave after three hours at the latest */
   else if (f.wave >= LNW.waves && f.hrs >= LNW.late * (LNW.waves + 1)) lnWon(); }

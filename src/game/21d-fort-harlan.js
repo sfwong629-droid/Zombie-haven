@@ -19,17 +19,17 @@ EXP_ENC.patrol = { title: '🪖 THE PATROL', text: 'Dead soldiers walk their rou
 const fhDone = () => !!chose('harlan');
 function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale || S.won) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
 function fhTrip() {   /* from tripUpdate: the first trip to the fort carries the scene */
-  const t = S.trip, C = scStore(); if (!t || t.dest !== 'harlan' || fhDone() || C.ask || !t.members.length) return; const c = C.fh || (C.fh = { st: 0 });
+  const t = S.trip, C = scStore(); if (!phoneOn() || !t || t.dest !== 'harlan' || fhDone() || C.ask || !t.members.length) return; const c = C.fh || (C.fh = { st: 0 });
   if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 1 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (fhHome) */
   if (c.st === 0 && t.stage >= 1) { c.st = 1; if (expEncounter(t, 'patrol')) encPopup(t); return; }
   if (c.st === 1) { c.st = 2; if (!c.rang && !hvGone('Marcus')) { c.rang = 1; liveCall('harlan'); } return; }
   if (c.st === 2) { c.st = 3; if (fileAdd('harlan', 1)) t.log.push('A card from the mess hall is in Files.'); slAsk('harlan'); } }
 function fhHome() { const c = scStore().fh; if (c && !fhDone() && c.st && c.st < 3) c.st = 0; }
-function fhGuns(G) { const got = []; for (const k in G) { if (k === 'ammo') addLoot({ ammo: G[k] }, 'Fort Harlan'); else if (ITEMS[k]) { stashAdd(k, G[k]); got.push(`${G[k]} ${ITEMS[k].name}`); } } logEvent(`From Fort Harlan's armory: ${got.join(', ')}, ${G.ammo} ammo.`, 'important'); }
+function fhGuns(G) { const got = []; let am = 0; for (const k in G) { if (k === 'ammo') { const a0 = S.ammo || 0; addLoot({ ammo: G[k] }, 'Fort Harlan'); am = (S.ammo || 0) - a0; } else if (ITEMS[k]) { stashAdd(k, G[k]); got.push(`${G[k]} ${ITEMS[k].name}`); } } logEvent(`From Fort Harlan's armory: ${got.join(', ')}, ${am} ammo.`, 'important'); }
 const fhWeak = (fk) => (fk === 'quar' && chose('harlan') === 'blow' ? FH_WEAK : 1), fhArmed = () => chose('harlan') === 'tell';   /* spawnRaid; the army's soldiers on the Loudest Night (15e) */
 SL_ASK.harlan = () => { const who = hvBy('Marcus'), foe = facStand('quar') === 'enemy', F = fac('quar');
   return { who, sub: "From Fort Harlan's armory, to you", lines: [[who, "Enough in here to arm the town twice over. It isn't ours. Your call."]], opts: [
     foe ? { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: 'Vance comes for them within the week', fn: () => { fhGuns(FH_ALL); F.revenge = S.day + FH_VANCE; } }
-      : { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: "The army's friendship", fn: () => { fhGuns(FH_ALL); F.met = true; F.ally = false; F.att = Math.min(F.att || 0, -60); } },
+      : { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: "The army's friendship", fn: () => { fhGuns(FH_ALL); F.ally = false; F.att = Math.min(F.att || 0, -60); } },
     foe ? { id: 'blow', label: '"Blow it up."', gain: "The army's raids are weaker", lose: 'No guns', fn: () => {} }
-      : { id: 'tell', label: '"Tell Okafor it\'s here."', gain: 'A third of it. Her squad is stronger on the Loudest Night', lose: 'Two thirds of an armory', fn: () => { fhGuns(FH_THIRD); F.met = true; F.att = Math.min(100, (F.att || 0) + 20); } }] }; };
+      : { id: 'tell', label: '"Tell Okafor it\'s here."', gain: 'A third. Her soldiers come better armed', lose: 'Two thirds of an armory', fn: () => { fhGuns(FH_THIRD); F.met = true; F.att = Math.min(100, Math.max(50, (F.att || 0) + 20)); } }   /* a friend from here on, so her soldiers do come (lnFriendList) */] }; };
