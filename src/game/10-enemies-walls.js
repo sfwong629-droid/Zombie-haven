@@ -169,7 +169,7 @@ function monsterGeneration() {
     if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
     else if (tick % mobGap() === 0 && activeZ() < mobCap()) { mobZombie(S.mobAt || spawnPoint()); S.mobLeft--;   /* 3D.274: the limit counts everyone standing, not only the horde */ S.nightSpawned = (S.nightSpawned || 0) + 1; } }
   if (quietOn()) return;   /* half the town is down: halfDownWatch */
-  if (night && (S.bossOn != null || nowD() < (S.calmUntil || 0))) return;   /* 3D.68: no fresh zombies while the boss lives, nor after it falls */
+  if (night && (S.bossOn != null || hwOn() || nowD() < (S.calmUntil || 0))) return;   /* 3D.68: no fresh zombies while the boss lives, nor after it falls */
   const SP = window.ZH_SPAWN || {};   /* study knobs (tools/balance/respawn_study.py); the game itself never sets these */
   if (night && !SP.old && S.nightCap) {   /* 3D.70: a fixed horde per night, in three waves: the full horde at dusk, then two smaller pushes. Kill them all and the night goes quiet. Days are unchanged. */
     const w = nightWave(), allow = Math.round(S.nightCap * NIGHT_WAVES.slice(0, w + 1).reduce((a, b) => a + b, 0));
@@ -179,7 +179,7 @@ function monsterGeneration() {
   if (night && SP.wave && S.hour % SP.wave !== 0 && activeZ() > 0) { S.spawnClock++; return; }   /* study: refill only at the top of every Nth hour */
   S.spawnClock++; const tr = S.terr || 0, hd = hDay(), base = 6 + tr + Math.floor(hd / 2.2);   /* horde ceiling: the threat grows with the days, up to a ceiling set by the town's rank */   /* 3D.71 skill study: the horde grows with the days, not with town upgrades (upgrading used to make staying small the safest play) */
   const desired = Math.round((night ? Math.min(Math.round(base * 1.35), 14 + 2 * tr, 6 + hd) * nightK() : Math.max(3, Math.min(Math.round(base * .65 * ((window.ZH_BAL || {}).day || 1)), 9 + 2 * tr, 2 + hd))) * (graceOn() ? .75 : 1) * DF().count), gap = (110 - Math.min(50, threatNow() * 6)) * (night ? .5 * (SP.gap || 1) : 1.6); if (night) S.nightCap = desired;
-  if (!leftBoss() && activeZ() < desired - (S.bossOn != null || S.vanguard || (S.day === S.nextBoss && S.hour >= 18) || (S.crisis && S.crisis.k === 'tide' && S.day === S.crisis.night && S.hour >= 18) || (S.finale && S.finale.night && (S.hour >= 20 || S.hour < 6)) ? mobCap() : 0) && S.spawnClock > gap) { if (!night && roamOn()) S.spawnTot = (S.spawnTot || 0) + roamGroup(desired - activeZ()) - 1; else spawn(); S.spawnClock = 0; S.spawnTot = (S.spawnTot || 0) + 1; if (night) S.nightSpawned = (S.nightSpawned || 0) + 1; }   /* 3D.199: the night's usual crowd makes room for the boss's horde, as 3D.68 had it: with the horde capped, the cap is the whole crowd */
+  if (!leftBoss() && activeZ() < desired - (S.bossOn != null || S.vanguard || (S.hw && S.hour >= 18) || (S.day === S.nextBoss && S.hour >= 18) || (S.crisis && S.crisis.k === 'tide' && S.day === S.crisis.night && S.hour >= 18) || (S.finale && S.finale.night && (S.hour >= 20 || S.hour < 6)) ? mobCap() : 0) && S.spawnClock > gap) { if (!night && roamOn()) S.spawnTot = (S.spawnTot || 0) + roamGroup(desired - activeZ()) - 1; else spawn(); S.spawnClock = 0; S.spawnTot = (S.spawnTot || 0) + 1; if (night) S.nightSpawned = (S.nightSpawned || 0) + 1; }   /* 3D.199: the night's usual crowd makes room for the boss's horde, as 3D.68 had it: with the horde capped, the cap is the whole crowd */
   /* 3D.296 bug A12 (owner, 19 Nov: zombies stay until killed): by day the surplus no longer quietly disappears (V2.18 removed one now and then when nobody was within 4 tiles) */
 }
 /* ---------------- 3D.310 the daytime threat, part 1: roaming groups (vision, 16 Nov: "by day, small groups roam outside the walls and
@@ -279,6 +279,7 @@ const RK = (z) => RAIDER_KINDS[z.kind] || RAIDER_KINDS.thief;
 function raidTarget(z) { if (tollMan(z) && !RK(z).burn) return tollSpot(z); /* 20e-toll-kings.js */ let best = null, bd = 1e9; for (const b of world.buildings) { if (!RAID_TARGETS.includes(b.type)) continue; const d = dist(z.w, Wd.doorPoint(b)); if (d < bd) { bd = d; best = b; } } return best; }
 function rai(z) {
   const d = zombieTypes.raider; if (z.mode === 'idle' || z.mode === 'zmarch') { z.mode = z.carried > 0 ? 'rflee' : 'rsneak'; z.path = null; }
+  if (z.shep && hwStep(z)) return;   /* 20i-hollow-night.js */
   if (z.hp < z.max * ftkFlee(z) && z.mode !== 'rflee' && !z.hxC) { z.mode = 'rflee'; z.path = null; z.target = null; }
   if (z.esc && z.mode !== 'rflee') { const L = S.z.find((q) => q.leader && q.hp > 0 && q.fac === z.fac && q !== z); if (!L) z.esc = false; else if (dist(z.w, L.w) > 2.4 && !S.sv.some((q) => q.hp > 0 && q.mode !== 'down' && dist(q.w, z.w) < 1.4)) { const r = followPath(z, L.w, d.chase * 1.2); z.moving = r === 'moving'; z.mode = 'rsneak'; return; } }   /* 3D.144 a bodyguard never strays from the leader */
   if (tollGuard(z) || fdGo(z) || qrGo(z)) return;   /* 20e-toll-kings.js, 20g-foundry-takes.js, 20h-quarantine.js */
@@ -425,7 +426,7 @@ function halfDownWatch() {   /* every game hour */
   const n = halfHurt(); if (!n) return false;
   S.halfDownAt = nowD() + HALF_DOWN.gap; S.quietUntil = nowD() + HALF_DOWN.quiet; S.graceUntil = Math.max(S.graceUntil || 0, nowD() + HALF_DOWN.wait); S.breathers = (S.breathers || 0) + 1;
   for (const z of S.z) if (z.human && z.hp > 0 && !z.leader && !z.esc) { z.mode = 'rflee'; z.target = null; z.path = null; } ftkTurn();
-  const on = S.vanguard || (S.mobLeft || 0) > 0 || (S.dh && S.dh.came && !S.dh.over && S.dh.left > 0) || crisisNight();   /* a horde already on the road is not turned back */
+  const on = S.vanguard || hwOn() || (S.mobLeft || 0) > 0 || (S.dh && S.dh.came && !S.dh.over && S.dh.left > 0) || crisisNight();   /* a horde already on the road is not turned back */
   note('important', '🌄 HALF THE TOWN IS DOWN', { log: `${n} of ${S.sv.length} people are down or badly hurt. ${on ? 'After this horde, no' : 'No'} more zombies or raiders come for a day. Get them back on their feet.` }); return true;
 }
 function breatherWatch() {
@@ -442,7 +443,7 @@ function eventSchedule() {   /* called every game hour */
   if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && !quietOn() && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
   if (S.day >= 4 && now >= S.nextRaid) {   /* 3D.64 balance: raiders from day 4 (was 2) */
   if (!raidsOpen()) S.nextRaid = now + 1 + rnd() * .5;   /* 3D.298 (overnight, W183 fix 4): no raiders before level 3, the first sitting; the first comes within 1.5 days of it */
-  else if (graceOn()) S.nextRaid = now + 1; else if (bossNear() || hxToday()) S.nextRaid = Math.floor(now) + (hxToday() ? 1.4 : 1) + rnd() * .4;   /* not in the small hours right after Helix */   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
+  else if (graceOn()) S.nextRaid = now + 1; else if (bossNear() || hxToday() || hwToday()) S.nextRaid = Math.floor(now) + (hxToday() || hwToday() ? 1.4 : 1) + rnd() * .4;   /* not in the small hours right after Helix */   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
   else { spawnRaid(); S.nextRaid = now + (2 + rnd() * 1.5) * DF().raid; } }
   if (S.day === S.nextBoss && S.hour === 17 && graceOn()) { bossLater();  }
      /* V3D.17: no warning in 3D; the boss card shows when it appears */
@@ -461,7 +462,7 @@ function eventSchedule() {   /* called every game hour */
   /* A12 tuning 3 (owner, 23 Nov: "Keep tuning"; then "Boss should not lose HP"): while a boss from last night still stands, no new ordinary
      night crowd comes: his leftovers are the night. (A first version also wore him down in daylight; taken out on the owner's word.) */
   if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.leap && z.leap.heap && !z.mob && !z.horde && z.type !== 'boss') z.dawn = true;   /* on its way over the wall just now: it leaves once it is down */ else if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde || heapInside(z))) { const own = z.type === 'boss' || z.mob || z.horde, p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; bnLeft(z); z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); if (own) n++; }
-    if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); so does a zombie that climbed in over a pile; every other zombie stays until killed */
+    if (n && (hwF() || {}).nightAt === S.day - 1) note('important', '🌅 THE DEAD TURN BACK', { log: 'At first light what is left of the Shepherd\'s horde goes back into the dark.' }); else if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); so does a zombie that climbed in over a pile; every other zombie stays until killed */
 }
 function alertPack(z, target) {   /* V2.12: zombies near one that spots a survivor join the chase */
   for (const o of S.z) if (o !== z && o.hp > 0 && o.mode === 'idle' && dist(o.w, z.w) < 2.5 && dist(o.w, target.w) < 6) { o.target = target; o.mode = 'zchase'; o.path = null; o.blocked = 0; }

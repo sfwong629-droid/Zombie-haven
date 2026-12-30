@@ -4102,7 +4102,7 @@ function syncPeople(dt, vis) {
       personAnim(a, s, dt); tickMixer(a, dt, vis); continue; }
     if (s.hxc) { const z = G.S.z.find((o) => o.hxC && o.hp > 0 && !o.ab), za = z && zeds.get(z), c = za && za.cart; a.show(!!c); a.sh.visible = false; if (a.beam) a.beam.visible = false; if (!c) continue;   /* 20d-helix-night.js: sitting in Helix's cart */
       a.o.position.set(c.position.x, c.position.y + .3, c.position.z); a.o.rotation.set(0, c.rotation.y, 0); a.yaw = c.rotation.y; a.setWeapon(null); a.play(a.src === FEMALE3D && a.acts.sit_f ? 'sit_f' : 'sit'); tickMixer(a, dt, vis); continue; }
-    const hidden = (s.mode === 'away' && !(s.gtRide || s.gtDrive)) || !s.w || G.insideBuilding(s) || carried;
+    const hidden = (s.mode === 'away' && !(s.gtRide || s.gtDrive || (s.hwW && !s.hwIn))) || !s.w || G.insideBuilding(s) || carried;
     a.show(!hidden); if (hidden) { if (a.cart) a.cart.visible = false; continue; }
     const tgt = (s.mode === 'attack' || s.mode === 'chase') && s.target && s.target.w;
     if (s.cutSnap) { s.cutSnap = 0; a.last = null; a.hist = null; a.spd = 0; a.movT = 9; const f = s.cutFace || s.faceW; if (f) a.yaw = Math.atan2(f.x - s.w.x, f.y - s.w.y); }   /* W326: a scene put them here while the picture was black: they already face the right way */
@@ -4279,7 +4279,7 @@ function helixCart(a, z) {   /* the cart a Helix retriever pushes in front of hi
   if (!z.hxC) { scene.remove(a.cart); a.cart = null; return; } if (!a.cart) a.cart = makeCart(); a.cart.visible = a.o.visible; const x = a.o.position.x + Math.sin(a.yaw) * .95, y = a.o.position.z + Math.cos(a.yaw) * .95; a.cart.position.set(x, groundH(x, y), y); a.cart.rotation.y = a.yaw; }
 function syncZombies(dt, vis) {
   const seen = new Set();
-  for (const z of (G.S.sh ? G.S.z.concat(G.S.sh.zs) : G.S.ftk && G.S.ftk.pull ? G.S.z.concat(G.S.ftk.pull) : G.S.z)) {   /* 3D.108 the stronghold's dead too */
+  for (const z of (G.S.sh ? G.S.z.concat(G.S.sh.zs) : G.S.ftk && G.S.ftk.pull || G.S.hw && G.S.hw.sc ? G.S.z.concat(G.S.ftk && G.S.ftk.pull || [], G.S.hw && G.S.hw.sc || []) : G.S.z)) {   /* 3D.108 the stronghold's dead too */
     if ((z.hp <= 0 && !(z.fuseT > 0)) || !z.w || z.ab) continue; seen.add(z); let a = zeds.get(z);   /* 3D.85 a dying Rotbomb stays up while it swells */
     if (a && a.kitLate && !a.fell && gearHas(a.kitLate, false)) { const yaw = a.yaw; a.dispose(); a = newZed(z); a.o.rotation.y = a.yaw = yaw; zeds.set(z, a); }   /* its armour came in after it did */
     if (!a && MALE.v2 && zWaiting(z)) continue;   /* 3D.126 its model is still loading: it appears a moment later */
@@ -4702,6 +4702,13 @@ function syncCrates(dt) {
   }
   for (const [c, g] of crateMeshes) if (!seen.has(c)) { scene.remove(g); crateMeshes.delete(c); }
 }
+let hwG = null;
+function syncCandle(dt) {   /* the Hollow's candle at the weak spot of the fence (20i-hollow-night.js) */
+  const H = !G.S.sh && !G.S.cut && G.S.hw && G.S.hw.lit ? G.S.hw : null; if (!H) { if (hwG) { scene.remove(hwG); hwG.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); hwG = null; } return; }
+  if (!hwG) { hwG = new THREE.Group(); hwG.userData.f = []; const wax = new THREE.MeshLambertMaterial({ color: '#efe3c4' }), flame = new THREE.MeshBasicMaterial({ color: '#ffd36a' });
+    for (const [x, z, h, r] of [[0, 0, .95, .17], [-.38, .14, .55, .14], [.36, .2, .68, .14], [.1, -.36, .4, .13]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * .92, r * 1.08, h, 10).translate(x, h / 2, z), wax), d = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.7, r * 1.9, .04, 10).translate(x, .02, z), wax), f = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 8).scale(1, 2, 1), flame); f.position.set(x, h + .17, z); c.castShadow = true; hwG.add(c, d, f); hwG.userData.f.push(f); }
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.7, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff9a30', transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.y = .2; hwG.add(glow); hwG.userData.g = glow; const core = new THREE.Mesh(new THREE.CircleGeometry(.8, 24).rotateX(-Math.PI / 2), glow.material); core.position.y = .21; hwG.add(core); hwG.userData.t = 0; scene.add(hwG); }
+  const x = H.c.x * T, z = H.c.y * T, u = hwG.userData; u.t += dt; hwG.position.set(x, groundH(x, z), z); u.f.forEach((f, i) => f.scale.set(1, 1 + .22 * Math.sin(u.t * 9 + i * 2.1) + .1 * Math.sin(u.t * 23 + i), 1)); u.g.material.opacity = .26 + .06 * Math.sin(u.t * 7); }
 function syncBags(dt) {
   const seen = new Set();
   for (const b of G.S.bags || []) {
@@ -7061,7 +7068,7 @@ function frame() {
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncKit(adt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); syncFx(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) { tickFire2(dt); steadyLights(); } syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCandle(adt); syncKit(adt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); syncFx(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) { tickFire2(dt); steadyLights(); } syncRain(dt); syncSnow(dt);
   { const bg0 = shFloorClip(H_view()); hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); drawFx(null); } } finally { lodOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } showOff(); } quietWork(now);
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */

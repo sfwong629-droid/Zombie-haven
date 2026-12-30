@@ -277,7 +277,7 @@ function downAlert(s) {
     acts: [{ label: () => (s.ordered && s.rescuer ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !(s.ordered && s.rescuer), fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
 }
 function raidAlert(n, fk) {
-  if (hxOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
+  if (hxOwn || hwOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
   if (fk === 'foundry' && S.fdB) { fdAlert(n); return; }   /* 20g-foundry-takes.js */
   if (fk === 'quar' && qrTaking()) { qrAlert(); return; }   /* 20h-quarantine.js */
   const toll = fk === 'toll', alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped && tollMan(z) === toll);

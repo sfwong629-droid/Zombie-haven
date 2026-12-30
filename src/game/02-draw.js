@@ -426,7 +426,7 @@ function draw() {
   S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.qsq) S.qsq.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.frnd) S.frnd.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
   S.sv.forEach((s) => { if (!s.pet || s.gtRide || s.gtDrive || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
   if (S.trader) items.push({ ...box(S.trader.w.x, S.trader.w.y, .12), fn: drawTrader });
-  Iso.sortDrawables(items).forEach((o) => o.fn()); ftkDraw(); hxDraw();
+  Iso.sortDrawables(items).forEach((o) => o.fn()); ftkDraw(); hxDraw(); hwDraw();
   drawCombatFocus(); drawCmd(); if (!ctOn()) { drawObjMarks(); drawAlertMarks(); } drawOverview();
   for (let i = shots.length - 1; i >= 0; i--) if (--shots[i].t <= 0) shots.splice(i, 1);
   drawSpits(); drawHitFx();

@@ -288,6 +288,10 @@
   "starts": "/* ---- Quarantine saves you, then wants your guns (Sik Fai, 29 Dec: \"Quarantine command should be helping the surivior outside in the dark. Maybe they are asking for Marshall law or take away their guns?\","
  },
  {
+  "file": "20i-hollow-night.js",
+  "starts": "/* ---- The Hollow's night (Sik Fai, 30 Dec: \"i want the threat of the hollow to be controlling zombies also. They can lead a huge group of zombies and attack the weak point of the town. We should make"
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },

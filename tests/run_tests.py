@@ -1993,13 +1993,13 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
         t.ok(m['mode'] in ('errand', 'away') and m['errands'] == 1, f'someone sent on an errand is still on it after a reload {m}')
         t.ok(not errs4, f'no page errors {errs4[:1]}'); await ctx.close()
 
-    # the Hollow shepherd's night, reloaded: he walks back in; his kill is not paid out with no fight
+    # a town saved in an old Hollow shepherd's night (before 3D.757): it is simply over; his kill is not paid out with no fight
     ctx, pg, errs5 = await open_game(br, port, 'keep5')
     sh = await pg.evaluate("""()=>{const S=ZH.S;S.fac=S.fac||{};S.fac.hollow={...(S.fac.hollow||{}),met:true,shepOn:true,int:50};S.hour=23;return ZH.serialize()}""")
     await ctx.close()
     ctx, pg, errs6 = await open_game(br, port, 'keep6', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(sh)})}}")
     m = await pg.evaluate("()=>{const r0=ZH.S.ren;ZH.step(30);const H=ZH.S.fac.hollow;return {shep:ZH.S.z.some(z=>z.shep&&z.hp>0),on:H.shepOn,int:H.int,ren:ZH.S.ren-r0}}")
-    t.ok(m['shep'] and m['int'] == 50, f"a reload on the shepherd's night brings the shepherd back, no free kill {m}")
+    t.ok(not m['on'] and m['int'] == 50 and m['ren'] == 0, f"a reload on an old shepherd's night ends it, no free kill {m}")
     t.ok(not errs5 and not errs6, f'no page errors {(errs5 + errs6)[:1]}'); await ctx.close()
 
     # a boss in town when the game is closed walks back in on load, at the health it had
