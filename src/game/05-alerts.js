@@ -279,6 +279,7 @@ function downAlert(s) {
 function raidAlert(n, fk) {
   if (hxOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
   if (fk === 'foundry' && S.fdB) { fdAlert(n); return; }   /* 20g-foundry-takes.js */
+  if (fk === 'quar' && qrTaking()) { qrAlert(); return; }   /* 20h-quarantine.js */
   const toll = fk === 'toll', alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped && tollMan(z) === toll);
   note('critical', toll ? `${n} Toll Kings want your scrap` : `${n} raiders sneaking in`, { key: toll ? 'raidToll' : 'raid', icon: '🏴', log: `${n} raiders are sneaking toward the Haven. They'll steal ${toll ? 'scrap' : 'supplies'} and fight anyone in the way.`, at: () => { const r = alive()[0]; return r ? r.w : null; }, live: () => alive().length > 0, dyn: () => { const k = alive().length; return toll ? `Toll Kings: ${k} after your scrap` : `${k} raider${k > 1 ? 's' : ''} in the area · they steal supplies`; } });
 }
@@ -301,7 +302,7 @@ function breachAlert(wl) {
       { label: 'Send defender', ok: () => near() > 0 && !!bestDefender(c), fn: () => sendDefender(c) }] });
 }
 function restoreAlerts() {   // alerts are not saved: re-raise the ones whose emergency is still going on after a load
-  if (S.fdB) (S.fdB.up ? fdUpAlert : fdAlert)(fdCrew().length);
+  if (S.fdB) (S.fdB.up ? fdUpAlert : fdAlert)(fdCrew().length); if (qrTaking()) qrAlert();
   for (const q of S.sv) if (q.mode === 'down') downAlert(q); for (const wl of allWalls()) if (wl.broken) breachAlert(wl); else if (wl.open) gateAlert(wl);
   for (const b of world.buildings) if (b.fire) note('critical', `Fire at the ${DEFS[b.type].name}`, { key: 'fire' + b.x + ',' + b.y, icon: '🔥', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => !!b.fire && world.buildings.includes(b) });
 }

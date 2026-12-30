@@ -238,8 +238,8 @@
  {
   "file": "19d-fight-save.js",
   "starts": "/* ---------------- a fight inside is kept when the page closes (27 Dec) ----------------"
-  },
-  {
+ },
+ {
   "file": "19d-stick-lead.js",
   "starts": "/* ---------------- 26 Dec: lead one survivor in a stronghold, a playable test (Sik Fai: \"How would the joy stick control work for the survivor? And how about the squad control\", and on the plan: \"Yes also let review and audit the joy stick idea ... melee weapon, how the survivor auto behavior interact with the joy duck control, switching Between survivor and squad? Is that easy\") ----------------"
  },
@@ -282,6 +282,10 @@
  {
   "file": "20g-foundry-takes.js",
   "starts": "/* ---- The Foundry takes a building (Sik Fai, 29 Dec, on a broken fence alone: \"It seems kind of petty and useless that they just break the fence. Their raid has to have some impact\"; on the picture: \"Yes, build it\"; 15-STRONGHOLDS.md section 22)."
+ },
+ {
+  "file": "20h-quarantine.js",
+  "starts": "/* ---- Quarantine saves you, then wants your guns (Sik Fai, 29 Dec: \"Quarantine command should be helping the surivior outside in the dark. Maybe they are asking for Marshall law or take away their guns?\","
  },
  {
   "file": "21-expedition-ui.js",

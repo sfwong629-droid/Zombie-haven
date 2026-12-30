@@ -7,7 +7,7 @@
 const ASK_ALLY = 25;   /* an alliance stays on offer while they are still Warm to you (it is first made at 50) */
 const OPEN_ASK = {
   green3: { f: 'green', label: 'Become allies', re: ['Changed your mind? The elders are still hoping 🌿'], ok: (F) => !F.ally && F.att >= ASK_ALLY },
-  quar3: { f: 'quar', label: 'Accept Safe Zone status', re: ['Okafor here. The Safe Zone offer is still open.'], ok: (F) => !F.ally && !F.revenge && F.att >= ASK_ALLY },
+  quar3: { f: 'quar', label: 'Accept Safe Zone status', re: ['Okafor here. The Safe Zone offer is still open.'], ok: (F) => !F.ally && !F.revenge && !F.hunt && !F.refuse && F.att >= ASK_ALLY },
   helix3: { f: 'helix', label: 'Agree to the partnership', re: ['You came back! The partnership is still on the table 😊'], ok: (F) => !F.ally && !F.taken && !F.revenge && F.att >= ASK_ALLY },
   foundry3: { f: 'foundry', label: 'Become sister towns', re: ["Hale here. The offer's the same. Sister towns?"], ok: (F) => !F.ally && !F.war && !F.revenge && F.att >= ASK_ALLY },
   foundry4: { f: 'foundry', label: 'Pay for a truce', cost: () => ({ mat: truceCost() }), re: () => [`You want to talk? ${truceCost()} scrap and we'll ${(facLive('foundry') || {}).war ? 'stop the raids' : 'leave your town alone'}.`], ok: (F) => !F.ally && (F.war || F.att <= -40) },
