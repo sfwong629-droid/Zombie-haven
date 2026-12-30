@@ -12,7 +12,7 @@ const rnd = () => Math.random();
    Tap it for the details (more = text for a card, act = a function), or let it fade. One at a time, queued (3 at most), every call goes to the event log.
    Voices: dj = Dusk Radio (W330: only Moth's own story now; see radioRoute), toll = the Toll Kings (threats), green = Greenwater Commune (friendly news). */
 const RADIO_V = { dj: { name: 'Dusk Radio', get who() { return mothNamed() ? 'DJ Moth' : 'the radio man'; }, col: '#f2b84a' }, toll: { name: 'Toll Kings', who: 'the Collector', col: '#e8584a' }, green: { name: 'Greenwater', who: 'Sister June', col: '#7fd35a' }, foundry: { name: 'The Foundry', who: 'Forgemaster Hale', col: '#c9a36a' },
-  quar: { name: 'Quarantine Command', who: 'Major Okafor', col: '#8fb7a0' }, helix: { name: 'Helix Biotech', who: 'Dr. Voss', col: '#7fc8e8' }, hollow: { name: 'The Hollow', who: 'the Shepherd', col: '#b49ad6' } };
+  quar: { name: 'Quarantine Command', get who() { return S && ((S.fac || {}).quar || {}).vance ? 'Captain Vance' : 'Major Okafor'; }, col: '#8fb7a0' }, helix: { name: 'Helix Biotech', who: 'Dr. Voss', col: '#7fc8e8' }, hollow: { name: 'The Hollow', who: 'the Shepherd', col: '#b49ad6' } };
 /* MOTHN (owner, 20 Dec: "Name at level 5, confession at 15"; story audit item 10): the radio man has no name until he gives it on a morning show
    at level 5 (S.moth.n, the day). Until then the card says "the radio man" and the app is Dusk Radio; from then DJ Moth and Moth FM. At level 15,
    on a morning that is not a boss day, he owns up to Forever Fresh Radio (S.moth.c, the day; 22-STORY-TEXTS.md "The radio man owns up", line 2
