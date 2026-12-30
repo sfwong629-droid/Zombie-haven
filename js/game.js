@@ -7722,7 +7722,7 @@ function hbFear(s) {
     if (sc.length) { S.hbHold = tick + 3000; bark(s, 'hold', {}, { pri: 1, line: ['Hold together! Back to back!', 'Steady! Stay with me!', 'Breathe. We do this together.'][Math.floor(rnd() * 3)], style: 'shout' }); for (const q of sc) { q.fear = Math.max(0, q.fear - 20); emote(q, '😤', 70); } }
   }
 }
-const hbCrowdN = (s) => { const n = dl(s, 'nerve'); return (n < 0 ? 3 : n > 0 ? 7 : 5) + (hasT(s, 'brave') ? 1 : 0) + (s.focusUntil > tick ? BN.nerve : 0); };   /* how many zombies close make someone back off; more while they go for the boss together */
+const hbCrowdN = (s) => { const n = dl(s, 'nerve'); return (n < 0 ? 3 : n > 0 ? 7 : 5) + (hasT(s, 'brave') ? 1 : 0) + (s.focusUntil > tick || hwSent(s) ? BN.nerve : 0); };   /* how many zombies close make someone back off; more while they go for the boss together */
 function hbBoxed(s) { const q = [0, 0, 0, 0]; for (const z of S.z) if (hbZ(z) && dist(z.w, s.w) < 3.5 && !wallCut(s.w, z.w)) q[(z.w.x >= s.w.x ? 1 : 0) + (z.w.y >= s.w.y ? 2 : 0)] = 1; return q[0] + q[1] + q[2] + q[3] === 4; }
 function hbCrowd(s) {   /* from retreatCheck: too many close and scared enough → fall back for a few seconds */
   if (!hb() || lastStand() || bnUp(s) || s.fleeT > 0 || (s.fear || 0) < 50 || tick % 15 !== s.i % 15) return false;
@@ -7760,7 +7760,7 @@ const hbTired = (s) => hb() && (s.fightT || 0) > 4000 * (dl(s, 'drive') > 0 ? 1.
 const hbDmg = (s) => (hbTired(s) ? .85 : 1) * (hb() && (s.rageT || 0) > tick ? 1.15 : 1);
 const hbRec = (s) => (hbTired(s) ? 1.15 : 1);
 function hbBreath(s) {   /* from retreatCheck: worn out and nothing on them → a short breather */
-  if (!hbTired(s) || s.fleeT > 0 || ftkTold(s) || (s.breathT || 0) > tick || tick % 15 !== s.i % 15 || lastStand()) return false;
+  if (!hbTired(s) || s.fleeT > 0 || ftkTold(s) || hwSent(s) || (s.breathT || 0) > tick || tick % 15 !== s.i % 15 || lastStand()) return false;
   if (S.z.some((z) => !z.ab && z.hp > 0 && dist(z.w, s.w) < 4)) return false;
   hbN('breath'); s.breathT = tick + 4000; s.fleeT = 240; s.target = null; s.path = null; enterFree(s, 240); s.why = 'Worn out: catching their breath'; emote(s, '😮‍💨', 90, true);
   if (rnd() < .5) bark(s, 'tired', {}, { pri: 1, line: ['I need a breather.', 'My arms are so heavy.', 'Give me a minute.'][Math.floor(rnd() * 3)] }); return true;
@@ -15756,6 +15756,7 @@ function ftkHaul(T) { const c = Math.cos(T.yaw), n = Math.sin(T.yaw); T.pull.for
 function ftkLoose(T) { if (!T.pull) return; for (const p of T.pull) { if (S.z.filter((z) => z.hp > 0).length >= 60) break; spawn(null, null, 'walker'); const z = S.z[S.z.length - 1]; if (z && !z.human) { z.w = { ...p.w }; z.mode = 'idle'; z.stateTicks = 20; } } T.pull = null; }
 const ftkForget = (s, T) => { if (s.sentZ === T) s.sentZ = null; if (s.cmd && s.cmd.order === T) s.cmd.order = null; if (s.target === T) s.target = null; };
 function ftkWon(T, left) {   /* stopped, or left standing with nobody to drive it: all of it comes back */
+  if (T.job === 'hw') hwStop(T);   /* 20i-hollow-night.js: first of all, whoever is in it wakes up */
   if (T.rider) { T.rider = 0; hxFree(ftkSide(T, 3)); }   /* 20d-helix-night.js */
   T.leg = 'wreck'; T.t = 0; T.v = 0; T.bark = null; T.left = left ? 1 : 0; const L = { ...T.load }; let bonus = 6 + 2 * (S.lvl || 1); T.load = {};
   for (const z of S.z) if (z.tk && z.human && z.hp > 0 && !z.escaped && z.loot) { for (const k of ['food', 'water', 'mat']) if (z.loot[k]) { L[k] = (L[k] || 0) + z.loot[k]; z.loot[k] = 0; } z.carried = 0; }   /* the ones still on their way to it drop what they carry */
@@ -16392,7 +16393,7 @@ function qrTest() { const F = fac('quar'); Object.assign(F, { met: true, ally: f
    a squad gets to the chapel's bell. With nobody unhappy, nobody walks.
    S.hw = { day, e: the piece [s, x, y] or null, o: its outer side, m: its middle, c: the candle, side, far, lit, sc: the one with the candle, on, t, left, left0, a: where they come from, rung, foot, fire: his pile burns now, burnt: how many did, sent, fa }. F.nightAt: the day it is due; F.nightDid: the day it began.
    A zombie he leads has z.hw; he has z.shep; whoever follows the bell has s.hwW (s.hwIn: with him in the hearse). Check: tools/qa/hollow_night_check.js ---- */
-const HW = { gap: 5, calm: 9, dusk: 18, loud: 10, main: 700, lie: 40, reach: 2.2, back: 4.6, bell: 3, after: 900, sad: 35, take: 3, keep: 3, walk: 1.1, send: 4, end: 4, come: 500, stay: 3200, last: 1200, ren: 8, hp: .55 };   /* gap, calm: days between two such nights, with an unhappy town and with a happy one. main: ticks after 21:00. lie: ticks between two that lie down. bell: so many inside before he rings. sad: happiness below this follows the bell. keep: so many always stay. hp: he is no fighter: share of a raid leader's health (measured 30 Dec: with all of it four people sent at him from the bell on stopped him in 2 of 12 nights) */
+const HW = { gap: 5, calm: 9, dusk: 18, loud: 10, main: 700, lie: 40, reach: 2.2, back: 4.6, bell: 3, after: 900, sad: 35, take: 3, keep: 3, walk: 1.1, send: 6, end: 4, come: 900, stay: 3200, last: 1200, ren: 8, hp: .55 };   /* gap, calm: days between two such nights, with an unhappy town and with a happy one. main: ticks after 21:00. lie: ticks between two that lie down. bell: so many inside before he rings. sad: happiness below this follows the bell. keep: so many always stay. hp: he is no fighter: share of a raid leader's health (measured 30 Dec, only the two buttons pressed from the bell on, nobody steered: 11 of 24 nights won; with all of his health and four people 2 of 12) */
 const hwF = () => (S.fac || {}).hollow, hwOn = () => !!(S.hw && S.hw.on), hwLead = () => S.z.find((z) => z.shep && z.hp > 0 && !z.escaped), hwNames = (L) => { const n = L.map((q) => q.name.split(' ')[0]); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
 const hwToday = () => { const F = hwF(); return !!S.hw || !!(F && F.met && !(F.goneUntil > S.day) && (F.nightAt === S.day || F.nightDid === S.day)); };   /* one big thing at a time */
 const hwMay = () => !bossTonight() && !bossNear() && !quietOn() && !graceOn() && !dhToday() && !S.finale && !S.crisis && !(S.hx && S.hx.on) && ((S.fac || {}).helix || {}).stalkAt !== S.day && ((S.hw && S.hw.lit) || !S.z.some((z) => z.human && z.hp > 0 && !z.escaped));   /* once the candle burns, a few raiders do not call it off */
@@ -16459,7 +16460,7 @@ function hwStep(z) {   /* from rai(): the Shepherd. He stays behind his dead; he
   if (go(H.st, .5)) z.faceB = H.m; return true; }
 
 /* ---- the bell ---- */
-const hwCan = (q) => q.hp > 0 && q.w && (q.sat || 0) < HW.sad && !/^(Lena|Marcus|Amy|Ben)\b/.test(q.name) && !q.hxc && !q.hwW && !q.gtRide && !q.gtDrive && !q.opOn && !q.carrying && !q.rescuing && !(q.age < 16) && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'fieldAid'].includes(q.mode);
+const hwCan = (q) => q.hp > 0 && q.w && (q.sat || 0) < HW.sad && !/^(Lena|Marcus|Amy|Ben)\b/.test(q.name) && !q.immune && !q.denny && !q.hxc && !q.hwW && !q.gtRide && !q.gtDrive && !q.opOn && !q.carrying && !q.rescuing && !(q.age < 16) && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'fieldAid'].includes(q.mode);
 function hwBell(H, L) {
   H.rung = 1; H.rt = H.t; SFX('chime', L.w); const up = S.sv.filter((q) => q.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(q.mode)).length, W = S.sv.filter(hwCan).sort((a, b) => (a.sat || 0) - (b.sat || 0)).slice(0, Math.max(0, Math.min(HW.take, up - HW.keep)));
   if (!W.length) { hxSay(L, 'Nobody? Are you all so happy?', true); return 0; } hxSay(L, 'Come and eat with us.', true);
@@ -16470,8 +16471,10 @@ function hwWalk(s) {   /* from ai(): asleep on their feet, out to him. The dead 
   const H = S.hw, T = S.ftk; if (!H || !H.on) { hwWakeOne(s); return; } s.hp = Math.max(s.hp, s.hwH); s.mode = 'away'; if (s.hwIn) { s.moving = false; if (T && T.job === 'hw') s.w = { ...T.w }; return; }
   const w = H.foot ? tc(H.a[0], H.a[1]) : T && T.job === 'hw' ? (T.leg === 'stop' ? T.w : T.path[T.path.length - 1]) : H.c; if (dist(s.w, w) < 1.5) { s.moving = false; if (H.foot || (T && T.leg === 'stop')) s.hwIn = 1; return; }
   const r = followPath(s, { x: w.x, y: w.y }, WALK * HW.walk); s.moving = r === 'moving'; if (r === 'fail') { s.path = null; if (++s.hwN > 400) s.moving = false; } }
+function hwStop(T) {   /* from ftkWon: the hearse is stopped, by the last hit or on its next tick */
+  const L = hwLead(); hwWake(); if (L) { L.hwGo = 0; L.path = null; if (L.ab) { L.ab = L.hwAb = 0; L.w = ftkSide(T, 1); L.mode = 'rsneak'; } } }
 function hwTruck(T) {   /* from ftkTick: the hearse. It waits for them, then for him */
-  const H = S.hw, W = S.sv.filter((q) => q.hwW), L = hwLead(); if (T.hp <= 0) { hwWake(); if (L) { L.hwGo = 0; if (L.ab) { L.ab = 0; L.w = ftkSide(T, 1); } } ftkWon(T, false); return; } if (tick % 20 === 11) ftkKeep(T);
+  const H = S.hw, W = S.sv.filter((q) => q.hwW), L = hwLead(); if (T.hp <= 0) { ftkWon(T, false); return; } if (tick % 20 === 11) ftkKeep(T);
   if (T.leg === 'in') { if (!H || !W.length) { ftkOut(T); return; } if (ftkStep(T, FTK.v, FTK.acc, true)) { T.leg = 'stop'; T.t = 0; T.v = 0; } return; }
   if (T.leg === 'stop') { if (!W.length || !L) { ftkOut(T); return; } if (W.every((q) => q.hwIn) || T.t > HW.stay) { if (!W.some((q) => q.hwIn)) { hwWake(); return; } for (const q of W) if (!q.hwIn) hwWakeOne(q); L.hwGo = 2; T.go = (T.go || 0) + 1; } else if (T.t > HW.come) L.hwGo = 1; if (L.ab || T.go > HW.last) {   /* it does not wait for him for ever */ ftkOut(T); note('important', 'The hearse is leaving! Stop it', { icon: '🕯', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
   if (T.leg === 'out' && ftkStep(T, FTK.out, FTK.outAcc, false)) { for (const s of S.sv) ftkForget(s, T); S.ftk = null; if (W.some((q) => q.hwIn)) hwGone(); } }
