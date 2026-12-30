@@ -470,3 +470,13 @@ Code: `src/game/20h-quarantine.js` (numbers in `QR`). Check: `tools/qa/quarantin
 - **Yes.** The guns go into their armory (`fac('quar').guns`), everybody gets something else to hold, soldiers stand at the fence every night, and she warms to you. The same guns come home on their truck after three nights with nobody lost, or once you are friends; or from Checkpoint Bravo (their armory, or Vance), or when they scatter.
 - **No.** Two days later they come for the guns. From that fight on they are enemies (`hunt`): a raid every 5 days, no rescue, no supplies. Soldiers take guns from the fallen and from the store, at most half, and carry them to the truck. Stop it and all of it comes back with a gun or two of theirs. If it gets away they rest longer.
 - **Peace.** "Hand in your guns" in their Messages, until Vance replaces Okafor: a town of level 17 or more that has been their enemy for 5 days.
+
+## 24. The Hollow's night (3D.757, built 30 Dec, waiting for go-live)
+
+Sik Fai, 30 Dec: "i want the threat of the hollow to be controlling zombies also. They can lead a huge group of zombies and attack the weak point of the town. We should make them really smart like they will stack the zombie and then all the zombie will pour in from fence etc or attack from two location"; on the pictures: "Yes, build it all".
+
+- Dusk: one of them leaves a candle at the weakest spot of the fence. 21:00: a small loud group from the far side, then as many as on a boss night to the candle, led by the Shepherd.
+- He has them lie down in a pile; the rest climb over. Once they are in he rings his bell: up to three of the unhappiest walk out to his hearse. Nobody unhappy: nobody walks. Lena, Marcus, Amy, Ben and the immune one never do.
+- Kill him, stop the hearse, or burn the pile once it is half high, and it is over. Too late: they live with the Hollow until a squad reaches the chapel's bell.
+- Every 5 days at most with an unhappy town, 14 with a happy one; never with another big event. With only the two buttons pressed about half of the nights are won.
+- Code `src/game/20i-hollow-night.js`; check `tools/qa/hollow_night_check.js`. It replaces the Shepherd's old hourly spawns.

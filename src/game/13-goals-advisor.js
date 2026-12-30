@@ -110,7 +110,7 @@ function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.
 let hvTm = 0, hvTy = null, hvLast = null, hvBack = null;
 const HV_RAW = { fm: 1, sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
 const hvFast = () => typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_HVSLOW;
-const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return q.length ? q.some((x) => x.hp > 0 && x.mode !== 'away') : !hvGone(n); };
+const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return q.length ? q.some((x) => x.hp > 0 && x.mode !== 'away') : !hvGone(n) && !(((S.fac || {}).hollow || {}).flock || []).some((x) => (x.name || '').split(' ')[0] === n); };
 /* Claude's playtest, 24 Dec: Amy bled out on day 7 and still asked for a workbench on days 8, 13 and 15 (somebody who was no longer in the town counted as there).
    Gone: died, or left for good, and nobody of that name is in town, on a trip or held by Helix. hvBy: who says it instead, one of the four, or else anybody who is up. */
 const hvGone = (n) => goneFirst().has(n) && !takenFirst().has(n);
