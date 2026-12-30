@@ -25,7 +25,7 @@ function zLoad(list) {   /* back into S.z: no links, standing still for a moment
   return list.filter((z) => z && zombieTypes[z.type] && z.w && Number.isFinite(z.w.x) && Number.isFinite(z.w.y) && (z.hp > 0 || (z.type === 'rotbomb' && z.fuseT > 0))).map((z) => ({ ...z, w: { x: z.w.x, y: z.w.y }, hp: Math.min(z.hp, z.max || z.hp), target: null, path: null, dest: null, goal: null, goalT: 0, wallT: null, bldT: null, faceB: null, moving: false, blocked: 0,
     mode: Z_KEEP_MODE.has(z.mode) && (z.mode !== 'zleave' || z.leaveTo) ? z.mode : 'idle', stateTicks: Z_KEEP_MODE.has(z.mode) ? z.stateTicks || 0 : 10 }));
 }
-function serialize() {
+function serialize() { qrSweep();   /* 20h-quarantine.js */
   S.mapOff = OFF;   /* 3D.101: this save uses the 40x42 map */
   S.tk = tick;
   delete S.raidKeep; delete S.bossKeep;   /* owner, 22 Dec ("one and two": save the zombies): every zombie, raider and the boss is saved in zs (below); raidKeep and bossKeep are only read from older saves */
@@ -74,7 +74,7 @@ function showMorePhone() {
    "Friends: N of 5" on top of Messages, and a page per faction that says what it gives or costs you today. Only what the game really does is listed;
    the new effects (the Foundry's prices, the Kings' roads, a dead leader, the Kings as friends) are added to FAC_FX as each is built. */
 const FAC5 = ['green', 'foundry', 'toll', 'quar', 'helix'], FAC_EN = { green: -25, foundry: -25, toll: -25, quar: -50, helix: -20 };
-function facStand(k) { const F = (S.fac || {})[k]; if (!F || !F.met) return ''; if (F.goneUntil > S.day) return 'beaten'; if (F.ally || F.att >= 50) return 'friend'; if (F.war || F.hunt || F.att <= (FAC_EN[k] != null ? FAC_EN[k] : -25)) return 'enemy'; return 'neutral'; }
+function facStand(k) { const F = (S.fac || {})[k]; if (!F || !F.met) return ''; if (F.goneUntil > S.day) return 'beaten'; if (F.ally || F.att >= 50) return 'friend'; if (F.war || F.hunt || F.refuse || F.att <= (FAC_EN[k] != null ? FAC_EN[k] : -25)) return 'enemy'; return 'neutral'; }
 const FAC_ST = { friend: 'Friend', neutral: 'Neutral', enemy: 'Enemy', beaten: 'Beaten', '': 'Not met' };
 /* 25 Dec (Sik Fai: "there are a lot of words and reading"; on the picture: "Yes, build it"): each line is a sign and a few words, and every line is what the game does (each was checked against
    14-missions-events.js). What is true now stands first and open; the other two standings open on a tap. A row's third part, when it has one, says when the row counts. f friend, n neutral, e enemy,
