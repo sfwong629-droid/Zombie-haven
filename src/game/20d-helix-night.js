@@ -13,7 +13,7 @@ Object.assign(RAIDER_KINDS, { seeker: { name: 'Retriever', icon: '🧬', hp: 1.2
 const hxKey = (b) => b.x + ',' + b.y, hxAt = (k) => (k ? world.buildings.find((b) => hxKey(b) === k) || (moving && hxKey(moving) === k ? moving : null) : null), hxNm = (q) => q.name.split(' ')[0];
 const hxMe = () => (S.hx ? S.sv.find((q) => q.id === S.hx.who) : null);
 const hxToday = () => !!(S.hx && (S.hx.on || ((S.fac || {}).helix || {}).raidAt === S.day));   /* the day horde waits a day: one big thing at a time, and the soldiers need the room */
-const hxWait = () => { const F = S.fac || {}, H = F.hollow || {}, X = F.helix || {}; return bossNear() || dhToday() || !!S.finale || !!(S.crisis && S.crisis.night === S.day) || X.stalkAt === S.day || (!(H.goneUntil > S.day) && (H.alphaDay === S.day || H.nightAt === S.day)); };   /* something else big that day: Helix comes a day later */
+const hxWait = () => { const F = S.fac || {}, H = F.hollow || {}, X = F.helix || {}; return bossNear() || dhToday() || !!S.finale || !!(S.crisis && S.crisis.night === S.day) || X.stalkAt === S.day || (!(H.goneUntil > S.day) && (H.alphaDay === S.day || hwToday())); };   /* something else big that day: Helix comes a day later */
 const hxDue = () => !!S.hx && (!!S.hx.on || ((S.fac || {}).helix || {}).raidAt === S.day && S.hour >= HX.from);
 const hxCrew = () => S.z.filter((z) => z.hx && z.hp > 0 && !z.escaped);
 const HX_NOT = new Set(['generator', 'pump', 'fuelstill', 'fuelburn', 'watertower', 'floodlight', 'turbine', 'solar']);   /* nobody fits in these */
