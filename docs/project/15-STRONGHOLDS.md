@@ -462,7 +462,7 @@ Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Co
 - **The red mark.** Someone who shot the squad in the last 3 seconds from outside the view has a red "!" at that edge of the screen (`shEdge`, `firedT`); a tap on it looks there, but not while steering with the stick. It keeps clear of the floor buttons, the stick and the stick's buttons.
 - Check: `tools/qa/sh_zoom_check.js` (four screen sizes).
 
-## 23. Quarantine saves you, then wants your guns (3D.755, built, waiting for the go-live)
+## 23. Quarantine saves you, then wants your guns (3D.755, live 30 Dec)
 Sik Fai, 29 Dec, on soldiers who only block the road: "why do they do it and the “raid” is intent to happen many times. Why do they keep coming back"; then: "Quarantine command should be helping the surivior outside in the dark. Maybe they are asking for Marshall law or take away their guns?"; "I like the idea of them saving us from bad night"; "if u refer and fight them back, they wouldn't come help you". On the pictures (`mockups/quarantine-dec29/`): "Yes, build it all".
 Code: `src/game/20h-quarantine.js` (numbers in `QR`). Check: `tools/qa/quarantine_check.js` (save, yes, no, win, lose, peace, save2, three phone sizes; `ZH_TOWN=L9` for one town). Test towns: "The army helps", "The army raids".
 - **A bad night.** From level 8, once they are met: a fifth of the town (at least two) down or lost, and the dead still in town. Their truck brings 4 to 6 soldiers who fight at the spot, and nobody bleeds out while they are there. At most once every 4 days, never for an enemy. Greenwater's medics stay as they are. When nobody in town is on their feet, their medic brings the fallen in and they stay until somebody stands.
