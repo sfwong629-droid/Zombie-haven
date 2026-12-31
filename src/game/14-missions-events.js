@@ -394,14 +394,14 @@ const fightNear = () => townBusy() || zInTown();   /* no big card now */
 const FIGHT_REST = 150; let fightT = -1e9, evNow = false;
 const hordeOn = () => lastOn() || hwOn() || !!S.vanguard || (S.mobLeft || 0) > 0 || (S.bossOn != null && !!hordeBoss()) || !!(S.dh && S.dh.day === S.day && S.dh.came && !S.dh.over) || !!(S.crisis && S.crisis.q > 0 && isNight()) || (isNight() && S.z.some((z) => (z.horde || z.mob) && z.hp > 0 && !z.zoo && !zGone(z) && tkNear(z)));   /* what is left of a horde after its boss, or of a day horde after dusk, is still that fight */
 const fightHold = () => { if (tick < fightT) fightT = -1e9;   /* another town was opened */ if (fightNear() || hordeOn()) fightT = tick; return tick - fightT < FIGHT_REST; };
-const cardWaits = (o) => !!o.calm && !window.ZH_NO_HOLD /* the older checks */ && !(o.due != null && nowH() >= o.due) && fightHold() && (hordeOn() || nowH() - (o.calmH ??= nowH()) < 8);
+const cardWaits = (o) => !!o.calm && !window.ZH_NO_HOLD /* the older checks */ && !(o.due != null && nowH() >= o.due) && fightHold() && (hordeOn() ? (o.calmH = nowH(), true) : nowH() - (o.calmH ??= nowH()) < 8);   /* the 8 hours start when the horde is over */
 /* a card that is still waiting when the town is closed comes again: the ones that only tell something (one button or none). What asks something is kept by its own rules (S.ask, S.obit, S.owed, S.crates). From gameSave; heldLoad after a load */
 const heldCards = () => eventQueue.filter((e) => e.calm && !e.valid && !e.onAnswer && !e.ask && !e.mem && (e.keep || !(e.buttons && e.buttons.length > 1))).slice(0, 30).map((e) => { const s = e.stage || {}, t = (x) => (x == null ? undefined : String(x)); return { title: t(e.title || s.head), text: t(e.text || e.short), gains: t(e.gains), report: t(e.report), cls: t(e.cls) }; }).concat(lootWait.map((o) => ({ title: o.title, text: [o.sub, o.story, o.note].filter(Boolean).join('<br>'), gains: (o.entries || []).map((e) => (e.item ? e.name : `+${e.n} ${e.name}`)).join(' · ') })));
 const askedNow = (f) => { for (const e of eventQueue) if (f(e)) { e.calm = false; e.auto = 0; } nextEventPopup(); };   /* the player taps for a card that is still waiting */
 let heldIn = [];   /* read from the save, not in the queue yet */
 function heldLoad() { if (titleOn) return; const L = heldIn; heldIn = []; for (const c of L) if (c && (c.text || c.report || c.title)) showEventPopup({ ...c, title: c.title || '', text: c.text || '', calm: true, buttons: [{ label: 'OK' }] }); }
 const byTap = () => { const e = typeof window !== 'undefined' && window.event; return !!e && /^(click|pointer|mouse|touch|key)/.test(e.type); };
-const waitOver = (k) => { if (!S[k] || (fightHold() && (++S[k] < 134 || hordeOn()))) return false;   /* a horde's night is longer than the limit: it waits for the morning */
+const waitOver = (k) => { if (!S[k] || (fightHold() && (hordeOn() ? (S[k] = 1) : ++S[k] < 134))) return false;   /* a horde's night is longer than the limit: it waits for the morning */
   delete S[k]; return evNow = true; };   /* it has waited already: its card does not wait a second time */
 function townEventTick() {
   if (tick % 24000 === 0 && tick > 0 && !(S.fd && S.day <= 2)) S.evWait = 1;   /* the first morning has its own card and its own visitor */
