@@ -471,7 +471,7 @@ Code: `src/game/20h-quarantine.js` (numbers in `QR`). Check: `tools/qa/quarantin
 - **No.** Two days later they come for the guns. From that fight on they are enemies (`hunt`): a raid every 5 days, no rescue, no supplies. Soldiers take guns from the fallen and from the store, at most half, and carry them to the truck. Stop it and all of it comes back with a gun or two of theirs. If it gets away they rest longer.
 - **Peace.** "Hand in your guns" in their Messages, until Vance replaces Okafor: a town of level 17 or more that has been their enemy for 5 days.
 
-## 24. The Hollow's night (3D.757, built 30 Dec, waiting for go-live)
+## 24. The Hollow's night (3D.757, live 31 Dec, version 585)
 
 Sik Fai, 30 Dec: "i want the threat of the hollow to be controlling zombies also. They can lead a huge group of zombies and attack the weak point of the town. We should make them really smart like they will stack the zombie and then all the zombie will pour in from fence etc or attack from two location"; on the pictures: "Yes, build it all".
 
