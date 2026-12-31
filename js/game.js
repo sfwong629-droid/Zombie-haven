@@ -1671,7 +1671,7 @@ function memSlides(w) {
   sl.push({ k: 'end', t: `Week ${w}`, s: '', rows: [[`${S.sv.length}`, 'people'], [`${world.buildings.filter((b) => !b.burnt).length}`, 'buildings'], [`${kills}`, 'put down'], [`${joined}`, 'joined']], joke: ['Same time next week. Bring snacks.', 'Nobody looked at the camera. Classic.', 'Filed under: we\'re still here.', 'Photos by whoever was holding the flashlight.'][w % 4] });
   return { w, sl };
 }
-function memWeek(now) { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w) return; if (!now && townBusy()) { S.memOwe = 1; return; }   /* in a fight it waits (townEventTick) */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
+function memWeek(now) { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w) return; if (!now && (townBusy() || (!window.ZH_NO_HOLD && fightHold()))) { S.memOwe = 1; return; }   /* in a fight it waits (townEventTick) */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
 const MEM_TINT = { cover: ['#4a82c8', '#2b4f80'], joined: ['#c75f80', '#7a3550'], lost: ['#5a5f6a', '#2c2f36'], level: ['#cf9a3d', '#7d5a1c'], ally: ['#4f9c5e', '#2b5a34'], banner: ['#cb7a42', '#7a4520'], build: ['#cb7a42', '#6e3f1d'], night: ['#3c4b7a', '#151b30'], end: ['#8373bd', '#3f3570'] };
 const MEM_SIGN = { cover: 'town', level: 'town', build: 'build', joined: 'people', ally: 'moMsg', banner: 'explore', end: 'moMem' };
 function memPic(x) {
@@ -4555,11 +4555,11 @@ function nemAway(z) {   /* it has walked off the map (zai0, 'zleave') */
   nemOwe({ away: t });
 }
 function nemAwayCard(t) { const N = S.nem; if (!N) return;
-  showEventPopup({ nem: 1, valid: () => !!S.nem, stage: { scene: 'boss', boss: N.bk, nem: N.n, nm: N.nm, head: `${N.nm} got away` }, title: N.nm.toUpperCase() + ' GOT AWAY', short: t, text: t, chips: [`Back on day ${S.nextBoss}`, 'At full health'], buttons: [{ label: 'Get ready', rec: true, fn: () => showNem() }, { label: 'Later' }] });
+  showEventPopup({ nem: 1, now: 1 /* it has waited in S.nemMsg, which is saved */, valid: () => !!S.nem, stage: { scene: 'boss', boss: N.bk, nem: N.n, nm: N.nm, head: `${N.nm} got away` }, title: N.nm.toUpperCase() + ' GOT AWAY', short: t, text: t, chips: [`Back on day ${S.nextBoss}`, 'At full health'], buttons: [{ label: 'Get ready', rec: true, fn: () => showNem() }, { label: 'Later' }] });
 }
 /* its two cards wait until the fight is over (S.nemMsg), at most as long as other news waits (waitOver) */
 function nemOwe(m) { S.nemMsg = { ...m, w: 0 }; nemNews(); }
-function nemNews() { const m = S.nemMsg; if (!m || (fightNear() && (++m.w < 134 || (S.finale && isNight())))) return; delete S.nemMsg; if (m.away) nemAwayCard(m.away); else nemDeadCard(m); }
+function nemNews() { const m = S.nemMsg; if (!m || (fightHold() && (++m.w < 134 || hordeOn()))) return; delete S.nemMsg; if (m.away) nemAwayCard(m.away); else nemDeadCard(m); }
 function nemDue(lead) { return lead && S.nem && BOSS_KINDS[S.nem.bk] && !S.finale ? S.nem : null; }   /* spawnBoss: who leads tonight */
 function nemDress(z) { const N = S.nem; z.nem = N.n; z.nm = N.nm; if (N.prep.traps || nemTraps() >= NEM.traps) z.slow3 = 1; if (N.prep.trail) z.hurtAt = 1; if (N.prep.ammo) z.heavy = 1; }   /* its health is the full health of tonight's boss */
 const nemHit = (z, ranged) => (z.hurtAt ? NEM.hit : 1) * (z.heavy && ranged ? NEM.gun : 1) * (z.lmp ? BN.limp : 1);   /* a fighter's hit on it (09-posts-survivor-ai.js) */
@@ -4569,7 +4569,7 @@ function nemDown(z) {   /* beaten (bossDown) */
   nemOwe({ nm: z.nm, n: z.nem, id });
 }
 function nemDeadCard(z) { const id = ITEMS[z.id] ? z.id : 'katana';
-  showEventPopup({ stage: { scene: 'party', head: `${z.nm} is dead`, icon: '☠️', badge: 'It got away ' + nemTimes(z.n), hero: S.sv.find((q) => isFighter(q) && q.hp > 0) || S.sv[0], crowd: S.sv.filter((q) => isFighter(q) && q.hp > 0).slice(1, 3) }, title: z.nm.toUpperCase() + ' IS DEAD', short: 'It will not be back.', text: 'It will not be back.', chips: [`+${NEM.ren} Renown`, ITEMS[id].name] });
+  showEventPopup({ now: 1, stage: { scene: 'party', head: `${z.nm} is dead`, icon: '☠️', badge: 'It got away ' + nemTimes(z.n), hero: S.sv.find((q) => isFighter(q) && q.hp > 0) || S.sv[0], crowd: S.sv.filter((q) => isFighter(q) && q.hp > 0).slice(1, 3) }, title: z.nm.toUpperCase() + ' IS DEAD', short: 'It will not be back.', text: 'It will not be back.', chips: [`+${NEM.ren} Renown`, ITEMS[id].name] });
 }
 const nemErrand = () => ({ out: 'edge', hours: NEM.hours, why: 'Following its trail', done(e, ms) { const N = S.nem; if (!N || !ms.length) return; N.prep.trail = 1; news('town', `${ms[0].name} found where ${N.nm} is hurt`, 'Every hit on it lands harder.', () => showNem()); } });
 const nemSent = () => { const e = (S.errands || []).find((x) => x.kind === 'trail'); return e ? S.sv.find((q) => q.errand === e.id) || null : null; };
@@ -7781,7 +7781,7 @@ function hbAvoid(s, w) { if (!hb()) return false; const b = s.pers && s.pers.bad
 /* 11: work and each other */
 function hbWorkMul(s) { if (!hb() || s.mode !== 'work' || !s.facility) return 0; return S.sv.some((q) => q !== s && q.mode === 'work' && q.facility === s.facility && hbFriend(s, q)) ? .05 : 0; }
 function hbHour() {   /* once a game hour, after persHour */
-  if (!hb()) return; const h = S.hour % 24; hbThanks(); if (h >= 18 && h <= 21) hbComfort(); if (h === 2) hbNightmare(); if (h >= 7 && h <= 11 && S.spotTry !== S.day && !townBusy()) { S.spotTry = S.day; if (!((S.griefUntil || 0) > nowH())) spotlight(); }   /* 24 Dec: not in the middle of a fight, and not while the town mourns */
+  if (!hb()) return; const h = S.hour % 24; hbThanks(); if (h >= 18 && h <= 21) hbComfort(); if (h === 2) hbNightmare(); if (h >= 7 && h <= 11 && S.spotTry !== S.day && !townBusy() && (window.ZH_NO_HOLD || !fightHold())) { S.spotTry = S.day; if (!((S.griefUntil || 0) > nowH())) spotlight(); }   /* 24 Dec: not in the middle of a fight, and not while the town mourns */
   /* teach: an experienced worker and a newer one on the same job */
   for (const s of S.sv) { if (s.mode !== 'work' || !s.facility) continue; const t = S.sv.find((q) => q !== s && q.mode === 'work' && q.facility === s.facility && (q.mastery || 0) >= (s.mastery || 0) + 30); if (t) { gainXp(s, 1); if (rnd() < .25) { emote(t, '📘', 80); emote(s, '💡', 80); } } }
   /* food short: share or grumble */
@@ -15682,7 +15682,7 @@ function fcEnd(H, won, fled) {   /* everyone comes home; what still stands decid
   autoStaff(); statAdd('exp'); const hm = (k) => ['No homes', 'One home', 'Two homes', 'Three homes', 'Four homes', 'Five homes'][k] || k + ' homes';
   const msgs = won ? [left === n ? 'Every home is still standing. EVERY one 😭' : `${hm(left)} still standing. We'd have lost them all`, 'Put your next boss night on our calendar. We\'re coming', 'My neighbor Will is bringing his shovel. He won\'t put it down'] : fled ? ['You left. We saw', `${hm(lostN)} gone. The rest of us are okay`] : ['It was too many. You still came', `${hm(lostN)} gone. Everyone's alive`];
   const ctx = hurt.length ? `${hurt.join(', ')} came home hurt.` : 'Everyone came home.';
-  showEventPopup({ thread: 'green', ctx, msgs, title: won ? '🌿 GREENWATER STANDS' : '🌿 GREENWATER IS HURT', text: `${ctx} "${msgs.slice(0, 2).join('. ')}."`, gains: won ? `🥕 +${gift.food} · ✚ +${gift.meds}${gift.cloth ? ` · 🧵 +${gift.cloth}` : ''} · They join your next boss night` : '', buttons: [{ label: 'OK', say: won ? 'That\'s what friends are for 💚' : 'I\'m sorry, June', fn: () => {} }] });
+  showEventPopup({ now: 1, thread: 'green', ctx, msgs, title: won ? '🌿 GREENWATER STANDS' : '🌿 GREENWATER IS HURT', text: `${ctx} "${msgs.slice(0, 2).join('. ')}."`, gains: won ? `🥕 +${gift.food} · ✚ +${gift.meds}${gift.cloth ? ` · 🧵 +${gift.cloth}` : ''} · They join your next boss night` : '', buttons: [{ label: 'OK', say: won ? 'That\'s what friends are for 💚' : 'I\'m sorry, June', fn: () => {} }] });
   logEvent(won ? `🌿 The squad held Greenwater: ${left} of ${n} homes still stand.` : `🌿 Greenwater lost ${lostN} of ${n} homes.`, 'important'); saveGame(); ui(); }
 
 /* ---- your next boss night: they come and stand at your fence ----
@@ -16119,7 +16119,7 @@ function fwEnd(H, won, fled, hurt) {   /* fcEnd has brought everyone home */
   if (won) { gift = { food: 4 + 3 * n, meds: n === FW.crates ? 4 : 2, cloth: 2 }; addLoot(gift, 'Greenwater'); facAdd('green', 12); renownGain(FC.ren, 'Greenwater defended'); } else { fcRuin(FC.ruin); if (fled) fcCool(); else facAdd('green', 4); }
   autoStaff(); statAdd('exp'); const ctx = hurt.length ? `${hurt.join(', ')} came home hurt.` : 'Everyone came home.';
   const msgs = won ? [n === FW.crates ? "They didn't get a single jar 😭" : `They got ${FW.crates - n} of our crates, but not the one thing they came for`, 'I need to show you what they were looking for. I\'ll come by soon', 'And we\'ll be there for your next boss night'] : fled ? ['You left. We saw', 'They took every jar, and three homes burned. They still didn\'t find what they came for'] : ['It was too many. You still came', 'Once your people were down, they took every jar, and three homes burned. They still didn\'t find what they came for'];
-  showEventPopup({ thread: 'green', ctx, msgs, title: won ? '🌿 GREENWATER STANDS' : '🌿 GREENWATER IS HURT', text: `${ctx} "${msgs.slice(0, 2).join('. ')}."`, gains: won ? `🥕 +${gift.food} · ✚ +${gift.meds} · 🧵 +${gift.cloth} · They join your next boss night` : '', buttons: [{ label: 'OK', say: won ? 'What did they come for?' : 'I\'m sorry, June', fn: () => {} }] });
+  showEventPopup({ now: 1, thread: 'green', ctx, msgs, title: won ? '🌿 GREENWATER STANDS' : '🌿 GREENWATER IS HURT', text: `${ctx} "${msgs.slice(0, 2).join('. ')}."`, gains: won ? `🥕 +${gift.food} · ✚ +${gift.meds} · 🧵 +${gift.cloth} · They join your next boss night` : '', buttons: [{ label: 'OK', say: won ? 'What did they come for?' : 'I\'m sorry, June', fn: () => {} }] });
   logEvent(won ? `🌿 The squad held Greenwater against Helix: ${n} of ${FW.crates} crates kept.` : '🌿 Helix emptied Greenwater\'s cellar.', 'important'); saveGame(); ui(); }
 
 /* ---- 28 Dec: the sound of everything that drives, and of Helix's soldiers (Sik Fai: "I think there maybe sound missed form all the new features like car and catapult").
@@ -16877,7 +16877,7 @@ function bodySee(id) { const b = (S.bodies || []).find((x) => x.id === id); if (
 function bodyRise(b) { const n0 = S.z.length; spawn(Math.floor(b.w.x), Math.floor(b.w.y), 'walker'); const z = S.z.length > n0 ? S.z[S.z.length - 1] : null; const n = b.name.split(' ')[0];
   if (z) { z.w = { x: b.w.x, y: b.w.y }; z.turned = { name: b.name, fem: b.fem }; z.mode = 'appear'; z.stateTicks = 240; }
   const lena = S.sv.find((x) => /^Lena\b/.test(x.name) && x.hp > 0); banner(`The Haven · ${lena ? 'Lena: ' : ''}${n} got up again. inside the walls!!`); logEvent(`${b.name} got up: nobody saw to the body in time.`, 'important');
-  showEventPopup({ title: `🧟 ${n.toUpperCase()} GOT UP`, text: 'Nobody saw to the body in time. A walker inside your walls, with a name over its head. Your people fight worse against someone they knew.', buttons: [{ label: 'OK', fn: () => {} }] }); }
+  showEventPopup({ now: 1 /* a walker inside the walls cannot wait */, title: `🧟 ${n.toUpperCase()} GOT UP`, text: 'Nobody saw to the body in time. A walker inside your walls, with a name over its head. Your people fight worse against someone they knew.', buttons: [{ label: 'OK', fn: () => {} }] }); }
 function bodyTick() { const B = S.bodies; if (!B || !B.length) return; const h = nowH();
   for (const b of B.slice()) { if (b.by) { if (h >= b.done) { S.bodies = S.bodies.filter((x) => x !== b); note('routine', `${b.by.split(' ')[0]} saw to ${b.name.split(' ')[0]}'s body.`); } } else if (h >= b.t) { S.bodies = S.bodies.filter((x) => x !== b); bodyRise(b); } } }
 function bodyCard(id) { const b = (S.bodies || []).find((x) => x.id === id); let c = document.getElementById('bdCard'); if (c) c.remove(); if (!b) return; const n = b.name.split(' ')[0], left = Math.max(0, b.t - nowH());

@@ -126,7 +126,7 @@ function bodySee(id) { const b = (S.bodies || []).find((x) => x.id === id); if (
 function bodyRise(b) { const n0 = S.z.length; spawn(Math.floor(b.w.x), Math.floor(b.w.y), 'walker'); const z = S.z.length > n0 ? S.z[S.z.length - 1] : null; const n = b.name.split(' ')[0];
   if (z) { z.w = { x: b.w.x, y: b.w.y }; z.turned = { name: b.name, fem: b.fem }; z.mode = 'appear'; z.stateTicks = 240; }
   const lena = S.sv.find((x) => /^Lena\b/.test(x.name) && x.hp > 0); banner(`The Haven · ${lena ? 'Lena: ' : ''}${n} got up again. inside the walls!!`); logEvent(`${b.name} got up: nobody saw to the body in time.`, 'important');
-  showEventPopup({ title: `🧟 ${n.toUpperCase()} GOT UP`, text: 'Nobody saw to the body in time. A walker inside your walls, with a name over its head. Your people fight worse against someone they knew.', buttons: [{ label: 'OK', fn: () => {} }] }); }
+  showEventPopup({ now: 1 /* a walker inside the walls cannot wait */, title: `🧟 ${n.toUpperCase()} GOT UP`, text: 'Nobody saw to the body in time. A walker inside your walls, with a name over its head. Your people fight worse against someone they knew.', buttons: [{ label: 'OK', fn: () => {} }] }); }
 function bodyTick() { const B = S.bodies; if (!B || !B.length) return; const h = nowH();
   for (const b of B.slice()) { if (b.by) { if (h >= b.done) { S.bodies = S.bodies.filter((x) => x !== b); note('routine', `${b.by.split(' ')[0]} saw to ${b.name.split(' ')[0]}'s body.`); } } else if (h >= b.t) { S.bodies = S.bodies.filter((x) => x !== b); bodyRise(b); } } }
 function bodyCard(id) { const b = (S.bodies || []).find((x) => x.id === id); let c = document.getElementById('bdCard'); if (c) c.remove(); if (!b) return; const n = b.name.split(' ')[0], left = Math.max(0, b.t - nowH());
