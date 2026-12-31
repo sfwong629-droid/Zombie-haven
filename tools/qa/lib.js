@@ -12,10 +12,11 @@ async function launch() {
 // expose: extra names from inside game.js to put on window.ZH for the test (e.g. 'radio, say, banner')
 // look: 'glass' (the default here) keeps the older checks on the Glass look they were written for, although the game itself starts in the phone look from 3D.333;
 //       pass look: 'phone', or look: '' to leave the game's own default
-async function page(b, { w = 390, h = 844, expose = '', look = 'glass', dsf = 1, film = false } = {}) {
+async function page(b, { w = 390, h = 844, expose = '', look = 'glass', dsf = 1, film = false, hold = false } = {}) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dsf });
   if (look) await p.addInitScript((lk) => { try { if (!sessionStorage.getItem('zhLookSet')) { sessionStorage.setItem('zhLookSet', '1'); const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); o.look = lk; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} }, look); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   if (!process.env.ZH_ASKME) await p.addInitScript(() => { try { const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); if (!o.meTest) { if (o.stick == null) o.stick = false; o.meAsked = 1; o.meTest = 1; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} });   /* 27 Dec: the checks were written for the taps on a phone; those of the stick switch it on. 3D.562: the checks skip "Whose phone is this?" (ZH_ASKME=1 to see it) */
+  if (!hold) await p.addInitScript(() => { window.ZH_NO_HOLD = 1; });   /* 31 Dec: cards wait for the end of a fight; the older checks open theirs in the middle of one (hold: true: as in the game, fight_calm_check.js) */
   p.on('console', (m) => { if (m.text().startsWith('[[')) console.log(m.text().slice(2)); });
   if (NOSERVER) await p.route(BASE + '/**', (r) => { const f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: 'not found' }); r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f).toLowerCase()] || 'application/octet-stream' }); });
   /* ZH_OVERRIDE="js/game.js=runs/x/old_game.js,css/phone.css=runs/x/old_phone.css" serves those files in place of the repo's (a check before and after a fix) */

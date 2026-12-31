@@ -372,9 +372,9 @@ function bossBody(force, lead) {   /* the boss himself, at S.mobAt for a boss ni
   z.hp = z.max = Math.round(z.hp * K.hp); if (lead) z.lead = 1; if (N) nemDress(z); if (lead && BN.hp[S.lvl] && !ERA1_EARLY(2)) { z.hk = BN.hp[S.lvl]; z.hp = z.max = Math.round(z.max * z.hk); }   /* lead: the boss night's own leader; one that got away comes back (10m-comes-back.js) */
   return { z, a };
 }
-function bossShow(z, lines) {   /* the card and the alert when a boss is here; lines: a boss night's leader, who has been on the road until now */
+function bossShow(z, lines, alone) {   /* the card and the alert when a boss is here; lines: a boss night's leader, who has been on the road until now */
   const K = BOSS_KINDS[z.bk], nm = z.nem ? z.nm : K.name, line = z.nem ? `${z.nm} is back.` : K.line, short = lines || line;
-  showEventPopup({ now: 1, stage: { scene: 'boss', boss: z.bk, nem: z.nem || 0, head: 'Boss!' }, short, chips: [...(z.nem ? ['It got away ' + nemTimes(z.nem)] : []), lines ? '☠ Kill the leader and the horde breaks' : '☠ A horde follows'], title: nm.toUpperCase() });
+  showEventPopup({ now: 1, stage: { scene: 'boss', boss: z.bk, nem: z.nem || 0, head: 'Boss!' }, short, chips: [...(z.nem ? ['It got away ' + nemTimes(z.nem)] : []), ...(alone ? ['The rest stay back'] : []), lines ? '☠ Kill the leader and the horde breaks' : '☠ A horde follows'], title: nm.toUpperCase() });
   note('critical', lines ? `${lines} Kill ${z.bk === 'bloater' ? 'her' : 'him'} and the horde breaks.` : `${line} A horde follows it.`, { key: 'boss', icon: '☠', log: lines ? `${bnName(z)} has lost patience and walks up to the fence.` : `${line} It leads a horde against the Haven.`, threats: true, at: () => (z.hp > 0 ? z.w : null), live: () => z.hp > 0 && z.mode !== 'zleave', acts: [{ label: () => (S.focusT > tick ? 'Focusing ⚔' : 'Focus the boss ⚔'), ok: () => !(S.focusT > tick), fn: () => focusBoss() }] }); S.alert = 2400;
 }
 function spawnBoss(force, escort, lead) {   /* a boss who comes with his group at once: a crisis, a faction's boss, the last stand (escort, 3D.261: a third of the level's horde, about what it brought before). The level's own boss night comes through hordeStart (10n-boss-night.js); lead: the same boss without the wait, for checks */

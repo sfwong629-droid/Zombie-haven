@@ -189,7 +189,7 @@ const hordeHere = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !z.ab && !zGone(
 const hordeLeft = () => hordeHere().length + hordeRoad();
 function hordeDraw(el) { if (!el) return; const b = hordeBoss(), n = hordeLeft(), w = b ? Math.max(1, Math.ceil(b.hp / b.max * 100)) : 0, k = b ? 'b' : ''; if (el.dataset.k !== k || !el.querySelector('.hdN')) { el.dataset.k = k; el.innerHTML = `${b ? '<span class="hdB">Boss<i><u></u></i></span>' : ''}<span class="hdN"></span>`; } const t = `${n} left`, N = el.querySelector('.hdN'), u = el.querySelector('u'); if (N.textContent !== t) N.textContent = t; if (u && u.dataset.w !== '' + w) { u.dataset.w = w; u.style.width = w + '%'; } }
 function hordePill() {   /* from the alerts' clock, about three times a second */
-  if (typeof document === 'undefined') return; let e = $('hordePill'); const on = !(S.cut || titleOn || S.sh || (GT && !GT.auto) || ctOn() || LT || TK && !TK.real || lesHold()) && (hordeOn() || !!hordeBoss() || (isNight() && S.bossDay != null && nowD() - S.bossDay < 1.3 && S.z.some((z) => z.horde && z.hp > 0 && tkNear(z))));
+  if (typeof document === 'undefined') return; let e = $('hordePill'); const on = !(S.cut || titleOn || S.sh || (GT && !GT.auto) || ctOn() || LT || TK && !TK.real || lesHold()) && (hordeOn() || !!hordeBoss());
   if (!on) { if (e) e.remove(); return; }
   if (!e) { const w = nStack('nTop'); if (!w) return; e = document.createElement('button'); e.id = 'hordePill'; e.className = 'guestPill'; w.appendChild(e); e.onclick = (x) => { x.stopPropagation(); const c = townCentre(), z = hordeBoss() || hordeHere().sort((p, q) => dist(p.w, c) - dist(q.w, c))[0]; if (z) centerOn(z.w.x, z.w.y); }; }
   hordeDraw(e); }

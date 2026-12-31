@@ -48,7 +48,7 @@ function bnTick() {   /* every tick, from monsterGeneration */
 }
 function bnCome(z, hurt) {   /* he comes himself; hurt: somebody went out and hit him, so the rest of the horde comes along, as it always does from level BN.flood; from there on they stay away when half the town is down (halfDownWatch) */
   const v = S.vanguard, C = S.col; S.vanguard = null; S.mobLeft = ((S.lvl || 1) >= BN.flood ? !quietOn() && !halfHurt() : hurt) ? v.left + (C ? C.q : 0) : 0; if (C) C.q = 0;
-  z.hold = null; z.held = 0; z.come = 1; z.trs = v.tr; z.mode = 'zmarch'; z.siege = true; z.goalT = 0; z.path = null; bnRoar(z); bossShow(z, `${bnHe(z)}'s coming ${bnHim(z)}!`); bnSay(z, `${bnHe(z)}'s coming ${bnHim(z)}!`);
+  z.hold = null; z.held = 0; z.come = 1; z.trs = v.tr; z.mode = 'zmarch'; z.siege = true; z.goalT = 0; z.path = null; bnRoar(z); bossShow(z, `${bnHe(z)}'s coming ${bnHim(z)}!`, !S.mobLeft && v.left > 0); bnSay(z, `${bnHe(z)}'s coming ${bnHim(z)}!`);
 }
 function bnLimp(z) {   /* a trap he walks past gets his leg */
   if (!z.lmp && tick % 5 === 0) for (const [x, y] of [...(z.trs || (S.vanguard && S.vanguard.tr) || []), ...bnTraps()]) if (Math.hypot(x + .5 - z.w.x, y + .5 - z.w.y) < BN.near) {   /* a trap set at 21:00 counts even when his horde has worn it out since: it was set for him */

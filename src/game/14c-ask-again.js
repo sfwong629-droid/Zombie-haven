@@ -31,7 +31,7 @@ const crateFree = (c) => !c.taken && !c.gone && tick <= c.until && (S.crates || 
 function askTick() {
   const A = S.openAsk; if (A) for (const k of Object.keys(A)) { if (!askOpen(k)) { delete A[k]; continue; } const O = OPEN_ASK[k]; if (!O.days) continue;
     askNote('ask:' + k, { icon: O.icon, live: () => askOpen(k), dyn: () => { const n = (S.openAsk || {})[k] + O.days - S.day; return `${O.need} · ${n > 0 ? `${n} day${n > 1 ? 's' : ''} left` : 'last day'}`; }, acts: [{ label: O.act, ok: () => !O.can || O.can(), fn: () => askAgain(k) }] }); }
-  if (!modalOpen && !eventQueue.length) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !askFight() && !!errandTeam('drop', 2).length, fn: () => crateCard(c, true) }] });
+  if (!modalOpen && !eventQueue.some((e) => !e.calm || e.crate)) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !askFight() && !!errandTeam('drop', 2).length, fn: () => crateCard(c, true) }] });
 }
 /* the crate's card: when it lands, from Needs you, and from a tap on the crate */
 function crateCard(c, later) { if (later && askFight()) { say('Too close to the fight. Nobody goes out now.'); return; } if (later) { endBuildMode(true); if (eventQueue.some((e) => e.crate === c.id)) return nextEventPopup(); } const t = errandTeam('drop', 2); if (!t.length) { say('Nobody can go for the crate right now.'); return; }
