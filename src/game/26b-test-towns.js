@@ -24,7 +24,8 @@ async function ttPut(lvl, idx, rv) {   /* a ready-made town into slot 3; answers
   try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { return { ok: false, file: 1, why: 'Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').' }; }
   const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { return { ok: false, file: 1, why: 'The level ' + lvl + ' town file is damaged.' }; }
   sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl; if (rv) { sv.S.testTown.rv = 1; sv.S.townName = 'Review'; }   /* 26c-review.js */
-  return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv));
+  const kind = (k) => { try { const r = readKey(k); return !r ? '' : JSON.parse(r).S.testTown ? 'test' : 'own'; } catch (e) { return 'own'; } }, K = SLOT_KEYS[TT_SLOT];   /* 3D.760: a test town going over a test town leaves the player's own town in the backup */
+  return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv), kind(K) === 'test' && kind(BAK(K)) === 'own');
 }
 async function ttLoad(lvl, keep, idx) {
   if (keep && ttArm !== lvl) { ttArm = lvl; askAt = performance.now(); showTestTowns(); return; } if (keep && tooFast()) return;
