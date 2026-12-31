@@ -153,7 +153,7 @@ const CRISES = {
 const actBtn = (C, label) => { const no = C.actNo && C.actNo(); return no ? { label: `${label} · ${no}`, disabled: true } : { label, need: C.actNeed(), fn: () => C.act() }; };
 function crisisDaily() {
   const c = S.crisis; if (c) { const C = CRISES[c.k]; if (C.day) C.day(c); return; }
-  if ((S.lvl || 1) < CRISIS_LVL && !QS.get('crisis')) return; if (S.finale) return;
+  if ((S.lvl || 1) < CRISIS_LVL && !QS.get('crisis')) return; if (S.finale || hwToday() || hwOn()) return;   /* not in the Hollow's night: the next day (31 Dec) */
   if (S.crisisNext == null) S.crisisNext = S.day + 2; if (S.day < S.crisisNext) return;
   /* 3D.273 (owner, 21 Nov, W172: never an attack on a boss day or the day before): a crisis fights on the night after it starts, so it waits
      while that night would be a boss night or the night before one. It starts a day or two later instead; nothing is lost. */
