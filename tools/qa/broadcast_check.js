@@ -12,7 +12,7 @@ const Q = require('./sh_lib');
   if (shots) await Q.shot(p, shots + '/bc1.png');
   await p.evaluate(() => [...document.querySelectorAll('#eventModal button')].find((x) => /Broadcast/.test(x.textContent)).click()); await p.waitForTimeout(500);
   const s0 = await p.evaluate(() => ({ open: ZH.lnOpen(), st: ZH.S.ln && ZH.S.ln.st, lit: document.querySelectorAll('#lnBox .lnChip.on').length, line: document.querySelector('#lnBox .lnLine').innerText, ready: ZH.signalReady() }));
-  console.log('sheet:', JSON.stringify(s0)); ok(s0.open && s0.st === 'on' && s0.lit === 0 && /three pieces of paper/.test(s0.line), 'the sheet did not open on Moth\'s first line'); ok(!s0.ready, 'the broadcast can be started twice');
+  console.log('sheet:', JSON.stringify(s0)); ok(s0.open && s0.st === 'on' && s0.lit === 0 && /pieces? of paper/.test(s0.line), 'the sheet did not open on Moth\'s first line'); ok(!s0.ready, 'the broadcast can be started twice');
   const hour0 = await p.evaluate(() => ZH.S.hour * 1000 + ZH.tick); await p.waitForTimeout(700); ok((await p.evaluate(() => ZH.S.hour * 1000 + ZH.tick)) === hour0, 'the town does not wait while the broadcast is read');
   // a load in the middle: the sheet comes back from the start
   await p.evaluate(() => { document.getElementById('lnBox').remove(); }); const re = await p.evaluate(() => { try { ZH.lnSheet(); } catch (e) { return String(e); } return ZH.lnOpen(); }); ok(re === true, 'the sheet does not come back after a load: ' + re);
