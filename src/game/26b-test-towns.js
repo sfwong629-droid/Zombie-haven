@@ -19,11 +19,11 @@ function showTestTowns(msg) {
     list.querySelectorAll('[data-tt]').forEach((el) => { el.onclick = () => ttLoad(+el.dataset.tt, keep, idx); });
   }).catch((e) => { list.innerHTML = `<div class="card sm" id="ttMsg">The test towns could not be loaded (${esc(String(e && e.message || e))}).</div>`; });
 }
-async function ttPut(lvl, idx) {   /* a ready-made town into slot 3; answers { ok, why }; file: 1 when the file itself was the trouble */
+async function ttPut(lvl, idx, rv) {   /* a ready-made town into slot 3; answers { ok, why }; file: 1 when the file itself was the trouble */
   const t = idx.towns.find((q) => q.lvl === lvl); let o;
   try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { return { ok: false, file: 1, why: 'Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').' }; }
   const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { return { ok: false, file: 1, why: 'The level ' + lvl + ' town file is damaged.' }; }
-  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl;
+  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl; if (rv) { sv.S.testTown.rv = 1; sv.S.townName = 'Review'; }   /* 26c-review.js */
   return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv));
 }
 async function ttLoad(lvl, keep, idx) {
@@ -115,7 +115,7 @@ function ttSheet(tab = 'jump', sub = null) {
   o.querySelectorAll('[data-ttz]').forEach((b) => { b.onclick = () => ttTool('spawn', b.dataset.ttz); });
 }
 function ttJumpBtn() {   /* every half second: the button shows in a test town, while playing, with no menu or sheet open */
-  let b = $('ttJump'); const show = testTown() && /[?&]play=1/.test(location.search) && !menuOpenNow() && !$('ttSheet') && !(S.sh) && !($('eventModal') && $('eventModal').innerHTML);   /* 3D.426: not over a card */
+  let b = $('ttJump'); const show = testTown() && !rwTown() && /[?&]play=1/.test(location.search) && !menuOpenNow() && !$('ttSheet') && !(S.sh) && !($('eventModal') && $('eventModal').innerHTML);   /* 3D.426: not over a card */
   if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'ttJump'; b.textContent = '🧪 Test'; b.setAttribute('aria-label', 'Test town: jump to a moment');
     b.style.cssText = 'position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top) + 262px);min-width:64px;height:44px;padding:0 12px;border-radius:22px;border:1px solid #ffffff40;background:#5a3fa3e6;color:#fff;font:700 14px Manrope,Nunito,sans-serif;box-shadow:0 4px 14px #0006';
     b.onclick = () => ttSheet(); document.body.appendChild(b); }
