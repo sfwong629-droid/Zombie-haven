@@ -171,7 +171,7 @@ function hollowWalkOut(q) {   /* talked round: walks out at night and leaves a g
 
 /* ---- hourly: raids, teams, the Stalker, the Shepherd's nights ---- */
 let hwOwn = 0;
-function hollowShepherd(a) { hwOwn = 1; spawnRaid('hollow', true, true); hwOwn = 0; const L = S.z[S.z.length - 1]; if (!L) return; if (a) { L.w = tc(a[0], a[1]); L.home = { ...L.w }; } L.shep = true; L.leaderDone = true; for (const z of S.z) if (z.fac === 'hollow' && z !== L) z.hp = 0; S.z = S.z.filter((z) => !(z.fac === 'hollow' && z !== L)); }
+function hollowShepherd(a) { const was = new Set(S.z); hwOwn = 1; spawnRaid('hollow', true, true); hwOwn = 0; const L = S.z[S.z.length - 1]; if (!L) return; if (a) { L.w = tc(a[0], a[1]); L.home = { ...L.w }; } L.shep = true; L.leaderDone = true; for (const z of S.z) if (z.fac === 'hollow' && z !== L && !was.has(z)) z.hp = 0; S.z = S.z.filter((z) => was.has(z) || !(z.fac === 'hollow' && z !== L)); }
 function facHour() {
   fcHour();   /* 20b-friend-calls.js */ hxHour();   /* 20d-helix-night.js */ qrHour();   /* 20h-quarantine.js */ hwHour();   /* 20i-hollow-night.js */
   const Q = facLive('quar'), X = facLive('helix'), H = facLive('hollow');

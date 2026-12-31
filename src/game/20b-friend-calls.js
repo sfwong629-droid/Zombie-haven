@@ -12,7 +12,7 @@ const fcFit = (q) => q.hp > q.max * .5 && !['down', 'hospital', 'away', 'errand'
 const fcCap = () => Math.max(1, Math.min(FC.max, S.sv.length - FC.home));
 const fcBest = () => S.sv.filter(fcFit).sort((a, b) => (isFighter(b) - isFighter(a)) || shPower([b]) - shPower([a])).slice(0, fcCap()).map((q) => q.id);
 const fcBusy = () => !!(S.sh || GT || S.cut || S.finale || S.crisis || titleOn || skipping || graceOn() || dhToday() || (S.help && (S.help.owe || S.help.coming)));
-const fcCanRing = () => (S.lvl || 1) >= FC.lvl && facOk('green') && shAllyOf('green') && !bossNear() && !fcBusy() && S.sv.length >= FC.home + 2 && S.sv.filter(fcFit).length >= FC.home + 1;
+const fcCanRing = () => (S.lvl || 1) >= FC.lvl && facOk('green') && shAllyOf('green') && !bossNear() && !hwToday() && !fcBusy() && S.sv.length >= FC.home + 2 && S.sv.filter(fcFit).length >= FC.home + 1;
 function fcHour() {   /* every game hour, from facHour */
   if (!S.fcall && !shAllyOf('green')) return; const C = fcS();
   if (C.st === 'fight' && !S.sh) C.st = 'go';   /* the app closed in the middle: June asks again */

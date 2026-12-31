@@ -5595,7 +5595,7 @@ function chBreach(z, M, lab) {   /* a breaker's piece: the nearest gate, else th
 }
 function chMarch(z, d) {   /* from zmarch, when the zombie sees nobody it can walk to: true = handled */
   if (!chOn()) return false; const M = chMap(), lab = chLab(M, z.w); if (lab < 0) return false;
-  if (z.hw) { const f = hwFront(z, M, lab); if (f) return chGo(z, M, f, d.chase * .8); }   /* 20i-hollow-night.js: to the candle, all of them */
+  if (z.hw) { const f = hwFront(z, M, lab); if (f) return chGo(z, M, f, d.chase * .8); }   /* 20i-hollow-night.js: to the weak spot, all of them */
   if (chSmart(z)) { if (!chFolk(M).length || chFolk(M).some((q) => chLabOf(M, q.s) === lab)) return false;   /* there is a way in (or somebody out here): it storms in */ const f = chBreach(z, M, lab); return !!f && chGo(z, M, f, d.chase * .8); }
   const s = chPrey(z, M); if (!s) { if (!z.siege) { z.mode = 'idle'; z.stateTicks = 40; return true; } return false; }
   const sl = chLabOf(M, s); if (sl < 0 || sl === lab) return false; const f = chFoot(M, s, lab); return !!f && chGo(z, M, f, d.chase * .8);
@@ -9363,7 +9363,7 @@ function hollowWalkOut(q) {   /* talked round: walks out at night and leaves a g
 
 /* ---- hourly: raids, teams, the Stalker, the Shepherd's nights ---- */
 let hwOwn = 0;
-function hollowShepherd(a) { hwOwn = 1; spawnRaid('hollow', true, true); hwOwn = 0; const L = S.z[S.z.length - 1]; if (!L) return; if (a) { L.w = tc(a[0], a[1]); L.home = { ...L.w }; } L.shep = true; L.leaderDone = true; for (const z of S.z) if (z.fac === 'hollow' && z !== L) z.hp = 0; S.z = S.z.filter((z) => !(z.fac === 'hollow' && z !== L)); }
+function hollowShepherd(a) { const was = new Set(S.z); hwOwn = 1; spawnRaid('hollow', true, true); hwOwn = 0; const L = S.z[S.z.length - 1]; if (!L) return; if (a) { L.w = tc(a[0], a[1]); L.home = { ...L.w }; } L.shep = true; L.leaderDone = true; for (const z of S.z) if (z.fac === 'hollow' && z !== L && !was.has(z)) z.hp = 0; S.z = S.z.filter((z) => was.has(z) || !(z.fac === 'hollow' && z !== L)); }
 function facHour() {
   fcHour();   /* 20b-friend-calls.js */ hxHour();   /* 20d-helix-night.js */ qrHour();   /* 20h-quarantine.js */ hwHour();   /* 20i-hollow-night.js */
   const Q = facLive('quar'), X = facLive('helix'), H = facLive('hollow');
@@ -15543,7 +15543,7 @@ const fcFit = (q) => q.hp > q.max * .5 && !['down', 'hospital', 'away', 'errand'
 const fcCap = () => Math.max(1, Math.min(FC.max, S.sv.length - FC.home));
 const fcBest = () => S.sv.filter(fcFit).sort((a, b) => (isFighter(b) - isFighter(a)) || shPower([b]) - shPower([a])).slice(0, fcCap()).map((q) => q.id);
 const fcBusy = () => !!(S.sh || GT || S.cut || S.finale || S.crisis || titleOn || skipping || graceOn() || dhToday() || (S.help && (S.help.owe || S.help.coming)));
-const fcCanRing = () => (S.lvl || 1) >= FC.lvl && facOk('green') && shAllyOf('green') && !bossNear() && !fcBusy() && S.sv.length >= FC.home + 2 && S.sv.filter(fcFit).length >= FC.home + 1;
+const fcCanRing = () => (S.lvl || 1) >= FC.lvl && facOk('green') && shAllyOf('green') && !bossNear() && !hwToday() && !fcBusy() && S.sv.length >= FC.home + 2 && S.sv.filter(fcFit).length >= FC.home + 1;
 function fcHour() {   /* every game hour, from facHour */
   if (!S.fcall && !shAllyOf('green')) return; const C = fcS();
   if (C.st === 'fight' && !S.sh) C.st = 'go';   /* the app closed in the middle: June asks again */
@@ -16387,19 +16387,20 @@ function qrTest() { const F = fac('quar'); Object.assign(F, { met: true, ally: f
   const L = S.sv.filter((q) => qrIn(q) && q.mode !== 'down'), n = Math.max(QR.min, Math.ceil(L.length * QR.part)) + 1; for (const q of L.slice(-n)) q.hp = 0; return 'A bad night. The army is on its way.'; }
 /* ---- The Hollow's night (Sik Fai, 30 Dec: "i want the threat of the hollow to be controlling zombies also. They can lead a huge group of zombies and attack the weak point of the town. We should make
    them really smart like they will stack the zombie and then all the zombie will pour in from fence etc or attack from two location"; on the pictures: "Yes, build it all"; 15-STRONGHOLDS.md section 24).
-   Dusk: one of them walks along the fence and looks at its weakest spot (31 Dec, Sik Fai: "dont leave candle. thats weird": he leaves nothing there). 21:00: a small loud group comes from the far side. Then the Shepherd leads as many as on a boss night to that spot.
+   No warning (31 Dec, Sik Fai, on a candle left at the weak spot at dusk: "dont leave candle. thats weird"; on another sign instead: "no warning at all"): nothing says beforehand that they come, or where.
+   21:00: a small loud group comes from the far side. Then the Shepherd leads as many as on a boss night to that spot.
    There he has them lie down in a pile, and the rest go over it (10r-body-heap.js). Once they are in he rings his bell: up to three of the unhappiest walk out to him, and he drives off with them in the hearse.
    Kill him (or stop the hearse) and they wake up and come home; without him the dead are ordinary zombies. Burn the pile once it is big (hwBurn) and he runs too. Whoever he takes lives with the Hollow (F.flock) until
    a squad gets to the chapel's bell. With nobody unhappy, nobody walks.
    S.hw = { day, e: the piece [s, x, y] or null, o: its outer side, m: its middle, c: the spot outside it, side, far, lit, lit: he has been seen there, sc: the one who looks, on, t, left, left0, a: where they come from, rung, foot, fire: his pile burns now, burnt: how many did, sent, fa }. F.nightAt: the day it is due; F.nightDid: the day it began.
    A zombie he leads has z.hw; he has z.shep; whoever follows the bell has s.hwW (s.hwIn: with him in the hearse). Check: tools/qa/hollow_night_check.js ---- */
-const HW = { gap: 5, calm: 9, dusk: 18, loud: 10, main: 700, lie: 40, reach: 2.2, back: 4.6, bell: 3, after: 900, sad: 35, take: 3, keep: 3, walk: 1.1, send: 6, end: 4, come: 900, stay: 3200, wait: 5200, last: 1200, ren: 8, hp: .55 };   /* gap, calm: days between two such nights, with an unhappy town and with a happy one. main: ticks after 21:00. lie: ticks between two that lie down. bell: so many inside before he rings. sad: happiness below this follows the bell. stay, wait: so long the hearse stands there with somebody in it, and with nobody yet (a big town is a long walk). keep: so many always stay. hp: he is no fighter: share of a raid leader's health (measured 30 Dec, only the two buttons pressed from the bell on, nobody steered: 11 of 24 nights won; with all of his health and four people 2 of 12) */
+const HW = { gap: 5, calm: 9, eve: 18, loud: 10, main: 700, lie: 40, reach: 2.2, back: 4.6, bell: 3, after: 900, sad: 35, take: 3, keep: 3, walk: 1.1, send: 6, end: 4, come: 900, stay: 3200, wait: 5200, last: 1200, ren: 8, hp: .55 };   /* gap: days between two such nights in an unhappy town; a happy one gets calm more (14). main: ticks after 21:00. lie: ticks between two that lie down. bell: so many inside before he rings. sad: happiness below this follows the bell. stay, wait: so long the hearse stands there with somebody in it, and with nobody yet (a big town is a long walk). keep: so many always stay. hp: he is no fighter: share of a raid leader's health (measured 30 Dec, only the two buttons pressed from the bell on, nobody steered: 11 of 24 nights won; with all of his health and four people 2 of 12) */
 const hwF = () => (S.fac || {}).hollow, hwOn = () => !!(S.hw && S.hw.on), hwLead = () => S.z.find((z) => z.shep && z.hp > 0 && !z.escaped), hwNames = (L) => { const n = L.map((q) => q.name.split(' ')[0]); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
 const hwToday = () => { const F = hwF(); return !!S.hw || !!(F && F.met && !(F.goneUntil > S.day) && (F.nightAt === S.day || F.nightDid === S.day)); };   /* one big thing at a time */
-const hwMay = () => !bossTonight() && !bossNear() && !quietOn() && !graceOn() && !dhToday() && !S.finale && !S.crisis && !(S.hx && S.hx.on) && ((S.fac || {}).helix || {}).stalkAt !== S.day && ((S.hw && S.hw.lit) || !S.z.some((z) => z.human && z.hp > 0 && !z.escaped));   /* once he has been seen, a few raiders do not call it off */
+const hwMay = () => !bossTonight() && !bossNear() && !quietOn() && !graceOn() && !dhToday() && !S.finale && !S.crisis && !(S.hx && S.hx.on) && ((S.fac || {}).helix || {}).stalkAt !== S.day && !S.z.some((z) => z.human && z.hp > 0 && !z.escaped);
 const hwEdge = () => { const H = S.hw; return H && H.e ? Wd.edgeAt(world, ...H.e) : null; };
 
-/* ---- dusk: the weakest spot ---- */
+/* ---- the weakest spot ---- */
 const hwSideOf = (e, o) => (e.s === 'v' ? (o > 0 ? 'e' : 'w') : o > 0 ? 's' : 'n'), HW_FAR = { n: 's', s: 'n', e: 'w', w: 'e' };
 const hwOut = (p, d) => { const V = p.e.s === 'v'; return V ? { x: p.e.x + p.o * d, y: p.m.y } : { x: p.m.x, y: p.e.y + p.o * d }; };
 function hwSpots() {   /* the pieces of the fence, the weakest first: a gap, thin or damaged, no trap and no Outpost near it */
@@ -16408,21 +16409,15 @@ function hwSpots() {   /* the pieces of the fence, the weakest first: a gap, thi
   return L.sort((a, b) => a.sc - b.sc); }
 function hwWay(side, c) {   /* from that side's edge to the spot, outside the fence; null: no way */
   for (let i = 0; i < 6; i++) { const a = dhPoint(side), p = Wd.findPath(world, { x: a[0], y: a[1] }, tileOf(c), true, 0); if (p && p.length > 3) return { a, p }; } return null; }
-function hwDusk() {
+function hwPlan() {
   let P = null, W = null; for (const p of hwSpots().slice(0, 8)) { W = hwWay(hwSideOf(p.e, p.o), p.c); if (W) { P = p; break; } }
   if (!P) { const side = dhSide(), a = dhPoint(side), c = townCentre(), B = Wd.BUILD, m = side === 'n' ? { x: c.x, y: B.y0 - 1 } : side === 's' ? { x: c.x, y: B.y1 + 2 } : side === 'w' ? { x: B.x0 - 1, y: c.y } : { x: B.x1 + 2, y: c.y }, t = Wd.nearestWalkable(world, Math.floor(m.x), Math.floor(m.y)); P = { m: t ? tc(t.x, t.y) : m }; P.c = { ...P.m }; P.side = side; W = { a }; }   /* no fence to speak of */
-  const side = P.side || hwSideOf(P.e, P.o), H = S.hw = { day: S.day, e: P.e ? [P.e.s, P.e.x, P.e.y] : null, o: P.o || 0, m: { ...P.m }, c: { ...P.c }, side, far: HW_FAR[side], lit: 0, a: W.a, on: 0, t: 0, left: 0 };
-  const K = (side === 'n' || side === 's' ? ['w', 'e'] : ['n', 's']).map((q) => hwWay(q, H.c)).filter(Boolean).sort((p, q) => p.p.length - q.p.length)[0];   /* along the fence, the shorter way round: he has to be seen well before 21:00 */ if (S.hour >= 21) { H.lit = 1; return H; } if (!K) { hwLit(H); return H; }
-  H.sc = { type: 'raider', human: true, fac: 'hollow', fk: 'hollow', kind: 'thief', hp: 10, max: 10, phase: 3, w: tc(K.a[0], K.a[1]), mode: 'rsneak', stateTicks: 0, moving: true, target: null, P: K.p.slice(0, -1).map((q) => tc(q.x, q.y)).concat([hwOut(P.e ? { e: P.e, o: P.o, m: { x: P.m.x + (P.e.s === 'v' ? 0 : .7), y: P.m.y + (P.e.s === 'v' ? .7 : 0) } } : { e: { s: 'v', x: H.c.x, y: H.c.y }, o: 1, m: H.c }, P.e ? 1.1 : .8)]), i: 0, v: Math.max(.016, Math.min(.09, K.p.length / 1300)), out: 0 }; return H; }
-function hwScout(H) {   /* only a figure at the fence: nobody fights him, he bites nobody */
-  const q = H.sc; if (q.wait > 0) { q.moving = false; if (--q.wait === 400) hwLit(H); return; } const t = q.P[q.i]; if (!t) { if (q.out) { H.sc = null; return; } q.wait = 460; q.faceB = H.m; q.out = 1; q.i = 0; const W = hwWay(H.side, H.c); q.P = W ? W.p.slice().reverse().map((p) => tc(p.x, p.y)) : []; return; }
-  const d = dist(q.w, t); q.moving = true; if (d <= q.v) { q.w = { ...t }; q.i++; } else { q.w.x += (t.x - q.w.x) / d * q.v; q.w.y += (t.y - q.w.y) / d * q.v; } }
-const hwRow = (H) => note('critical', `Someone at your ${dhSideName[H.side]} fence`, { key: 'hw', icon: '🔔', at: { ...H.c }, log: `One of the Hollow looked at the ${dhSideName[H.side]} fence, at its weakest spot. They come there tonight.`, live: () => !!S.hw && !S.hw.on });
-function hwLit(H) { H.lit = 1; SFX('chime', H.c); hwRow(H); const n = S.sv.filter((s) => s.hp > 0 && s.w && !insideBuilding(s) && !['down', 'hospital', 'away', 'errand'].includes(s.mode)).sort((a, b) => dist(a.w, H.c) - dist(b.w, H.c))[0]; if (n) bark(n, 'greet', {}, { pri: 1, line: 'Who is that at our fence?' }); }
+  const side = P.side || hwSideOf(P.e, P.o), H = S.hw = { day: S.day, e: P.e ? [P.e.s, P.e.x, P.e.y] : null, o: P.o || 0, m: { ...P.m }, c: { ...P.c }, side, far: HW_FAR[side], a: W.a, on: 0, t: 0, left: 0 };
+  return H; }
 
 /* ---- the night ---- */
 function hwNight() {
-  const H = S.hw || hwDusk(), F = fac('hollow'); F.nightAt = 0; F.nightDid = S.day; H.sc = null; H.lit = 1; H.on = 1; H.t = 0; H.left = H.left0 = bossMob(); S.heapN = heapNight();
+  const H = hwPlan(), F = fac('hollow'); F.nightAt = 0; F.nightDid = S.day; H.on = 1; H.t = 0; H.left = H.left0 = bossMob(); S.heapN = heapNight();
   const a = H.fa = dhPoint(H.far), n = Math.max(0, Math.min(HW.loud, mobCap() - activeZ() - 1)); for (let i = 0; i < n; i++) { const k = S.z.length; mobZombie(a); const z = S.z[k]; if (z) z.hwL = 1; } if (activeZ() < mobCap()) { const k = S.z.length; spawn(a[0], a[1], 'screamer'); const z = S.z[k]; if (z) { z.siege = z.mob = z.horde = true; z.hwL = 1; } }
   radio('hollow', rLine('hollowNight'), { level: 'important', title: 'The Shepherd', more: 'He leads the dead tonight. Kill him and they are ordinary zombies again.' }); SFX('alarm'); S.alert = Math.max(S.alert || 0, 2400);
   hwLoud(H); saveGame(); }
@@ -16432,8 +16427,8 @@ function hwMain(H) {   /* the big one, along one road to that spot */
   if (col) { S.col.hw = 1; bcQueue(first); } else for (let i = 0; i < first; i++) mobZombie(H.a).hw = 1;
   if (!hwLead()) { hollowShepherd(H.a); const z = hwLead(); if (z) z.hp = z.max = Math.round(z.max * HW.hp); } alerts.delete('raid'); SFX('boss'); banner('🔔 THE SHEPHERD LEADS THEM'); hwNote(H); }
 function hwNote(H) {   /* one row for the whole night: what he is doing now */
-  const W = () => S.sv.filter((q) => q.hwW), say = () => { const w = W(); return !S.hw ? '' : w.length ? `${hwNames(w)} ${w.length > 1 ? 'follow' : 'follows'} his bell` : S.hw.rung ? 'The Shepherd leads the dead' : `The horde goes for the ${dhSideName[S.hw.side]} fence`; };
-  alerts.delete('hw');   /* a new row: the last one has no button */ note('critical', say(), { key: 'hw', icon: '🔔', threats: true, at: () => { const z = hwLead(), w = W().find((q) => !q.hwIn); return w ? w.w : z ? z.w : S.hw ? S.hw.c : null; }, live: hwOn, dyn: say, log: say(), acts: [{ label: 'Stop him', ok: () => !!hwLead() && S.sv.some((q) => ftkFit(q) && !hwSent(q)), fn: () => hwSend() }] }); }
+  const W = () => S.sv.filter((q) => q.hwW), say = () => { const w = W(); return !S.hw ? '' : w.length ? `${hwNames(w)} ${w.length > 1 ? 'follow' : 'follows'} his bell` : 'The Shepherd leads the dead'; };
+  alerts.delete('hw');   /* a new row: the last one has no button */ note('critical', say(), { key: 'hw', icon: '🔔', threats: true, at: () => { const z = hwLead(), w = W().find((q) => !q.hwIn); return w ? w.w : z ? z.w : null; }, live: hwOn, dyn: say, log: say(), acts: [{ label: 'Stop him', ok: () => !!hwLead() && S.sv.some((q) => ftkFit(q) && !hwSent(q)), fn: () => hwSend() }] }); }
 const hwSent = (q) => !!S.hw && (S.hw.sent || []).includes(q.id);
 function hwSend() {   /* the nearest fit fighters go for him, shooters and the armed first; they stay on it */
   const H = S.hw, z = hwLead(); if (!H || !z) return 0; const have = S.sv.filter((q) => hwSent(q) && ftkFit(q, true)), far = (q) => dist(q.w, z.w) - (weaponOf(q).ranged ? 4 : 0) + (q.eq && q.eq.weapon ? 0 : 8), F = S.sv.filter((q) => ftkFit(q) && !cmdLed(q) && !hwSent(q)).sort((a, b) => far(a) - far(b)).slice(0, Math.max(0, HW.send - have.length));
@@ -16488,8 +16483,8 @@ const hwPack = (q) => { const o = {}; for (const k in q) if (!SKIP.has(k) && typ
 function hwKeep(L) {   /* they live with the Hollow now, until they are won back */
   const F = fac('hollow'); F.flock = F.flock || []; for (const q of L) { F.flock.push(hwPack(q)); for (const b of world.buildings) if (b.staff === q) b.staff = null; for (const z of S.z) if (z.target === q) z.target = null; for (const s of S.sv) if (s.rescuing === q || s.aidTo === q) { s.rescuing = s.aidTo = null; } } S.sv = S.sv.filter((q) => !L.includes(q)); }
 function hwGone() {
-  const W = S.sv.filter((q) => q.hwW && q.hwIn), F = fac('hollow'); for (const q of S.sv.filter((q) => q.hwW && !q.hwIn)) hwWakeOne(q); for (const z of S.z) if (z.shep) { if (z.ab || S.hw.foot) { z.escaped = true; z.hp = 0; } else { z.hwGo = 0; z.mode = 'rflee'; z.target = null; z.path = null; } }   /* left behind: he runs */ hwKeep(W); F.int = Math.min(100, (F.int || 0) + 5 * W.length); hwOver();
-  if (W.length) showEventPopup({ title: `🔔 ${hwNames(W).toUpperCase()} ${W.length > 1 ? 'ARE' : 'IS'} GONE`, text: `${W.length > 1 ? 'They' : hwNames(W)} walked out to the bell. The hearse took ${W.length > 1 ? 'them' : 'the lonely one'} to the chapel.`, gains: 'Raid the chapel and silence its bell to win them back' }); logEvent(`${hwNames(W)} drove off with the Hollow.`, 'important'); ui(); }
+  const foot = S.hw.foot, W = S.sv.filter((q) => q.hwW && q.hwIn), F = fac('hollow'); for (const q of S.sv.filter((q) => q.hwW && !q.hwIn)) hwWakeOne(q); for (const z of S.z) if (z.shep) { if (z.ab || S.hw.foot) { z.escaped = true; z.hp = 0; } else { z.hwGo = 0; z.mode = 'rflee'; z.target = null; z.path = null; } }   /* left behind: he runs */ hwKeep(W); F.int = Math.min(100, (F.int || 0) + 5 * W.length); hwOver();
+  if (W.length) showEventPopup({ title: `🔔 ${hwNames(W).toUpperCase()} ${W.length > 1 ? 'ARE' : 'IS'} GONE`, text: `${W.length > 1 ? 'They' : hwNames(W)} walked out to the bell. ${foot ? 'The Shepherd' : 'The hearse'} took ${W.length > 1 ? 'them' : 'the lonely one'} to the chapel.`, gains: 'Raid the chapel and silence its bell to win them back' }); logEvent(`${hwNames(W)} drove off with the Hollow.`, 'important'); ui(); }
 function hwBack(entry) {   /* a squad got to the chapel's bell: everybody comes home */
   const F = hwF(), L = (F && F.flock) || []; if (!L.length) return []; F.flock = []; return L.map((o, i) => { const w = { x: entry.x + (i % 3 - 1) * .3, y: entry.y + .6 }, q = mk(o.name, o.job, o.l || 1, w.x, w.y, S.sv.length); Object.assign(q, o, { w: { ...w }, pv: { ...w }, mode: 'free', target: null, path: null, moving: false, stateTicks: 60, hollow: 0, sat: Math.max(60, o.sat || 0) }); q.hp = Math.max(1, Math.round(q.max * .7)); S.sv.push(q); return q; }); }
 const hwWon = (H) => (H.raid === 'hollow' && !H.practice && (H.bossDown || H.blds.some((b) => b.special === 'bell' && !b.wasRuin && (b.dead || b.looted))));
@@ -16503,14 +16498,13 @@ function hwOver() {   /* nobody leads them any more */
 function hwDead(z) {   /* the Shepherd is down */
   const F = fac('hollow'), k = z.w && { ...z.w }; hwWake(); hwOver(); F.int = Math.max(0, (F.int || 0) - 25); renownGain(HW.ren, 'The Shepherd'); note('important', 'The Shepherd is down', { icon: '🔔', at: k, log: 'The Shepherd is down. Nobody leads the dead now.' }); saveGame(); }
 function hwHour() {   /* every game hour, from facHour */
-  const F = facLive('hollow'), H = S.hw; if (H && !H.on && H.day !== S.day) S.hw = null;
+  const F = facLive('hollow'), H = S.hw;
   if (H && H.on && !(S.hour >= 20 || S.hour < 6)) { hwWake(); for (const z of S.z) if (z.shep) { z.mode = 'rflee'; z.hwGo = 0; z.path = null; } hwOver(); return; }   /* morning: whatever is left of it is over */
   if (H && H.on && S.hour === HW.end && !S.sv.some((q) => q.hwW)) { for (const z of S.z) if (z.shep && z.hp > 0) { z.mode = 'rflee'; z.path = null; } hwOver(); note('important', 'The Shepherd gives up on you', { icon: '🔔' }); return; }
-  if (!F || F.nightAt !== S.day) { if (S.hw && !S.hw.on) S.hw = null; return; } if (S.hw && S.hw.on) return;
-  if (S.hour >= HW.dusk && !hwMay()) { const lit = S.hw && S.hw.lit; F.nightAt = S.day + 1; S.hw = null; alerts.delete('hw'); if (lit) note('important', 'The Hollow wait a day', { icon: '🔔' }); renderAlerts(); return; }
-  if (S.hour >= HW.dusk && S.hour < 21 && !S.hw) hwDusk(); if (S.hour === 21) hwNight(); }
+  if (!F || F.nightAt !== S.day || hwOn()) return; if (S.hour >= HW.eve && !hwMay()) { F.nightAt = S.day + 1; return; }
+  if (S.hour === 21) hwNight(); }
 function hwTick() {   /* every tick, after the trucks */
-  const H = S.hw; if (!H) return; if (!H.on) { if (H.sc) hwScout(H); return; } H.t++; if (H.t === HW.main) hwMain(H); if (H.t <= HW.main) return; const L = hwLead();
+  const H = S.hw; if (!H || !H.on) return; H.t++; if (H.t === HW.main) hwMain(H); if (H.t <= HW.main) return; const L = hwLead();
   if (!L) { const z = S.z.find((q) => q.shep && q.hp <= 0) || { w: H.st || H.c }; hwDead(z); return; }
   if (H.st && !L.hwGo && ['zchase', 'zrecover'].includes(L.mode) && dist(L.w, H.st) > 3.5) { L.mode = 'rsneak'; L.target = null; L.path = null; } if (L.hwGo && ['zchase', 'zrecover'].includes(L.mode) && !(L.target && L.target.hp > 0 && L.target.mode !== 'down' && dist(L.w, L.target.w) < 2.4)) { L.mode = 'rsneak'; L.target = null; L.path = null; }   /* nobody lures him away from his dead */
   if (quietOn()) H.left = 0; if (H.left > 0 && !(S.col && S.col.open && S.col.q > 0) && tick % Math.max(20, Math.floor(3600 / H.left0)) === 0 && activeZ() < mobCap()) { mobZombie(H.a).hw = 1; H.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
@@ -16519,9 +16513,9 @@ function hwTick() {   /* every tick, after the trucks */
   if (H.foot && H.rung && !L.hwGo) { const W = S.sv.filter((q) => q.hwW); if (W.length && (W.every((q) => q.hwIn) || H.t - H.rt > (W.some((q) => q.hwIn) ? HW.stay : HW.wait))) { if (W.some((q) => q.hwIn)) L.hwGo = 2; else hwWake(); } }
   if (H.t % 90 === 0 && (H.sent || []).length) for (const q of S.sv) if (hwSent(q) && q.target !== L && !ftkHelps(q)) { if (!ftkFit(q, true) || L.ab) { H.sent = H.sent.filter((i) => i !== q.id); q.sentZ = null; } else if (!(q.fleeT > 0) && !(['attack', 'recover'].includes(q.mode) && q.target && q.target.hp > 0 && dist(q.w, q.target.w) < 1.4)) hwGo(q, L); } }
 function hwLoad() {   /* after a load: whoever follows the bell still does, if he is still there */
-  const F = hwF(); if (F && F.shepOn) { delete F.shepOn; for (const z of S.z) if (z.shep) { z.mode = 'rflee'; z.path = null; } } const on = hwOn(); if (on && S.hw.t > HW.main && !hwLead()) { S.hw = null; } for (const q of S.sv) if (q.hwW) { if (hwOn()) q.mode = 'away'; else hwWakeOne(q); } if (S.hw && !S.hw.c) S.hw = null; if (S.hw && S.hw.lit) setTimeout(() => { const H = S.hw; if (H) (!H.on ? hwRow : H.t <= HW.main && H.fa ? hwLoud : hwNote)(H); }, 0); }
-function hwTest() {   /* test towns: the whole night, from dusk on */
-  const F = fac('hollow'); F.met = true; F.goneUntil = 0; F.alphaDay = 0; S.hw = null; S.quietUntil = S.graceUntil = 0; S.bossOn = S.vanguard = S.crisis = S.dh = null; if (bossNear()) S.nextBoss = S.day + 3; if (S.bossDay === S.day) S.bossDay = S.day - 1; F.nightAt = S.day; F.nightNext = S.day + HW.gap; S.sv.filter((q) => !/^(Lena|Marcus|Amy|Ben)\b/.test(q.name)).slice(0, 3).forEach((q) => { q.sat = 15; }); S.z = S.z.filter((z) => z.hp <= 0); S.ftk = null; S.ftkQ = []; S.hour = HW.dusk; hwDusk(); return 'One of them comes to look. They come at 21:00.'; }
+  const F = hwF(); if (F && F.shepOn) { delete F.shepOn; for (const z of S.z) if (z.shep) { z.mode = 'rflee'; z.path = null; } } const on = hwOn(); if (on && S.hw.t > HW.main && !hwLead()) { S.hw = null; } for (const q of S.sv) if (q.hwW) { if (hwOn()) q.mode = 'away'; else hwWakeOne(q); } if (S.hw && !S.hw.c) S.hw = null; if (hwOn()) setTimeout(() => { const H = S.hw; if (H) (H.t <= HW.main && H.fa ? hwLoud : hwNote)(H); }, 0); }
+function hwTest() {   /* test towns: the whole night, from 21:00 on */
+  const F = fac('hollow'); F.met = true; F.goneUntil = 0; F.alphaDay = 0; S.hw = null; S.quietUntil = S.graceUntil = 0; S.bossOn = S.vanguard = S.crisis = S.dh = null; if (bossNear()) S.nextBoss = S.day + 3; if (S.bossDay === S.day) S.bossDay = S.day - 1; F.nightAt = S.day; F.nightNext = S.day + HW.gap; S.sv.filter((q) => !/^(Lena|Marcus|Amy|Ben)\b/.test(q.name)).slice(0, 3).forEach((q) => { q.sat = 15; }); S.z = S.z.filter((z) => z.hp <= 0); S.ftk = null; S.ftkQ = []; S.hour = 21; hwNight(); return 'They come now.'; }
 /* ---- UI ---- */
 let expOpen = false; const expSel = { dest: 'houses', risk: 'low', ids: null };
 const mmss = (ms) => { { const gm = Math.max(0, Math.ceil(ms / EXP_HMS * 60 - 1e-6)); return (gm >= 60 ? Math.floor(gm / 60) + 'h ' + String(gm % 60).padStart(2, '0') : gm) + 'm'; }  };
@@ -19355,7 +19349,7 @@ const TT_JUMPS = [
   { k: 'dayhorde', ic: '☀️', t: 'Day horde', s: 'Warned now, at the fence in an hour', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 8; S.dh = null; S.z = S.z.filter((z) => !z.dh); dhStart(S.hour + 1); return `Day horde: about ${S.dh.n} from the ${dhSideName[S.dh.side]} at ${String(S.dh.at).padStart(2, '0')}:00.`; } },
   ...[100, 200, 300, 400, 500].map((n) => ({ k: 'h' + n, ic: '🧟', t: 'Horde of ' + n, s: n === 500 ? 'The biggest crowd the game was tested with' : n + ' zombies come at night from every side', go: () => ttHorde(n) })),   /* 3D.594 (owner, 20 Dec: "where can I test the 300 zombie"); 3D.596 100, 200 and 400 too ("Can you generate town with 100, 200, and 400 zombie test also") */
   { k: 'heap', ic: '🧗', t: 'Body pile', s: 'Watch it grow, then they climb', go: () => heapTest() },
-  { k: 'hwnight', ic: '🔔', t: "The Hollow's night", s: 'He looks at dusk, then the dead', go: () => hwTest() },
+  { k: 'hwnight', ic: '🔔', t: "The Hollow's night", s: 'The horde finds your weak spot', go: () => hwTest() },
   { k: 'fcall', ic: '🌿', t: 'A friend calls', s: 'Greenwater needs a squad tonight', go() { const F = fac('green'); F.met = true; F.ally = true; F.att = Math.max(70, F.att || 0); F.goneUntil = 0; S.fcall = { st: '', next: 0, d: 0 }; fcRing(); return 'Say yes and pick who goes.'; } },
   { k: 'fwar', ic: '🧬', t: 'Helix at Greenwater', s: 'June asks for help against Helix', go() { const F = fac('green'); F.met = true; F.ally = true; F.att = Math.max(70, F.att || 0); F.goneUntil = 0; const X = fac('helix'); X.met = true; X.goneUntil = 0; S.fwar = null; S.fcall = { st: '', next: 0, d: 0, hx: 1 }; if (S.hour < 9 || S.hour > 16) S.hour = 10; fcRing(); return 'Say yes and pick who goes.'; } },
   { k: 'gtruck', ic: '🛻', t: 'Truck', s: 'Drive, shoot and run them over', go: () => gtStart() },   /* 18b-gun-truck.js */

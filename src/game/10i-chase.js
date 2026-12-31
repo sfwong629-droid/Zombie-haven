@@ -87,7 +87,7 @@ function chBreach(z, M, lab) {   /* a breaker's piece: the nearest gate, else th
 }
 function chMarch(z, d) {   /* from zmarch, when the zombie sees nobody it can walk to: true = handled */
   if (!chOn()) return false; const M = chMap(), lab = chLab(M, z.w); if (lab < 0) return false;
-  if (z.hw) { const f = hwFront(z, M, lab); if (f) return chGo(z, M, f, d.chase * .8); }   /* 20i-hollow-night.js: to the candle, all of them */
+  if (z.hw) { const f = hwFront(z, M, lab); if (f) return chGo(z, M, f, d.chase * .8); }   /* 20i-hollow-night.js: to the weak spot, all of them */
   if (chSmart(z)) { if (!chFolk(M).length || chFolk(M).some((q) => chLabOf(M, q.s) === lab)) return false;   /* there is a way in (or somebody out here): it storms in */ const f = chBreach(z, M, lab); return !!f && chGo(z, M, f, d.chase * .8); }
   const s = chPrey(z, M); if (!s) { if (!z.siege) { z.mode = 'idle'; z.stateTicks = 40; return true; } return false; }
   const sl = chLabOf(M, s); if (sl < 0 || sl === lab) return false; const f = chFoot(M, s, lab); return !!f && chGo(z, M, f, d.chase * .8);

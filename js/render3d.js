@@ -4279,7 +4279,7 @@ function helixCart(a, z) {   /* the cart a Helix retriever pushes in front of hi
   if (!z.hxC) { scene.remove(a.cart); a.cart = null; return; } if (!a.cart) a.cart = makeCart(); a.cart.visible = a.o.visible; const x = a.o.position.x + Math.sin(a.yaw) * .95, y = a.o.position.z + Math.cos(a.yaw) * .95; a.cart.position.set(x, groundH(x, y), y); a.cart.rotation.y = a.yaw; }
 function syncZombies(dt, vis) {
   const seen = new Set();
-  for (const z of (G.S.sh ? G.S.z.concat(G.S.sh.zs) : G.S.ftk && G.S.ftk.pull || G.S.hw && G.S.hw.sc ? G.S.z.concat(G.S.ftk && G.S.ftk.pull || [], G.S.hw && G.S.hw.sc || []) : G.S.z)) {   /* 3D.108 the stronghold's dead too */
+  for (const z of (G.S.sh ? G.S.z.concat(G.S.sh.zs) : G.S.ftk && G.S.ftk.pull ? G.S.z.concat(G.S.ftk.pull) : G.S.z)) {   /* 3D.108 the stronghold's dead too */
     if ((z.hp <= 0 && !(z.fuseT > 0)) || !z.w || z.ab) continue; seen.add(z); let a = zeds.get(z);   /* 3D.85 a dying Rotbomb stays up while it swells */
     if (a && a.kitLate && !a.fell && gearHas(a.kitLate, false)) { const yaw = a.yaw; a.dispose(); a = newZed(z); a.o.rotation.y = a.yaw = yaw; zeds.set(z, a); }   /* its armour came in after it did */
     if (!a && MALE.v2 && zWaiting(z)) continue;   /* 3D.126 its model is still loading: it appears a moment later */
