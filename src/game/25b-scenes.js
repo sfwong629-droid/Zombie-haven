@@ -308,9 +308,9 @@ scRing({ x: px, y: py });  C.pit = { x: px, y: py }; },
 function openingStart() {
   S.stageOpen = 1; S.hour = 23; const crew = S.sv.slice(0, 4);
   const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) { S.stageHq = world.buildings.splice(hi, 1)[0]; Wd.bump(world); }
-  playCut('camp', { then: (C) => playCut('run', { chain: 1, back: C.back, cam0: C.cam0, from: C, then: (D) => playCut('farm', { chain: 1, back: D.back, cam0: D.cam0, from: D, then: openingToHello }) }) });
+  playCut('camp', { then: (C) => playCut('run', { chain: 1, back: C.back, cam0: C.cam0, from: C, then: (D) => playCut('farm', { chain: 1, back: D.back, cam0: D.cam0, from: D, then: () => (rwStage ? rwStageEnd() : openingToHello()) }) }) });
 }
-function openingToHello() {   /* Skip, or Act 4's last line: clean the stage, show Hello over the paused view; Start reloads into the real game */
+function openingToHello() { if (rwStage) return rwStageEnd();   /* Skip, or Act 4's last line: clean the stage, show Hello over the paused view; Start reloads into the real game */
   scCalm({});
   for (const z of S.z.slice()) if (z.cut) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); }
   S.hour = 6;

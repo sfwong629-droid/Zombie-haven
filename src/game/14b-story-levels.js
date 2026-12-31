@@ -8,7 +8,7 @@ const slDone = (id) => { const d = scStore().done[id]; return d == null ? 0 : d;
 const slDay = (a, b) => S.hour >= a && S.hour < b;
 const slFac = (k) => { const F = (S.fac || {})[k]; return !!(F && F.met && facOk(k) && (F.att || 0) > -40); };
 function slScene(id, lv, when, L, o = {}) {
-  SCENES[id] = { lv, sl: 1, key: o.key || [],
+  SCENES[id] = { lv, sl: 1, key: o.key || [], raw: [L, o.end],   /* raw: for the Review page (26c) */
     when: () => (o.more || scStore().sd !== S.day) && !S.sc.ask && !S.finale && S.stage >= 2 && !(S.day === S.nextBoss && S.hour >= 17) && (o.key || []).every((n) => hvGone(n) || hvLive(n)) && when(),
     get L() { return typeof L === 'function' ? L() : L; },
     skip: (i) => (o.key || []).some(hvGone) || !!(o.skip && o.skip(i)), said: o.said,
