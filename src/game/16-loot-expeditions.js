@@ -261,7 +261,7 @@ function startExpedition0(destId, riskId, ids) {
   const ms = (ids || []).map((id) => S.sv.find((q) => q.id === id)).filter(Boolean);
   if (!ms.length) return { ok: false, why: 'Pick at least one survivor' }; if (ms.length > expMax()) return { ok: false, why: 'A squad is at most ' + expMax() };
   if (S.sv.length - ms.length < EXP_HOME_MIN) return { ok: false, why: `Keep at least ${EXP_HOME_MIN} survivors at home` };
-  if (ms.some((q) => q.hp <= 0 || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode))) return { ok: false, why: (ms.find((q) => q.hp <= 0 || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode)) || {}).name + ' is hurt or busy' };
+  if (ms.some((q) => q.hp <= 0 || q.hwW || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode))) return { ok: false, why: (ms.find((q) => q.hp <= 0 || q.hwW || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode)) || {}).name + ' is hurt or busy' };
   const pv = expPreview(destId, riskId, ms), take = (k, n) => { const g = Math.min(S[k], n); S[k] -= g; (S.tripUse = (S.tripUse || []).filter((q) => q.d > S.day - 3)).push({ d: S.day, k, v: g }); return g; };   /* 3D.162 remembered for the forecast */
   if ((d.stronghold) && SH_DEFS[destId]) { if (S.sh) return { ok: false, why: 'A squad is already inside a stronghold' }; if ((S.shTryDay || {})[destId] === S.day) return { ok: false, why: 'The squad was beaten back from there today: try again tomorrow' };   /* 24 Dec bug hunt: asked before the food and water are taken, not after */ take('food', pv.need); take('water', pv.need); return startStronghold(destId, ids, { goal: expSel.goal }); }   /* 3D.108 */
   take('food', pv.need); take('water', pv.need);
@@ -474,7 +474,7 @@ function encPopup(t) {
   showEventPopup({ encRef: en, valid: () => !!S.trip && S.trip.enc === en, title: E.title, text: `<div class="tpC${pz ? ' pz' : ''}">${pz ? pzPic(t.prize) + (t.prize.k === 'person' && newRoom() > 0 ? '' : `<small>${pzWhy(t.prize)}</small>`) : ''}<p>${E.text}</p>${tpFaces(t)}</div>`, buttons: encButtons(t) });
 }
 function tripUpdate(now = (expNow())) {
-  const t = S.trip; if (!t) return;
+  const t = S.trip; if (!t) return; c6Trip(); fhTrip();
   if (t.phase === 'out') {
     let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expAllLost(t); expFinish(false); return; }   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle */ }
     if (t.phase === 'out' && t.stage >= EXP_STAGES) { t.phase = 'back'; t.home = true; t.backFrom = now; t.backPos = 1; t.backAt = now + t.dur * EXP_HOME; t.log.push('Heading home with the loot.'); }
@@ -489,7 +489,7 @@ function expAllLost(t) {   /* 25 Dec bug hunt: nobody came back, so nothing they
   if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
 }
 function expFinish(recalled) {
-  const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
+  const t = S.trip; if (!t) return; if (t.dest === 'channel6') c6Home(); if (t.dest === 'harlan') fhHome(); if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
   if (recalled && t.risk !== 'low') for (const m of [...t.members]) if (Math.random() < EXP_BACK_DEATH * expRiskMult(t))   /* 3D.171 owner: low risk never kills (stage death 0 too) */ { t.members.splice(t.members.indexOf(m), 1); t.lost.push(m.name); (t.lostSv = t.lostSv || []).push(m); t.log.push(`${m.name} fell on the way home.`); }
   if (!t.members.length) expAllLost(t);   /* 25 Dec audit: the last of them fell on the way home */
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,

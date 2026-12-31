@@ -380,9 +380,9 @@ const STORY = {
    auditor: with those counted the test towns were "busy" 86 to 99% of the time and nothing ever came). Nothing waits longer than 8 game hours: S.evWait (the day's
    event), S.updOwe (Update ready) and S.memOwe (Memories) count the looks, about 17 to the hour. */
 const FIGHT_MODES = new Set(['zattack', 'zrecover', 'zchase', 'zbreak', 'zbash', 'zdig', 'zleap', 'zfuse']);
-const townBusy = () => !!(S.finale && isNight()) || S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
+const townBusy = () => lastOn() || S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
 const fightNear = () => townBusy() || zInTown();   /* no big card now */
-const waitOver = (k) => { if (!S[k] || (townBusy() && (++S[k] < 134 || (S.finale && isNight())))) return false;   /* a final stand night is longer than the limit: it waits for the morning */
+const waitOver = (k) => { if (!S[k] || (townBusy() && (++S[k] < 134 || lastOn()))) return false;   /* a final stand night is longer than the limit: it waits for the morning */
   delete S[k]; return true; };
 function townEventTick() {
   if (tick % 24000 === 0 && tick > 0 && !(S.fd && S.day <= 2)) S.evWait = 1;   /* the first morning has its own card and its own visitor */
@@ -437,7 +437,8 @@ function showEventPopup(o) { if (testHas()) return;   /* the gun truck test: no 
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
-  if (S.cut || gtCtl() || ctOn()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
+  if (lnWaveOn()) { const i = eventQueue.findIndex((e) => !e.auto || e.encRef); if (i > 0) eventQueue.unshift(eventQueue.splice(i, 1)[0]); }   /* a card the player tapped for, or a trip's choice, passes the ones that wait */
+  if (S.cut || gtCtl() || ctOn() || (lnWaveOn() && eventQueue[0].auto && !eventQueue[0].encRef)) { clearTimeout(nextEventPopup.t);   /* in the Loudest Night only cards nobody tapped for wait; the player's own and a trip's choice still open */ nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
   if (eventQueue[0].calm && fightNear() && nowH() - (eventQueue[0].calmH ??= nowH()) >= 8) eventQueue[0].calm = false;   /* not for ever: a lone zombie in town is a fight too */
   if (eventQueue[0].calm && fightNear()) { const i = eventQueue.findIndex((q) => !q.calm); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); else { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; } }   /* 27 Dec (playtest): a Banner's party opened in the middle of an attack; it waits until the town is quiet */
   if (eventQueue[0].auto && layerUp()) { const i = eventQueue.findIndex((q) => !q.auto && !q.live && !(q.calm && fightNear())); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); }   /* a card the player asked for by a tap does not stand behind one that waits for the menu to close */

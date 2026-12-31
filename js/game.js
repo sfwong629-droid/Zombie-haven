@@ -570,7 +570,7 @@ function draw() {
   const mg = TWs() * 2.6, vis = (wx, wy) => { const p = project(wx, wy); return p.x > -mg && p.x < VW + mg && p.y > -mg * .6 && p.y < VH + mg * 1.6; };
   world.buildings.forEach((b) => vis(b.x + b.w / 2, b.y + b.h / 2) && items.push({ x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y + b.h, fn: () => {   if (ctOn()) return; if (selected && selected.ref === b) selectRing(b); drawStaffBadge(b); } }));
   S.z.forEach((z) => { if (z.hp > 0 && !z.ab && vis(z.w.x, z.w.y)) items.push({ ...box(z.w.x, z.w.y, .12), fn: () => drawZombie(z) }); });
-  S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.qsq) S.qsq.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.frnd) S.frnd.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
+  S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.qsq) S.qsq.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.lnf) S.lnf.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) })); if (S.frnd) S.frnd.ppl.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
   S.sv.forEach((s) => { if (!s.pet || s.gtRide || s.gtDrive || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
   if (S.trader) items.push({ ...box(S.trader.w.x, S.trader.w.y, .12), fn: drawTrader });
   Iso.sortDrawables(items).forEach((o) => o.fn()); ftkDraw(); hxDraw(); hwDraw();
@@ -1868,6 +1868,7 @@ function nfCase(x) {   /* SHOUTED news back to a sentence, names kept */
   return o.replace(/\bi\b/g, 'I');
 }
 function notif(t, who) {
+  if (lnWaveOn()) { LN_HELD.push([t, who]); if (LN_HELD.length > 4) LN_HELD.shift(); return; }   /* owner, 28 Dec ("a lot of steps and notification going into it"): nothing drops from the top while the Loudest Night is fought; the alerts stay */
   if (typeof t === 'object' && t) { who = t.who; t = t.t; }
   let txt = String(t || '').replace(/^\s*(\p{Extended_Pictographic}️?|[☠★⚠⚙⏸🕯])\s*/u, '').trim(); if (!txt) return;
   const cut = txt.match(/^(.{4,60}?)(?:\s·\s|:\s|!\s)(.+)$/); let title = nfCase(cut ? cut[1] : txt).replace(/!$/, ''), body = cut ? nfCase(cut[2]) : '';
@@ -1878,7 +1879,7 @@ function notif(t, who) {
 }
 function nfPush(o, tries = 0) {   /* W330: a notification with its own place to go. It waits for an open card, a lesson or a scene to end; o.ok says whether it still matters by then */
   if (typeof document === 'undefined' || titleOn || SVT) return; o.town = o.town || S; if (o.town !== S) return;
-  if ((cardOpen() || LES || S.cut) && tries < 240) return void setTimeout(() => nfPush(o, tries + 1), 700); if (o.ok && !o.ok()) return;
+  if (lnWaveOn()) return void setTimeout(() => nfPush(o, tries), 700); if ((cardOpen() || LES || S.cut) && tries < 240) return void setTimeout(() => nfPush(o, tries + 1), 700);   /* 28 Dec: other news waits while the Loudest Night is fought (15e) */ if (o.ok && !o.ok()) return;
   NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
 }
@@ -2073,7 +2074,7 @@ function downAlert(s) {
     acts: [{ label: () => (s.ordered && s.rescuer ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !(s.ordered && s.rescuer), fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
 }
 function raidAlert(n, fk) {
-  if (hxOwn || hwOwn) return;   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
+  if (hxOwn || hwOwn || (S.finale && S.finale.door)) return;   /* Penhallow's guards have the wave alert (21e) */   /* Helix comes for one person: it has its own row (20d-helix-night.js) */
   if (fk === 'foundry' && S.fdB) { fdAlert(n); return; }   /* 20g-foundry-takes.js */
   if (fk === 'quar' && qrTaking()) { qrAlert(); return; }   /* 20h-quarantine.js */
   const toll = fk === 'toll', alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped && tollMan(z) === toll);
@@ -2198,7 +2199,7 @@ function followPath0(o, goal, sp) {
   if (o.job !== undefined && (o.gateW || GPM.held > 0)) { const r = gateLook(o); if (r) return r; }   /* 10l-gates.js: a swarm at a gate */
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
-  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !o.gateOut && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
+  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !o.gateOut && !isNight() && !lnWaveOn()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
   const curvy = o.job !== undefined;   /* speed study: fpGo(o, p, sp, curvy) in place of a closure made per call (it read sp when called, as fpGo is passed it) */
   if (o.job !== undefined) sp *= Math.max(.8, sMod(o, 'agi', .02)) * (hasSkill(o, 'lightFeet') ? 1.15 : 1) * (o.carrying ? (hasSkill(o, 'steadyHands') ? 1.3 : 1) * (hasSkill(o, 'strongBack') ? 1.2 : 1) : 1);   /* survivor skills */
   const gt = tileOf(goal), gk = gt.x + ',' + gt.y;
@@ -3475,16 +3476,16 @@ const LEGACY = [
 const LEGACY_NEED = 4, FINALE_NIGHTS = 3;
 const legacyDone = () => LEGACY.filter((g) => (S.legacy || {})[g.id]).length;
 function legacyCheck() {   /* daily, and when the goals panel opens */
-  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach Haven level ${finalLvl()} to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
+  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? lnWord('The radio tower can broadcast (Goals).', 'You can go door to door (Goals).', 'The radio tower can call for the convoy (Goals).') : `Complete ${LEGACY_NEED} and reach Haven level ${finalLvl()} ${lnWord('to broadcast', 'to go door to door', 'to call for the convoy')}.`}`, gains: '+15 Renown · +10 scrap' }); } }
 }
 const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
 /* a town that was past level 13 before the change keeps its last stand */
 const finalLvl = () => ((S.lvOld || 0) >= 13 ? 13 : FINAL_LVL);
-const signalReady = () => !S.finale && !S.won && !hwOn() && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
+const signalReady = () => !S.finale && !S.won && !hwOn() && !(S.ln && (S.ln.st === 'on' || S.ln.st === 'call')) && ((S.lvl || 1) >= finalLvl() || !!S.signalAgain) && legacyDone() >= LEGACY_NEED && (!phoneOn() ? radioOk() : wpDoor() || (radioOk() && wpProofs() >= 1)) && S.day >= (S.signalAgain || 0);   /* 29 Dec: the broadcast needs one proof to read; door to door needs no tower (21e) */
 /* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
 const popAll = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function convoyAsk() {   /* 24 Dec: one tap called three hordes; what it means was said only afterwards */
-  if (!signalReady()) return; const n = popAll(), hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
+  if (!signalReady()) return; if (phoneOn()) return lnAsk();   /* 28 Dec: the broadcast (15e) */ const n = popAll(), hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
   showEventPopup({ title: '📻 CALL FOR THE CONVOY?', text: `The convoy needs ${FINALE_NIGHTS} days to get here, and every horde for miles will hear the call. Each of the ${FINALE_NIGHTS} nights brings a bigger horde, and the last two a boss.<br><br>At least <b>${Math.ceil(n / 2)}</b> of your ${n} people must be alive when it comes.${hurt ? `<br><br><b>${hurt} of them ${hurt > 1 ? 'are' : 'is'} down or badly hurt right now.</b>` : ''}`, buttons: [{ label: 'Call them', rec: !hurt, fn: () => startFinale() }, { label: 'Not yet', rec: !!hurt }] });
 }
 function startFinale() {   /* the ending: hold out for three nights of escalating hordes until the convoy arrives */
@@ -3495,10 +3496,11 @@ function startFinale() {   /* the ending: hold out for three nights of escalatin
    branch, renumber on merge): the last stand's nights no longer appear in one burst. Each night's horde joins a queue and walks in one by one
    while fewer than mobCap() stand; what has not come by 06:00 is dropped. Before, at level 16 a last-stand night stood up to 105 to 186 at once
    (08-BALANCE, section 12), and its size grew with the game day (S.day / 3: 40 extra zombies a night on day 120). */
+const lastOn = () => !!(S.finale && (isNight() || S.finale.ln));   /* the last stand is being fought: its nights, or the Loudest Night at any hour (15e) */
 function finaleTick() { const f = S.finale; if (!f || !f.q || !f.q.length || tick % 20) return; if (activeZ() >= mobCap()) return;
   const type = f.q.shift(); spawn(null, null, type); const z = S.z[S.z.length - 1]; if (!z || z.human) return; z.siege = true; z.mob = true; const b = f.boost || 1; z.hp = z.max = Math.round(z.hp * b); z.pw = (z.pw || 1) * b; S.nightSpawned = (S.nightSpawned || 0) + 1; }
 function finaleHour() {
-  const f = S.finale; if (!f || S.won) return;
+  const f = S.finale; if (!f || S.won) return; if (f.ln) return lnHour();   /* 28 Dec: one night in three waves (15e) */
   if (S.hour === 20) note('important', `📻 FINAL STAND · NIGHT ${f.night + 1} OF ${FINALE_NIGHTS}: THE HORDE COMES AT 21:00`);
   if (S.hour === 21) { f.night++; const n = Math.round((12 + 6 * f.night + Math.floor(hDay() / 3)) * DF().count); f.boost = 1 + .15 * f.night; f.q = [...(f.q || []), ...Array(n).fill(null), ...Array(2 * f.night).fill('brute'), ...Array(f.night).fill('spitter')];   /* 3D.289: the night's horde joins a queue (finaleTick) and grows with the level, not the day */ if (f.night >= 2) spawnBoss(null, true); if (f.night >= FINALE_NIGHTS) spawnBoss();
     note('critical', `Final stand: night ${f.night} of ${FINALE_NIGHTS}`, { key: 'finale', icon: '📻', threats: true, live: () => !!S.finale && !S.won && isNight(), dyn: () => `Final stand · night ${S.finale ? S.finale.night : FINALE_NIGHTS} of ${FINALE_NIGHTS} · ${S.z.filter((z) => z.hp > 0 && !z.human).length} zombies` }); }
@@ -3515,9 +3517,9 @@ function scoreOf() {
 const REC_KEY = 'zhRecords';
 function records() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
 function winGame() {
-  if (S.won || !popAll()) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: popAll(), lost }; S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
+  if (S.won || !popAll()) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: popAll(), lost }; if (S.finale && S.finale.ln) { S.won.ln = 1; if (S.finale.door) S.won.door = 1; else if (wpReader() === 'Amy') S.won.amy = 1; } S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
   const k = recKey(), R = records(), prev = R[k], best = !testTown() && (!prev || sc > prev.score); if (best) {   /* 3D.379 a test town sets no record */ R[k] = { score: sc, day: S.day, name: S.townName || 'The Haven', t: Date.now() }; try { localStorage.setItem(REC_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
-  renownGain(50, 'The convoy arrived'); S.won.scr = 1; saveGame();
+  renownGain(50, S.won.ln ? 'The valley heard it' : 'The convoy arrived'); S.won.scr = 1; saveGame();
   showEnding({ note: testTown() ? 'Test town: no record kept.' : best ? 'New best for this set-up!' : `Best so far: ${prev.score}` });   /* 17b-ending.js */
 }
 /* V2.29 difficulty: zombies grow tougher every day and with the survivors' levels, so the Haven never gets comfortable */
@@ -3546,7 +3548,7 @@ const isNight = () => S.hour >= 20 || S.hour < 6;   /* V2.12: dangerous nights, 
    slow and weak: half speed (06-movement-survivors.js followPath) and half the hit on people, walls and buildings, so the town's fighters
    can clear the streets and people can mend. Raiders (people) are not affected. */
 const DAY_SLOW = .5, DAY_WEAK = .5;
-const zPw = (z) => (z.pw || 1) * (!z.human && !z.dh && !isNight() ? DAY_WEAK : 1);   /* 3D.426: not the day horde */
+const zPw = (z) => (z.pw || 1) * (!z.human && !z.dh && !isNight() && !lnWaveOn() ? DAY_WEAK : 1);   /* the Loudest Night is fought at any hour (15e) */   /* 3D.426: not the day horde */
 /* 3D.68 boss-night balance. The boss probe showed the boss rarely downs anyone itself: what broke towns was that every zombie killed on a
    boss night was replaced within a second, so the fighters wore down until everyone was hiding or down and nobody could reach the downed
    for hours. Now nothing new joins while the boss lives, killing the boss breaks the horde (its followers flee and the rest of the night is
@@ -3568,12 +3570,12 @@ const NIGHT_ERA2 = .65;   /* W295: ordinary nights at levels 6 to 10 are about a
 const nightK = () => ((S.lvl || 1) >= 6 && (S.lvl || 1) <= 10 ? ((window.ZH_BAL || {}).night2 ?? NIGHT_ERA2) : 1);
 const nightWave = () => (S.hour >= 23 || (S.hour >= 2 && S.hour < 6) ? (S.hour >= 23 ? 1 : 2) : S.hour >= 20 ? 0 : 1);   /* dusk 20:00, 23:00, 02:00 */
 function monsterGeneration() {
-  bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
+  bossWatch(); crisisTick(); finaleTick(); lnTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
   const night = isNight(); if (night !== S.wasNight) { S.wasNight = night; S.nightSpawned = 0; S.waveN = 0; S.nightCap = 0; }
   if (fdOn()) return;   /* the first day has no strays, and the first night its own horde (13c-first-day.js) */
   bnTick();   /* 10n-boss-night.js: he sends them in, then comes himself */
   if ((S.mobLeft || 0) > 0) {   /* 3D.199: the rest of the big horde streams in behind the boss */
-    if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
+    if ((!night && !lnWaveOn()) || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
     else if (tick % mobGap() === 0 && activeZ() < mobCap()) { mobZombie(S.mobAt || spawnPoint()); S.mobLeft--;   /* 3D.274: the limit counts everyone standing, not only the horde */ S.nightSpawned = (S.nightSpawned || 0) + 1; } }
   if (quietOn()) return;   /* half the town is down: halfDownWatch */
   if (night && (S.bossOn != null || hwOn() || nowD() < (S.calmUntil || 0))) return;   /* 3D.68: no fresh zombies while the boss lives, nor after it falls */
@@ -3655,7 +3657,7 @@ function spawnRaid(fk = 'toll', leader = false, foot = false) {   /* foot: no tr
   setTimeout(() => barkSomeone('raiders', {}, { pri: 2 }), 600); if (!facOk('toll') && fk === 'toll' && !leader) fk = 'drifters';
   const n = Math.min(7, 3 + (S.terr || 0) + Math.floor(hDay() / 5) + (leader ? 2 : 0)) + (leader ? 3 : 0),   /* 3D.144 owner: a leader is not bigger than his people; he always has a knot of them round him */ a = rnd() < .6 ? hwyEnd() : spawnPoint();   /* 3D.101: raiders mostly ride in on the highway */   /* 3D.71: raids grow with the days, not town upgrades */
   for (let i = 0; i < n; i++) { const d = zombieTypes.raider; S.z.push({ type: 'raider', human: true, fk, w: tc(a[0] + (i % 2) * .4, a[1] + (i >> 1) * .4), home: tc(a[0], a[1]), pw: 1 + (danger() - 1) * .5, hp: Math.round(d.hp * danger()), max: Math.round(d.hp * danger()), cool: 30, phase: rnd() * 100, mode: 'appear', stateTicks: 30 + i * 20, target: null, path: null, loot: { food: 0, water: 0, mat: 0 }, carried: 0, goalB: null, evadeT: 0 }); rollRaider(S.z[S.z.length - 1], i); S.z[S.z.length - 1].fac = fk; }
-  { const R = FAC_RAID[fk]; if (R) for (const z of S.z.slice(-n)) { z.hp = z.max = Math.round(z.max * R.hp); z.pw = (z.pw || 1) * (R.pw || 1); z.plate = true; } }   /* 3D.137/138 each faction's people fight differently */
+  { const R = FAC_RAID[fk]; if (R) for (const z of S.z.slice(-n)) { z.hp = z.max = Math.round(z.max * R.hp * fhWeak(fk)); z.pw = (z.pw || 1) * (R.pw || 1) * fhWeak(fk); z.plate = true; } }   /* 3D.137/138 each faction's people fight differently */
   if (leader) { const L = S.z[S.z.length - 1]; L.kind = 'brute'; L.leader = true; L.name = (FAC_RAID[fk] || {}).lead || 'The Toll Collector'; L.hp = L.max = Math.round(L.max * 3.2); L.pw = (L.pw || 1) * 1.4; for (const q of S.z.slice(-4, -1)) { q.esc = true; q.kind = 'brute'; q.w = { x: L.w.x + (rnd() - .5) * .8, y: L.w.y + (rnd() - .5) * .8 }; q.stateTicks = L.stateTicks; } }   /* 3D.104 */
   for (const z of S.z.slice(-n)) { z.wpn = raiderWeapon(z.kind); z.pw = (z.pw || 1) * raiderHit(z.wpn); }   /* 3D.187 (W33, W55): set last, once the leader and his escort have their kind */
   for (const z of S.z.slice(-n)) z.gp = 1;   /* they slip in through a gate like anybody: since the walls went onto the lines no raider got in on foot */
@@ -3715,6 +3717,7 @@ function rai(z) {
     if (z.stateTicks % 40 === 0) { b.hit = 10; hitBuilding3(b, 4 + (z.pw || 1) * 2, 'a raider'); if (b.burnt) { z.mode = 'rflee'; z.path = null; return; } }
     if (z.stateTicks <= 0) { startFire(b, 40, 'A raider set it alight'); z.mode = 'rflee'; z.path = null; } return;
   }
+  if (z.mode === 'rsteal' && z.pg) { z.moving = false; return; }   /* Penhallow's guards never steal (audit, 31 Dec) */
   if (z.mode === 'rsteal') {
     if (tollMan(z)) { tollGrab(z); return; }   /* 20e-toll-kings.js */
     z.moving = false; if (z.stateTicks > 0) { z.stateTicks--; return; } z.stateTicks = z.ftk ? 90 : 70;   /* 24 Dec: nothing counted this down, so a Thief took one thing and stood there for good, and a Firebug never lit anything */
@@ -3729,7 +3732,7 @@ function rai(z) {
   }
 }
 function raiderDown(z) {   /* a beaten raider drops what they carried */
-  if (!z.human || z.escaped || z.beaten) return; z.beaten = true; z.part = 0; qrDrop(z); if (z.hx && S.hx) S.hx.k = (S.hx.k || 0) + 1; if (z.leader && !z.leaderDone) { z.leaderDone = true; const fk0 = FACTIONS[z.fac] ? z.fac : 'toll', F = fac(fk0); F.goneUntil = S.day + 60; { const fk = Object.keys(S.fac || {}).find((q) => S.fac[q] === F) || 'toll', t0 = facTier(fk); F.beaten = (F.beaten || 0) + 1; facTierUp(fk, t0); }   /* 3D.147 gear tier */ F.war = false; for (const q of S.z) if (q.human && q.hp > 0 && q.fac === fk0) { q.mode = 'rflee'; } oweIn('banner', ['faction', `${z.name || 'Their leader'} fell at your gate. ${FACTIONS[fk0].name} scatter${fk0 === 'toll' ? '' : 's'}.`], 500); } S.raiderKills = (S.raiderKills || 0) + 1; if (tollMan(z) && z.loot) tollBack(z.loot.mat); for (const k of ['food', 'water', 'mat']) if (z.loot && z.loot[k]) { S[k] += z.loot[k]; floats.push({ w: { ...z.w }, t: '+' + z.loot[k] + ' ' + SHORT_ICON[k], col: '#9fe58a', a: 80 }); }
+  if (!z.human || z.escaped || z.beaten) return; z.beaten = true; z.part = 0; qrDrop(z); if (z.hx && S.hx) S.hx.k = (S.hx.k || 0) + 1; if (z.leader && !z.leaderDone && !z.pg) {   /* Penhallow's captain is no faction's leader (audit, 31 Dec) */ z.leaderDone = true; const fk0 = FACTIONS[z.fac] ? z.fac : 'toll', F = fac(fk0); F.goneUntil = S.day + 60; { const fk = Object.keys(S.fac || {}).find((q) => S.fac[q] === F) || 'toll', t0 = facTier(fk); F.beaten = (F.beaten || 0) + 1; facTierUp(fk, t0); }   /* 3D.147 gear tier */ F.war = false; for (const q of S.z) if (q.human && q.hp > 0 && q.fac === fk0) { q.mode = 'rflee'; } oweIn('banner', ['faction', `${z.name || 'Their leader'} fell at your gate. ${FACTIONS[fk0].name} scatter${fk0 === 'toll' ? '' : 's'}.`], 500); } S.raiderKills = (S.raiderKills || 0) + 1; if (tollMan(z) && z.loot) tollBack(z.loot.mat); for (const k of ['food', 'water', 'mat']) if (z.loot && z.loot[k]) { S[k] += z.loot[k]; floats.push({ w: { ...z.w }, t: '+' + z.loot[k] + ' ' + SHORT_ICON[k], col: '#9fe58a', a: 80 }); }
 }
 /* ---------------- V2.13 boss: every 3rd night a boss leads a mob against the town ---------------- */
 /* 3D.199 (owner, 17-18 Nov, W54): the big horde. A boss night used to bring no more zombies than any other night (the boss's mob was 4 to 13,
@@ -3781,6 +3784,7 @@ function bossBody(force, lead) {   /* the boss himself, at S.mobAt for a boss ni
   return { z, a };
 }
 function bossShow(z, lines) {   /* the card and the alert when a boss is here; lines: a boss night's leader, who has been on the road until now */
+  if (lnWaveOn()) return;   /* 28 Dec: on the Loudest Night a boss comes with no card and no alert of its own; the wave marker is the one sign (15e) */
   const K = BOSS_KINDS[z.bk], nm = z.nem ? z.nm : K.name, line = z.nem ? `${z.nm} is back.` : K.line, short = lines || line;
   showEventPopup({ stage: { scene: 'boss', boss: z.bk, nem: z.nem || 0, head: 'Boss!' }, short, chips: [...(z.nem ? ['It got away ' + nemTimes(z.nem)] : []), lines ? '☠ Kill the leader and the horde breaks' : '☠ A horde follows'], title: nm.toUpperCase() });
   note('critical', lines ? `${lines} Kill ${z.bk === 'bloater' ? 'her' : 'him'} and the horde breaks.` : `${line} A horde follows it.`, { key: 'boss', icon: '☠', log: lines ? `${bnName(z)} has lost patience and walks up to the fence.` : `${line} It leads a horde against the Haven.`, threats: true, at: () => (z.hp > 0 ? z.w : null), live: () => z.hp > 0 && z.mode !== 'zleave', acts: [{ label: () => (S.focusT > tick ? 'Focusing ⚔' : 'Focus the boss ⚔'), ok: () => !(S.focusT > tick), fn: () => focusBoss() }] }); S.alert = 2400;
@@ -3868,7 +3872,7 @@ function eventSchedule() {   /* called every game hour */
   if (S.hour === 6) { const n = activeZ(); if (n >= 8) note('important', `☀ DAWN SWEEP: ${n} ZOMBIES LEFT IN TOWN`, { log: `${n} zombies are still about from the night. In daylight they are slow and weak: the fighters go out after them.` }); }   /* 3D.299 A12 tuning */
   /* A12 tuning 3 (owner, 23 Nov: "Keep tuning"; then "Boss should not lose HP"): while a boss from last night still stands, no new ordinary
      night crowd comes: his leftovers are the night. (A first version also wore him down in daylight; taken out on the owner's word.) */
-  if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.leap && z.leap.heap && !z.mob && !z.horde && z.type !== 'boss') z.dawn = true;   /* on its way over the wall just now: it leaves once it is down */ else if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde || heapInside(z))) { const own = z.type === 'boss' || z.mob || z.horde, p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; bnLeft(z); z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); if (own) n++; }
+  if (S.hour === 6 && !lnWaveOn()) { S.bossOn = null; S.vanguard = null; let n = 0;   /* not in the Loudest Night: its dead do not walk off at dawn (audit, 29 Dec) */ for (const z of S.z) if (z.leap && z.leap.heap && !z.mob && !z.horde && z.type !== 'boss') z.dawn = true;   /* on its way over the wall just now: it leaves once it is down */ else if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde || heapInside(z))) { const own = z.type === 'boss' || z.mob || z.horde, p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; bnLeft(z); z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); if (own) n++; }
     if (n && (hwF() || {}).nightDid === S.day - 1) note('important', '🌅 THE DEAD TURN BACK', { log: 'At first light what is left of the Shepherd\'s horde goes back into the dark.' }); else if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); so does a zombie that climbed in over a pile; every other zombie stays until killed */
 }
 function alertPack(z, target) {   /* V2.12: zombies near one that spots a survivor join the chase */
@@ -4561,7 +4565,7 @@ function nemAwayCard(t) { const N = S.nem; if (!N) return;
 }
 /* its two cards wait until the fight is over (S.nemMsg), at most as long as other news waits (waitOver) */
 function nemOwe(m) { S.nemMsg = { ...m, w: 0 }; nemNews(); }
-function nemNews() { const m = S.nemMsg; if (!m || (fightNear() && (++m.w < 134 || (S.finale && isNight())))) return; delete S.nemMsg; if (m.away) nemAwayCard(m.away); else nemDeadCard(m); }
+function nemNews() { const m = S.nemMsg; if (!m || (fightNear() && (++m.w < 134 || lastOn()))) return; delete S.nemMsg; if (m.away) nemAwayCard(m.away); else nemDeadCard(m); }
 function nemDue(lead) { return lead && S.nem && BOSS_KINDS[S.nem.bk] && !S.finale ? S.nem : null; }   /* spawnBoss: who leads tonight */
 function nemDress(z) { const N = S.nem; z.nem = N.n; z.nm = N.nm; if (N.prep.traps || nemTraps() >= NEM.traps) z.slow3 = 1; if (N.prep.trail) z.hurtAt = 1; if (N.prep.ammo) z.heavy = 1; }   /* its health is the full health of tonight's boss */
 const nemHit = (z, ranged) => (z.hurtAt ? NEM.hit : 1) * (z.heavy && ranged ? NEM.gun : 1) * (z.lmp ? BN.limp : 1);   /* a fighter's hit on it (09-posts-survivor-ai.js) */
@@ -5580,7 +5584,7 @@ function chGo(z, M, f, sp) {   /* one step along the wall toward front f; there,
   if (!z.chT || g < z.chG - 4) { z.chT = tick; z.chG = g; }
   else if (tick - z.chT > CH.press + 1.8 / sp) {   /* a tile takes 1 / sp ticks */ z.chT = tick; z.chG = g; if (g <= CH.near) { const e = edgeBeside(z, f.m); if (e && M.fronts.some((q) => q.e === e && q.k === k && q.in === f.in)) { chHit(z, e, f); return true; } } if (g <= 40) z.chW = tick + 60 + (z.phase | 0) % 60; }   /* held up by the crowd in front: the piece beside it, if it stands at the wall next to the foot; farther back it stands and waits a moment */
   if (z.chW > tick && g <= 40) { z.moving = false; z.faceW = f.m; return true; }
-  if (z.alphaNear) sp *= 1.2; if (litAt(z.w)) sp *= .75; if (!z.dh && !isNight()) sp *= DAY_SLOW;   /* as followPath */
+  if (z.alphaNear) sp *= 1.2; if (litAt(z.w)) sp *= .75; if (!z.dh && !isNight() && !lnWaveOn()) sp *= DAY_SLOW;   /* as followPath */
   let t; const j = ((z.phase * 7.3) % 1 - .5) * .5;
   if (g === 0) { const v = f.e.s === 'v'; t = v ? { x: f.m.x + (x + .5 > f.m.x ? .35 : -.35), y: f.m.y + j } : { x: f.m.x + j, y: f.m.y + (y + .5 > f.m.y ? .35 : -.35) }; }
   else { let bk = k, bg = g; const m = M.go[k]; for (let d = 0; d < 8; d++) if (m & (1 << d)) { const q = k + CH_DX[d] * ROWS + CH_DY[d], c = F[q] + (d < 4 ? 10 : 14); if (F[q] < g && c <= bg + 1) { bg = c - 1; bk = q; } }
@@ -8553,13 +8557,14 @@ function goalsPhone() {
   const left = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return Math.max(1, Math.ceil((m - n) / 36e5)); }, G = S.goals || {};
   const leg = LEGACY.filter((g) => !(S.legacy || {})[g.id]).map((g) => { const [a, b] = g.prog(); return line(g.desc, `${Math.min(a, b)}/${b}`); }).join('') + doneRow(legacyDone()) + line('Difficulty', `${DF().icon} ${DF().name}${modTag()}`, true);
   const tower = world.buildings.some((b) => b.type === 'radio'), need = [S.signalAgain ? ['The radio can call again', S.day >= S.signalAgain, `Day ${S.signalAgain}`] : [`Haven level ${finalLvl()}`, (S.lvl || 1) >= finalLvl(), `Now ${S.lvl}`], [`${LEGACY_NEED} legacy goals`, legacyDone() >= LEGACY_NEED, `${legacyDone()}/${LEGACY_NEED}`], ['Radio Tower on air', radioOk(), tower ? 'No power' : 'None']];
-  const sig = S.won ? `<div class="phPad">Convoy on day ${S.won.day}. Score ${S.won.score}.</div>` : S.finale ? `<div class="phPad">Hold out until dawn after night ${FINALE_NIGHTS}.</div>`
-    : need.map(([t, ok, v]) => line(t, ok ? tick : v, ok)).join('') + `<div class="phPad">Then call the convoy: ${FINALE_NIGHTS} horde nights, and the ending.</div>`;
-  const end = !S.won && ((S.lvl || 1) >= finalLvl() || !!S.finale), sigRow = fold('sig', '📻', 'The Signal', S.won ? 'Done' : S.finale ? `Night ${S.finale.night}/${FINALE_NIGHTS}` : `${need.filter((q) => q[1]).length}/${need.length}`, sig);   /* 27 Dec (playtest): at the last level nothing said how the story ends; the Signal moves up to Now */
+  if (wpDoor()) need.pop(); else need.push(['One proof to read', wpProofs() >= 1, 'None']);   /* 29 Dec: nothing to read, nothing to broadcast; door to door needs no tower (21e) */
+  const sig = S.won ? `<div class="phPad">${S.won.ln ? 'Held' : 'Convoy'} on day ${S.won.day}. Score ${S.won.score}.</div>` : S.finale ? `<div class="phPad">${S.finale.ln ? `Wave ${S.finale.wave} of ${LNW.waves}.` : `Hold out until dawn after night ${FINALE_NIGHTS}.`}</div>`
+    : need.map(([t, ok, v]) => line(t, ok ? tick : v, ok)).join('') + `<div class="phPad">${lnWord('Then the broadcast: one night, three waves.', 'Then door to door: three waves of guards.', `Then call the convoy: ${FINALE_NIGHTS} horde nights, and the ending.`)}</div>`;
+  const end = !S.won && ((S.lvl || 1) >= finalLvl() || !!S.finale), sigRow = fold('sig', '📻', 'The Signal', S.won ? 'Done' : S.finale ? (S.finale.ln ? `Wave ${S.finale.wave}/${LNW.waves}` : `Night ${S.finale.night}/${FINALE_NIGHTS}`) : `${need.filter((q) => q[1]).length}/${need.length}`, sig);   /* 27 Dec (playtest): at the last level nothing said how the story ends; the Signal moves up to Now */
   const T = trophyList(), sv = legacySaved(), lq = lqSum(), lqD = lq && Object.keys((S.lq || {}).done || {}).length, gifts = (S.lvGifts || []).length;
   /* 24 Dec: the level's bar and its deeds, one row that opens the level screen */
   const lvRow = lq ? `<div class="phR tall" id="lvOpen" role="button"><span class="ic">⬆</span><span class="tx"><b>Level ${(S.lvl || 1) + 1}</b><small>${gifts ? 'A gift is waiting' : `${Math.min(lqD, lvPlan(lq.to || S.lvl + 1).need)}/${lvPlan(lq.to || S.lvl + 1).need} deeds`}</small></span><span class="v">${(rankConds() || []).every((r) => r.ok) ? 'Ready' : `${Math.floor(lq.tot)}/${lq.bar}`}</span>${ch}</div>` : '';
-  $('ib').innerHTML = `<div class="phSet phGoals">${signalReady() ? '<button class="act go phWide" id="gSignal">📻 Call for the convoy</button>' : ''}`
+  $('ib').innerHTML = `<div class="phSet phGoals">${signalReady() ? '<button class="act go phWide" id="gSignal">' + lnBtn() + '</button>' : ''}`
     + (now || lvRow || end ? sec('Now') + grp((end ? sigRow : '') + now + lvRow) : '') + sec(`Today · ${left()} h`) + grp(claims(G.daily, GOALS_DAILY, 'd')) + sec('This week') + grp(claims(G.weekly, GOALS_WEEKLY, 'w'))
     + sec('Long run') + grp((nDone < all.length ? fold('first', '🧭', 'First steps', `${nDone}/${all.length}`, all.filter((q) => !q.done).map((q) => line(q.desc, '')).join('') + doneRow(nDone)) : '')
       + fold('leg', '🏅', 'Legacy goals', `${legacyDone()}/${LEGACY.length}`, leg, 'Each ★ 15 ⚙ 10')
@@ -8578,7 +8583,7 @@ function showGoals() {
   const rows = first.map(([n, d, ok]) => `<div style="opacity:${ok ? .6 : 1}">${ok ? '✔' : '▶'} <b>${n}</b> — ${d}</div>`).join('')
     + GUIDE.map((g, i) => { const done = S.stage >= 2 && i < gi, cur = S.stage >= 2 && i === gi && !(S.guideW && lesOK()); return `<div style="opacity:${done ? .6 : cur ? 1 : .45};${cur ? 'border:1px solid #ffe38a;border-radius:4px;padding:3px;margin:2px 0' : ''}">${done ? '✔' : cur ? '▶' : '·'} <b>${g.name}</b> — ${g.desc}${cur ? `<br><small>${g.hint}</small><br><small>Reward: +${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown</small>` : ''}</div>`; }).join('');
   legacyCheck(); const lg = `<div class="card" style="margin-top:8px"><b>🏅 Legacy goals</b> <span class="sm">${legacyDone()}/${LEGACY.length} · ${DF().icon} ${DF().name}${modTag()}</span>${LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return `<div style="opacity:${d ? .6 : 1}">${d ? '✔' : g.icon} <b>${g.name}</b> — ${g.desc} <span class="sm">${d ? 'day ' + d : Math.min(a, b) + '/' + b}</span></div>`; }).join('')}<div class="sm">Each: +15 Renown, +10 scrap.</div></div>
-    <div class="card"><b>📻 The Signal</b><div class="sm">${S.won ? `The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.` : S.finale ? `Final stand under way: night ${S.finale.night} of ${FINALE_NIGHTS}. Hold out until dawn after night ${FINALE_NIGHTS}.` : `${S.signalAgain ? `The radio can call again from day ${S.signalAgain}. Finish` : `Reach Haven level ${finalLvl()} and finish`} ${LEGACY_NEED} legacy goals, build a Radio Tower with a running Generator, then call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending and your score. (Level ${S.lvl || 1}/${finalLvl()} · ${legacyDone()}/${LEGACY_NEED} goals · ${radioOk() ? '📻 radio on air' : world.buildings.some((b) => b.type === 'radio') ? '📻 radio needs power' : '📻 no Radio Tower yet'})`}</div>${signalReady() ? '<button class="act go" id="gSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
+    <div class="card"><b>📻 The Signal</b><div class="sm">${S.won ? `The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.` : S.finale ? `Final stand under way: night ${S.finale.night} of ${FINALE_NIGHTS}. Hold out until dawn after night ${FINALE_NIGHTS}.` : `${S.signalAgain ? `The radio can call again from day ${S.signalAgain}. Finish` : `Reach Haven level ${finalLvl()} and finish`} ${LEGACY_NEED} legacy goals, build a Radio Tower with a running Generator, then call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending and your score. (Level ${S.lvl || 1}/${finalLvl()} · ${legacyDone()}/${LEGACY_NEED} goals · ${radioOk() ? '📻 radio on air' : world.buildings.some((b) => b.type === 'radio') ? '📻 radio needs power' : '📻 no Radio Tower yet'})`}</div>${signalReady() ? '<button class="act go" id="gSignal" style="width:100%">' + lnBtn() + '</button>' : ''}</div>`;
   $('ib').innerHTML = goalsHtml() + (gi >= GUIDE.length ? lg + rows : rows + lg) + trophyCard() + legacyCard() + (S.mission ? `<br><b>Mission:</b> ${S.mission.name} — ${S.mission.desc} (${Math.floor(S.mission.progress)}/${S.mission.goal})` : '') + '<br><button class="act" id="gLog">📜 Event log</button>';
   showPanel(); $('gLog').onclick = showLog; { const tb = $('trOpen'); if (tb) tb.onclick = showTrophies; } { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } $('ib').querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => { const [t, id] = el.dataset.claim.split(':'), G = S.goals || {}, g = (t === 'd' ? G.daily : G.weekly || []).find((q) => q.id === id); claimGoal(g, t === 'd' ? GOALS_DAILY : GOALS_WEEKLY); showGoals(); }; }); const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); convoyAsk(); };
 }
@@ -9133,6 +9138,9 @@ const LOG_RULES = [
   [/^🌅 Dawn: (\d+) zombies/, '☀️', '$1 zombies walked off at dawn'],
   [/^A horde of (\d+) zombies comes at the Haven from the (.+?)\./, '🧟', 'Horde of $1, from the $2'],
   [/^(.+?) has appeared! /, '👑', '$1 came'],
+  [/^Wave (\d) of (\d)/, '🚨', 'Wave $1 of $2'],   /* the Loudest Night (15e) */
+  [/^New place\. (.+)$/, '🧭', 'New place: $1'],   /* the Channel 6 studio, Fort Harlan (21c, 21d) */
+  [/^From Fort Harlan's armory: (.+)\.$/, '🔫', 'Fort Harlan: $1'],
   [/^More of them are coming out of the dark/, '🧟', 'Another wave'],
   [/^With its leader dead/, '☠️', 'The horde broke'],
   [/^(\d+) zombies are coming to the fence from the (.+?)\./, '🧟', '$1 zombies, from the $2'],
@@ -9572,9 +9580,9 @@ const STORY = {
    auditor: with those counted the test towns were "busy" 86 to 99% of the time and nothing ever came). Nothing waits longer than 8 game hours: S.evWait (the day's
    event), S.updOwe (Update ready) and S.memOwe (Memories) count the looks, about 17 to the hour. */
 const FIGHT_MODES = new Set(['zattack', 'zrecover', 'zchase', 'zbreak', 'zbash', 'zdig', 'zleap', 'zfuse']);
-const townBusy = () => !!(S.finale && isNight()) || S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
+const townBusy = () => lastOn() || S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
 const fightNear = () => townBusy() || zInTown();   /* no big card now */
-const waitOver = (k) => { if (!S[k] || (townBusy() && (++S[k] < 134 || (S.finale && isNight())))) return false;   /* a final stand night is longer than the limit: it waits for the morning */
+const waitOver = (k) => { if (!S[k] || (townBusy() && (++S[k] < 134 || lastOn()))) return false;   /* a final stand night is longer than the limit: it waits for the morning */
   delete S[k]; return true; };
 function townEventTick() {
   if (tick % 24000 === 0 && tick > 0 && !(S.fd && S.day <= 2)) S.evWait = 1;   /* the first morning has its own card and its own visitor */
@@ -9629,7 +9637,8 @@ function showEventPopup(o) { if (testHas()) return;   /* the gun truck test: no 
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
-  if (S.cut || gtCtl() || ctOn()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
+  if (lnWaveOn()) { const i = eventQueue.findIndex((e) => !e.auto || e.encRef); if (i > 0) eventQueue.unshift(eventQueue.splice(i, 1)[0]); }   /* a card the player tapped for, or a trip's choice, passes the ones that wait */
+  if (S.cut || gtCtl() || ctOn() || (lnWaveOn() && eventQueue[0].auto && !eventQueue[0].encRef)) { clearTimeout(nextEventPopup.t);   /* in the Loudest Night only cards nobody tapped for wait; the player's own and a trip's choice still open */ nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
   if (eventQueue[0].calm && fightNear() && nowH() - (eventQueue[0].calmH ??= nowH()) >= 8) eventQueue[0].calm = false;   /* not for ever: a lone zombie in town is a fight too */
   if (eventQueue[0].calm && fightNear()) { const i = eventQueue.findIndex((q) => !q.calm); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); else { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; } }   /* 27 Dec (playtest): a Banner's party opened in the middle of an attack; it waits until the town is quiet */
   if (eventQueue[0].auto && layerUp()) { const i = eventQueue.findIndex((q) => !q.auto && !q.live && !(q.calm && fightNear())); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); }   /* a card the player asked for by a tap does not stand behind one that waits for the menu to close */
@@ -10265,7 +10274,7 @@ function roadHour() {
 }
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
-  const C = scStore(); slRoad();
+  const C = scStore(); slRoad(); c6Hour(); fhHour();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ["I heard you buried all your cans. That can't have been easy. Gran says you should all come over for dinner 🌿"]); }
@@ -10454,7 +10463,7 @@ const OPEN_ASK = {
   green2: { f: 'green', days: 2, label: 'Send 2 medicine', cost: () => ({ meds: 2 }), re: ['Did you find some medicine? The fever is still bad 🤒'], ok: (F) => !F.ally && !F.revenge, icon: '🌿', need: "June's sick child", act: 'Answer' },
   radio1: { days: 3, ok: () => true, icon: '📻', need: 'Radio signal', act: 'Listen', can: () => !askFight() && !!errandTeam('scout', 1).length },
 };
-const askFight = () => !!(S.finale && isNight()) || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));   /* nobody is sent out through a fight (as townBusy, but somebody lying down does not hold it back) */
+const askFight = () => lastOn() || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));   /* nobody is sent out through a fight (as townBusy, but somebody lying down does not hold it back) */
 const truceCost = () => 20 + 4 * (S.lvl || 1);
 function askOpen(k) { const d = (S.openAsk || {})[k], O = OPEN_ASK[k]; if (d == null || !O || (O.days && S.day > d + O.days)) return false; if (!O.f) return O.ok(); const F = facLive(O.f); return !!F && O.ok(F); }
 function askNo(k, re, cost) { if (re) return; if (cost) cost(); (S.openAsk = S.openAsk || {})[k] = S.day; }   /* the first no: what it costs, and the offer stays */
@@ -10516,7 +10525,7 @@ function serialize() { qrSweep();   /* 20h-quarantine.js */
   delete S.raidKeep; delete S.bossKeep;   /* owner, 22 Dec ("one and two": save the zombies): every zombie, raider and the boss is saved in zs (below); raidKeep and bossKeep are only read from older saves */
   const sv = S.sv.concat(trkSaved()).map((s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; if (s.mode === 'hospital' && s.careAt && world.buildings.includes(s.careAt)) o.careB = [s.careAt.x, s.careAt.y]; return o; });   /* 24 Dec bug hunt: careB: where a patient lies. Without it everyone came out as from the camp's tent (55% health) after a load */
   if (S.sh) shMemSave(S.sh);   /* 3D.302 a game saved with a squad inside keeps what they have done there */
-  const zs = zSave(); const { requests, sv: _sv, z: _z, sh: _sh, dig: _dig, ...rest } = S; if (trkRide().length) rest.veh = { ...rest.veh, [GT.k]: trkWear() };   /* in the middle of a drive: home, with the damage so far */ if (rest.truck && rest.truck.medics) rest.truck = { ...rest.truck, medics: rest.truck.medics.map(({ carrying, target, path, pathGoal, pathVer, arrG, ...m }) => m) };   /* 3D.306: a medic is saved without its links to people (it finds its patient again by carryId) */ if (rest.frnd) rest.frnd = frSave(rest.frnd); if (rest.qsq) rest.qsq = frSave(rest.qsq); if (_sh && !_sh.practice) { rest.shHome = _sh.units.filter((s) => !s.ally).map((s) => { const o = {}; for (const k in s) if (!SKIP.has(k) && k !== 'target' && k !== 'shHome') o[k] = s[k]; return o; }); rest.shLeft = { dest: _sh.dest, raid: _sh.raid || null, defend: _sh.defend || undefined, t: _sh.t }; try { const sn = shSnap(_sh); if (sn) rest.shSnap = sn; } catch (e) { console.warn('the fight could not be packed', e); } }   /* 3D.125: a practice squad is never saved into the town */   /* 3D.108 the people inside, and since 27 Dec the whole fight (shSnap, 19d): shHome is for when it can't be opened again */
+  const zs = zSave(); const { requests, sv: _sv, z: _z, sh: _sh, dig: _dig, ...rest } = S; if (trkRide().length) rest.veh = { ...rest.veh, [GT.k]: trkWear() };   /* in the middle of a drive: home, with the damage so far */ if (rest.truck && rest.truck.medics) rest.truck = { ...rest.truck, medics: rest.truck.medics.map(({ carrying, target, path, pathGoal, pathVer, arrG, ...m }) => m) };   /* 3D.306: a medic is saved without its links to people (it finds its patient again by carryId) */ if (rest.frnd) rest.frnd = frSave(rest.frnd); if (rest.qsq) rest.qsq = frSave(rest.qsq); if (rest.lnf) rest.lnf = frSave(rest.lnf); if (_sh && !_sh.practice) { rest.shHome = _sh.units.filter((s) => !s.ally).map((s) => { const o = {}; for (const k in s) if (!SKIP.has(k) && k !== 'target' && k !== 'shHome') o[k] = s[k]; return o; }); rest.shLeft = { dest: _sh.dest, raid: _sh.raid || null, defend: _sh.defend || undefined, t: _sh.t }; try { const sn = shSnap(_sh); if (sn) rest.shSnap = sn; } catch (e) { console.warn('the fight could not be packed', e); } }   /* 3D.125: a practice squad is never saved into the town */   /* 3D.108 the people inside, and since 27 Dec the whole fight (shSnap, 19d): shHome is for when it can't be opened again */
   return JSON.stringify({ sid: SID, version: VERSION, S: rest, sv, zs, roads: [...world.roads], walls: [...world.walls.values()].map((w) => [w.x, w.y, w.type, Math.round(w.hp), w.broken ? 1 : 0]), edges: edgesSave(), traps: [...trapMap().values()].map((t) => [t.x, t.y, t.type, t.ch]), buildings: (moving && !world.buildings.includes(moving) ? [...world.buildings, moving] : world.buildings).map((b) => ({ type: b.type, x: b.x, y: b.y, rot: (b.rot | 0) & 3, w: b.w, h: b.h, q: b.q, a: b.a, unpaid: !!b.unpaid, fire: b.fire || 0, burnt: !!b.burnt, rushT: b.rushT || 0, rushes: b.rushes || 0, staffId: b.staff ? b.staff.id : null, ...bKeep(b) })), cam: { x: cam.x, y: cam.y, z: cam.z }, time: Date.now() });
 }
 function writeKey(key, data) { try { localStorage.setItem(key, data); return true; } catch (e) { return e || new Error('blocked'); } }
@@ -10582,8 +10591,9 @@ function showFaction(k, back) { const FX = FACTIONS[k] || {}, V = RADIO_V[k] || 
   $('ib').innerHTML = `<div class="fcPg"><div class="fcH"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div><b>${esc(V.who || FX.name || k)}</b></div><em class="fcSt ${st}">${facWord(k)}</em></div>${k === 'foundry' && fac(k).took ? `<div class="fcB mv">${row(['🔨', `They have your ${fdNm(fac(k).took)}`])}</div>` : ''}${k === 'quar' && qrPage().length ? `<div class="fcB mv">${qrPage().map(row).join('')}</div>` : ''}${B.map(box).join('')}<div class="fcB mv">${row(['🙂', 'They like: ' + X.up])}${row(['😠', 'They hate: ' + X.down])}</div></div>`;
   $('ib').querySelectorAll('.fcTt[role]').forEach((e) => { e.onclick = () => { e.nextElementSibling.hidden = e.parentNode.classList.toggle('fold'); }; });
   showPanel(FX.name || 'Faction', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; }
-function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.length) return ''; const n = FAC5.filter((k) => facStand(k) === 'friend').length;
-  return `<div class="phCard fcF"><div class="fcT">Friends<i>${n} of ${FAC5.length}</i></div><div class="fcD">${FAC5.map((k) => { const st = facStand(k), FX = FACTIONS[k], V = RADIO_V[k] || {}; return `<span class="fcDot ${st || 'no'}" ${st ? `role="button" data-fc="${k}"` : ''}><u class="txAv" style="--txc:${st ? V.col || '#888' : '#555'}">${st ? FX.icon : '?'}</u>${st ? ({ green: 'Greenwater', foundry: 'Foundry', toll: 'Kings', quar: 'Army', helix: 'Helix' })[k] : '???'}</span>`; }).join('')}</div></div>`; }
+function facStrip() {   /* 28 Dec (owner: "will helix ever be the players friend if the player is trying to expose the true story?"): this row is who stands with the town on the Loudest Night, so the fifth is the small camps, not Helix */
+  const L5 = FAC5.filter((k) => k !== 'helix'), cp = lnCamps(), met = L5.filter((k) => facStand(k)); if (!met.length) return ''; const n = L5.filter((k) => facStand(k) === 'friend').length + (cp ? 1 : 0);
+  return `<div class="phCard fcF"><div class="fcT">Friends<i>${n} of ${L5.length + 1}</i></div><div class="fcD">${L5.map((k) => { const st = facStand(k), FX = FACTIONS[k], V = RADIO_V[k] || {}; return `<span class="fcDot ${st || 'no'}" ${st ? `role="button" data-fc="${k}"` : ''}><u class="txAv" style="--txc:${st ? V.col || '#888' : '#555'}">${st ? FX.icon : '?'}</u>${st ? ({ green: 'Greenwater', foundry: 'Foundry', toll: 'Kings', quar: 'Army', helix: 'Helix' })[k] : '???'}</span>`; }).join('')}<span class="fcDot ${cp ? 'friend' : 'no'}"><u class="txAv" style="--txc:${cp ? '#5a8fd0' : '#555'}">${cp ? '📺' : '?'}</u>${cp ? 'Camps' : '???'}</span></div></div>`; }
 /* 3D.483 bug B50: the Haven's row showed raw code for an app-installed card ("app: town|Marcus|how the Haven is doing.") and for the dawn photo.
    Every kind of message now has its own short preview */
 function hvPrev(hm) {
@@ -10634,9 +10644,9 @@ function showFiles(back) {
     const rows = got.map((t) => { const h = have(t.k), nw = fileNew(t.k); return `<div class="phR flRow" role="button" data-k="${t.k}">${fold('#4f8ff7')}<span class="tx"><b>${esc(t.n)}</b><small>${h} of ${t.p.length} found</small><i class="flBar"><i style="width:${Math.round(100 * h / t.p.length)}%"></i></i></span>${nw ? `<i class="flNew">${nw}</i>` : ''}${ch}</div>`; }).join('');
     const rest = D.length - got.length;
     const more = [['Drives', 'drv', 'Videos on drives you plugged in'], ['Phones', 'phn', 'Phones found on the dead'], ['Photos', 'pho', 'Photos the four send you']];
-    filesBox(`<div class="phSec">Papers · ${all} of ${tot}</div><div class="phCard">${rows}${rest ? `<div class="phR flRow flOff">${fold('#3a3d46')}<span class="tx"><b>${got.length ? rest + ' more folders' : 'No papers yet'}</b><small>${got.length ? 'not found yet' : 'Papers you find on trips are kept here'}</small></span></div>` : ''}</div>
+    filesBox(`<div class="phSec">Papers · ${all} of ${tot}</div><div class="phCard">${wpRow()}${rows}${rest ? `<div class="phR flRow flOff">${fold('#3a3d46')}<span class="tx"><b>${got.length ? rest + ' more folders' : 'No papers yet'}</b><small>${got.length ? 'not found yet' : 'Papers you find on trips are kept here'}</small></span></div>` : ''}</div>
       <div class="phSec">More</div><div class="phCard">${more.map(([n, k, s]) => `<div class="phR flRow" role="button" data-m="${n}">${fold({ drv: '#6b7180', phn: '#c9533f', pho: '#e09a32' }[k])}<span class="tx"><b>${n}</b><small>${k === 'phn' && phonesN() ? 'Who it was · ' + phonesN() + ' of ' + PHONE_ALL : 'None yet'}</small></span>${ch}</div>`).join('')}</div>`, 'Files', back);
-    $('ib').querySelectorAll('.flRow[data-k]').forEach((r) => { r.onclick = () => showFolder(r.dataset.k, back); });
+    $('ib').querySelectorAll('.flRow[data-k]').forEach((r) => { r.onclick = () => showFolder(r.dataset.k, back); }); wpWire();
     $('ib').querySelectorAll('.flRow[data-m]').forEach((r) => { const m = more.find((x) => x[0] === r.dataset.m); r.onclick = m[1] === 'phn' ? () => showPhones(back) : () => filesBox(`<div class="phCard"><div class="phR msEmpty">Nothing here yet. ${m[2]} are kept here.</div></div>`, m[0], () => showFiles(back), 'Files'); });
   });
 }
@@ -11309,6 +11319,101 @@ function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a bui
   } catch (e) { console.warn('load failed', e); return false; }
 }
 
+/* ---------------- the broadcast (the Loudest Night, step 2) ---------------- */
+/* Owner, 28 Dec, on the card "Build step 2 of the Loudest Night, the broadcast, as in the picture?": "Yes, build the broadcast"
+   (the plan: 25 Dec, "Yes, plan it this way"). In the phone look the button that called the convoy now asks "Broadcast tonight?".
+   A yes opens one sheet, "Through your tower", which plays by itself (owner, 28 Dec: "Yes, the shorter way"). The words are
+   22-STORY-TEXTS.md, "The broadcast": Moth opens, each proof the town holds is read and its chip lights (the contract, with Okafor's
+   own voice if the army is a friend; the memo, by Amy if she is in town, else by Moth with no name; Sunnyside's files), Moth closes,
+   then June, Hale and Rook's texts and Lena's line show in the same sheet (a faction that is gone, not met or an enemy sends nothing).
+   No call and no notification. One tap (Skip, or OK at the end) closes it and the night starts at once.
+   Not built here: Hal's tapes (line 4), who reads (Moth, Amy or nobody) and Amy's question: those scenes do not exist yet.
+   State: S.ln = { d, st: 'on' | 'done' }; a town loaded in the middle hears it again from the start. Check: tools/qa/broadcast_check.js */
+let LN = null;
+const lnOpen = () => !!(LN && $('lnBox')), lnBusy = () => !!(S.ln && S.ln.st !== 'done'), lnProof = (n) => !!((S.keyItems || {})['proof' + n]);
+const lnWord = (b, d, c) => (!phoneOn() ? c : wpDoor() ? d : b);   /* the ending's name in UI text: the broadcast, door to door (21e), or the old convoy in the glass look */
+const lnBtn = () => (!phoneOn() ? '📻 Call for the convoy' : wpDoor() ? '🚪 Door to door' : '📻 Broadcast');   /* the button on Goals and on the Radio Tower */
+const LN_TEXTS = [['green', 'June', 'About time, hon.'], ['foundry', 'Hale', 'All right. You proved it.'], ['toll', 'Rook', "whole valley knows now. guess I'm out of business"]];
+const lnTexts = () => LN_TEXTS.filter(([k]) => ['friend', 'neutral'].includes(facStand(k)));
+function lnScript() {   /* what is read tonight: [who, words, the proof it lights, said (true) or done (false)]; R: who reads it (21e) */
+  const R = wpReader(), L = [[R, "Evening. Tonight I'm coming to you through the Haven's tower, so the whole valley can hear this. I'm going to read you " + (wpProofs() >= 3 ? 'three pieces of paper' : wpProofs() === 2 ? 'two pieces of paper' : 'one piece of paper') + '.', 0, true]];
+  if (lnCamps()) L.unshift(['Hal, Channel 6', "I don't know who's still watching. I hope you're safe.", 0, true]);   /* his tape, played before the broadcast (21c) */
+  if (lnProof(1)) { L.push([R, `${R} reads the contract.`, 1, false]); if (facStand('quar') === 'friend') L.push(['Major Okafor', 'This is Major Okafor, Quarantine Command. The contract is real. I signed for those rations myself.', 1, true]); }
+  if (lnProof(2)) L.push(hvGone('Amy') ? ['Moth', "This is a memo from Helix. 'No data past eight years. Long-term risk: probably fine.'", 2, true] : ['Amy', "My name is Amy. I worked at Helix. This is a memo I signed. 'No data past eight years. Long-term risk: probably fine.'", 2, true]);
+  if (lnProof(3)) L.push([R, `${R} reads Sunnyside's files.`, 3, false]);
+  L.push([R, "So stop eating the cans. All of you. Greenwater's pickles help. I'm sorry it took me this long.", 0, true]); return L; }
+function lnAsk() {   /* from convoyAsk, in the phone look */
+  if (!signalReady() || lnBusy()) return; if (wpDoor()) return wpAsk(); const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length; tapT = performance.now();
+  showEventPopup({ title: '📻 BROADCAST NOW?', text: `The Loudest Night starts at once: three waves.${hurt ? `<br><b>${hurt} of your people ${hurt > 1 ? 'are' : 'is'} badly hurt.</b>` : ''}`, buttons: [{ label: 'Broadcast', rec: !hurt, fn: () => lnStart() }, { label: 'Not yet', rec: !!hurt }] }); }
+function lnStart() { if (!signalReady() || lnBusy()) return false; S.ln = { d: S.day, st: 'on' }; saveGame(); lnSheet(); return true; }
+/* Owner, 28 Dec ("There seems to be a lot of steps and notification going into it", then "Yes, the shorter way"): the sheet plays by itself, each line stays
+   long enough to read (lnPace); the friends' texts and Lena's line come in the same sheet, with no notification and no call to answer; one tap (Skip, then OK) closes it. */
+const lnPace = () => (LN && LN.i < LN.L.length ? Math.max(2600, Math.min(6000, 1800 + 28 * LN.L[LN.i][1].length)) : 2200);   /* ms a line stays: long enough to read it */
+function lnSheet() {
+  if (lnOpen() || !S.ln || S.ln.st !== 'on') return; closeP(); const L = lnScript(), T = lnTexts(), lena = !hvGone('Lena'), end = L.length + (T.length ? 1 : 0) + (lena ? 1 : 0) - 1; LN = { i: 0, L, T, lit: {}, end };
+  const box = document.createElement('div'); box.id = 'lnBox'; box.className = 'lnF';
+  box.innerHTML = `<div class="lnHd"><b>📻 Through your tower</b><span class="lnBars">${'<i></i>'.repeat(9)}</span></div><div class="lnChips">${[['Contract', 1], ['Memo', 2], ['Files', 3]].map(([t, n]) => `<span class="lnChip" data-n="${n}" data-t="${t}">${t}</span>`).join('')}</div><div class="lnLine"></div><div class="lnTx"></div><button class="lnGo">Skip</button>`;
+  document.body.appendChild(box); const draw = () => { const [who, t, n, said] = L[Math.min(LN.i, L.length - 1)]; if (n && LN.i < L.length) LN.lit[n] = 1;
+    box.querySelectorAll('.lnChip').forEach((c) => { const on = !!LN.lit[c.dataset.n]; c.classList.toggle('on', on); c.textContent = c.dataset.t + (on ? ' ✓' : ''); });
+    if (LN.i < L.length) box.querySelector('.lnLine').innerHTML = said ? `<small>${esc(who)}</small><p>${esc(t)}</p>` : `<p class="act">${esc(t)}</p>`;
+    const X = box.querySelector('.lnTx'); if (LN.i >= L.length && T.length && !X.querySelector('.lnT')) X.insertAdjacentHTML('beforeend', T.map(([, who2, t2]) => `<div class="lnT"><b>${esc(who2)}</b>${esc(t2)}</div>`).join(''));
+    if (LN.i >= end && lena && !X.querySelector('.lena')) X.insertAdjacentHTML('beforeend', `<div class="lnT lena"><b>Lena, from the tower</b>they can hear it. all of them. they're coming</div>`);
+    if (LN.i >= end) box.querySelector('.lnGo').textContent = 'OK'; };
+  const step = () => { if (!LN || !box.isConnected) return; if (LN.i < end) { LN.i++; draw(); } if (LN.i < end) LN.tm = setTimeout(step, lnPace()); };
+  box.querySelector('.lnGo').onclick = () => { if (LN) clearTimeout(LN.tm); lnHeard(); };
+  draw(); LN.tm = setTimeout(step, lnPace()); if (typeof SFX === 'function') SFX('radio'); }
+function lnHeard() {   /* it has been read: the texts are kept in Messages without a sound, and the night starts at once */
+  const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return;
+  for (const [k, , t] of T) { const F = fac(k); if ((F.msgs || []).some((m) => m.t === t)) continue; txLog(k, 'them', t); F.un = (F.un || 0) + 1; }   /* once, also on a second broadcast */ S.ln = { d: S.ln.d, st: 'done' }; if (!lnNight()) { S.ln = null; say('The tower has no power.', true); } ui(); }
+function lnTick() {   /* each tick: the friends at the fence, the next wave; the sheet again after a load */
+  lnFriendsTick(); if (tick % 20) return; lnWaveTick(); lnPill(); if (S.ln && S.ln.st === 'on' && !S.finale && !S.won && !lnOpen() && !modalOpen && !titleOn) lnSheet(); }
+/* ---------------- one night in three waves (the Loudest Night, step 3) ----------------
+   Owner, 28 Dec, on the card "Build step 3, one night in three waves, as in the picture?": "Yes, build the waves". In the phone look this
+   takes the place of the three nights of waiting for a convoy. S.finale = { ln: 1, day, wave: 0..3, night (= wave, for finaleTick's boost), q, lost0, pop0, t0 }.
+   Wave 1 comes at once when the broadcast is closed, whatever the hour. The next wave comes when the wall is clear: no waiting. So that the night
+   cannot outlast itself, wave 2 comes by three game hours in and wave 3 by six at the latest, and the win by twelve. Each wave is the size the old night of that number was, with its bosses.
+   A friend's fighters arrive as each wave starts (S.lnf, guests at the fence run by 20b's frAI: they are not residents, the dead do not hunt them, a badly
+   hurt one walks off). Who: Greenwater, the Toll Kings, the Foundry, the army, in that order, each only while a friend; never Helix (owner, 28 Dec:
+   "will helix ever be the players friend if the player is trying to expose the true story?"). When wave 3 is cleared the town has won. One sign only: the 'Wave 1 of 3' marker, which changes by itself; no banners, no lines for the friends, no boss cards. If fewer than
+   half are left the wall has fallen: the night ends, the friends go home, the game goes on and the town can broadcast again in five days. */
+const LNW = { waves: 3, late: 3, beat: 240, again: 5 };
+const LN_FRIENDS = { green: { word: 'medics', who: [['Rosa', 'Medic', 'crossbow'], ['Abe', 'Medic', 'bow']] }, toll: { word: 'riders', who: [['Jax', 'Scavenger', 'machete'], ['Mo', 'Scavenger', 'nailbat'], ['Dee', 'Scavenger', 'machete'], ['Finn', 'Scavenger', 'crowbar']] },
+  foundry: { word: 'smiths', who: [['Bram', 'Mechanic', 'sledge'], ['Ida', 'Mechanic', 'crowbar']] }, quar: { word: 'soldiers', who: [['Cpl. Reyes', 'Guard', 'rifle'], ['Pvt. Shaw', 'Guard', 'rifle'], ['Pvt. Diaz', 'Guard', 'rifle']] },
+  camps: { word: 'from the camps', who: [['Nell', 'Farmer', 'shotgun'], ['Tom', 'Scavenger', 'axe'], ['Wes', 'Farmer', 'pitchfork']] } };   /* the small camps: only with Hal's tapes on the radio (lnCamps) */
+const lnCamps = () => typeof chose === 'function' && chose('ch6') === 'radio' && chose('paper') !== 'amy';   /* the small camps come once Hal's tapes went to the radio (the Channel 6 studio, 21c) */
+const lnFriendList = () => Object.keys(LN_FRIENDS).filter((k) => (k === 'camps' ? lnCamps() : facStand(k) === 'friend'));
+const lnWaveOn = () => !!(S.finale && S.finale.ln);
+const lnLeft = () => S.z.filter((z) => z.hp > 0 && !z.escaped && (z.human ? z.pg : z.mob || z.type === 'boss')).length + ((S.finale && S.finale.q) || []).length;
+function lnNight() {   /* Lena's call is over: the night is on its way */
+  if (!signalReady()) { saveGame(); return false; } S.finale = { ln: 1, door: S.ln && S.ln.door ? 1 : 0, day: S.day, wave: 0, night: 0, hrs: 0, q: [], lost0: (S.fallen || []).length, pop0: popAll() }; S.nextBoss = Math.max(S.nextBoss, S.day + 4);
+  lnWave(1); saveGame(); return true; }   /* at once, whatever the hour (owner, 28 Dec: the shorter way) */
+function lnWave(k) { const f = S.finale; if (!f || !f.ln || k > LNW.waves || f.wave >= k) return; f.wave = f.night = k; f.t0 = tick; f.boost = 1 + .15 * k;
+  if (f.door) wpWave(k);   /* door to door: Penhallow's guards, not the dead (21e) */
+  else { const n = Math.round((12 + 6 * k + Math.floor(hDay() / 3)) * DF().count); f.q = [...(f.q || []), ...Array(n).fill(null), ...Array(2 * k).fill('brute'), ...Array(k).fill('spitter')]; if (k >= 2) spawnBoss(null, true); if (k >= LNW.waves) spawnBoss(); }
+  if (k === 1) { const m = S.sv.find((q) => q.name.split(' ')[0] === hvBy('Marcus') && q.hp > 0 && q.mode !== 'away'); if (m) frSay(m, 'Three waves. Each one bigger. Nobody leaves the wall.'); }   /* a bubble over him, no notification */
+  lnMark();
+  const L = lnFriendList(), come = k < LNW.waves ? L.slice(k - 1, k) : L.slice(k - 1); for (const fk of come) lnFriends(fk); saveGame(); }
+function lnMark() { if (alerts.has('finale')) return; note('critical', `Wave ${S.finale.wave} of ${LNW.waves}`, { key: 'finale', icon: '🚨', threats: true, live: () => lnWaveOn() && !S.won, dyn: () => `Wave ${S.finale ? S.finale.wave : LNW.waves} of ${LNW.waves} · ${lnLeft()} left` }); }   /* the one sign of the night; it changes by itself */
+const LN_HELD = [];   /* news that came in the night, shown after it (05-alerts.js notif); at most the last four */
+function lnPill() {   /* the wave, in sight: one small pill under the top bar, gone with the night */
+  let e = $('lnPill'); if (!lnWaveOn() || !S.finale.wave || S.won) { if (e) e.remove(); if (!lnWaveOn() && LN_HELD.length) for (const a of LN_HELD.splice(0)) notif(...a); return; } if (!e) { e = document.createElement('div'); e.id = 'lnPill'; document.body.appendChild(e); } const t = `Wave ${S.finale.wave} of ${LNW.waves}`; if (e.textContent !== t) e.textContent = t; }
+function lnFriends(fk) {   /* this friend's fighters walk in from the road and stand inside the fence, where the dead press */
+  const D = LN_FRIENDS[fk]; if (!D) return; const G = S.lnf || (S.lnf = { leg: 'stay', ppl: [] }); if (G.ppl.some((q) => q.fk === fk)) return; G.leg = 'stay';
+  const P = frPosts(), r = frRoad(), armed = fk === 'quar' && fhArmed(), lv = Math.max(3, Math.min(14, (S.lvl || 1) - 2)) + (armed ? 3 : 0), n0 = G.ppl.length;
+  D.who.forEach(([nm, job, wpn], i) => { const q = mk(nm, job, lv, 0, 0, n0 + i), st = P[(n0 + i) % 3]; G.ppl.push({ ...q, id: Math.max(96000, ...G.ppl.map((p) => p.id || 0)) + 1, human: true, frnd: true, fk, eq: { weapon: armed && ITEMS.assault ? 'assault' : ITEMS[wpn] ? wpn : 'bat', armor: null, head: null, acc: null }, hp: q.max, post: null, stand: { x: st.x + (Math.floor((n0 + i) / 3) % 2 ? .6 : 0), y: st.y + Math.floor((n0 + i) / 3) * .5 }, w: { x: r.x - i * .5, y: r.y + (i % 2) * .4 }, mode: 'free', stateTicks: 0, target: null, path: null, moving: false }); });
+ }   /* no line: they just walk in */
+function lnFriendsTick() { const G = S.lnf; if (!G) return; if (!lnWaveOn() && G.leg !== 'out') G.leg = 'out';
+  if (G.leg === 'stay' && tick % 180 === 0) for (const fk of new Set(G.ppl.map((q) => q.fk))) frShift({ ppl: G.ppl.filter((q) => q.fk === fk).slice(0, 3) });
+  const r = frRoad(); for (const q of G.ppl) frAI(q, G, r); G.ppl = G.ppl.filter((q) => !q.gone); if (!G.ppl.length) S.lnf = null; }
+function lnWaveTick() {   /* from lnTick: the next wave as soon as the wall is clear */
+  const f = S.finale; if (!f || !f.ln || !f.wave || S.won) return; lnMark(); if (tick - (f.t0 || 0) < LNW.beat || lnLeft()) return; if (f.wave < LNW.waves) lnWave(f.wave + 1); else lnWon(); }
+function lnWon() { const f = S.finale; if (!f || !f.ln || S.won) return; f.q = []; for (const z of S.z) if (z.pg) { z.hp = 0; z.escaped = true; } winGame(); }   /* the ending screen carries Lena's and Amy's lines (17b) */
+function lnHour() {   /* from finaleHour, each game hour of the night */
+  const f = S.finale; if (!f || !f.ln || S.won) return; f.hrs = (f.hrs || 0) + 1;
+  const alive = popAll(), need = Math.ceil((f.pop0 || 2) / 2), up = S.sv.filter((s) => s.hp > 0 && !['down', 'hospital'].includes(s.mode)).length;
+  if (alive < need || !up) {   /* nobody standing is a fallen wall too (audit, 31 Dec) */ S.finale = null; S.ln = null; S.signalAgain = S.day + LNW.again; S.z.forEach((z) => { if (z.mob) z.siege = false; if (!z.human && (z.type === 'boss' || z.boss || z.mob)) { z.hp = 0; z.escaped = true; } if (z.pg) { z.hp = 0; z.escaped = true; } }); S.bossOn = null; S.mobLeft = 0; alerts.delete('finale');   /* the bosses came with no card: they go with the night (audit) */ renderAlerts(); saveGame(); showEventPopup({ title: '🚨 THE WALL FELL', text: `Too few are left to hold it.<br>${lnWord("You can broadcast again", "You can try again", "You can call again")} from day ${S.signalAgain}.` }); return; }
+  if (f.wave < LNW.waves && f.hrs >= LNW.late * f.wave) lnWave(f.wave + 1);   /* so the night cannot outlast itself: the next wave after three hours at the latest */
+  else if (f.wave >= LNW.waves && f.hrs >= LNW.late * (LNW.waves + 1)) lnWon(); }
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
 const RARITY = { common: { n: 'Common', c: '#c9b8a4', o: 0 }, uncommon: { n: 'Uncommon', c: '#7cc95a', o: 1 }, rare: { n: 'Rare', c: '#5aa8f0', o: 2 }, epic: { n: 'Epic', c: '#b072f0', o: 3 } };
 const RES_RAR = { food: 'common', water: 'common', wood: 'common', stone: 'common', mat: 'common', cloth: 'uncommon', meds: 'rare', fuel: 'rare', ammo: 'uncommon' };
@@ -11572,7 +11677,7 @@ function startExpedition0(destId, riskId, ids) {
   const ms = (ids || []).map((id) => S.sv.find((q) => q.id === id)).filter(Boolean);
   if (!ms.length) return { ok: false, why: 'Pick at least one survivor' }; if (ms.length > expMax()) return { ok: false, why: 'A squad is at most ' + expMax() };
   if (S.sv.length - ms.length < EXP_HOME_MIN) return { ok: false, why: `Keep at least ${EXP_HOME_MIN} survivors at home` };
-  if (ms.some((q) => q.hp <= 0 || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode))) return { ok: false, why: (ms.find((q) => q.hp <= 0 || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode)) || {}).name + ' is hurt or busy' };
+  if (ms.some((q) => q.hp <= 0 || q.hwW || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode))) return { ok: false, why: (ms.find((q) => q.hp <= 0 || q.hwW || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode)) || {}).name + ' is hurt or busy' };
   const pv = expPreview(destId, riskId, ms), take = (k, n) => { const g = Math.min(S[k], n); S[k] -= g; (S.tripUse = (S.tripUse || []).filter((q) => q.d > S.day - 3)).push({ d: S.day, k, v: g }); return g; };   /* 3D.162 remembered for the forecast */
   if ((d.stronghold) && SH_DEFS[destId]) { if (S.sh) return { ok: false, why: 'A squad is already inside a stronghold' }; if ((S.shTryDay || {})[destId] === S.day) return { ok: false, why: 'The squad was beaten back from there today: try again tomorrow' };   /* 24 Dec bug hunt: asked before the food and water are taken, not after */ take('food', pv.need); take('water', pv.need); return startStronghold(destId, ids, { goal: expSel.goal }); }   /* 3D.108 */
   take('food', pv.need); take('water', pv.need);
@@ -11785,7 +11890,7 @@ function encPopup(t) {
   showEventPopup({ encRef: en, valid: () => !!S.trip && S.trip.enc === en, title: E.title, text: `<div class="tpC${pz ? ' pz' : ''}">${pz ? pzPic(t.prize) + (t.prize.k === 'person' && newRoom() > 0 ? '' : `<small>${pzWhy(t.prize)}</small>`) : ''}<p>${E.text}</p>${tpFaces(t)}</div>`, buttons: encButtons(t) });
 }
 function tripUpdate(now = (expNow())) {
-  const t = S.trip; if (!t) return;
+  const t = S.trip; if (!t) return; c6Trip(); fhTrip();
   if (t.phase === 'out') {
     let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expAllLost(t); expFinish(false); return; }   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle */ }
     if (t.phase === 'out' && t.stage >= EXP_STAGES) { t.phase = 'back'; t.home = true; t.backFrom = now; t.backPos = 1; t.backAt = now + t.dur * EXP_HOME; t.log.push('Heading home with the loot.'); }
@@ -11800,7 +11905,7 @@ function expAllLost(t) {   /* 25 Dec bug hunt: nobody came back, so nothing they
   if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
 }
 function expFinish(recalled) {
-  const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
+  const t = S.trip; if (!t) return; if (t.dest === 'channel6') c6Home(); if (t.dest === 'harlan') fhHome(); if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
   if (recalled && t.risk !== 'low') for (const m of [...t.members]) if (Math.random() < EXP_BACK_DEATH * expRiskMult(t))   /* 3D.171 owner: low risk never kills (stage death 0 too) */ { t.members.splice(t.members.indexOf(m), 1); t.lost.push(m.name); (t.lostSv = t.lostSv || []).push(m); t.log.push(`${m.name} fell on the way home.`); }
   if (!t.members.length) expAllLost(t);   /* 25 Dec audit: the last of them fell on the way home */
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,
@@ -12006,7 +12111,7 @@ function trophyList() {
   for (const x of S.nemLog || []) out.push({ k: 'nem', icon: '💀', name: x.nm, sub: 'It got away ' + nemTimes(x.n), n: 1, d: x.d, how: '' });   /* the bosses that came back and were beaten */
   out.push({ k: 'crisis', icon: '🏅', name: 'Crises', sub: 'Weathered', n: S.medals || 0, how: 'Come through a town crisis' });
   out.push({ k: 'banner', icon: '🏴', name: 'Banners', sub: 'Earned', n: (S.banners || []).length, how: 'Earn a Banner' });
-  out.push({ k: 'convoy', icon: '🚚', name: 'The Convoy', sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: 'Call the convoy and hold out' });
+  out.push({ k: 'convoy', icon: '🚚', name: S.won ? (S.won.door ? 'Door to Door' : S.won.ln ? 'The Loudest Night' : 'The Convoy') : lnWord('The Loudest Night', 'Door to Door', 'The Convoy'), sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: lnWord('Broadcast and hold the wall', 'Carry the proof and hold the wall', 'Call the convoy and hold out') });
   return out;
 }
 /* 3D.399 (W249, phone idea 11; owner, 28 Nov: "then do the wallet" … "Do it like you suggested"): More → Wallet, the trophies as cards in a stack
@@ -12024,7 +12129,7 @@ function walStory(t) {
   if (t.k === 'boss') return `${t.n} Mutant Boss${t.n > 1 ? 'es' : ''} put down. ${WAL_JOKE.boss}`;
   if (t.k === 'crisis') return `${t.n} town crisis${t.n > 1 ? 'es' : ''} weathered. ${WAL_JOKE.crisis}`;
   if (t.k === 'banner') return `${t.n} Banner${t.n > 1 ? 's' : ''} raised over the Haven. ${WAL_JOKE.banner}`;
-  if (t.k === 'convoy') return `The convoy was called and the Haven held out. ${WAL_JOKE.convoy}`;
+  if (t.k === 'convoy') return phoneOn() ? 'The valley was told and the Haven held.' : `The convoy was called and the Haven held out. ${WAL_JOKE.convoy}`;
   return t.how + '.';
 }
 function walWon(t) {   /* the days we know; otherwise the count */
@@ -12170,7 +12275,7 @@ function showEnding(o = {}) {
   const face = (n, pic, cls = '') => `<div class="enP ${cls}">${pic}<span>${esc(n.split(' ')[0])}</span></div>`, ini = (n) => `<b class="enI">${esc(n[0] || '?')}</b>`;
   const st = [['Zombies put down', S.kills || 0], ['Bosses beaten', S.bossKills || 0], ['Buildings', world.buildings.length], ['Score', W.score]].filter((x) => x[1] != null);
   const box = document.createElement('div'); box.id = 'endBox'; box.setAttribute('role', 'dialog');
-  box.innerHTML = `<div class="enIn"><div class="enHd"><small>${esc(S.townName || 'The Haven')}</small><h1>Held out for ${W.day} days</h1><p>The convoy rolls in at dawn.</p></div>`
+  box.innerHTML = `<div class="enIn"><div class="enHd"><small>${esc(S.townName || 'The Haven')}</small><h1>Held out for ${W.day} days</h1><p>${W.door ? 'The quiet valley.' : W.ln ? 'The whole valley heard it.' : 'The convoy rolls in at dawn.'}</p>${W.ln && !W.door ? `<p class="enSay">${[['Lena', 'well. everybody knows now'], ['Amy', 'Good.']].filter(([n]) => !hvGone(n)).concat(W.amy ? [['Moth', "I should have been the one to read it. I'm the one who sold it to you."]] : []).map(([n, l]) => `<b>${n}</b> ${l}`).join('<br>')}</p>` : ''}</div>`
     + `<h2>Who made it <i>${made.length + kids.length}</i></h2><div class="enG">${made.map((q) => face(q.name, pplFace(q))).join('')}${kids.map((k) => face(k.name, ini(k.name), 'kid')).join('')}</div>`
     + `<h2>Who was lost <i>${lost.length}</i></h2>${lost.length ? `<div class="enL">${lost.map((f) => `<div><b>${esc(f.name)}</b><span>${esc(f.job || '')}${f.day ? ', day ' + f.day : ''}</span></div>`).join('')}</div>` : '<p class="enNo">Nobody.</p>'}`
     + `<div class="enS">${st.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>${o.note ? `<p class="enNo">${esc(o.note)}</p>` : ''}</div><div class="enB"><button class="act go" id="enGo">Keep playing</button></div>`;
@@ -13137,7 +13242,7 @@ function startStronghold(destId, ids, opts = {}) {
   if (!opts.practice && (S.shKO || {})[destId] === S.day) return { ok: false, why: 'The squad is still getting over it: back tomorrow' };   /* overnight 20 Dec: after a knockout (set only in the Stronghold test) */
   if (!opts.practice && !opts.defend && (S.shTryDay || {})[destId] === S.day) return { ok: false, why: 'The squad was beaten back from there today: try again tomorrow' };   /* 3D.125 the loss cooldown was recorded but never read */
   if (!opts.practice && shSecured(destId)) return { ok: false, why: 'That place is secured: nothing is left to fight there' };
-  const lvl = Math.max(1, Math.min(20, opts.lv || (!opts.practice && shMemLvl(destId)) || S.lvl || 1)), plan = D.raid ? null : shMakePlan(destId, lvl); if (plan) shSetPlan(plan); else shUseLayout(destId); const cap = shCap(!!D.raid); const ms = (ids || []).map((id) => S.sv.find((q) => q.id === id)).filter(Boolean).slice(0, opts.practice ? 8 : cap);
+  const lvl = Math.max(1, Math.min(20, opts.lv || (!opts.practice && shMemLvl(destId)) || S.lvl || 1)), plan = D.raid ? null : shMakePlan(destId, lvl); if (plan) shSetPlan(plan); else shUseLayout(destId); const cap = shCap(!!D.raid); const ms = (ids || []).map((id) => S.sv.find((q) => q.id === id)).filter((q) => q && !q.hwW).slice(0, opts.practice ? 8 : cap);
   if (!ms.length) return { ok: false, why: 'Pick at least one survivor' };
   { const home = (ids || []).map((id) => S.sv.find((q) => q.id === id)).filter((q) => q && !ms.includes(q)); if (home.length && !opts.practice) note('important', `Only ${ms.length} fit through: ${home.map((q) => q.name).join(', ')} stayed home.`); }   /* 3D.169 round 2: the extra person was left out with no word */
   for (const q of ms) { releasePost(q); for (const z of S.z) if (z.target === q) { z.target = null; z.mode = 'idle'; } if (selected && selected.ref === q) { selected = null; closeP(); } }
@@ -16397,7 +16502,7 @@ function qrTest() { const F = fac('quar'); Object.assign(F, { met: true, ally: f
 const HW = { gap: 5, calm: 9, eve: 18, loud: 10, main: 700, lie: 40, reach: 2.2, back: 4.6, bell: 3, after: 900, sad: 35, take: 3, keep: 3, walk: 1.1, send: 6, end: 4, come: 900, stay: 3200, wait: 5200, last: 1200, ren: 8, hp: .55 };   /* gap: days between two such nights in an unhappy town; a happy one gets calm more (14). main: ticks after 21:00. lie: ticks between two that lie down. bell: so many inside before he rings. sad: happiness below this follows the bell. stay, wait: so long the hearse stands there with somebody in it, and with nobody yet (a big town is a long walk). keep: so many always stay. hp: he is no fighter: share of a raid leader's health (measured 30 Dec, only the two buttons pressed from the bell on, nobody steered: 11 of 24 nights won; with all of his health and four people 2 of 12) */
 const hwF = () => (S.fac || {}).hollow, hwOn = () => !!(S.hw && S.hw.on), hwLead = () => S.z.find((z) => z.shep && z.hp > 0 && !z.escaped), hwNames = (L) => { const n = L.map((q) => q.name.split(' ')[0]); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
 const hwToday = () => { const F = hwF(); return !!S.hw || !!(F && F.met && !(F.goneUntil > S.day) && (F.nightAt === S.day || F.nightDid === S.day)); };   /* one big thing at a time */
-const hwMay = () => !bossTonight() && !bossNear() && !quietOn() && !graceOn() && !dhToday() && !S.finale && !S.crisis && !(S.hx && S.hx.on) && ((S.fac || {}).helix || {}).stalkAt !== S.day && !S.z.some((z) => z.human && z.hp > 0 && !z.escaped);
+const hwMay = () => !bossTonight() && !bossNear() && !quietOn() && !graceOn() && !dhToday() && !S.finale && !lnBusy() && !(S.ln && S.ln.d === S.day) && !S.crisis && !(S.hx && S.hx.on) && ((S.fac || {}).helix || {}).stalkAt !== S.day && !S.z.some((z) => z.human && z.hp > 0 && !z.escaped);
 const hwEdge = () => { const H = S.hw; return H && H.e ? Wd.edgeAt(world, ...H.e) : null; };
 
 /* ---- the weakest spot ---- */
@@ -16849,6 +16954,99 @@ function sqWire(dest, ids) {
   all('sq', (i) => { expSel.sqAt = i; sqLoad(S.squads[i]); sqAgain(); }); all('sqx', (i) => { expSel.sqDel = i; sqAgain(true); }); all('sqy', (i) => { S.squads.splice(i, 1); expSel.sqAt = null; saveGame(); sqAgain(true); });
   all('sqadd', () => $('sqLs').scrollIntoView({ block: 'start', behavior: 'smooth' }));
 }
+/* ---------------- the Channel 6 studio (level 12; the Loudest Night, step 4, scene 1) ---------------- */
+/* Owner, 28 Dec, on the card "Build the Channel 6 studio as in the picture?": "Yes, build it". An extra place to explore: one trip, one call,
+   one fight, one choice. The words are 22-STORY-TEXTS.md, "The Channel 6 studio". At level 12 the place comes on the map. On the first trip
+   there Lena calls from inside, Hal is a fight on the trip like any other (a card with odds), the two
+   papers (Hal's desk diary ch6.4, the note on the door ch6.5) go into Files, and Lena asks once: the tapes to the radio (Hal is heard before
+   the broadcast and the small camps come on the Loudest Night, 15e; the army's trust cools) or day 9 to Okafor (the army's trust; the camps
+   don't come). After that it is a place to search like any other. Not built: Vance coming for the tapes when the army is an enemy, and
+   Okafor's squad at the gate "for good" (her soldiers come on the Loudest Night when the army is a friend, as before).
+   State: S.sc.c6 = { st: 0 known, 1 the call rang, 2 Hal's card is open, 3 asked }; the answer is chose('ch6') = 'radio' | 'okafor'. Check: tools/qa/channel6_check.js */
+const C6_LVL = 12, C6_COOL = 15, C6_TRUST = 40;
+EXP_DEFS.channel6 = { name: 'Channel 6 Studio', icon: '📺', desc: 'Cameras, cables and a canteen of tins. On air for ninety-six days.', risks: ['medium', 'high'], lock: () => ((S.lvl || 1) >= C6_LVL ? '' : 'Needs Haven level ' + C6_LVL), loot: { mat: [2, 4], cloth: [1, 2], fuel: [1, 2] }, gear: 1.5, lines: ['The squad forces the stage door.', 'Studio B is stacked with pallets of tins.', 'The cameras still have their red lights on.'] };
+VM_P.channel6 = [204, 188, 'radio']; VM_SHORT.channel6 = 'Channel 6';
+const C6_HAL = '<img src="assets/phone/call/c6_hal.webp" alt="" width="120" height="120" draggable="false" style="display:block;margin:0 auto 6px;border-radius:16px">';   /* the pictures: 39-ITEM-ART.md 2.5, C6 and C7 (made 28 Dec) */
+LIVE_CALLS.ch6 = { who: 'Lena', where: 'Channel 6 studio', len: 8, src: null, still: [[0, 'c6_studio']], cap: [{ at: .5, t: "this is the tv station. the newsreader, hal, stayed on air here alone after everyone left. he marked every day on the wall. ninety-six" }] };
+EXP_ENC.hal = { title: '📺 HAL', text: C6_HAL + "Hal, the newsreader. He is one of the dead now.", opts: [
+  { id: 'fight', label: 'Put him down', chk: 'fight', win: { item: 1, xp: 6 }, fail: 'hurt2', winT: 'Hal is at rest. {got}', failT: 'Hal went down hard: {who} got hurt.' },
+  { id: 'leave', label: 'Shut the door on him', safe: true, winT: 'The squad shut the studio door on Hal.' }] };
+const c6Store = () => scStore().c6 || null, c6Done = () => !!chose('ch6');
+function c6Hour() {   /* from slHour: at level 12 the studio comes on the map, once */
+  const C = scStore(); if (C.c6 || (S.lvl || 1) < C6_LVL || S.finale) return; C.c6 = { st: 0 }; vmKnow('channel6'); news('explore', 'New place', 'Channel 6 Studio', () => showExplore()); }
+function c6Trip() {   /* from tripUpdate: the first trip to the studio carries the scene */
+  const t = S.trip, C = scStore(), G = C.c6; if (!phoneOn() || !t || t.dest !== 'channel6' || c6Done() || C.ask || lnWaveOn() || !t.members.length) return; const c = G || (C.c6 = { st: 0 });
+  if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 2 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (c6Home) */
+  if (c.st === 0 && t.stage >= 1) { c.st = 1; if (!c.rang && !hvGone('Lena')) { c.rang = 1; liveCall('ch6'); } return; }
+  if (c.st === 1) {   /* straight after the call */ c.st = 2; if (expEncounter(t, 'hal')) encPopup(t); return; }
+  if (c.st === 2) { c.st = 3; fileAdd('ch6', 4); fileAdd('ch6', 5); t.log.push("Hal's desk diary and the note on his door are in Files."); slAsk('ch6'); } }
+function c6Home() { const c = c6Store(); if (c && !c6Done() && c.st && c.st < 3) c.st = 0; }   /* the squad came home before the end: the next trip there carries on (the call rings once) */
+const c6Army = (n) => { const F = fac('quar'); F.att = Math.max(-100, Math.min(100, (F.att || 0) + n)); };
+SL_ASK.ch6 = () => { const who = hvBy('Lena'), army = facStand('quar'), far = army === 'friend' || (fac('quar').att || 0) + C6_TRUST >= 50;
+  return { who, sub: 'From the Channel 6 studio, to you', lines: [[who, 'the radio man would play every one of these. or we give day 9 to okafor and make her look at what her army did. your call']], opts: [
+    { id: 'radio', label: '"Give the tapes to the radio."', gain: chose('paper') === 'amy' ? 'The small camps come, if Moth reads' : chose('paper') === 'nobody' ? 'The small camps stand with you' : 'The small camps come on the Loudest Night', lose: army ? "The army's trust cools" : '', fn: () => { if (facStand('quar')) c6Army(-C6_COOL); } },
+    { id: 'okafor', label: '"Give day 9 to Okafor."', gain: far && army !== 'enemy' ? "The army's trust. Her squad on the Loudest Night" : "The army's trust", lose: "The camps don't come", fn: () => { const F = fac('quar'); F.met = true; c6Army(C6_TRUST); } }] }; };
+/* ---------------- Fort Harlan (level 14; the Loudest Night, step 4, scene 2) ---------------- */
+/* Owner, 28 Dec, on the card "Build Fort Harlan as in the picture?": "Yes, build it". The same shape as the Channel 6 studio (21c): at level 14
+   the place comes on the map; on the first trip there the patrol is a card with odds, Marcus calls from the chapel, the mess
+   card goes into Files, and Marcus asks once about the armory. The words are 22-STORY-TEXTS.md, "Fort Harlan". The second answer goes by
+   where the town stands with the army: not an enemy: "Take all of it" (the guns; the army turns on the town) or "Tell Okafor it's here" (a
+   third, and her soldiers are better armed on the Loudest Night, 15e); an enemy: "Take all of it" (the guns; Vance comes within the week)
+   or "Blow it up" (the army's raids are weaker from then on, spawnRaid). Not built: the General's order and the list of witnesses as papers
+   (nobody has written them yet).
+   State: S.sc.fh = { st: 0 known, 1 the patrol's card, 2 the call rang, 3 asked }; chose('harlan') = 'take' | 'tell' | 'blow'. Check: tools/qa/fort_harlan_check.js */
+const FH_LVL = 14, FH_ALL = { assault: 3, rifle: 3, smg: 2, ammo: 120 }, FH_THIRD = { assault: 1, rifle: 1, ammo: 40 }, FH_WEAK = .75, FH_VANCE = 4;
+EXP_DEFS.harlan = { name: 'Fort Harlan', icon: '⛔', desc: 'An army base the army does not talk about. Nobody goes to Harlan.', risks: ['high'], lock: () => ((S.lvl || 1) >= FH_LVL ? '' : 'Needs Haven level ' + FH_LVL), loot: { ammo: [8, 12], meds: [1, 2], mat: [2, 4] }, gear: 2.5, lines: ['A sign on the gate: by order of the General.', 'Dead soldiers walk their rounds, in step.', 'The chapel doors are strapped shut.'] };
+VM_P.harlan = [300, 62, 'shield']; VM_SHORT.harlan = 'Fort Harlan';
+LIVE_CALLS.harlan = { who: 'Marcus', where: 'Fort Harlan, the chapel', len: 10, src: null, still: [[0, 'fh_chapel']], cap: [{ at: .5, t: 'The army buried its own soldiers in here, before any of this began. Seven coffins, strapped shut. Six of them are knocking.' }, { at: 6.5, by: 'Lena', t: "what's wrong with the seventh" }] };
+EXP_ENC.patrol = { title: '🪖 THE PATROL', text: 'Dead soldiers walk their rounds, in step. Marcus: "They\'re still on patrol. Wait for the gap."', opts: [
+  { id: 'wait', label: 'Wait for the gap', chk: 'agi', job: { Scavenger: .1 }, win: { xp: 4 }, fail: 'hurt', winT: '{who} found the gap. The squad is in.', failT: 'The patrol turned early and caught {who}.' },
+  { id: 'fight', label: 'Fight through', chk: 'fight', win: { ammo: [3, 5], xp: 6 }, fail: 'hurt2', winT: 'The patrol is down: {got}.', failT: 'They fought in step: {who} got hurt.' }] };
+const fhDone = () => !!chose('harlan');
+function fhHour() { const C = scStore(); if (C.fh || (S.lvl || 1) < FH_LVL || S.finale) return; C.fh = { st: 0 }; vmKnow('harlan'); news('explore', 'New place', 'Fort Harlan', () => showExplore()); }
+function fhTrip() {   /* from tripUpdate: the first trip to the fort carries the scene */
+  const t = S.trip, C = scStore(); if (!phoneOn() || !t || t.dest !== 'harlan' || fhDone() || C.ask || lnWaveOn() || !t.members.length) return; const c = C.fh || (C.fh = { st: 0 });
+  if (cardOpen() || lockOn() || LV || t.enc) return; if (c.st < 1 && t.phase !== 'out') return;   /* on the way home already: the next trip there carries the scene (fhHome) */
+  if (c.st === 0 && t.stage >= 1) { c.st = 1; if (expEncounter(t, 'patrol')) encPopup(t); return; }
+  if (c.st === 1) { c.st = 2; if (!c.rang && !hvGone('Marcus')) { c.rang = 1; liveCall('harlan'); } return; }
+  if (c.st === 2) { c.st = 3; if (fileAdd('harlan', 1)) t.log.push('A card from the mess hall is in Files.'); slAsk('harlan'); } }
+function fhHome() { const c = scStore().fh; if (c && !fhDone() && c.st && c.st < 3) c.st = 0; }
+function fhGuns(G) { const got = []; let am = 0; for (const k in G) { if (k === 'ammo') { const a0 = S.ammo || 0; addLoot({ ammo: G[k] }, 'Fort Harlan'); am = (S.ammo || 0) - a0; } else if (ITEMS[k]) { stashAdd(k, G[k]); got.push(`${G[k]} ${ITEMS[k].name}`); } } logEvent(`From Fort Harlan's armory: ${got.join(', ')}, ${am} ammo.`, 'important'); }
+const fhWeak = (fk) => (fk === 'quar' && chose('harlan') === 'blow' ? FH_WEAK : 1), fhArmed = () => chose('harlan') === 'tell';   /* spawnRaid; the army's soldiers on the Loudest Night (15e) */
+SL_ASK.harlan = () => { const who = hvBy('Marcus'), foe = facStand('quar') === 'enemy', F = fac('quar');
+  return { who, sub: "From Fort Harlan's armory, to you", lines: [[who, "Enough in here to arm the town twice over. It isn't ours. Your call."]], opts: [
+    foe ? { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: 'Vance comes for them within the week', fn: () => { fhGuns(FH_ALL); F.revenge = S.day + FH_VANCE; } }
+      : { id: 'take', label: '"Take all of it."', gain: 'The best guns, and ammo', lose: "The army's friendship", fn: () => { fhGuns(FH_ALL); F.ally = false; F.att = Math.min(F.att || 0, -60); } },
+    foe ? { id: 'blow', label: '"Blow it up."', gain: "The army's raids are weaker", lose: 'No guns', fn: () => {} }
+      : { id: 'tell', label: '"Tell Okafor it\'s here."', gain: 'A third. Her soldiers come better armed', lose: 'Two thirds of an armory', fn: () => { fhGuns(FH_THIRD); F.met = true; F.att = Math.min(100, Math.max(50, (F.att || 0) + 20)); } }   /* a friend from here on, so her soldiers do come (lnFriendList) */] }; };
+/* ---------------- "We need paper" (level 15; the Loudest Night, step 4, scene 3) ---------------- */
+/* Owner, 28 Dec, on the card "Build 'We need paper' with all three answers, as in the picture?": "Yes, all three answers". The evening after
+   the third Banner the four talk it over in the group chat (22-STORY-TEXTS.md, "Banner 3"), Files starts counting the proof ("Proof · k of 3",
+   the first row of Papers) and Amy asks who reads it: chose('paper') = 'moth' (the Loudest Night as built, 15e: Moth reads through the
+   town's tower; the fight up the Mast in the story card is not built) | 'amy' (Amy reads every line; the small camps don't come; Moth's
+   line the morning after is on the ending screen) | 'nobody' (no broadcast and no horde: the button reads "Door to door", Penhallow's
+   text is on its card, and her guards come to the wall in three waves, a fight against people, with the town's friends on the wall;
+   the ending is the quiet valley). The answer can be changed from the Proof row in Files until the night itself. Not built: the four door-to-door
+   scenes (June, Hale, Rook, Okafor). Check: tools/qa/paper_check.js */
+const WP_LVL = 15, WP_GUARDS = 2;   /* raiding parties a wave */
+slScene('paper', [WP_LVL, 20], () => !S.won && (S.banners || []).length >= 3 && slDay(17, 22), [['tx', 'Amy', 'The plant in Sunnyside is still running. Thousands of people in there, eating it every day.'], ['tx', 'Ben', 'So we tell them.'],
+  ['tx', 'Amy', "They won't believe us. I wouldn't. We need paper. The army's contract. The memo I signed. And Sunnyside's own files."], ['tx', 'Moth', "People keep asking me if it's the cans. I don't read rumors on air. Bring me proof and I'll read every word."], ['tx', 'Lena', 'and we trust the ad man with it?']],
+  { key: ['Amy'], end: () => slAsk('paper') });
+SL_ASK.paper = () => { const who = hvBy('Amy'); return { who, lines: [[who, "It's my name on that memo, and it's your tower. Who reads it?"]], opts: [
+  { id: 'moth', label: 'Moth reads it', gain: 'The voice the valley trusts', lose: 'The Loudest Night comes' },
+  { id: 'amy', label: 'Amy reads it', gain: 'Nobody else holds your proofs', lose: "The small camps don't come" },
+  { id: 'nobody', label: 'Nobody broadcasts', gain: 'No horns, no great horde', lose: "Sunnyside's guards come for you" }] }; };
+const wpRoad = () => chose('paper') || 'moth', wpDoor = () => wpRoad() === 'nobody', wpReader = () => (wpRoad() === 'amy' && !hvGone('Amy') ? 'Amy' : 'Moth');
+const wpProofs = () => [1, 2, 3].filter(lnProof).length, wpCanChange = () => !!slDone('paper') && !S.ln && !S.finale && !S.won && !scStore().ask;   /* until the night itself (audit, 29 Dec: at level 20 a town with no proof had no way to door to door) */
+function wpRow() {   /* the first row of Papers in Files, once the four have talked */
+  if (!slDone('paper')) return ''; const R = { moth: 'Moth reads it', amy: 'Amy reads it', nobody: 'Door to door' }[wpRoad()];
+  return `<div class="phR flRow" id="wpRow" role="button"><span class="ic">📜</span><span class="tx"><b>Proof · ${wpProofs()} of 3</b><small>${chose('paper') ? R : 'Who reads it?'}</small></span></div>`; }
+function wpWire() { const r = $('wpRow'); if (r) r.onclick = () => { if (!wpCanChange()) return say(S.ln || S.finale || S.won ? 'It is decided.' : 'Not now.'); if (fightNear()) return say('Not during a fight.'); closeP(); slAsk('paper'); }; }
+function wpAsk() {   /* from lnAsk when nobody broadcasts: the proof goes door to door */
+  const hurt = S.sv.filter((q) => q.mode === 'down' || q.mode === 'hospital' || q.hp < q.max * .5).length;
+  showEventPopup({ title: '🚪 DOOR TO DOOR?', text: `Penhallow: "I understand you've been visiting. How neighbourly. We'll return the call ☀️"<br><b>Her guards come to your wall.</b>`, buttons: [{ label: 'Go', rec: !hurt, fn: () => { if (!signalReady() || lnBusy()) return; S.ln = { d: S.day, st: 'done', door: 1 }; lnNight(); saveGame(); ui(); } }, { label: 'Not yet', rec: !!hurt }] }); }
+function wpWave(k) {   /* from lnWave on the door-to-door road: guards, not the dead */
+  for (let i = 0; i < WP_GUARDS; i++) { const n0 = S.z.length; spawnRaid('drifters', k >= LNW.waves && i === 0, true); for (const z of S.z.slice(n0)) { z.pg = 1; if (z.kind === 'thief' || z.kind === 'firebug') { z.kind = 'brute'; } if (z.leader) z.name = "Penhallow's captain"; } } }
 /* ---------------- 3D.67 Medic field aid. A Medic patches the hurt where they stand and gets the downed back on their feet, but only so far:
    a field dressing heals to 60% at most (3D.286: 75%, see PATCH_CAP; 60% is now only the limit of a field wound), and someone revived in the field gets up at 30% Wounded (no healing past 60% until a medical
    building treats them). Being downed twice in a day is too serious for the field: the Medic stabilises them (the bleed stops) and carries them in.
@@ -18621,7 +18819,7 @@ function showBuildingInfo(b, tab) {
     if (d.fam === 'pallet' && !b.burnt) status += `<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="sp"><b>Keep at least ⚙ ${palletFloor()} scrap</b><div class="sm">Below that it stops, so repairs and upkeep come first.</div></span><button class="act" id="pfDn" style="min-width:44px">−</button><button class="act" id="pfUp" style="min-width:44px">+</button></div></div>`;
     if (b.type === 'generator' && !b.burnt) { const off = genOff(b), n = genLit().length, d = genBurn(genLit()) * 24, h = genHours(); status += `<div class="card"><b>⚡ ${off ? off.t : 'Running'}</b><div class="sm">Gives ${genPower(b)} power${off ? ' when it runs' : ''}. ${n ? `${n} generator${n > 1 ? 's burn' : ' burns'} ${Math.round(d * 10) / 10} fuel a day · ` : ''}you have ⛽ ${Math.floor(S.fuel || 0)}${n ? ` (about ${h < 48 ? Math.max(1, Math.round(h)) + ' h' : Math.floor(h / 24) + ' days'})` : ''}.</div></div>`; }
     if (b.type === 'catapult' && !b.burnt) status += `<div class="card"><b>Barrels ${ctN(b)} of ${CTC.rack}</b></div>`;
-    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ${S.signalAgain ? `day ${S.signalAgain} or later` : `Haven level ${finalLvl()} (you: ${S.lvl || 1})`}, ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
+    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? (S.won.ln ? 'The night is over' : 'The convoy came') : S.finale ? (S.finale.ln ? 'Hold the wall!' : 'Signal on air: hold out!') : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? (S.finale.ln ? `Wave ${S.finale.wave} of ${LNW.waves}.` : `Night ${S.finale.night} of ${FINALE_NIGHTS}.`) : `${lnWord('To broadcast', 'To go door to door', 'To call the convoy')}: ${S.signalAgain ? `day ${S.signalAgain} or later` : `Haven level ${finalLvl()} (you: ${S.lvl || 1})`}, ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}${phoneOn() && !wpDoor() ? `, one proof${wpProofs() ? ' ✓' : ''}` : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">' + lnBtn() + '</button>' : ''}</div>`;
     { const d0 = DEFS[b.type], n = d0.next && DEFS[d0.next];   /* V3D.23 upgrades */
       if (b.upg) { const u = b.upg, m = jobMiss(u); status += `<div class="card"><b>⬆ Upgrading to ${DEFS[u.to].name}</b><div class="sm">${Object.keys(m).length ? 'Waiting for ' + costShort(m) + ': builders bring it from the stockpile, idle survivors gather what is missing.' : 'All materials in: building… ' + Math.round(100 * (1 - u.cons / u.dur)) + '%'}</div><button class="act" id="bUpX">Cancel upgrade</button></div>`; }
       else if (n) { const c = upgradeCheck(b); status += `<div class="card"><b>⬆ ${n.name}</b> <span class="sm">${costShort(bCost(n))}</span><div class="sm">${esc(BDESC[n.key] || '')}${phoneOn() && n.out && d.out ? ` ${n.out} a day before bonuses, now ${d.out || 0}.` : ''}</div><button class="act${c.ok ? ' go' : ''}" id="bUp" ${c.ok ? '' : 'disabled'}>${c.ok ? 'Upgrade' + (canPay(bCost(n)) ? '' : ' (start now, gather the rest)') : '🔒 ' + esc(c.why)}</button></div>`; } }
@@ -19236,7 +19434,7 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
 let menuEl = null; const menuPaused = () => !!(CMD && CMD.paused) || menuUp();   /* 25 Dec: Pause on the Take command bar */
-const menuUp = () => { if (rvOn || lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+const menuUp = () => { if (rvOn || lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lnOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
 const sceneRuns = () => !!(S.cut && S.cut.scene) && !lockOn();   /* W328: a scene keeps its own time: no card or menu under it can stop it. Only the lock screen, which lies over it, does */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
