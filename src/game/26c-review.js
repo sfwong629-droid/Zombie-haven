@@ -14,7 +14,7 @@ const rwSrc = (x) => JSON.stringify(x, (k, v) => (typeof v === 'function' ? v.to
 const rwSum = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
 const rwScene = (id) => { const T = SCENES[id], d = Object.getOwnPropertyDescriptor(T, 'L'); return rwSrc(T.raw || [d.get || d.value, T.end]); };
 const rwLines = (L) => (L || []).map((l) => (Array.isArray(l) ? l : [l.w, l.t])).filter((l) => l[1]);
-const rwSay = (id) => { try { return SCENES[id].L.map(([k, w, t]) => [w === '{bitten}' ? 'The one who was bitten' : w, k === 'pic' ? '📷 ' + t : k === 'phone' ? '📱 A phone' : String(t).split('{bitten}').join('Rosa')]); } catch (e) { return []; } };
+const rwSay = (id) => { try { return SCENES[id].L.map(([k, w, t]) => [w === '{bitten}' ? 'The one who was bitten' : w, k === 'pic' ? '📷 ' + t : k === 'phone' ? '📱 A phone' : String(t).split('{bitten}').join('Noah')]); } catch (e) { return []; } };
 const rwCut = (shots) => shots.flatMap((s) => (s.lines || []).map((l) => [l.who, l.text]));
 const RW_WHO = { green: 'June', toll: 'The Toll Kings', foundry: 'Forgemaster Hale', quar: 'Major Okafor', helix: 'Dr. Voss' };
 /* a moment's words in its own state, whichever town is open (or none): the same made-up town every time, and the cards, texts and banners are caught, not shown. S (a const) lends its fields for the moment of the call and has every one back after it */
@@ -38,7 +38,7 @@ const rwTell = (id) => () => { S.sc.done = {}; if (!scStart(id) || !S.sc.cur) re
 /* a scene of the town: o.pre sets up what it needs, o.ask is the question it ends with, o.more are lines that come after */
 const rwS = (g, id, t, o = {}) => ({ id: 's.' + id, g, t, lv: SCENES[id].lv[0], sig: () => rwScene(id) + (o.ask ? rwSrc(SL_ASK[o.ask]) : '') + (o.sig ? o.sig() : ''), pre: o.pre, hr: o.hr, run: [rwTell(id)],
   say() { const A = o.ask ? rwAsk(o.ask, this) : null, L = rwSay(id); return { L: L.concat(o.end ? rwPeek(this, () => o.end()).L : [], A ? A.lines.filter((a) => !L.some((l) => l[1] === a[1])) : []), O: A ? A.opts : [] }; } });
-const rwE = (g, id, t, o = {}) => ({ id: 'e.' + id, g, t, lv: o.lv || 5, say() { return rwPeek(this, () => STORY[id].run()); }, sig: () => rwSrc(STORY[id].run) + (o.sig ? o.sig() : ''), pre: o.pre, hr: o.hr, run: [() => { STORY[id].run(); if (o.chat) rwChat(); if (o.wait) RW.idle = -o.wait; }] });
+const rwE = (g, id, t, o = {}) => ({ id: 'e.' + id, g, t, lv: o.lv || 5, fac: o.fac, say() { const P = rwPeek(this, () => STORY[id].run()); if (o.fac) P.L.push(HV_FAC[o.fac]); return P; }, sig: () => rwSrc(STORY[id].run) + (o.fac ? rwSrc(HV_FAC[o.fac]) : '') + (o.sig ? o.sig() : ''), pre: o.pre, hr: o.hr, run: [() => { STORY[id].run(); if (o.chat) rwChat(); if (o.wait) RW.idle = -o.wait; }] });
 const rwBite = (d) => { const q = S.sv.find((x) => !RW_FOUR.includes(x.name.split(' ')[0])); q.fever = { d, day: S.day }; Object.assign(S.sc, { bid: q.id, bitten: q.name.split(' ')[0], ben: 0 }); S.pickles = 1; return q; };
 const rwDenny = (o) => { S.denny = { k: 'B', b1: S.day - 3, ...o }; S.bittenMan = 'helped'; rwFac({ green: 40 }); while (newRoom() < 1 && S.sv.length > 5) S.sv.pop(); };
 const RW_G = ['The opening', 'Levels 1 to 5', 'Levels 6 to 10', 'Levels 11 to 15', 'Levels 16 to 20', 'Found papers', 'More to read'];
@@ -51,13 +51,13 @@ function rwStory() {
     { id: 'o.chat', g: O, t: 'Ben makes the group chat', sig: () => rwSrc(HV_OPEN), say: () => ({ L: rwLines(HV_OPEN).map(([w, t]) => [w === 'note' ? '' : w, t]), O: [] }), run: [() => { S.hv = { msgs: [], sent: {}, asked: {} }; hvOpen(false); rwChat(); }] },
     { id: 'o.dawn', g: O, t: 'The first morning', hr: 6, sig: () => rwSrc(CUTS.dawn), say: () => ({ L: rwCut(CUTS.dawn.shots), O: [] }), run: [() => playCut('dawn')] },
     rwS(A, 'beans', "It's beans again"),
-    { id: 'e.june', g: A, t: 'June says hello', sig: () => rwSrc(JUNE) + juneFirst.toString(), pre: () => { S.fac.green = { att: 10, met: true }; }, run: [() => juneFirst()], say: () => ({ L: JUNE.slice(0, 2).map((t) => ['June', t]), O: [] }) },
+    { id: 'e.june', g: A, t: 'June says hello', fac: 'green', sig: () => rwSrc([JUNE, HV_FAC.green]) + juneFirst.toString(), pre: () => { S.fac.green = { att: 10, met: true }; }, run: [() => juneFirst()], say: () => ({ L: JUNE.slice(0, 2).map((t) => ['June', t]).concat([HV_FAC.green]), O: [] }) },
     rwS(A, 'rot', "They don't rot", { sig: () => rwSrc(SCENES.rot.said) }),
     rwS(A, 'bite', 'The first bite', { pre: () => rwBite(1) }),
     rwS(A, 'bite2', 'The pickles worked', { pre: () => { rwBite(1).fever = null; } }),
     { id: 'r.first', g: O, t: 'The radio man, the first night', hr: 19, sig: () => rwSrc(DUSK_1) + hvDusk.toString(), say() { return rwPeek(this, () => hvDusk()); }, run: [() => { hvDusk(); rwChat(); }] },
     ...['left', 'helped'].map((k) => ({ id: 'o.' + k, g: O, t: k === 'left' ? 'The morning after you left him' : 'The morning after you helped him', hr: 8, sig: () => rwSrc(HV_ECHO[k]), say: () => ({ L: HV_ECHO[k], O: [] }), run: [() => { hvBurst(HV_ECHO[k]); rwChat(); }] })),
-    rwE(A, 'toll1', 'The Toll Kings want a toll', { pre: () => { S.fac.toll = { att: -20, met: false }; } }),
+    rwE(A, 'toll1', 'The Toll Kings want a toll', { fac: 'toll', pre: () => { S.fac.toll = { att: -20, met: false }; } }),
     { ...rwE(A, 'tollAfter', 'After you pay', { chat: 1, pre: () => choose('toll', 'pay') }), id: 'e.tollPay' },
     { ...rwE(A, 'tollAfter', 'After you refuse', { chat: 1, pre: () => choose('toll', 'refuse') }), id: 'e.tollNo' },
     rwS(A, 'dennyA1', 'The zombie with a hairnet', { pre: () => { S.denny = { k: 'A', d: S.day - 1 }; S.bittenMan = 'left'; } }),
@@ -66,15 +66,15 @@ function rwStory() {
     { id: 'e.dennyB2', g: A, t: "Denny's thank-you", say() { return rwPeek(this, () => dennyThanks()); }, sig: () => dennyThanks.toString(), pre: () => rwDenny({}), run: [() => dennyThanks()] },
     rwS(A, 'dennyB3', 'Denny moves in', { pre: () => { rwDenny({ pick: 'come', pd: S.day - 1 }); dennyHour(); } }),
     { id: 'e.dennyB4', g: A, t: 'Denny stays at Greenwater', say() { return rwPeek(this, () => SCENES.dennyB4.end()); }, sig: () => rwScene('dennyB4'), pre: () => rwDenny({ pick: 'stay', pd: S.day - 1 }), run: [() => SCENES.dennyB4.end()] },
-    { id: 'r.name', g: A, t: 'The radio man says his name', hr: 8, sig: () => rwSrc(MOTH_NAME), say: () => ({ L: MOTH_NAME.map((t) => ['Moth', t.replace('{day}', S.day || 1)]), O: [] }), run: [() => rwRadio(MOTH_NAME, 'Dusk Radio')] },
-    rwE(A, 'foundry1', 'The Foundry sends word', { pre: () => { S.fac.foundry = { att: 0, met: false }; } }),
+    { id: 'r.name', g: A, t: 'The radio man says his name', hr: 8, sig: () => rwSrc(MOTH_NAME), say: () => ({ L: MOTH_NAME.map((t) => ['Moth', t.replace('{day}', 12)]), O: [] }), run: [() => rwRadio(MOTH_NAME, 'Dusk Radio')] },
+    rwE(A, 'foundry1', 'The Foundry sends word', { fac: 'foundry', pre: () => { S.fac.foundry = { att: 0, met: false }; } }),
     rwS(B, 'fresh', 'Is it the canned food?', { ask: 'eat' }),
-    rwE(B, 'quar1', 'The army makes contact', { lv: 7, pre: () => { S.fac.quar = { att: 0, met: false }; } }),
+    rwE(B, 'quar1', 'The army makes contact', { lv: 7, fac: 'quar', pre: () => { S.fac.quar = { att: 0, met: false }; } }),
     { id: 's.inspect', g: B, t: 'The inspection', lv: 7, say() { return rwPeek(this, () => slInspect()); }, sig: () => slInspect.toString(), pre: () => rwFac({ quar: 0 }), run: [() => slInspect()] },
     rwS(B, 'packed', 'The date on the can', { end: () => SCENES.packed.end && SCENES.packed.end(), pre: () => rwFac({ foundry: 10 }) }),
     rwS(B, 'crows', "The crows won't eat it"),
     rwE(B, 'helix1', 'The bite that heals', { lv: 9, pre: () => { S.fac.helix = { att: 0, met: false }; } }),
-    rwE(B, 'helix2', "Dr. Voss's offer", { lv: 9, pre: () => { rwFac({ helix: 0 }); const q = S.sv.find((x) => !RW_FOUR.includes(x.name.split(' ')[0])); q.immune = true; S.fac.helix.immune = q.name; } }),
+    rwE(B, 'helix2', "Dr. Voss's offer", { lv: 9, fac: 'helix', pre: () => { rwFac({ helix: 0 }); const q = S.sv.find((x) => !RW_FOUR.includes(x.name.split(' ')[0])); q.immune = true; S.fac.helix.immune = q.name; } }),
     ...[['give', 'After you give blood'], ['sell', 'After you sell them'], ['refuse', 'After you send Voss away']].map(([k, t]) => ({ ...rwE(B, 'vossAfter', t, { lv: 9, wait: 12, pre: () => { choose('voss', k).who = 'Noah'; } }), id: 'e.voss.' + k })),
     rwS(B, 'rations', "The army's contract"),
     rwS(B, 'pit', 'What is in the cans'),
@@ -101,7 +101,7 @@ function rwStory() {
     { id: 'x.door', g: D, t: 'The ending, door to door', sig: () => rwSrc([enHead, enSay]), say: () => rwEndSay({ ln: 1, door: 1 }), run: [() => rwEnd({ ln: 1, door: 1 })] },
     ...(FILES_D || []).map((T) => ({ id: 'p.' + T.k, g: P, t: T.n, sig: () => rwSrc(T.p), html: () => T.p.map((p) => `<div class="flPaper">${paperH(p)}</div>`).join('') })),
     { id: 't.jobs', g: M, t: 'What the four ask you to do', sig: () => rwSrc(Object.values(HV).map((T) => { const o = {}; for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(T))) o[k] = d.get || d.value; return o; })),
-      say: () => ({ L: Object.values(HV).flatMap((T) => { try { return [['', '•'], ...rwLines([...(T.pre || []), [T.who, T.t], ...(T.post || []), ...(T.done || [])])]; } catch (e) { return []; } }), O: [] }) },
+      say: () => ({ L: rwIn({}, () => Object.values(HV).flatMap((T) => { try { return [['', '•'], ...rwLines([...(T.pre || []), [T.who, T.t], ...(T.post || []), ...(T.done || [])])]; } catch (e) { return []; } })), O: [] }) },
     { id: 't.quiet', g: M, t: 'Quiet mornings', sig: () => Object.keys(SCENES).filter((k) => /^q\d+$/.test(k)).map(rwScene).join(), say: () => ({ L: Object.keys(SCENES).filter((k) => /^q\d+$/.test(k)).flatMap((k) => [['', 'Level ' + k.slice(1)], ...rwSay(k)]), O: [] }) },
     { id: 't.phones', g: M, t: 'Found phones', sig: () => rwSrc(PHONE_KIND), html: () => `<div class="rwPh">${Object.keys(PHONE_KIND).map((k) => `<span><i class="fpTh">${phoneLock(k)}</i><b>${esc(phoneName(k))}</b></span>`).join('')}</div>` },
   ];
@@ -160,11 +160,13 @@ function rwPage(id, msg) {   /* one moment */
   b.querySelectorAll('.fpTh').forEach((t) => { const f = t.querySelector('.fpL'); if (f) f.style.transform = `scale(${t.offsetWidth / 390})`; });
 }
 /* ---- playing one ---- */
+function rwBack() {   /* on the title, before it is drawn: a review town in place 3 goes, and the player's own town it stood over comes back */
+  try { const K = SLOT_KEYS[TT_SLOT], raw = readKey(K), T = raw && JSON.parse(raw).S.testTown; if (!T || !T.rv) return; const bak = readKey(BAK(K)); if (ttKind(BAK(K)) === 'own' && goodRaw(bak)) writeKey(K, bak); } catch (e) { /* leave it */ } }
 async function rwPlay(id) {
   const m = rwStory().find((x) => x.id === id); if (!m) return; const go = () => writeKey(RW_GO, JSON.stringify({ id, t: Date.now() }));
   if (m.at === 'title') { if (titleOn) { rwClose(); return rwOpening(id); } go(); location.href = location.pathname; return; }
   if (rwTown() && !titleOn) { rwClose(); return rwRun(m); }
-  const x = slotInfo(TT_SLOT), mine = x && !x.test; if (mine && rwArm !== id) { rwArm = id; askAt = performance.now(); return rwPage(id, x.broken ? 'This deletes the damaged town in place 3. Press Play again.' : `${x.name} is in place 3. It will be kept as a backup. Press Play again.`); } if (mine && tooFast()) return;
+  const x = slotInfo(TT_SLOT), mine = x && x.broken; if (mine && rwArm !== id) { rwArm = id; askAt = performance.now(); return rwPage(id, 'This deletes the damaged town in place 3. Press Play again.'); } if (mine && tooFast()) return;
   if ($('rwGo')) $('rwGo').textContent = 'Loading'; let w; try { w = await ttPut(RW_LVL, await ttIndex(), true); } catch (e) { w = { ok: false, why: 'The review town could not be loaded.' }; } rwArm = ''; if (!w.ok) return rwPage(id, w.why); go(); playSlot(TT_SLOT);
 }
 const RW_BASE = ['ch', 'sc', 'fac', 'files', 'keyItems', 'banners', 'calls', 'moth', 'denny', 'bittenMan', 'phones', 'fallen', 'goneN', 'eat', 'won', 'ln', 'finale', 'lnf', 'pickles', 'tins', 'tinStore', 'food', 'water', 'mat', 'wood', 'meds', 'ammo', 'stash', 'bodies', 'asks', 'hw', 'day', 'fm', 'radioUp', 'lvl', 'storyQ', 'openAsk'];
@@ -177,7 +179,7 @@ function rwReset(hr) {   /* the same start for every moment: the people, their h
   S.hv = { msgs: [], sent: {}, asked: {}, opened: 1, echo: 1 }; S.z.length = 0; S.alert = 0; S.trip = null; S.errands = []; S.sv.length = 0; S.sv.push(...RW.sv); S.hour = hr || 10; simSpeed = 1;
   const h = hqB() || { x: 14, y: 17, w: 2, h: 2 }; S.sv.forEach((q, i) => { q.hp = q.max; q.fever = null; q.bark = null; q.sat = Math.max(60, q.sat || 0); q.hunger = q.thirst = 0; q.facility = null; q.jar = false; q.immune = false; if (i < 4) { const p = Wd.nearestWalkable(world, h.x + h.w + 1 + (i % 2), h.y + (i >> 1)) || q.w; q.w = { x: p.x + .5, y: p.y + .5 }; q.pv = { ...q.w }; } enterFree(q, 900); });
   centerOn(S.sv[0].w.x, S.sv[0].w.y, NEAR_Z); }
-function rwRun(m) { rwReset(m.hr); RW.id = m.id; if (m.lv) S.lvl = m.lv; tapT = performance.now(); if (m.pre) m.pre(); RW.q = m.run.slice(); RW.on = true; RW.idle = 0; rwStep(); /* o.wait: a banner alone gets time to be read */ ui(); }
+function rwRun(m) { rwReset(m.hr); RW.id = m.id; if (m.lv) S.lvl = m.lv; S.hv.fac = {}; for (const k in HV_FAC) if (k !== m.fac) S.hv.fac[k] = 1;   /* what the four say at a faction's first text: only in its own moment */ tapT = performance.now(); if (m.pre) m.pre(); RW.q = m.run.slice(); RW.on = true; RW.idle = 0; rwStep(); /* o.wait: a banner alone gets time to be read */ ui(); }
 function rwStep() { const f = RW.q.shift(); tapT = performance.now(); if (f) f(); }
 const rwBusy = () => !!((S.sc && (S.sc.cur || S.sc.ask)) || eventQueue.length || modalOpen || LV || lnOpen() || S.cut || endingOn() || radioOn || menuOpenNow() || phoneOpen_() || scanOpen() || (S.hv && S.hv.pend && S.hv.pend.length) || S.sv.slice(0, 5).some((q) => q.bark && RW.id.startsWith('s.')));
 function rwTick() {   /* every 400 ms: the next step once the last is over, then the moment's page */

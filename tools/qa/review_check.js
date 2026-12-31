@@ -1,7 +1,7 @@
 // tools/qa/review_check.js — the Review page (26c-review.js): Tests → Review, with real taps.
 //   PART=page   the list, a moment's page, Good, Fix with a note, Changed after the words change, Copy notes
 //   PART=words  every moment's page has its words, and fits
-//   PART=slot   a town of the player's in place 3 is asked about and kept, also after a second Play
+//   PART=slot   a town of the player's in place 3 is kept, also after a second Play, and is back on the title
 //   PART=play   every moment that plays in the review town, one after another: it starts, shows something, throws nothing; nothing is saved. SHARD=0/3 takes a third
 //   PART=open   the two openings from the title: they start, a Skip ends them on the moment's page, no place is taken
 // W, H: the phone (390 844). Usage: ZH_NOSERVER=1 PART=play SHARD=0/3 node tools/qa/review_check.js      Pictures: runs/review/
@@ -31,11 +31,11 @@ const town = (name, day) => JSON.stringify({ sid: 'x', version: '2.57.0', time: 
   }
   if (PART === 'slot') {   /* the player's own towns: place 1 untouched, place 3 kept as its backup, also after a second Play */
     await p.evaluate(([a, c]) => { localStorage.setItem('zombieHavenR1', a); localStorage.setItem('zombieHavenR1_s3', c); }, [town('My Town', 12), town('Spare Town', 4)]); await title(p);
-    await p.evaluate(() => ZH.rwShow()); await p.click('[data-p="s.beans"]'); ok((await p.innerText('#rwBox')).includes('Spare Town'), 'a town in place 3 is asked about'); await p.waitForTimeout(700); await p.click('#rwGo');
-    await p.waitForFunction(() => window.ZH && ZH.rwTown && ZH.rwTown() && ZH.S.sc && ZH.S.sc.cur, null, { timeout: 100000 }); ok(true, 'the review town plays it');
+    await p.evaluate(() => ZH.rwShow()); await p.click('[data-p="s.beans"]'); await p.waitForFunction(() => window.ZH && ZH.rwTown && ZH.rwTown() && ZH.S.sc && ZH.S.sc.cur, null, { timeout: 100000 }); ok(true, 'the review town plays it');
     ok(await p.evaluate((a) => { const x = JSON.parse(localStorage.zombieHavenR1); return x.S.townName === 'My Town'; }), 'place 1 untouched'); ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k !== 'zombieHavenR1_s3' && k.startsWith('zombieHavenR1_s3') && localStorage[k].includes('Spare Town'))), 'the town of place 3 is kept as its backup');
     await title(p); await p.evaluate(() => { ZH.rwPage('s.rot'); }); await p.click('#rwGo'); await p.waitForFunction(() => window.ZH && ZH.rwTown && ZH.rwTown() && ZH.S.sc && ZH.S.sc.cur, null, { timeout: 60000 });
-    ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k !== 'zombieHavenR1_s3' && k.startsWith('zombieHavenR1_s3') && localStorage[k].includes('Spare Town'))), 'and still kept after a second Play from the title');
+    ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k !== 'zombieHavenR1_s3' && k.startsWith('zombieHavenR1_s3') && localStorage[k].includes('Spare Town'))), 'and still kept after a second Play from the title'); await title(p); ok(await p.evaluate(() => JSON.parse(localStorage.zombieHavenR1_s3).S.townName === 'Spare Town'), 'back on the title it is in place 3 again');
+    await p.evaluate(() => localStorage.removeItem('zombieHavenR1')); await title(p); ok((await p.innerText('body')).includes('Spare Town'), 'the title shows it');
     await p.waitForTimeout(3000); await Q.shot(p, D + `play_${W}.png`);
   }
   if (PART === 'play') {
