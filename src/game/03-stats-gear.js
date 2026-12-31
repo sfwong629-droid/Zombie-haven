@@ -406,7 +406,7 @@ function helpReady() { const h = S.help || {}; return !h.coming && !(h.owe) && (
 function lastStandNote() {
   if ((S.help || {}).offered === S.day + ':' + Math.floor(S.hour)) return; (S.help = S.help || {}).offered = S.day + ':' + Math.floor(S.hour);
   const downN = S.sv.filter((q) => q.mode === 'down').length; note('critical', '🫣 The last ones standing are hiding', { key: 'laststand', live: () => lastStand(), log: `${downN} down, too few left to fight. They hide until the zombies move on, then go for the fallen.` });
-  if (helpReady() && !modalOpen) { if (phoneOn()) { helpCall(downN); return; } showEventPopup({ valid: () => S.sv.some((q) => q.mode === 'down'), title: '📻 CALL FOR HELP?', text: `${downN} of your people are down and the rest are hiding. Greenwater is on the radio: "We can have the truck there in ${bOf('radio').length ? 'half an hour' : 'an hour'}. Two medics in the back, a horn on the roof that the dead can't resist. In two days we'll ask a favor: ${HELP_COST.food} food and ${HELP_COST.water} water."`,
+  if (helpReady() && !modalOpen) { if (phoneOn()) { helpCall(downN); return; } showEventPopup({ now: 1, valid: () => S.sv.some((q) => q.mode === 'down'), title: '📻 CALL FOR HELP?', text: `${downN} of your people are down and the rest are hiding. Greenwater is on the radio: "We can have the truck there in ${bOf('radio').length ? 'half an hour' : 'an hour'}. Two medics in the back, a horn on the roof that the dead can't resist. In two days we'll ask a favor: ${HELP_COST.food} food and ${HELP_COST.water} water."`,
     buttons: [{ label: '📻 Call them', fn: () => radioHelp() }, { label: 'We can manage', fn: () => {} }] }); }
 }
 /* 3D.386 (W249, fun idea 1): in the phone look Greenwater's offer comes as an incoming call; declined, it waits in Needs you as a missed call
@@ -499,7 +499,7 @@ function helpTick() {
     h.owe = { day: S.day + 2, ...HELP_COST }; SFX('rescued');
     showEventPopup({ title: '🚚 GREENWATER\'S TRUCK ARRIVED', text: `${self ? 'Nobody answered the radio, so they came anyway. ' : ''}${led ? `Horn blaring, they are leading ${led} zombie${led === 1 ? '' : 's'} out of town down the highway` : 'The streets were clear'}, and their medics ${S.truck ? 'are carrying' : 'carried'} ${saved} of your people into care. "Two days from now, we'll come by for that favor."` });
   }
-  if (h.owe && !h.owe.asked && S.day >= h.owe.day && !modalOpen) { const o = h.owe; o.asked = 1;   /* overnight save check (20 Dec): the favor is cleared when it is paid or refused, not when the call shows (closing the app on the call made the rescue free) */
+  if (h.owe && !h.owe.asked && S.day >= h.owe.day && !modalOpen && !cardWaits({ calm: true, calmH: h.owe.w ??= nowH() })) { const o = h.owe; o.asked = 1;   /* overnight save check (20 Dec): the favor is cleared when it is paid or refused, not when the call shows (closing the app on the call made the rescue free) */
     if (phoneOn()) { const ok = canPay({ food: o.food, water: o.water });
       showEventPopup({ title: 'Greenwater is calling', call: { who: RADIO_V.green.who, from: 'Greenwater · at your gate', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
         line: '"Our truck\'s outside, horn off this time. We\'ve come for that favor you owe us."', sub: `${o.food} 🥕 ${o.water} 💧${ok ? '' : ' · short ' + missText({ food: o.food, water: o.water })}` },   /* 3D.457 bug B7: say how much is missing */

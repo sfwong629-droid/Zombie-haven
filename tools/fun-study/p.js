@@ -1,0 +1,1 @@
+const r = require('http').request({ port: process.env.PORT || 8900, method: 'POST' }, (s) => { let b = ''; s.on('data', (c) => b += c); s.on('end', () => console.log(b)); }); r.end(JSON.stringify(process.argv.slice(2)));

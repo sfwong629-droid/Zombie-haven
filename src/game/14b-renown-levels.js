@@ -121,12 +121,12 @@ function giftGive(to) {
   SFX('reward'); note('important', '🎁 A GIFT FOR THE HAVEN', { log: 'The renown bar reached a gift: pick one of three in Upgrade.' }); if (!S.giftSeen && !zInTown() && !townBusy()) showGift();   /* the first one opens by itself, never in a fight */
 }
 function showGift() {
-  const g = (S.lvGifts || [])[0]; if (!g || eventQueue.some((e) => e.gift) || (modalOpen && curEv && curEv.gift)) return; S.giftSeen = 1; const L = giftBox(g.to), room = newRoom() > 0, I = ITEMS[g.wpn];
+  const g = (S.lvGifts || [])[0]; if (g && byTap() && eventQueue.some((e) => e.gift)) return askedNow((e) => e.gift); if (!g || eventQueue.some((e) => e.gift) || (modalOpen && curEv && curEv.gift)) return; S.giftSeen = 1; const L = giftBox(g.to), room = () => newRoom() > 0, I = ITEMS[g.wpn];
   const take = (fn) => () => { if (S.lvGifts && S.lvGifts[0] === g) { fn(); S.lvGifts.shift(); saveGame(); ui(); if (upOpen()) showUpgrade('rank'); } };
   showEventPopup({ gift: true, x: true, valid: () => !!(S.lvGifts && S.lvGifts[0] === g), title: 'Pick a gift', text: 'Word of the Haven gets around. Someone left this at the gate.', buttons: [
     { label: `Supplies<small class="encOdds">${L.food} food, ${L.water} water, ${L.wood} wood, ${L.mat} scrap, ${L.meds} medicine</small>`, fn: take(() => { S.food = keepCap(supplyCap(), S.food, L.food, 'food', 'a gift'); S.water = keepCap(supplyCap(), S.water, L.water, 'water', 'a gift'); S.wood = keepCap(matCap(), S.wood || 0, L.wood); S.mat = keepCap(scrapCap(), S.mat || 0, L.mat); S.meds = (S.meds || 0) + L.meds; say('The supplies are in the store.', true); }) },
     { label: `${esc(I.name)}<small class="encOdds">Goes to the Stash</small>`, fn: take(() => { stashAdd(g.wpn); say(`${I.name}: it is in the Stash.`, true); }) },
-    { label: `${g.job}, level ${g.l}<small class="encOdds">${room ? 'Moves in today' : 'No free bed right now'}</small>`, disabled: !room, fn: () => { if (!(S.lvGifts && S.lvGifts[0] === g)) return; const v = newcomer(g.job, g.l); if (!v) { say('No free bed for them. The gift waits.', true); return; } v.src = 'gift'; take(() => say(`${v.name} the ${g.job} moves in.`, true))(); } }] });
+    { get label() { return `${g.job}, level ${g.l}<small class="encOdds">${room() ? 'Moves in today' : 'No free bed right now'}</small>`; }, get disabled() { return !room(); }, fn: () => { if (!(S.lvGifts && S.lvGifts[0] === g)) return; const v = newcomer(g.job, g.l); if (!v) { say('No free bed for them. The gift waits.', true); return; } v.src = 'gift'; take(() => say(`${v.name} the ${g.job} moves in.`, true))(); } }] });
 }
 const upOpen = () => { const p = $('infoPanel'); return !!(p && p.classList.contains('show') && document.querySelector('#ib .rlv, #ib #uGift')); };
 /* ---- what a deed counts: nights, boss nights and day hordes ---- */
