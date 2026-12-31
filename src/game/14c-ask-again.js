@@ -21,7 +21,7 @@ function askNo(k, re, cost) { if (re) return; if (cost) cost(); (S.openAsk = S.o
 function askYes(k) { if (S.openAsk) delete S.openAsk[k]; }
 const askRe = (k) => { const r = OPEN_ASK[k].re; return typeof r === 'function' ? r() : r; };
 const askTip = (k) => (OPEN_ASK[k].days ? `Open for ${OPEN_ASK[k].days} days in Messages` : 'Still open in Messages');
-function askAgain(k) { if (!askOpen(k)) return; endBuildMode(true); closeP();   /* with a build tool in hand no card opens */  if (eventQueue.some((e) => e.ask === k) || (modalOpen && curEv && curEv.ask === k)) return nextEventPopup(); STORY[k].run(true); }
+function askAgain(k) { if (!askOpen(k)) return; endBuildMode(true); closeP();   /* with a build tool in hand no card opens */  if (eventQueue.some((e) => e.ask === k) || (modalOpen && curEv && curEv.ask === k)) return askedNow((e) => e.ask === k); STORY[k].run(true); }
 function askBtns(f, cls = 'txO go') { return Object.keys(OPEN_ASK).filter((k) => OPEN_ASK[k].f === f && askOpen(k)).map((k) => { const O = OPEN_ASK[k], c = O.cost && O.cost(), no = c && !canPay(c);
   return `<button class="${cls}" data-askre="${k}"${no ? ' disabled' : ''}><span>${esc(O.label)}</span>${no ? `<small>Not enough in store: short ${missText(c)}</small>` : c && c.mat ? `<small>${c.mat} ⚙️ scrap</small>` : ''}</button>`; }).join(''); }
 function askWire(el) { el.querySelectorAll('[data-askre]').forEach((b) => { b.onclick = () => { if (!b.disabled) askAgain(b.dataset.askre); }; }); }
@@ -31,10 +31,10 @@ const crateFree = (c) => !c.taken && !c.gone && tick <= c.until && (S.crates || 
 function askTick() {
   const A = S.openAsk; if (A) for (const k of Object.keys(A)) { if (!askOpen(k)) { delete A[k]; continue; } const O = OPEN_ASK[k]; if (!O.days) continue;
     askNote('ask:' + k, { icon: O.icon, live: () => askOpen(k), dyn: () => { const n = (S.openAsk || {})[k] + O.days - S.day; return `${O.need} · ${n > 0 ? `${n} day${n > 1 ? 's' : ''} left` : 'last day'}`; }, acts: [{ label: O.act, ok: () => !O.can || O.can(), fn: () => askAgain(k) }] }); }
-  if (!modalOpen && !eventQueue.some((e) => !e.calm || e.crate)) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !askFight() && !!errandTeam('drop', 2).length, fn: () => crateCard(c, true) }] });
+  if (!modalOpen && !eventQueue.some((e) => !e.calm)) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !askFight() && !!errandTeam('drop', 2).length, fn: () => crateCard(c, true) }] });
 }
 /* the crate's card: when it lands, from Needs you, and from a tap on the crate */
-function crateCard(c, later) { if (later && askFight()) { say('Too close to the fight. Nobody goes out now.'); return; } if (later) { endBuildMode(true); if (eventQueue.some((e) => e.crate === c.id)) return nextEventPopup(); } const t = errandTeam('drop', 2); if (!t.length) { say('Nobody can go for the crate right now.'); return; }
+function crateCard(c, later) { if (later && askFight()) { say('Too close to the fight. Nobody goes out now.'); return; } if (later) { endBuildMode(true); if (eventQueue.some((e) => e.crate === c.id)) return askedNow((e) => e.crate === c.id); } const t = errandTeam('drop', 2); if (!t.length) { say('Nobody can go for the crate right now.'); return; }
   showEventPopup({ crate: c.id, valid: () => crateFree(c), title: later ? '📦 SUPPLY CRATE' : '📦 SUPPLY DROP', text: later ? 'The crate is still outside the walls.' : 'A parachute crate is coming down outside the walls.', stage: { scene: later ? 'radio' : 'drop', quiet: !!later, head: later ? 'Supply crate' : 'Supply drop!', team: t, who: t.map((q) => q.name).join(' & ') + ' can fetch it' }, short: 'The noise will wake the dead.', chips: [later ? 'Outside the walls' : 'Lands outside the walls'], buttons: [
     { label: `Send ${t.map((q) => q.name).join(' & ')}`, fn: () => { startErrand('drop', t, { crate: c.id }); centerOn(c.w.x, c.w.y); } },
     { label: 'Leave it', fn: () => { c.left = true; if (!later) say('It waits in Needs you.'); } }] }); }

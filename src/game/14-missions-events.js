@@ -76,15 +76,20 @@ function foundryHour() {
   if (F.raidAt === S.day && (bossNear() || hxToday())) F.raidAt = S.day + 1;   /* 3D.252 (W172): no raid on a boss day or the day before, it moves a day */
   if (F.raidAt === S.day && S.hour >= FD.hour && quietOn()) F.raidAt++;   /* half the town is down: a day later */
   if (F.raidAt === S.day && S.hour >= FD.hour) { F.raidAt = 0; banner('🏭 THE FOUNDRY MARCHES IN'); spawnRaid('foundry', F.warN % 3 === 0); }
+  foundryCaught();
   if (F.sabAt === S.day && S.hour === 2) { F.sabAt = 0; foundrySabotage(); }
+}
+function foundryCaught() {   /* kept until it is answered (F.caught, 2: the dogs): it may wait for the end of a fight, and the town may be closed before that */
+  const F = fac('foundry'), dog = F.caught === 2; if (!F.caught || eventQueue.some((e) => e.caught) || (modalOpen && curEv && curEv.caught)) return;
+  showEventPopup({ caught: 1, onAnswer: () => { delete F.caught; }, title: '🏭 CAUGHT AT THE FENCE', text: `${dog ? 'The dogs' : 'The night watch'} caught someone in Foundry overalls with a saw and a very poor excuse.`, buttons: [
+    { label: 'Send them home with a warning', fn: () => { facAdd('foundry', 12); renownGain(3, 'Mercy'); result('🏭 SENT HOME', 'They leave quickly. Word gets back that the Haven plays fair.', 'The Foundry cools down a little'); } },
+    { label: newRoom() <= 0 ? `Offer them a job · no room (${popText('/')})` : 'Offer them a job', disabled: newRoom() <= 0, fn: () => { const v = newcomer('Engineer', 3); facAdd('foundry', -12); result('🏭 A NEW ENGINEER', v ? `${v.name} thinks about it for one second and stays. The Foundry is furious.` : 'There was no room after all.'); } },
+    { label: 'Ransom them back', fn: () => { S.mat += 15; facAdd('foundry', -5); ui(); result('🏭 PAID IN STEEL', 'The Foundry pays up, through gritted teeth.', '⚙ +15'); } }] });
 }
 function foundrySabotage() {
   const F = fac('foundry'), watch = (S.posts || []).some((p) => p.cur) || S.sv.some((q) => q.purpose === 'patrol' && q.hp > 0), dog = S.sv.some((q) => q.pet && q.pet.kind === 'dog'), light = anyPowered('floodlight');
   const caught = rnd() < (watch ? .55 : .1) + (dog ? .25 : 0) + (light ? .15 : 0);
-  if (caught) { facAdd('foundry', -2); return showEventPopup({ title: '🏭 CAUGHT AT THE FENCE', text: `${dog ? 'The dogs' : 'The night watch'} caught someone in Foundry overalls with a saw and a very poor excuse.`, buttons: [
-    { label: 'Send them home with a warning', fn: () => { facAdd('foundry', 12); renownGain(3, 'Mercy'); result('🏭 SENT HOME', 'They leave quickly. Word gets back that the Haven plays fair.', 'The Foundry cools down a little'); } },
-    { label: newRoom() <= 0 ? `Offer them a job · no room (${popText('/')})` : 'Offer them a job', disabled: newRoom() <= 0, fn: () => { const v = newcomer('Engineer', 3); facAdd('foundry', -12); result('🏭 A NEW ENGINEER', v ? `${v.name} thinks about it for one second and stays. The Foundry is furious.` : 'There was no room after all.'); } },
-    { label: 'Ransom them back', fn: () => { S.mat += 15; facAdd('foundry', -5); ui(); result('🏭 PAID IN STEEL', 'The Foundry pays up, through gritted teeth.', '⚙ +15'); } }] }); }
+  if (caught) { facAdd('foundry', -2); F.caught = dog ? 2 : 1; return foundryCaught(); }
   facAdd('foundry', -4); const r = rnd(); let what;
   if (r < .34 && S.water > 6) { const n = Math.round(S.water * .35); S.water -= n; what = `Somebody tipped lamp oil into the water. 💧 −${n}`; }
   else if (r < .67 && S.mat > 8) { const n = Math.min(20, Math.round(S.mat * .25)); S.mat -= n; what = `The scrap pile is lighter this morning. ⚙ −${n}`; }
@@ -389,11 +394,12 @@ const fightNear = () => townBusy() || zInTown();   /* no big card now */
    At once: what the player tapped for, an emergency alert, a call (but not the one for a favour), a trip that wants an order, the boss, and any card with now: 1. due: the hour (nowH) a card with a time limit comes anyway.
    A fight is fightNear, or a horde that is still on its way (hordeOn); it is over when neither was seen for FIGHT_REST ticks. Nothing waits longer than 8 game hours, unless the horde is still on: that ends by the morning. */
 const FIGHT_REST = 150; let fightT = -1e9, evNow = false;
-const hordeOn = () => !!S.vanguard || (S.mobLeft || 0) > 0 || (S.bossOn != null && !!hordeBoss()) || !!(S.dh && S.dh.day === S.day && S.dh.came && !S.dh.over) || !!(S.crisis && S.crisis.q > 0 && isNight()) || !!(S.finale && isNight()) || (isNight() && S.z.some((z) => z.horde && z.hp > 0 && !z.zoo && !zGone(z) && tkNear(z)));   /* what is left of a horde after its boss, or of a day horde after dusk, is still that fight */
+const hordeOn = () => !!S.vanguard || (S.mobLeft || 0) > 0 || (S.bossOn != null && !!hordeBoss()) || !!(S.dh && S.dh.day === S.day && S.dh.came && !S.dh.over) || !!(S.crisis && S.crisis.q > 0 && isNight()) || !!(S.finale && isNight()) || (isNight() && S.z.some((z) => (z.horde || z.mob) && z.hp > 0 && !z.zoo && !zGone(z) && tkNear(z)));   /* what is left of a horde after its boss, or of a day horde after dusk, is still that fight */
 const fightHold = () => { if (tick < fightT) fightT = -1e9;   /* another town was opened */ if (fightNear() || hordeOn()) fightT = tick; return tick - fightT < FIGHT_REST; };
 const cardWaits = (o) => !!o.calm && !window.ZH_NO_HOLD /* the older checks */ && !(o.due != null && nowH() >= o.due) && fightHold() && (hordeOn() || nowH() - (o.calmH ??= nowH()) < 8);
 /* a card that is still waiting when the town is closed comes again: the ones that only tell something (one button or none). What asks something is kept by its own rules (S.ask, S.obit, S.owed, S.crates). From gameSave; heldLoad after a load */
-const heldCards = () => eventQueue.filter((e) => e.calm && !e.valid && !e.onAnswer && !e.ask && !e.mem && !e.thread && (e.keep || !(e.buttons && e.buttons.length > 1))).slice(0, 8).map((e) => { const s = e.stage || {}, t = (x) => (x == null ? undefined : String(x)); return { title: t(e.title || s.head), text: t(e.text || e.short), gains: t(e.gains), report: t(e.report), cls: t(e.cls) }; });
+const heldCards = () => eventQueue.filter((e) => e.calm && !e.valid && !e.onAnswer && !e.ask && !e.mem && (e.keep || !(e.buttons && e.buttons.length > 1))).slice(0, 30).map((e) => { const s = e.stage || {}, t = (x) => (x == null ? undefined : String(x)); return { title: t(e.title || s.head), text: t(e.text || e.short), gains: t(e.gains), report: t(e.report), cls: t(e.cls) }; }).concat(lootWait.map((o) => ({ title: o.title, text: [o.sub, o.story, o.note].filter(Boolean).join('<br>'), gains: (o.entries || []).map((e) => (e.item ? e.name : `+${e.n} ${e.name}`)).join(' · ') })));
+const askedNow = (f) => { for (const e of eventQueue) if (f(e)) { e.calm = false; e.auto = 0; } nextEventPopup(); };   /* the player taps for a card that is still waiting */
 let heldIn = [];   /* read from the save, not in the queue yet */
 function heldLoad() { if (titleOn) return; const L = heldIn; heldIn = []; for (const c of L) if (c && (c.text || c.report || c.title)) showEventPopup({ ...c, title: c.title || '', text: c.text || '', calm: true, buttons: [{ label: 'OK' }] }); }
 const byTap = () => { const e = typeof window !== 'undefined' && window.event; return !!e && /^(click|pointer|mouse|touch|key)/.test(e.type); };
@@ -447,12 +453,13 @@ const layerUp = () => !!document.getElementById('lootRev') || !!(menuEl || (menu
 /* Claude's playthrough, 24 Dec: "Sending 2 medicine now" and "Loading the wagon now" stood there with none in store, and a tap got the angry answer.
    need: what a choice costs. With less than that in store the button is grey and says what is short. */
 function needOff(o) { const chat = o.thread && phoneOn(); for (const b of o.buttons || []) { if (!b.need || canPay(b.need)) continue; b.disabled = true; b.rec = false; if (chat) { b.gain = ''; b.lose = ''; b.sub = 'Not enough in store: short ' + missText(b.need); } else b.label += ' · short ' + missText(b.need); } }
-function showEventPopup(o) { if (testHas()) return;   /* the gun truck test: no cards of the ordinary town over it */ if (performance.now() - tapT > 600) o.auto = 1; if (o.calm == null && !(o.now || evNow || o.alert || o.call || o.encRef || byTap())) o.calm = true; if (o.calm) { o.auto = 1; o.calmH = nowH(); } for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
+function showEventPopup(o) { if (testHas()) return;   /* the gun truck test: no cards of the ordinary town over it */ if (performance.now() - tapT > 600) o.auto = 1; if (o.calm == null && !(o.now || evNow || o.alert || o.call || o.encRef || byTap())) o.calm = true; if (o.calm) o.calmH = nowH(); for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
   if (o.onAnswer) { for (const b of o.buttons || []) { const f = b.fn; b.fn = (...x) => { o.onAnswer(); return f && f(...x); }; } }   /* overnight save check (20 Dec): a card that must come back after a reload clears its mark when answered */
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
   if (S.cut || gtCtl() || ctOn()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
+  for (const q of eventQueue) if (cardWaits(q)) q.auto = 1;   /* a tap from the fight is no tap for this card any more: it waits for an open menu too */
   if (cardWaits(eventQueue[0])) { const i = eventQueue.findIndex((q) => !cardWaits(q)); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); else { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; } }   /* one that may come now goes past those that wait for the end of the fight */
   if (eventQueue[0].auto && layerUp()) { const i = eventQueue.findIndex((q) => !q.auto && !q.live && !cardWaits(q)); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); }   /* a card the player asked for by a tap does not stand behind one that waits for the menu to close */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
