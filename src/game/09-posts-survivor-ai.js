@@ -390,6 +390,7 @@ function ai(s) {
   /* 3D.284 healing, part 1 (owner, 20 Nov, W130): "a slow mend with no zombie about". Once a game hour everyone on their feet in town gets MEND_PCT of
      their health back while no zombie is inside the town. Not while starving or dying of thirst; a field wound still stops at its limit (below). */
   if (tick % 1000 === (s.i * 53) % 1000 && s.hp > 0 && s.hp < s.max && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && s.hunger < 100 && s.thirst < 100 && !zInTown()) s.hp = Math.min(s.max, s.hp + Math.max(1, Math.round(s.max * MEND_PCT)));
+  if (s.hwW) { hwWalk(s); return; }   /* 20i-hollow-night.js: following the bell */
   if (s.hxc) s.hp = Math.max(s.hp, s.hxc);   /* in Helix's cart or truck: they want them whole, and a stray blow does not land */
   if (s.hp <= 0 && s.mode !== 'down') { knockDown(s); return; }
   if (s.mode === 'down') { s.moving = false; if (tick % 60 === s.i % 60) { const gx = Math.floor(s.w.x), gy = Math.floor(s.w.y); if (!Wd.walkable(world, gx, gy)) { const t = Wd.nearestWalkable(world, gx, gy); if (t) { s.w = { x: t.x + .5, y: t.y + .5 }; s.path = null; } } }   /* 3D.169 round 2 (Lena down for 70 h): someone who went down inside a building that fell, or on a wall tile, lay where no rescuer can walk. They are dragged to the nearest open tile */

@@ -86,6 +86,9 @@ const LOG_RULES = [
   [/^🌅 Dawn: (\d+) zombies/, '☀️', '$1 zombies walked off at dawn'],
   [/^A horde of (\d+) zombies comes at the Haven from the (.+?)\./, '🧟', 'Horde of $1, from the $2'],
   [/^(.+?) has appeared! /, '👑', '$1 came'],
+  [/^Wave (\d) of (\d)/, '🚨', 'Wave $1 of $2'],   /* the Loudest Night (15e) */
+  [/^New place\. (.+)$/, '🧭', 'New place: $1'],   /* the Channel 6 studio, Fort Harlan (21c, 21d) */
+  [/^From Fort Harlan's armory: (.+)\.$/, '🔫', 'Fort Harlan: $1'],
   [/^More of them are coming out of the dark/, '🧟', 'Another wave'],
   [/^With its leader dead/, '☠️', 'The horde broke'],
   [/^(\d+) zombies are coming to the fence from the (.+?)\./, '🧟', '$1 zombies, from the $2'],

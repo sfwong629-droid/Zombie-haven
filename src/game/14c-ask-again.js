@@ -14,7 +14,7 @@ const OPEN_ASK = {
   green2: { f: 'green', days: 2, label: 'Send 2 medicine', cost: () => ({ meds: 2 }), re: ['Did you find some medicine? The fever is still bad 🤒'], ok: (F) => !F.ally && !F.revenge, icon: '🌿', need: "June's sick child", act: 'Answer' },
   radio1: { days: 3, ok: () => true, icon: '📻', need: 'Radio signal', act: 'Listen', can: () => !askFight() && !!errandTeam('scout', 1).length },
 };
-const askFight = () => !!(S.finale && isNight()) || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));   /* nobody is sent out through a fight (as townBusy, but somebody lying down does not hold it back) */
+const askFight = () => lastOn() || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));   /* nobody is sent out through a fight (as townBusy, but somebody lying down does not hold it back) */
 const truceCost = () => 20 + 4 * (S.lvl || 1);
 function askOpen(k) { const d = (S.openAsk || {})[k], O = OPEN_ASK[k]; if (d == null || !O || (O.days && S.day > d + O.days)) return false; if (!O.f) return O.ok(); const F = facLive(O.f); return !!F && O.ok(F); }
 function askNo(k, re, cost) { if (re) return; if (cost) cost(); (S.openAsk = S.openAsk || {})[k] = S.day; }   /* the first no: what it costs, and the offer stays */
