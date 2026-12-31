@@ -24,7 +24,7 @@ function rwIn(m, fn) {
   try {
     swap({ ...S0, day: 12, hour: m.hr || 10, lvl: m.lv || 5, sv: ['Marcus', 'Amy', 'Lena', 'Ben', 'Noah', 'Rosa', 'Ivy', 'Finn', 'Nora'].map(q), fac: {}, ch: {}, sc: { done: {} }, hv: { msgs: [], sent: {}, asked: {}, opened: 1, echo: 1 }, fm: [], fallen: [], kids: [], storyQ: [], openAsk: {}, goneN: {}, files: { p: {} }, keyItems: {}, denny: null, eat: null, bittenMan: null, tins: 14, food: 40, water: 40, mat: 60, wood: 60, meds: 10, testTown: { rv: 1 } });
     const txt = (T, who) => T.forEach((t) => (Array.isArray(t) ? L.push(t) : t && t.t ? L.push([t.w === 'fm' ? 'The radio man' : t.w, t.t]) : typeof t === 'string' && L.push([who, t])));
-    showEventPopup = (o) => { const w = RW_WHO[o.thread] || ''; if (o.ctx) L.push(['', o.ctx.trim()]); if (o.msgs) txt(o.msgs, w); else if (o.lines) txt(o.lines, ''); else L.push(['', o.text]); if (o.gains) L.push(['', o.gains]); (o.buttons || []).forEach((b) => { if (b.label !== 'OK') O.push({ label: b.label, gain: b.gain, lose: b.lose, ans: b.ans }); else if (b.fn) b.fn(); }); };
+    showEventPopup = (o) => { const w = RW_WHO[o.thread] || ''; if (o.ctx) L.push(['', o.ctx.trim()]); if (o.msgs) txt(o.msgs, w); else if (o.lines) txt(o.lines, ''); else L.push(['', o.text]); if (o.gains) L.push(['', o.gains]); (o.buttons || []).forEach((b) => { if (b.label !== 'OK') O.push({ label: (o.thread && b.say) || b.label, gain: b.gain, lose: b.lose, ans: b.ans }); else if (b.fn) b.fn(); }); };
     facText = (k, T) => txt(T, RW_WHO[k]); hvBurst = (T) => txt(T, ''); radio = (k, t) => txt([].concat(t), RW_WHO[k] || 'The radio'); banner = (t) => { const c = String(t).replace(/^.*? · /, ''), i = c.indexOf(': '); L.push(i > 0 ? [c.slice(0, i), c.slice(i + 2)] : ['', c]); }; say = logEvent = saveGame = ui = () => {};
     if (m.pre) m.pre(); return fn(L, O);
   } finally { swap(S0); [showEventPopup, facText, hvBurst, radio, banner, say, logEvent, saveGame, ui] = keep; }
@@ -38,7 +38,7 @@ const rwTell = (id) => () => { S.sc.done = {}; if (!scStart(id) || !S.sc.cur) re
 /* a scene of the town: o.pre sets up what it needs, o.ask is the question it ends with, o.more are lines that come after */
 const rwS = (g, id, t, o = {}) => ({ id: 's.' + id, g, t, lv: SCENES[id].lv[0], sig: () => rwScene(id) + (o.ask ? rwSrc(SL_ASK[o.ask]) : '') + (o.sig ? o.sig() : ''), pre: o.pre, hr: o.hr, run: [rwTell(id)],
   say() { const A = o.ask ? rwAsk(o.ask, this) : null, L = rwSay(id); return { L: L.concat(o.end ? rwPeek(this, () => o.end()).L : [], A ? A.lines.filter((a) => !L.some((l) => l[1] === a[1])) : []), O: A ? A.opts : [] }; } });
-const rwE = (g, id, t, o = {}) => ({ id: 'e.' + id, g, t, lv: o.lv || 5, fac: o.fac, say() { const P = rwPeek(this, () => STORY[id].run()); if (o.fac) P.L.push(HV_FAC[o.fac]); return P; }, sig: () => rwSrc(STORY[id].run) + (o.fac ? rwSrc(HV_FAC[o.fac]) : '') + (o.sig ? o.sig() : ''), pre: o.pre, hr: o.hr, run: [() => { STORY[id].run(); if (o.chat) rwChat(); if (o.wait) RW.idle = -o.wait; }] });
+const rwE = (g, id, t, o = {}) => ({ id: 'e.' + id, g, t, lv: o.lv || 5, fac: o.fac, say() { const P = rwPeek(this, () => STORY[id].run()); if (o.fac) P.L.push(HV_FAC[o.fac]); return P; }, sig() { return rwSrc(this.say().L) + rwSrc(STORY[id].run) + (o.fac ? rwSrc(HV_FAC[o.fac]) : '') + (o.sig ? o.sig() : ''); }, pre: o.pre, hr: o.hr, run: [() => { STORY[id].run(); if (o.chat) rwChat(); if (o.wait) RW.idle = -o.wait; }] });
 const rwBite = (d) => { const q = S.sv.find((x) => !RW_FOUR.includes(x.name.split(' ')[0])); q.fever = { d, day: S.day }; Object.assign(S.sc, { bid: q.id, bitten: q.name.split(' ')[0], ben: 0 }); S.pickles = 1; return q; };
 const rwDenny = (o) => { S.denny = { k: 'B', b1: S.day - 3, ...o }; S.bittenMan = 'helped'; rwFac({ green: 40 }); while (newRoom() < 1 && S.sv.length > 5) S.sv.pop(); };
 const RW_G = ['The opening', 'Levels 1 to 5', 'Levels 6 to 10', 'Levels 11 to 15', 'Levels 16 to 20', 'Found papers', 'More to read'];
@@ -95,9 +95,10 @@ function rwStory() {
     rwS(C, 'proof3', "Sunnyside's files"),
     rwS(C, 'paper', 'We need paper', { ask: 'paper', hr: 18 }),
     { id: 'c.V4', g: D, t: 'Sunnyside from the road', sig: () => rwSrc(LIVE_CALLS.V4), say: () => ({ L: rwCall('V4'), O: [] }), run: [() => liveCall('V4')] },
-    { id: 'x.cast', g: D, t: 'The broadcast', hr: 20, sig: () => lnScript.toString() + rwSrc([LN_TEXTS, lnSheet]), pre: rwProof, say: () => ({ L: rwIn({ pre: rwProof }, () => lnScript().map((l) => [l[3] ? l[0] : '', l[1]])).concat(rwLnEnd()), O: [] }), run: [() => { S.ln = { d: S.day, st: 'on' }; lnSheet(); }] },
+    { id: 'x.cast', g: D, t: 'The broadcast', hr: 20, sig: () => lnScript.toString() + rwSrc([LN_TEXTS, lnSheet]), pre: rwCast, say: () => ({ L: rwIn({ pre: rwCast }, () => lnScript().map((l) => [l[3] ? l[0] : '', l[1]])).concat(rwLnEnd()), O: [] }), run: [() => { S.ln = { d: S.day, st: 'on' }; lnSheet(); }] },
     { id: 'x.castAmy', g: D, t: 'The broadcast, Amy reading', hr: 20, sig: () => lnScript.toString() + rwSrc([LN_TEXTS, lnSheet]), pre: () => { rwProof(); choose('paper', 'amy'); }, say() { return { L: rwIn(this, () => lnScript().map((l) => [l[3] ? l[0] : '', l[1]])).concat(rwLnEnd()), O: [] }; }, run: [() => { S.ln = { d: S.day, st: 'on' }; lnSheet(); }] },
     { id: 'x.end', g: D, t: 'The ending, after the broadcast', sig: () => rwSrc([enHead, enSay]), say: () => rwEndSay({ ln: 1 }), run: [() => rwEnd({ ln: 1 })] },
+    { id: 'x.endAmy', g: D, t: 'The ending, after Amy reads', sig: () => rwSrc([enHead, enSay]), say: () => rwEndSay({ ln: 1, amy: 1 }), run: [() => rwEnd({ ln: 1, amy: 1 })] },
     { id: 'x.door', g: D, t: 'The ending, door to door', sig: () => rwSrc([enHead, enSay]), say: () => rwEndSay({ ln: 1, door: 1 }), run: [() => rwEnd({ ln: 1, door: 1 })] },
     ...(FILES_D || []).map((T) => ({ id: 'p.' + T.k, g: P, t: T.n, sig: () => rwSrc(T.p), html: () => T.p.map((p) => `<div class="flPaper">${paperH(p)}</div>`).join('') })),
     { id: 't.jobs', g: M, t: 'What the four ask you to do', sig: () => rwSrc(Object.values(HV).map((T) => { const o = {}; for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(T))) o[k] = d.get || d.value; return o; })),
@@ -108,6 +109,7 @@ function rwStory() {
   if (FILES_D) rwList = L; return L;
 }
 function rwRadio(L, title) { const l = L.map((t) => t.replace('{day}', S.day)); radioOpen({ voice: 'dj', text: l.join(' '), lines: l, title, more: null, act: null }); }
+function rwCast() { rwProof(); choose('ch6', 'radio'); }   /* with Hal's tape before it */
 function rwProof() { S.keyItems = { proof1: 1, proof2: 1, proof3: 1 }; rwFac({ green: 80, foundry: 10, toll: 0, quar: 80 }); }
 function rwCrowd() { ['Wade', 'Tess', 'Hugo', 'Fern', 'Otis', 'Cleo'].forEach((n) => { const c = S.sv[0].w, q = mk(n, 'Civilian', 2, c.x, c.y, S.sv.length); q.w = { ...c }; q.pv = { ...c }; S.sv.push(q); }); }   /* enough people for two of them to leave */
 const rwLnEnd = () => LN_TEXTS.map((l) => [l[1], l[2]]).concat([['Lena', "they can hear it. all of them. they're coming"]]);
@@ -154,7 +156,7 @@ function rwPage(id, msg) {   /* one moment */
   const b = rwBoxNew(`<div class="rwC rwH"><button class="rwX" id="rwBk" aria-label="Back to the list">‹ List</button><h1></h1>${m.run || m.at ? '<button class="rwGo" id="rwGo">▶ Play</button>' : ''}</div><div class="rwL"><div class="rwC"><div class="rwH"><h1>${esc(m.t)}</h1></div>${msg ? `<div class="rwM">${esc(msg)}</div>` : ''}${s === 'fix' ? `<textarea id="rwTa" maxlength="600" placeholder="What should change?">${esc(k.n || '')}</textarea><div class="rwM" id="rwErr"></div>` : ''}${li}<br></div></div><div class="rwC rwB"><button class="good${s === 'good' ? ' on' : ''}" id="rwOk">Good</button><button class="fix${s === 'fix' ? ' on' : ''}" id="rwFx">Fix</button><button id="rwNx">Next</button></div>`);
   b.dataset.pg = id; const next = () => { const i = L.indexOf(m), N = L.slice(i + 1).concat(L.slice(0, i)).find((x) => rwState(x) !== 'good' && rwState(x) !== 'fix'); rwArm = ''; if (N) rwPage(N.id); else rwShow(); }, full = 'Could not save: the browser storage is full.';
   $('rwBk').onclick = () => { rwArm = ''; rwShow(); }; if ($('rwGo')) $('rwGo').onclick = () => rwPlay(id); $('rwNx').onclick = next;
-  $('rwOk').onclick = () => { if (s === 'good') { rwMark(m, ''); return rwPage(id); } if (!rwMark(m, 'good')) return rwPage(id, full); next(); };
+  const t0 = performance.now(); $('rwOk').onclick = () => { if (performance.now() - t0 < 400) return;   /* a double tap must not pass the next one unread */ if (s === 'good') { rwMark(m, ''); return rwPage(id); } if (!rwMark(m, 'good')) return rwPage(id, full); next(); };
   $('rwFx').onclick = () => { if (s === 'fix') { if (!$('rwTa').value.trim()) { rwMark(m, ''); return rwPage(id); } return $('rwTa').focus(); } if (!rwMark(m, 'fix')) return rwPage(id, full); rwPage(id); const t = $('rwTa'); if (t) t.focus(); };
   if ($('rwTa')) $('rwTa').oninput = () => { $('rwErr').textContent = rwMark(m, 'fix', $('rwTa').value.trim()) ? '' : full; };
   b.querySelectorAll('.fpTh').forEach((t) => { const f = t.querySelector('.fpL'); if (f) f.style.transform = `scale(${t.offsetWidth / 390})`; });
