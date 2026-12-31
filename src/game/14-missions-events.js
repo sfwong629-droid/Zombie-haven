@@ -635,12 +635,12 @@ function updCard(nl, done, list) {
 }
 function updReady() {
   const nl = (S.lvl || 1) + 1; if (!phoneOn() || S.lvUp || (S.lvl || 1) >= LV_MAX) return;
-  showEventPopup({ title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Level up', rec: true, fn: () => { upgradeTown(); } }] });
+  showEventPopup({ valid: () => (S.lvl || 1) + 1 === nl && !S.lvUp, title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Level up', rec: true, fn: () => { upgradeTown(); } }] });
 }
 function checkRank() {
   if (fdOn()) return;   /* its morning gives level 2 */
   const c = rankConds(); if (!c) return; const ok = c.every((r) => r.ok);
-  if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { if (townBusy()) S.updOwe = 1; else updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap Level or Town) to start it.', true); } }
+  if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { if (townBusy() || (!window.ZH_NO_HOLD && fightHold())) S.updOwe = 1; else updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap Level or Town) to start it.', true); } }
   if (!ok) { S.rankReady = false; delete S.updOwe; } ui();
 }
 function upgradeTown() {   /* the player's tap: the level comes at once */

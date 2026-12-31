@@ -7781,7 +7781,7 @@ function hbAvoid(s, w) { if (!hb()) return false; const b = s.pers && s.pers.bad
 /* 11: work and each other */
 function hbWorkMul(s) { if (!hb() || s.mode !== 'work' || !s.facility) return 0; return S.sv.some((q) => q !== s && q.mode === 'work' && q.facility === s.facility && hbFriend(s, q)) ? .05 : 0; }
 function hbHour() {   /* once a game hour, after persHour */
-  if (!hb()) return; const h = S.hour % 24; hbThanks(); if (h >= 18 && h <= 21) hbComfort(); if (h === 2) hbNightmare(); if (h >= 7 && h <= 11 && S.spotTry !== S.day && !townBusy() && (window.ZH_NO_HOLD || !fightHold())) { S.spotTry = S.day; if (!((S.griefUntil || 0) > nowH())) spotlight(); }   /* 24 Dec: not in the middle of a fight, and not while the town mourns */
+  if (!hb()) return; const h = S.hour % 24; hbThanks(); if (h >= 18 && h <= 21) hbComfort(); if (h === 2) hbNightmare(); if (h >= 7 && h <= 16 && S.spotTry !== S.day && !townBusy() && (window.ZH_NO_HOLD || !fightHold())) { S.spotTry = S.day; if (!((S.griefUntil || 0) > nowH())) spotlight(); }   /* 24 Dec: not in the middle of a fight, and not while the town mourns */
   /* teach: an experienced worker and a newer one on the same job */
   for (const s of S.sv) { if (s.mode !== 'work' || !s.facility) continue; const t = S.sv.find((q) => q !== s && q.mode === 'work' && q.facility === s.facility && (q.mastery || 0) >= (s.mastery || 0) + 30); if (t) { gainXp(s, 1); if (rnd() < .25) { emote(t, '📘', 80); emote(s, '💡', 80); } } }
   /* food short: share or grumble */
@@ -9836,12 +9836,12 @@ function updCard(nl, done, list) {
 }
 function updReady() {
   const nl = (S.lvl || 1) + 1; if (!phoneOn() || S.lvUp || (S.lvl || 1) >= LV_MAX) return;
-  showEventPopup({ title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Level up', rec: true, fn: () => { upgradeTown(); } }] });
+  showEventPopup({ valid: () => (S.lvl || 1) + 1 === nl && !S.lvUp, title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Level up', rec: true, fn: () => { upgradeTown(); } }] });
 }
 function checkRank() {
   if (fdOn()) return;   /* its morning gives level 2 */
   const c = rankConds(); if (!c) return; const ok = c.every((r) => r.ok);
-  if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { if (townBusy()) S.updOwe = 1; else updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap Level or Town) to start it.', true); } }
+  if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { if (townBusy() || (!window.ZH_NO_HOLD && fightHold())) S.updOwe = 1; else updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap Level or Town) to start it.', true); } }
   if (!ok) { S.rankReady = false; delete S.updOwe; } ui();
 }
 function upgradeTown() {   /* the player's tap: the level comes at once */
@@ -12960,7 +12960,7 @@ function ctDraw() {   /* over the town */
   for (const f of ctTags) { const p = P(f.w, 1.6 + (80 - f.a) / 80 * .7); ctx.globalAlpha = Math.min(1, f.a / 25); ctx.font = `800 ${Math.round(f.s)}px Fredoka, sans-serif`; ctx.lineWidth = 5; ctx.strokeStyle = '#000b'; ctx.strokeText(f.t, p.x, p.y); ctx.fillStyle = f.col; ctx.fillText(f.t, p.x, p.y); } ctx.restore(); if (CT) ctHud(); }
 function ctHud() {
   const lay = VH < 450 ? 'wide' : 'tall'; let o = $('gt'); if (o && o.dataset.ct !== lay) { o.remove(); o = null; }
-  if (!o) { o = document.createElement('div'); o.id = 'gt'; o.dataset.ct = lay; o.innerHTML = `<div class="top" style="justify-content:space-between"><div class="wv" style="grid-auto-flow:column;gap:7px;padding:0 13px;min-height:48px">${CT_CASK}<b></b></div><div class="wv hd" style="padding:0 12px;font-size:15px"></div><button class="rb" id="ctX" aria-label="Back to the town">✕</button></div><div class="news" style="opacity:0;${lay === 'wide' ? 'top:70px;bottom:auto' : 'top:auto;bottom:calc(env(safe-area-inset-bottom) + 26px)'}"></div>`; document.body.appendChild(o);
+  if (!o) { o = document.createElement('div'); o.id = 'gt'; o.dataset.ct = lay; o.innerHTML = `<div class="top" style="justify-content:space-between"><div class="wv" style="grid-auto-flow:column;gap:7px;padding:0 13px;min-height:48px">${CT_CASK}<b></b></div><div class="wv hd" style="padding:0 12px;font-size:15px${lay === 'wide' ? ';grid-auto-flow:column' : ''}"></div><button class="rb" id="ctX" aria-label="Back to the town">✕</button></div><div class="news" style="opacity:0;${lay === 'wide' ? 'top:70px;bottom:auto' : 'top:auto;bottom:calc(env(safe-area-inset-bottom) + 26px)'}"></div>`; document.body.appendChild(o);
     o.addEventListener('pointerup', (e) => { if (e.isPrimary || e.pointerType !== 'touch') return; const b = e.target.closest('button'), u = document.elementFromPoint(e.clientX, e.clientY); if (b && u && b.contains(u)) b.click(); }); $('ctX').onclick = () => { SFX('click'); ctLeave(); }; }
   const n = String(ctN(CT.b)), e = o.querySelector('.wv b'); if (e.textContent !== n) e.textContent = n; { const d = o.querySelector('.hd'), on = hordeOn() || !!hordeBoss(); d.style.display = on ? '' : 'none'; if (on) hordeDraw(d); } const h = CT.hold, T = S.ctTold ? 0 : 1, tip = h && h.far ? 'Too far from the fence on this side.' : CT.said.txt && performance.now() - CT.said.t < 5e3 ? CT.said.txt : T && !CT.said.did ? (h ? 'Pull back. Let go to throw.' : 'Hold the screen and pull back.') : '', q = o.querySelector('.news'); if (CT.said.did) S.ctTold = 1; if (q.dataset.t !== tip) { q.dataset.t = tip; if (tip) q.textContent = tip; q.style.opacity = tip ? 1 : 0; } }
 const CT_CASK = '<svg viewBox="0 0 20 24" width="18" height="22" aria-hidden="true"><path d="M3 2h14c2 6 2 14 0 20H3C1 16 1 8 3 2z" fill="#c4553a"/><path d="M2 7h16M2 17h16" stroke="#343a40" stroke-width="2.4"/></svg>';
@@ -16921,7 +16921,7 @@ function killSurvivor(s, cause) {
   for (const q of S.sv) { const close = dist(q.w, s.w) < 6 || (q.job === s.job); const d = close ? 6 : 2; q.sat = Math.max(0, q.sat - d); moodAdd(q, -d, s.name + ' died'); if (close) near++; }
   S.griefUntil = nowH() + 18; for (const q of S.sv) emote(q, '😢', 160, true); barkSomeone('grief', { other: s.name }, { pri: 2 }, s.w);   /* V3D.14 mourning */
   deed('die'); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause, trait: s.trait });
-  const body = S.fl ? flDeath(s) : null; logEvent(`${s.name} died: ${cause}.`, 'important'); if (fightHold()) { const t = `${s.name.split(' ')[0]} died`; banner('🕯 ' + t); heapSay(t); }   /* the Farewell card waits for the end of the fight: said in a word at once */   /* 24 Dec: the event log had no line for a death */
+  const body = S.fl ? flDeath(s) : null; logEvent(`${s.name} died: ${cause}.`, 'important'); if (fightHold()) { const t = `${s.name.split(' ')[0]} died`; const c = $('critStrip'); if (c && c.classList.contains('in')) banner('🕯 ' + t); else critStrip(t, '🕯', { ...s.w }); heapSay(t); }   /* the Farewell card waits for the end of the fight: said in a word at once */   /* 24 Dec: the event log had no line for a death */
   if (!S.fl && s.w && !insideBuilding(s)) {   /* V3D.21: the dead rise again: a walker in their clothes gets up where they fell (towns from before story job 4) */
     const n0 = S.z.length; spawn(Math.floor(s.w.x), Math.floor(s.w.y), 'walker'); const z = S.z.length > n0 ? S.z[S.z.length - 1] : null;
     if (z) { z.w = { x: s.w.x, y: s.w.y }; z.turned = { name: s.name, fem: (() => { try { return window.ZHChars && ZHChars.look(s).sex === 'f'; } catch (e) { return false; } })() }; z.mode = 'appear'; z.stateTicks = 240;
@@ -19105,7 +19105,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('button')) SFX(
 $('btnDebug').onclick = () => { debug = !debug; $('btnDebug').classList.toggle('on', debug); };
 
 /* ---------------- loop ---------------- */
-function simTick() { Wd.touch(); if (gtCtl()) { if (!GT.real) { gtTick(); return; } if (GT.ph === 'card' || GT.pause) return; }   /* the truck of the town: the town goes on (trkTick) */ if (LT) { ldTick(); if (LT.card) return; } if (TK) { tkTick(); if (TK.card) return; } cmdTick(); fightTick();
+function simTick() { Wd.touch(); if ((S.cut || S.sh) && $('hordePill')) hordePill();   /* a scene or a stronghold: the town's count goes away */ if (gtCtl()) { if (!GT.real) { gtTick(); return; } if (GT.ph === 'card' || GT.pause) return; }   /* the truck of the town: the town goes on (trkTick) */ if (LT) { ldTick(); if (LT.card) return; } if (TK) { tkTick(); if (TK.card) return; } cmdTick(); fightTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!shStopped()) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): Pause stops the stronghold's clock, and so does an open "which one?" list */ if (S.sh && S.sh.practice) { if (shStopped()) shCam(S.sh); return; } if (S.sh && S.sh.view && shStopped()) { shCam(S.sh); return; }   /* 25 Dec: PAUSED is everything: the town waits too while the player looks at a paused squad (back in the town it runs on) */ S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
