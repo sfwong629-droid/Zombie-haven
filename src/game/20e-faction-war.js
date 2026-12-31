@@ -7,7 +7,7 @@
    S.fwar = { d: the day it was over, a: 'won' | 'lost' | 'left' | 'no' | 'helix' (stayed home because Voss asked) | 'gone' (Helix was scattered before the night), few: only one home lost, until: the barrel waits for the call up to this day }. ---- */
 const FW = { lvl: 12, top: 14.5, hold: 5, crates: 5, far: 7.5, grab: 80, see: 3, n: [7, 9, 11, 14], every: 18, gapS: 9, firstS: 18, hp: 1.5, atk: .55, sly: .85, run: 1.35, haul: 1.25, warm: 25, meds: 3, cool: 20, peace: 3, bare: 3, cross: 12 };
 const fwMay = () => !(S.fwar && S.fwar.d) && !slDone('barrel') && !(S.sc && S.sc.cur && S.sc.cur.id === 'barrel') && !!facLive('helix') && shAllyOf('green') && facOk('green');
-const fwCanRing = () => (S.lvl || 1) >= FW.lvl && fwMay() && !hxToday() && fcCanRing();
+const fwCanRing = () => (S.lvl || 1) >= FW.lvl && fwMay() && !hxToday() && !hwToday() && fcCanRing();
 const fwWarm = () => { const F = facLive('helix'); return !!F && (F.ally || (F.att || 0) >= FW.warm); };
 function fwHold() {   /* June's barrel waits a few days for this call, never longer: a town that is never free for it still gets the barrel */
   if (S.fwar && S.fwar.d && S.day <= S.fwar.d + 2 && (S.day === S.fwar.d || (S.storyQ || []).some((q) => q.id === 'fwarNo'))) return true;   /* you said no: Helix comes tonight, and June tells you about it before she brings the barrel */

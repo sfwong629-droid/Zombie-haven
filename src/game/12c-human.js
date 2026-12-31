@@ -35,7 +35,7 @@ function hbFear(s) {
     if (sc.length) { S.hbHold = tick + 3000; bark(s, 'hold', {}, { pri: 1, line: ['Hold together! Back to back!', 'Steady! Stay with me!', 'Breathe. We do this together.'][Math.floor(rnd() * 3)], style: 'shout' }); for (const q of sc) { q.fear = Math.max(0, q.fear - 20); emote(q, '😤', 70); } }
   }
 }
-const hbCrowdN = (s) => { const n = dl(s, 'nerve'); return (n < 0 ? 3 : n > 0 ? 7 : 5) + (hasT(s, 'brave') ? 1 : 0) + (s.focusUntil > tick ? BN.nerve : 0); };   /* how many zombies close make someone back off; more while they go for the boss together */
+const hbCrowdN = (s) => { const n = dl(s, 'nerve'); return (n < 0 ? 3 : n > 0 ? 7 : 5) + (hasT(s, 'brave') ? 1 : 0) + (s.focusUntil > tick || hwSent(s) ? BN.nerve : 0); };   /* how many zombies close make someone back off; more while they go for the boss together */
 function hbBoxed(s) { const q = [0, 0, 0, 0]; for (const z of S.z) if (hbZ(z) && dist(z.w, s.w) < 3.5 && !wallCut(s.w, z.w)) q[(z.w.x >= s.w.x ? 1 : 0) + (z.w.y >= s.w.y ? 2 : 0)] = 1; return q[0] + q[1] + q[2] + q[3] === 4; }
 function hbCrowd(s) {   /* from retreatCheck: too many close and scared enough → fall back for a few seconds */
   if (!hb() || lastStand() || bnUp(s) || s.fleeT > 0 || (s.fear || 0) < 50 || tick % 15 !== s.i % 15) return false;
@@ -73,7 +73,7 @@ const hbTired = (s) => hb() && (s.fightT || 0) > 4000 * (dl(s, 'drive') > 0 ? 1.
 const hbDmg = (s) => (hbTired(s) ? .85 : 1) * (hb() && (s.rageT || 0) > tick ? 1.15 : 1);
 const hbRec = (s) => (hbTired(s) ? 1.15 : 1);
 function hbBreath(s) {   /* from retreatCheck: worn out and nothing on them → a short breather */
-  if (!hbTired(s) || s.fleeT > 0 || ftkTold(s) || (s.breathT || 0) > tick || tick % 15 !== s.i % 15 || lastStand()) return false;
+  if (!hbTired(s) || s.fleeT > 0 || ftkTold(s) || hwSent(s) || (s.breathT || 0) > tick || tick % 15 !== s.i % 15 || lastStand()) return false;
   if (S.z.some((z) => !z.ab && z.hp > 0 && dist(z.w, s.w) < 4)) return false;
   hbN('breath'); s.breathT = tick + 4000; s.fleeT = 240; s.target = null; s.path = null; enterFree(s, 240); s.why = 'Worn out: catching their breath'; emote(s, '😮‍💨', 90, true);
   if (rnd() < .5) bark(s, 'tired', {}, { pri: 1, line: ['I need a breather.', 'My arms are so heavy.', 'Give me a minute.'][Math.floor(rnd() * 3)] }); return true;

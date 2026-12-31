@@ -72,7 +72,7 @@ function chGo(z, M, f, sp) {   /* one step along the wall toward front f; there,
   if (!z.chT || g < z.chG - 4) { z.chT = tick; z.chG = g; }
   else if (tick - z.chT > CH.press + 1.8 / sp) {   /* a tile takes 1 / sp ticks */ z.chT = tick; z.chG = g; if (g <= CH.near) { const e = edgeBeside(z, f.m); if (e && M.fronts.some((q) => q.e === e && q.k === k && q.in === f.in)) { chHit(z, e, f); return true; } } if (g <= 40) z.chW = tick + 60 + (z.phase | 0) % 60; }   /* held up by the crowd in front: the piece beside it, if it stands at the wall next to the foot; farther back it stands and waits a moment */
   if (z.chW > tick && g <= 40) { z.moving = false; z.faceW = f.m; return true; }
-  if (z.alphaNear) sp *= 1.2; if (litAt(z.w)) sp *= .75; if (!z.dh && !isNight()) sp *= DAY_SLOW;   /* as followPath */
+  if (z.alphaNear) sp *= 1.2; if (litAt(z.w)) sp *= .75; if (!z.dh && !isNight() && !lnWaveOn()) sp *= DAY_SLOW;   /* as followPath */
   let t; const j = ((z.phase * 7.3) % 1 - .5) * .5;
   if (g === 0) { const v = f.e.s === 'v'; t = v ? { x: f.m.x + (x + .5 > f.m.x ? .35 : -.35), y: f.m.y + j } : { x: f.m.x + j, y: f.m.y + (y + .5 > f.m.y ? .35 : -.35) }; }
   else { let bk = k, bg = g; const m = M.go[k]; for (let d = 0; d < 8; d++) if (m & (1 << d)) { const q = k + CH_DX[d] * ROWS + CH_DY[d], c = F[q] + (d < 4 ? 10 : 14); if (F[q] < g && c <= bg + 1) { bg = c - 1; bk = q; } }
@@ -87,6 +87,7 @@ function chBreach(z, M, lab) {   /* a breaker's piece: the nearest gate, else th
 }
 function chMarch(z, d) {   /* from zmarch, when the zombie sees nobody it can walk to: true = handled */
   if (!chOn()) return false; const M = chMap(), lab = chLab(M, z.w); if (lab < 0) return false;
+  if (z.hw) { const f = hwFront(z, M, lab); if (f) return chGo(z, M, f, d.chase * .8); }   /* 20i-hollow-night.js: to the weak spot, all of them */
   if (chSmart(z)) { if (!chFolk(M).length || chFolk(M).some((q) => chLabOf(M, q.s) === lab)) return false;   /* there is a way in (or somebody out here): it storms in */ const f = chBreach(z, M, lab); return !!f && chGo(z, M, f, d.chase * .8); }
   const s = chPrey(z, M); if (!s) { if (!z.siege) { z.mode = 'idle'; z.stateTicks = 40; return true; } return false; }
   const sl = chLabOf(M, s); if (sl < 0 || sl === lab) return false; const f = chFoot(M, s, lab); return !!f && chGo(z, M, f, d.chase * .8);
@@ -96,7 +97,7 @@ function chSee(z, s) {   /* it notices somebody it cannot walk to */
   if (z.prey !== s) SFX('groan'); z.prey = s; z.preyT = tick + CH.look; z.target = null; z.path = null; if (z.mode !== 'zmarch') { z.mode = 'zmarch'; z.goalT = 0; }
 }
 function chLetGo(z) {   /* a follower at the wall: has its person moved on? Then it leaves the piece and goes along. Somebody in range of a spit or a throw is hit over the wall instead */
-  if (z.heapT > tick || chSmart(z) || z.human || tick % 20 !== (z.phase | 0) % 20 || !chOn()) return false;
+  if (z.heapT > tick || (z.hw && hwGate(z) === z.wallT) || chSmart(z) || z.human || tick % 20 !== (z.phase | 0) % 20 || !chOn()) return false;
   const M = chMap(), lab = chLab(M, z.w), s = lab < 0 ? null : chPrey(z, M); if (!s) return false;
   if (!insideBuilding(s) && chReach(z, s, dist(s.w, z.w))) { z.target = s; z.mode = 'zchase'; z.wallT = null; z.path = null; return true; }
   const sl = chLabOf(M, s); if (sl < 0) return false; const f = sl === lab ? null : chFoot(M, s, lab), m = wc(z.wallT);

@@ -180,6 +180,10 @@
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },
  {
+  "file": "15e-broadcast.js",
+  "starts": "/* ---------------- the broadcast (the Loudest Night, step 2) ---------------- */"
+ },
+ {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
  },
@@ -288,12 +292,28 @@
   "starts": "/* ---- Quarantine saves you, then wants your guns (Sik Fai, 29 Dec: \"Quarantine command should be helping the surivior outside in the dark. Maybe they are asking for Marshall law or take away their guns?\","
  },
  {
+  "file": "20i-hollow-night.js",
+  "starts": "/* ---- The Hollow's night (Sik Fai, 30 Dec: \"i want the threat of the hollow to be controlling zombies also. They can lead a huge group of zombies and attack the weak point of the town. We should make"
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },
  {
   "file": "21b-squad-screen.js",
   "starts": "/* ---------------- 26 Dec: the squad screen (Sik Fai, on the card \"Pick a squad screen to build\": \"A: faces in a row\") ----------------"
+ },
+ {
+  "file": "21c-channel6.js",
+  "starts": "/* ---------------- the Channel 6 studio (level 12; the Loudest Night, step 4, scene 1) ---------------- */"
+ },
+ {
+  "file": "21d-fort-harlan.js",
+  "starts": "/* ---------------- Fort Harlan (level 14; the Loudest Night, step 4, scene 2) ---------------- */"
+ },
+ {
+  "file": "21e-we-need-paper.js",
+  "starts": "/* ---------------- \"We need paper\" (level 15; the Loudest Night, step 4, scene 3) ---------------- */"
  },
  {
   "file": "22-field-aid.js",

@@ -343,6 +343,14 @@ The contract Lena photographs and sends to every faction (The contract; Okafor's
 | C4 | `call/v20_hills` | Moonlit hills round a small walled town far below, the slopes dotted with hundreds of tiny dark standing figures, scattered, facing every which way. The tower's steel frame at the edge of the picture, a red warning light glowing on it. |
 | C5 | `call/v20_turn` | The same view a moment later: every one of the tiny figures now faces the camera, pale faces turned up toward the red light, the nearest starting to walk. The red light brighter. |
 
+- **The Channel 6 studio and Fort Harlan** (28 Dec; owner: "some of these things you create like fort harlan seems to have only rough art. Those will be polished correct?"). **Made 28 Dec and in the game** (`assets/phone/call/c6_studio.webp`, `c6_hal.webp`, `fh_chapel.webp`; larger PNGs in the project's files, pictures/story-calls-dec28). Before that both calls and Hal's card showed a drawn stand-in (`C6_STUDIO`, `C6_HAL` in `src/game/21c-channel6.js`, `FH_CHAPEL` in `21d-fort-harlan.js`). They must be replaced by made pictures before the build goes live. To wire one in: `LIVE_CALLS.ch6.still = [[0, 'c6_studio']]`, `LIVE_CALLS.harlan.still = [[0, 'fh_chapel']]`; Hal's picture goes in `EXP_ENC.hal.text`.
+
+| # | File | Prompt |
+|---|---|---|
+| C6 | `call/c6_studio` | CALL STILL, upright, AFTER, held phone in a dark room: a small local TV news studio lit by one bare hanging bulb. An empty news desk, two old studio cameras on tripods with their red tally lights still on. On the wall, ninety-six chalk tally marks in rows. Dust, stacked pallets of tins at the edge. Nobody in the picture. |
+| C7 | `call/c6_hal` (square, for a trip card) | AFTER: a dead TV newsreader in his sixties, grey suit and a red tie still neatly knotted, standing in a studio doorway with a torch in his hand, the bulb behind him. Seen from the chest up, not gory. |
+| C8 | `call/fh_chapel` | CALL STILL, upright, AFTER, held phone by torchlight: inside a small army base chapel, seven plain coffins in a row on the floor, each strapped shut with belts of rifle ammunition. Six are scuffed and dented from inside; the seventh is still and clean. A plain cross window above. Nobody in the picture. |
+
 ## 2.6 Order to make them (pick)
 1. A trial of three, to settle the look before the rest: **L1** (the fridge, no words to speak of), **L4** (the Taste Team: people and a banner) and **T2** (the logbook: exact words). Shown on a found phone and in a thread by the UI chat.
 2. The other fifteen lock screens that are in the game today (L2 to L16), since their stand-ins are live now.

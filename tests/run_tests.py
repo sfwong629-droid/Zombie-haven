@@ -644,7 +644,7 @@ async def t_replay(br, port, t):   # V2.46: starts, difficulty, legacy goals, th
     r = await pg.evaluate("""()=>{const S=ZH.S;S.legacy={};S.day=31;const m=S.mat,ren=S.ren;ZH.legacyCheck();return {month:S.legacy.month,mat:S.mat-m,ren:S.ren-ren,ready:ZH.signalReady()}}""")
     t.ok(r['month'] == 31 and r['mat'] >= 10 and r['ren'] >= 15 and not r['ready'], f"a legacy goal pays out once and the signal still needs level 20 {r}")
     await pg.evaluate(PLACE, 'radio')   # 3D.58: calling the convoy needs a powered Radio Tower
-    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.lvl=20;S.legacy={month:1,town:1,land:1,giants:1};const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
+    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.lvl=20;S.legacy={month:1,town:1,land:1,giants:1};S.keyItems=Object.assign(S.keyItems||{},{proof1:1});/* 3D.752: the broadcast needs one proof */const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
     t.ok(r['ready'] and r['f'], f"at level 20 with 4 legacy goals the convoy can be called {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;let mobs=0;for(let n=1;n<=3;n++){S.finale.night=n-1;S.hour=21;ZH.finaleTest();mobs=Math.max(mobs,S.z.filter(z=>z.mob).length)}const boss=S.z.some(z=>z.type==='boss');S.hour=6;ZH.finaleTest();
       return {mobs,boss,won:!!S.won,score:S.won&&S.won.score,rec:JSON.parse(localStorage.getItem('zhRecords')||'{}')}}""")
@@ -1993,13 +1993,13 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
         t.ok(m['mode'] in ('errand', 'away') and m['errands'] == 1, f'someone sent on an errand is still on it after a reload {m}')
         t.ok(not errs4, f'no page errors {errs4[:1]}'); await ctx.close()
 
-    # the Hollow shepherd's night, reloaded: he walks back in; his kill is not paid out with no fight
+    # a town saved in an old Hollow shepherd's night (before 3D.757): it is simply over; his kill is not paid out with no fight
     ctx, pg, errs5 = await open_game(br, port, 'keep5')
     sh = await pg.evaluate("""()=>{const S=ZH.S;S.fac=S.fac||{};S.fac.hollow={...(S.fac.hollow||{}),met:true,shepOn:true,int:50};S.hour=23;return ZH.serialize()}""")
     await ctx.close()
     ctx, pg, errs6 = await open_game(br, port, 'keep6', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(sh)})}}")
     m = await pg.evaluate("()=>{const r0=ZH.S.ren;ZH.step(30);const H=ZH.S.fac.hollow;return {shep:ZH.S.z.some(z=>z.shep&&z.hp>0),on:H.shepOn,int:H.int,ren:ZH.S.ren-r0}}")
-    t.ok(m['shep'] and m['int'] == 50, f"a reload on the shepherd's night brings the shepherd back, no free kill {m}")
+    t.ok(not m['on'] and m['int'] == 50 and m['ren'] == 0, f"a reload on an old shepherd's night ends it, no free kill {m}")
     t.ok(not errs5 and not errs6, f'no page errors {(errs5 + errs6)[:1]}'); await ctx.close()
 
     # a boss in town when the game is closed walks back in on load, at the health it had

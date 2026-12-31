@@ -79,6 +79,7 @@ function heapLand(h, u = 0) { const p = heapSpot(h); if (p) p[h.e.s === 'v' ? 'y
 const heapHigh = (h) => h.n >= h.need;   /* up to the top of the wall, however big the crowd */
 const heapReady = (h) => heapHigh(h) && !!S.heapWait && h.key in S.heapWait && !heapWaits(h) && !(HEAPS.st.get(h.key) || {}).fire && !!heapSpot(h);   /* high enough, warned about, and they may go */
 function heapQueue(z) {   /* it stands at a heap that is high enough: it waits for its turn to go over and leaves the wall alone. Where nobody can get over (heapSpot) it hits as ever. At one that is growing it is part climbing, part hitting, and only climbing in a crowd big enough to make it grow (heapCrush) */
+  if (z.hw && hwHush(z)) { z.stateTicks = 20; return true; }   /* 20i-hollow-night.js */
   if (z.human || z.boss || HEAP_HEAVY.has(z.type) || !(S.dead || []).length || !heapOn()) return false; for (const h of heapList()) if (h.n >= HEAP.tell && Math.hypot(h.m.x - z.w.x, h.m.y - z.w.y) < HEAP.near && heapSide(h.e, z.w) === h.o && heapSpot(h) && (heapHigh(h) || ((HEAPS.st.get(h.key) || {}).crowd || 0) >= HEAP.crush || rnd() > HEAP.soft)) { z.stateTicks = 20; return true; } return false;
 }
 function heapClimb(z, h) {

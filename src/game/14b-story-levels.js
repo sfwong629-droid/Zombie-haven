@@ -75,8 +75,8 @@ SL_ASK.tell = () => { const n = slLeavers().length; return { who: hvBy('Marcus')
   { id: 'keep', label: 'Keep it among the four', gain: 'Nobody leaves', lose: 'A dead body can get up', fn: () => { S.sc.keep = S.day; } }] }; };
 function slTold() { const go = slLeavers(); for (const q of go) { S.sv = S.sv.filter((v) => v !== q); if (q.post) releasePost(q.post); for (const b of world.buildings) if (b.staff === q) b.staff = null; for (const sl of SLOTS) { const id = q.eq && q.eq[sl]; if (id && id !== 'pipe') stashAdd(id); } if (q.pet) { (S.pets = S.pets || []).push(q.pet); q.pet = null; } S.left = (S.left || 0) + 1; goneAdd(q); logEvent(`${q.name} left the Haven after hearing about the cans.`, 'important'); }
   for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 8); moodAdd(q, -8, 'heard what is in the cans'); } if (go.length) news('town', `${go.map((q) => q.name).join(' and ')} left`, 'They heard what is in the cans.'); }
-/* ---- level 11: the Hollow's first night: only on a day their shepherd is coming with the horde at 21:00 ---- */
-slScene('farmer', [11, 20], () => slFac0('hollow') && fac('hollow').nightAt === S.day && slDay(19, 21), [['say', 'Ben', "There's a man out there, and he's walking with the zombies!"], ['say', 'Lena', "they're not even touching him"], ['say', 'Shepherd', "Evening! There's plenty for everyone. Come down and eat with us."], ['say', 'Marcus', 'Is that... the farmer from the label on the cans?'], ['say', 'Amy', "It is. He's eaten so much of it that they think he's one of them."]], { more: 1 });
+/* ---- level 11: the Hollow's first night: once their shepherd is out there with his horde (20i-hollow-night.js); not a word before he comes (31 Dec, Sik Fai: "no warning at all") ---- */
+slScene('farmer', [11, 20], () => slFac0('hollow') && hwOn() && !!hwLead(), [['say', 'Ben', "There's a man out there, and he's walking with the zombies!"], ['say', 'Lena', "they're not even touching him"], ['say', 'Shepherd', "Evening! There's plenty for everyone. Come down and eat with us."], ['say', 'Marcus', 'Is that... the farmer from the label on the cans?'], ['say', 'Amy', "It is. He's eaten so much of it that they think he's one of them."]], { more: 1 });
 function slFac0(k) { const F = (S.fac || {})[k]; return !!(F && F.met && facOk(k)); }
 /* ---- level 12: Ben's loft ---- */
 const SL_LOFT = "It's my uncle's seed, so I can't decide this on my own. What do you think we should do with those beds?", SL_LOFT_DAYS = 7;
@@ -136,7 +136,7 @@ function roadHour() {
 }
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
-  const C = scStore(); slRoad();
+  const C = scStore(); slRoad(); c6Hour(); fhHour();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ["I heard you buried all your cans. That can't have been easy. Gran says you should all come over for dinner 🌿"]); }
