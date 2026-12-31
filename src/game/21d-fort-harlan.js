@@ -10,7 +10,7 @@
 const FH_LVL = 14, FH_ALL = { assault: 3, rifle: 3, smg: 2, ammo: 120 }, FH_THIRD = { assault: 1, rifle: 1, ammo: 40 }, FH_WEAK = .75, FH_VANCE = 4;
 EXP_DEFS.harlan = { name: 'Fort Harlan', icon: '⛔', desc: 'An army base the army does not talk about. Nobody goes to Harlan.', risks: ['high'], lock: () => ((S.lvl || 1) >= FH_LVL ? '' : 'Needs Haven level ' + FH_LVL), loot: { ammo: [8, 12], meds: [1, 2], mat: [2, 4] }, gear: 2.5, lines: ['A sign on the gate: by order of the General.', 'Dead soldiers walk their rounds, in step.', 'The chapel doors are strapped shut.'] };
 VM_P.harlan = [300, 62, 'shield']; VM_SHORT.harlan = 'Fort Harlan';
-LIVE_CALLS.harlan = { who: 'Marcus', where: 'Fort Harlan, the chapel', len: 8, src: null, still: [[0, 'fh_chapel']], cap: [{ at: .5, t: 'Seven boxes. Six of them knocking.' }, { at: 4.2, by: 'Lena', t: "what's wrong with the seventh" }] };
+LIVE_CALLS.harlan = { who: 'Marcus', where: 'Fort Harlan, the chapel', len: 10, src: null, still: [[0, 'fh_chapel']], cap: [{ at: .5, t: 'The army buried its own soldiers in here, before any of this began. Seven coffins, strapped shut. Six of them are knocking.' }, { at: 6.5, by: 'Lena', t: "what's wrong with the seventh" }] };
 EXP_ENC.patrol = { title: '🪖 THE PATROL', text: 'Dead soldiers walk their rounds, in step. Marcus: "They\'re still on patrol. Wait for the gap."', opts: [
   { id: 'wait', label: 'Wait for the gap', chk: 'agi', job: { Scavenger: .1 }, win: { xp: 4 }, fail: 'hurt', winT: '{who} found the gap. The squad is in.', failT: 'The patrol turned early and caught {who}.' },
   { id: 'fight', label: 'Fight through', chk: 'fight', win: { ammo: [3, 5], xp: 6 }, fail: 'hurt2', winT: 'The patrol is down: {got}.', failT: 'They fought in step: {who} got hurt.' }] };
