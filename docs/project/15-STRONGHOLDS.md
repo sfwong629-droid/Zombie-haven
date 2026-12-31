@@ -475,8 +475,8 @@ Code: `src/game/20h-quarantine.js` (numbers in `QR`). Check: `tools/qa/quarantin
 
 Sik Fai, 30 Dec: "i want the threat of the hollow to be controlling zombies also. They can lead a huge group of zombies and attack the weak point of the town. We should make them really smart like they will stack the zombie and then all the zombie will pour in from fence etc or attack from two location"; on the pictures: "Yes, build it all".
 
-- No warning: nothing says beforehand that they come, or where (31 Dec, Sik Fai, on a candle left at the weak spot: "dont leave candle. thats weird"; on another sign: "no warning at all"). 21:00: a small loud group from the far side, then as many as on a boss night to that spot, led by the Shepherd.
+- No warning: nothing says beforehand that they come, or where; Ben and Lena see the Shepherd (scene `farmer`) only once he is there (31 Dec, Sik Fai, on a candle left at the weak spot: "dont leave candle. thats weird"; on another sign: "no warning at all"). 21:00: a small loud group from the far side, then as many as on a boss night to that spot, led by the Shepherd.
 - He has them lie down in a pile; the rest climb over. Once they are in he rings his bell: up to three of the unhappiest walk out to his hearse. Nobody unhappy: nobody walks. Lena, Marcus, Amy, Ben and the immune one never do.
-- Kill him, stop the hearse, or burn the pile once it is half high, and it is over. Too late: they live with the Hollow until a squad reaches the chapel's bell.
+- Kill him, stop the hearse, or burn the pile once it is high enough to climb, and it is over. Too late: they live with the Hollow until a squad reaches the chapel's bell.
 - Every 5 days at most with an unhappy town, 14 with a happy one; never with another big event. With only the two buttons pressed about half of the nights are won.
 - Code `src/game/20i-hollow-night.js`; check `tools/qa/hollow_night_check.js`. It replaces the Shepherd's old hourly spawns.
