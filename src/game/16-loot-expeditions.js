@@ -13,7 +13,7 @@ function addLoot(loot, why) {   // into the stockpile, within caps
 let revealCss = false;
 let rvOn = false;   /* the loot window holds the game like every other card (24 Dec: four hours went by behind it) */
 let rvShut = -1e9;   /* when the last one was closed: a card lying under it starts its own hold then */
-function lootReveal(o) { if (ctOn() || (document.getElementById('eventModal') || {}).innerHTML) { setTimeout(() => lootReveal(o), 400); return; }   /* 24 Dec: not over a card that is still open */   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
+function lootReveal(o) { if (o.calm == null) { o.calm = !(o.now || byTap()); o.calmH = nowH(); } if (cardWaits(o) || ctOn() || (document.getElementById('eventModal') || {}).innerHTML) { setTimeout(() => lootReveal(o), 400); return; }   /* 24 Dec: not over a card that is still open; 31 Dec: nor over a fight (cardWaits, 14) */   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
   if (!revealCss) { revealCss = true; const st = document.createElement('style'); st.textContent = `
 #lootRev{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(30,20,12,.55);animation:lrFade .25s}
 #lootRev .lrBox{width:min(92vw,420px);max-height:86vh;overflow:auto;background:#fff8ec;border:3px solid #5a3f31;border-radius:22px;padding:14px 14px 12px;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;font-family:Fredoka,Nunito,sans-serif;color:#5a3f31}
@@ -291,7 +291,7 @@ function expResolveStage(t, quiet) {
   if (t.enc) encResolve(t, null);   /* V2.44: no order came during the last stage */
   if (t.stage < EXP_STAGES && encLive(t).length && (t.prize && t.stage === EXP_STAGES - 1 ? pzMoment(t) : Math.random() < EXP_ENC_CHANCE && expEncounter(t))) { if (quiet) encResolve(t, null); else encPopup(t); }
   if ((trouble.length && !quiet && t.stage < EXP_STAGES)) banner(`⚠ ${trouble.join(', ')} · tap the trip bar to call them home`);
-  else if (trouble.length && !quiet && t.stage < EXP_STAGES) showEventPopup({ title: 'SQUAD IN TROUBLE', text: `${trouble.join(', ')} on stage ${t.stage} of ${EXP_STAGES}. Recall the squad now, or keep going?`, buttons: [{ label: 'RECALL', fn: () => expRecall() }, { label: 'KEEP GOING' }] });
+  else if (trouble.length && !quiet && t.stage < EXP_STAGES) showEventPopup({ now: 1, title: 'SQUAD IN TROUBLE', text: `${trouble.join(', ')} on stage ${t.stage} of ${EXP_STAGES}. Recall the squad now, or keep going?`, buttons: [{ label: 'RECALL', fn: () => expRecall() }, { label: 'KEEP GOING' }] });
   return trouble.length ? 'trouble' : 'ok';
 }
 /* ---- V2.44 expedition choices: at the end of stage 1 or 2 the squad may meet a situation with 2–3 options. Each option shows who would do it and the

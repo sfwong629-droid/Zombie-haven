@@ -204,7 +204,7 @@ function awayCredit(ms) { if (testHas() || gtCtl()) return null; if (ctOn() && m
   const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬', meds: '💊' }, parts = Object.entries(got).filter(([, v]) => v >= .5).map(([k, v]) => `${ic[k]} ${Math.round(v)}`);
   const real = ms >= 36e5 ? Math.round(ms / 36e5 * 10) / 10 + ' h' : Math.round(ms / 6e4) + ' min';
   const txt = `You were away ${real}. Your people kept their shifts for ${hours} game hour${hours > 1 ? 's' : ''}` + (parts.length ? `. Waiting in the trays: ${parts.join(' · ')}. Tap the bubbles to collect.` : ', but nothing was staffed to produce.') + (S.trip ? ' The squad is still out: a trip only moves while you play.' : '')   /* 25 Dec bug hunt: it said the trip carried on; trips run on the game's clock (V3D.18) */ + (gate ? ` ${gate === 1 ? 'Someone is' : gate + ' people are'} waiting at the gate.` : '') + (built ? ` ${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` : '');
-  note('important', '🌅 WHILE YOU WERE AWAY', { log: txt }); if (phoneOn()) { try { lockScreen(ms, hours, got, built, gate); } catch (e) { /* the note is enough */ } } else if (parts.length) try { showEventPopup({ title: '🌅 WHILE YOU WERE AWAY', text: txt }); } catch (e) { /* the note is enough */ }
+  note('important', '🌅 WHILE YOU WERE AWAY', { log: txt }); if (phoneOn()) { try { lockScreen(ms, hours, got, built, gate); } catch (e) { /* the note is enough */ } } else if (parts.length) try { showEventPopup({ now: 1, title: '🌅 WHILE YOU WERE AWAY', text: txt }); } catch (e) { /* the note is enough */ }
   return { hours, got, built };
 }
 /* 3D.385 (W249, fun idea 9, the second half; owner, 23 Nov: "I like 1 to 6"; 26 Nov: "Start building the fun ideas"): in the phone look, coming
@@ -254,7 +254,7 @@ function awayReport(ms, hours, got, built, gate) {
     + (rows ? `<div class="phCard" style="margin-top:10px">${rows}</div>` : '')
     + `<div class="rpQ">${quips[Math.floor(Math.random() * quips.length)]}</div>`;
   const collectAll = () => { let n = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) n++; return n; };
-  showEventPopup({ title: 'While you were away', report: html, buttons: tr.length ? [{ label: 'Collect all', rec: true, fn: collectAll }, { label: 'Later' }] : [{ label: 'OK' }] });
+  showEventPopup({ now: 1, title: 'While you were away', report: html, buttons: tr.length ? [{ label: 'Collect all', rec: true, fn: collectAll }, { label: 'Later' }] : [{ label: 'OK' }] });
 }
 const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const weekKey = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };   /* weeks start on Monday */
@@ -456,7 +456,7 @@ function guestPill() {
 function guestAsk(v) {
   v.asked = 1;
   const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(Math.min(cam.z, NEAR_Z), 1.5));
-  showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
+  showEventPopup({ now: 1, live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
       { label: `Food for the road <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, get disabled() { return S.food < HELP_FOOD; }, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); fdMet(); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
       { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); fdMet(); ui(); } }] });
@@ -465,6 +465,7 @@ function guestTick() {
   if (tick % 15 === 0) guestPill();
   const v = guest; if (!v) return; v.pv = { x: v.w.x, y: v.w.y }; v.moving = false; if (v.bark && --v.bark.f <= 0) v.bark = null;
   if (v.mode === 'arrive') { const r = followPath(v, v.goal, VISITOR_WALK);   /* 3D.158 owner's log (Noah sliding): 1.5x walking pace was a jog the legs could not keep up with (85%), so he slid all the way in */
-    v.moving = r === 'moving'; if (r !== 'moving') { v.mode = 'greet'; v.path = null; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); } }
+    v.moving = r === 'moving'; if (r !== 'moving') { v.mode = 'greet'; v.path = null; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; v.calmH = nowH(); if (!cardWaits({ calm: true, calmH: v.calmH })) guestAsk(v); } }
+  else if (v.mode === 'greet' && !v.asked) { if (tick % 30 === 0 && !cardWaits({ calm: true, calmH: v.calmH ??= nowH() })) guestAsk(v); }   /* in a fight they wait at the gate: the card would take the camera away from it. A tap on them, or on the button under the Mission row, asks at once */
   else if (v.mode === 'leave') { if (!v.viaL) { v.viaL = 1; v.via = farmVia(); } const r = followPath(v, v.home, VISITOR_WALK); v.moving = r === 'moving'; if (r !== 'moving') guest = null; }
 }

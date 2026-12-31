@@ -242,7 +242,7 @@ async def t_alerts(br, port, t):   # V2.34: notification levels, breach alerts, 
     t.ok(r['rf'], 'Repair first puts the breach at the head of the repair queue')
     t.ok(r['after'] == 0 and r['rowsAfter'] == 0 and r['btnGone'], 'the alert clears itself once the wall is repaired, and the alert button goes away')
     r = await pg.evaluate("""()=>{const S=ZH.S,out={};const s=S.sv[0];s.hp=0;ZH.step(2);out.down=[...ZH.alerts.keys()].some(k=>k.startsWith('down'));const hub=()=>{ZH.alertsTick();ZH.advisorUpdate();if(!document.getElementById('alertPop'))document.getElementById('alertBtn').click()};hub();out.dtext=document.querySelector('#alertPop .apT').textContent;const pop0=document.getElementById('alertPop');ZH.step(130);ZH.alertsTick();ZH.advisorUpdate();const pop1=document.getElementById('alertPop');out.same=pop0===pop1&&!document.getElementById('alertBtn').classList.contains('flash');out.dtext2=pop1.querySelector('.apT').textContent;
-      ZH.startTool({kind:'building',type:'house'});ZH.showEventPopup({title:'TEST',text:'x'});out.popupWhileBuilding=!!document.getElementById('eventModal').innerHTML;
+      ZH.startTool({kind:'building',type:'house'});ZH.showEventPopup({now:1,title:'TEST',text:'x'});out.popupWhileBuilding=!!document.getElementById('eventModal').innerHTML;
       ZH.endBuildMode(true);return out}""")
     await pg.wait_for_timeout(50)
     pop = await pg.evaluate("()=>!!document.getElementById('eventModal').innerHTML")
