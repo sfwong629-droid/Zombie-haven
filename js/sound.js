@@ -493,6 +493,12 @@
       mel: 'B5:2 D6 | B5 G5 E5 | G5:2 E5 | F#5:3 | D5 G5 B5 | B5:2 A5 | C6 B5 A5 | A5:3 | G5:2 E5 | F#5 A5 D6 | D6:2 B5 | G5:3 | E5 G5 C6 | B5:2 A5 | G5:3 | r:3' },
     scarecrow: { bpm: 126, beats: 4, prog: 'Dm Dm A7 Dm Gm Edim A7 A7 Dm Bb Gm A7 Dm Eb A7 Dm',
       mel: 'D5 F5 A5:1.5 G#5:.5 | A5:.5 G#5:.5 A5:.5 F5:.5 D5:2 | C#5 E5 G5:1.5 F5:.5 | E5:.5 F5:.5 E5:.5 C#5:.5 D5:2 | D5 G5 Bb5:1.5 A5:.5 | G5:.5 Bb5:.5 G5:.5 E5:.5 C#5:2 | E5 A5 C#6:2 | Bb5:.5 A5:.5 G5:.5 E5:.5 C#5 r | D6:1.5 C6:.5 A5 F5 | F5:.5 Bb5:.5 D6:.5 Bb5:.5 F5:2 | G5:1.5 Bb5:.5 D6 C#6 | C#6:.5 Bb5:.5 A5:.5 G5:.5 E5:2 | F5:.5 E5:.5 F5:.5 A5:.5 D6:2 | Eb6:1.5 D6:.5 Bb5 G5 | A5:.5 G#5:.5 A5:.5 Bb5:.5 C#6 E5 | D5:2 r:2' },
+    chase: { bpm: 152, beats: 4, prog: 'Em Em C B Em Em Am B Em Em C B Am C B Em',
+      mel: 'E4:4 | G4:2 F#4:2 | E4:3 G4 | F#4:4 | B4:4 | C5:2 B4:2 | A4:3 C5 | B4:4 | E5:4 | D#5:2 E5:2 | G5:3 E5 | D#5:4 | C5:2 B4:2 | A4:2 G4:2 | F#4:2 D#4:2 | E4:4' },
+    nightmare: { bpm: 96, beats: 3, prog: 'Am E Am E Dm Am E7 Am F E Am Dm Bdim E Am Am',
+      mel: 'E5:2 A5 | G#5:3 | C6 B5 A5 | E5:3 | F5 A5 D6 | C6:2 A5 | B5 G#5 E5 | A5:3 | C6:2 A5 | G#5 B5 E6 | E6:2 C6 | F5:2 D5 | F5 D5 B4 | G#4:3 | A4 C5 E5 | A5:3' },
+    deadharvest: { bpm: 112, beats: 4, prog: 'Am Am G Am F E Am Am Dm Am F E Am G E Am',
+      mel: 'A4:3 E5 | A5:2 G5 E5 | G5:3 D5 | E5:4 | C5:1.5 D5:.5 E5:2 | B4:2 G#4:2 | A4:4 | r:4 | D5:3 F5 | E5:2 C5 A4 | C5:1.5 D5:.5 F5 E5 | G#5:4 | A5:2 E5 C5 | D5:2 G5:2 | B4:2 G#4 E4 | A4:4' },
   };
   SONG_DEF.stand_a = { ...SONG_DEF.stand, bpm: 144 }; SONG_DEF.stand_b = { ...SONG_DEF.stand, bpm: 138 };   /* round 5: survivors fighting, not an army */
   for (const [k, d] of Object.entries(SONG_DEF)) { MOODS[k] = { bpm: d.bpm, prog: chords(d.prog) }; d.m = tune(d.mel); }
@@ -519,6 +525,30 @@
       if (x.pass === 0) { line(x, 'acc', m, .17, { oct: -12, pan: -.1, att: .02, rel: .08 }); line(x, 'cel', m, .07, { ring: 1, oct: 12, pan: .3 }); }
       else { line(x, 'obo', m, .16, { pan: .1, att: .03, rel: .08 }); line(x, 'acc', m, .09, { oct: -12, pan: -.2 }); if (x.i % 4 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .14, 3.5, .2); }
       if (x.i === 7 || x.i === 15) for (let k = 0; k < 8; k++) x.P('timp')(x.t0 + k * b / 2, x.F(x.root - 12), .08 + k * .03, b * .6);
+    },
+    chase(x) {   /* fight option A, a chase through the corn: low piano creeping by half-steps in eighths, plucked strings, horns holding a slow dread tune, cajon on every beat; second time brass hits and a bell */
+      const m = SONG_DEF.chase.m[x.i], b = x.beat, pn = x.P('piano'), pz = x.P('pz');
+      [0, 0, 1, 0, 3, 0, 1, 0].forEach((d, k) => pn(x.t0 + k * b / 2, x.F(x.root + d - 12), k % 2 ? .15 : .22, b * .45, -.2));
+      [0, 1, 2, 3].forEach((k) => { pz(x.t0 + k * b, x.F(x.root), .2, b * .4, .2); x.K(x.t0 + k * b, 'cajon_lo', k % 2 ? .3 : .45); });
+      if (x.i % 4 === 3) [2, 2.5, 3, 3.5].forEach((k, i) => x.K(x.t0 + k * b, 'tom', .22 + i * .06, .85));
+      line(x, 'hrn', m, x.pass ? .2 : .17, { att: .12, rel: .2 });
+      if (x.pass) { x.ch.slice(0, 3).forEach((s2) => x.P('brass')(x.t0, x.F(s2 + 12), .1, .4, 0, .01, .15)); if (x.i % 4 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .13, 3, .25); }
+    },
+    nightmare(x) {   /* fight option B, a broken music box: a creepy waltz, music box tune doubled a hair out of tune, low piano and a dark rub, plucked oom-pa-pa, a heartbeat; second time celesta high above and a bell */
+      const m = SONG_DEF.nightmare.m[x.i], b = x.beat, pn = x.P('piano'), pz = x.P('pz');
+      pn(x.t0, x.F(x.root - 12), .26, b * 2.6, -.2); if (x.i % 2) pn(x.t0 + .02, x.F(x.root - 11), .1, b * 2, -.2);
+      [1, 2].forEach((k) => x.ch.slice(1, 3).forEach((s2) => pz(x.t0 + k * b, x.F(s2), .12, b * .4, .2)));
+      x.K(x.t0, 'cajon_lo', .4); x.K(x.t0 + .28, 'cajon_lo', .26);
+      line(x, 'mbox', m, .2, { ring: 1.4 }); let bt = 0; for (const [s2, d] of m) { if (s2 != null) x.P('mbox')(x.t0 + bt * b + .012, x.F(s2) * 1.012, .09, 1.2, .3, .004, .3); bt += d; }
+      if (x.pass) { line(x, 'cel', m, .08, { ring: 1.2, oct: 12, pan: -.3 }); if (x.i % 8 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .12, 3.5, .2); }
+    },
+    deadharvest(x) {   /* fight option C, a horror western: galloping guitar, a lonely whistle tune, timpani on the one, a funeral bell; second time the accordion moans under the whistle */
+      const m = SONG_DEF.deadharvest.m[x.i], b = x.beat, g = x.P('nyl');
+      [0, 1, 2, 3].forEach((k) => [[0, x.root - 12, .24], [.5, x.ch[1], .12], [.75, x.ch[2], .12]].forEach(([o, s2, v]) => g(x.t0 + (k + o) * b, x.F(s2), v, b * .4, o ? .2 : -.2)));
+      x.P('timp')(x.t0, x.F(x.root - 12), .3, b * 1.5); x.K(x.t0 + 3 * b, 'tom', .18, .8);
+      if (x.i % 8 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .13, 4, .25);
+      line(x, 'whis', m, .17, { pan: .1, att: .06, rel: .15 });
+      if (x.pass) line(x, 'acc', m, .09, { oct: -12, pan: -.2, att: .05 });
     },
     meadow(x) {   /* storybook waltz: piano alone, then flute over harp and strings, a glockenspiel sparkle */
       const v = [x.root - 12, x.root - 5, x.ch[1], x.ch[x.ch.length - 1]], m = SONG_DEF.meadow.m[x.i];
@@ -598,7 +628,7 @@
       line(x, 'hrn', m, .28, { att: .08 }); if (x.pass || x.i >= 8) line(x, 'tpt', m, .09, { att: .05, pan: .2 });
     },
   };
-  const MVOL = { sunny: 3, firefly: 4, scarecrow: 2.2, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
+  const MVOL = { chase: 2, nightmare: 3, deadharvest: 2.6, sunny: 3, firefly: 4, scarecrow: 2.2, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
   function writeBar(c, out0, t0, mood, bar) {   // schedules one bar; returns its length in seconds
     const out = c.createGain(); out.gain.value = MVOL[mood] || 1; out.connect(out0);
     const M = MOODS[mood], beat = 60 / M.bpm, len = beat * 4, [r0, q] = M.prog[bar % M.prog.length], root = fold(r0), ch = Q[q].map((s) => root + s), F = (s) => N(s);
