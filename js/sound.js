@@ -491,8 +491,8 @@
       mel: 'E5:.5 G5:.5 C6 B5:.5 A5:.5 G5 | D5:.5 G5:.5 B5 A5 G5 | C5:.5 E5:.5 A5 G5:.5 E5:.5 C5 | F5:1.5 E5:.5 D5:2 | E5:.5 G5:.5 C6 D6:.5 C6:.5 G5 | A5:.5 G5:.5 F5 A5 C6 | D6:.5 C6:.5 A5 F5 D5 | G5:3 r | A5:.5 C6:.5 A5 G5:.5 F5:.5 C5 | B5:.5 D6:.5 B5 A5:.5 G5:.5 D5 | G5:.5 E5:.5 G5 B5 E6 | C6:1.5 B5:.5 A5:2 | F5:.5 A5:.5 D6 C6 A5 | B5:.5 A5:.5 G5 F5 D5 | E5:.5 G5:.5 C6 G5 E5 | C5:2 r:2' },
     firefly: { bpm: 72, beats: 3, prog: 'G Em C D G Em Am D7 C D Bm Em C D7 G G',
       mel: 'B5:2 D6 | B5 G5 E5 | G5:2 E5 | F#5:3 | D5 G5 B5 | B5:2 A5 | C6 B5 A5 | A5:3 | G5:2 E5 | F#5 A5 D6 | D6:2 B5 | G5:3 | E5 G5 C6 | B5:2 A5 | G5:3 | r:3' },
-    polka: { bpm: 152, beats: 4, prog: 'Em B7 Em B7 Em Am B7 Em G D Em B7 Am Em B7 Em',
-      mel: 'B4:.5 E5:.5 G5:.5 B5:.5 A5:.5 G5:.5 F#5:.5 E5:.5 | D#5:.5 F#5:.5 A5:.5 F#5:.5 B5 B4 | G5:.5 F#5:.5 E5:.5 G5:.5 B5 E6 | D#6:.5 C6:.5 B5:.5 A5:.5 F#5 r | B4:.5 E5:.5 G5:.5 B5:.5 E6 B5 | C6:.5 B5:.5 A5:.5 C6:.5 E5 A5 | F#5:.5 A5:.5 D#5:.5 F#5:.5 B4 D#5 | E5:2 r:2 | D5:.5 G5:.5 B5:.5 D6:.5 B5 G5 | F#5:.5 A5:.5 D6:.5 A5:.5 F#5 D5 | E5:.5 G5:.5 B5:.5 G5:.5 E6 B5 | A5:.5 F#5:.5 D#5:.5 F#5:.5 B5 r | A5:.5 C6:.5 E6:.5 C6:.5 A5 E5 | G5:.5 B5:.5 E6:.5 B5:.5 G5 E5 | F#5:.5 A5:.5 B5:.5 A5:.5 F#5 D#5 | E5 B4 E5 r' },
+    scarecrow: { bpm: 126, beats: 4, prog: 'Dm Dm A7 Dm Gm Edim A7 A7 Dm Bb Gm A7 Dm Eb A7 Dm',
+      mel: 'D5 F5 A5:1.5 G#5:.5 | A5:.5 G#5:.5 A5:.5 F5:.5 D5:2 | C#5 E5 G5:1.5 F5:.5 | E5:.5 F5:.5 E5:.5 C#5:.5 D5:2 | D5 G5 Bb5:1.5 A5:.5 | G5:.5 Bb5:.5 G5:.5 E5:.5 C#5:2 | E5 A5 C#6:2 | Bb5:.5 A5:.5 G5:.5 E5:.5 C#5 r | D6:1.5 C6:.5 A5 F5 | F5:.5 Bb5:.5 D6:.5 Bb5:.5 F5:2 | G5:1.5 Bb5:.5 D6 C#6 | C#6:.5 Bb5:.5 A5:.5 G5:.5 E5:2 | F5:.5 E5:.5 F5:.5 A5:.5 D6:2 | Eb6:1.5 D6:.5 Bb5 G5 | A5:.5 G#5:.5 A5:.5 Bb5:.5 C#6 E5 | D5:2 r:2' },
   };
   SONG_DEF.stand_a = { ...SONG_DEF.stand, bpm: 144 }; SONG_DEF.stand_b = { ...SONG_DEF.stand, bpm: 138 };   /* round 5: survivors fighting, not an army */
   for (const [k, d] of Object.entries(SONG_DEF)) { MOODS[k] = { bpm: d.bpm, prog: chords(d.prog) }; d.m = tune(d.mel); }
@@ -510,12 +510,15 @@
       if (x.pass === 0) line(x, 'mbox', m, .2, { ring: 1.4, loose: 1 });
       else { line(x, 'flu', m, .15, { pan: .1, att: .08 }); line(x, 'mbox', m, .08, { ring: 1.2, oct: 12, pan: -.2 }); }
     },
-    polka(x) {   /* scrappy porch polka for fights: bass and banjo oom-pah, accordion tune, fiddle joins second time, cajon and claps, no big drums */
-      const m = SONG_DEF.polka.m[x.i], b = x.beat, bs = x.P('bass'), bj = x.P('banjo');
-      [0, 1, 2, 3].forEach((k) => { bs(x.t0 + k * b, x.F((k % 2 ? x.root - 5 : x.root) - 12), .45, b * .55); x.ch.slice(0, 3).forEach((s2, i) => bj(x.t0 + (k + .5) * b + i * .008, x.F(s2 + 12), .11, b * .35, .25)); });
-      [0, 2].forEach((k) => x.K(x.t0 + k * b, 'cajon_lo', .4)); [1, 3].forEach((k) => x.K(x.t0 + k * b, 'clap', .22));
-      line(x, 'acc', m, x.pass ? .15 : .19, { pan: -.1, att: .01, rel: .06 });
-      if (x.pass) line(x, 'fid', m, .14, { pan: .2, att: .01, rel: .05 });
+    scarecrow(x) {   /* fights, a scary farm: plucked strings creeping in eighths with a half-step rub, a short bass, accordion tune with a celesta ghost above; second time an oboe, church bells and a timpani roll; a heartbeat on the cajon, no big drums */
+      const m = SONG_DEF.scarecrow.m[x.i], b = x.beat, pz = x.P('pz'), bs = x.P('bass');
+      [0, 12, 0, 12, 0, 12, 1, 12].forEach((d, k) => pz(x.t0 + k * b / 2, x.F(x.root + d), k % 2 ? .16 : .22, b * .4, k % 2 ? .25 : -.25));
+      [0, 2].forEach((k) => bs(x.t0 + k * b, x.F(x.root - 12), .42, b * .45));
+      x.K(x.t0, 'cajon_lo', .45); x.K(x.t0 + .3, 'cajon_lo', .3); x.K(x.t0 + 2 * b, 'cajon_lo', .45); x.K(x.t0 + 2 * b + .3, 'cajon_lo', .3);
+      if (x.i % 4 === 3) [3, 3.5].forEach((k) => x.K(x.t0 + k * b, 'tom', .3, .8));
+      if (x.pass === 0) { line(x, 'acc', m, .17, { oct: -12, pan: -.1, att: .02, rel: .08 }); line(x, 'cel', m, .07, { ring: 1, oct: 12, pan: .3 }); }
+      else { line(x, 'obo', m, .16, { pan: .1, att: .03, rel: .08 }); line(x, 'acc', m, .09, { oct: -12, pan: -.2 }); if (x.i % 4 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .14, 3.5, .2); }
+      if (x.i === 7 || x.i === 15) for (let k = 0; k < 8; k++) x.P('timp')(x.t0 + k * b / 2, x.F(x.root - 12), .08 + k * .03, b * .6);
     },
     meadow(x) {   /* storybook waltz: piano alone, then flute over harp and strings, a glockenspiel sparkle */
       const v = [x.root - 12, x.root - 5, x.ch[1], x.ch[x.ch.length - 1]], m = SONG_DEF.meadow.m[x.i];
@@ -595,7 +598,7 @@
       line(x, 'hrn', m, .28, { att: .08 }); if (x.pass || x.i >= 8) line(x, 'tpt', m, .09, { att: .05, pan: .2 });
     },
   };
-  const MVOL = { sunny: 3, firefly: 4, polka: 2.4, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
+  const MVOL = { sunny: 3, firefly: 4, scarecrow: 2.2, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
   function writeBar(c, out0, t0, mood, bar) {   // schedules one bar; returns its length in seconds
     const out = c.createGain(); out.gain.value = MVOL[mood] || 1; out.connect(out0);
     const M = MOODS[mood], beat = 60 / M.bpm, len = beat * 4, [r0, q] = M.prog[bar % M.prog.length], root = fold(r0), ch = Q[q].map((s) => root + s), F = (s) => N(s);
