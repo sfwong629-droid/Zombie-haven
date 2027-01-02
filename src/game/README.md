@@ -55,4 +55,5 @@ To move a cut or add an area: edit `parts.json` (`starts` is the exact first lin
 | `24-panels.js` | The menus and panels | 57 KB |
 | `25-field-notes.js` | Field Notes (first-time notes) and the opening cutscene | 51 KB |
 | `26-input-loop-init.js` | Taps and buttons, the main loop, start-up, the test hooks | 23 KB |
+| `26c-review.js` | The Review page: story moments, Play, Good, Fix | 20 KB |
 | `27-test-pages-title-backups.js` | Test pages, title screen and save slots, backups | 35 KB |

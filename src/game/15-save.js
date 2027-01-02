@@ -652,7 +652,7 @@ function packSafe() {
   try { return serialize(); } finally { JSON.stringify = real; }
 }
 function saveGame(force) {
-  if (ZOO) return;   /* 3D.32 the test page never touches your saves */
+  if (ZOO || rwStage || rwTown()) return;   /* the Review page's town and stage are never saved (26c) */   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
   if ((GT && !GT.real) || LT || (SLT && !SLT.real) || (TK && !TK.real)) return false;   /* the gun truck test is never saved */
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
