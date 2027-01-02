@@ -503,6 +503,10 @@
       mel: 'r:4 | B5:2 C6:2 | r:4 | G5 F#5 r:2 | r:4 | Eb6:2 D6:2 | r:2 F5 E5 | r:4' },
     corridor: { bpm: 60, beats: 4, prog: 'Am Am Bbm Am Fm Fm Edim E7',
       mel: 'r:4 | E6:3 r | r:4 | F6:2 E6:2 | r:4 | Ab5:3 r | r:2 Bb5 A5 | G#5:4' },
+    cellar: { bpm: 56, beats: 4, prog: 'Cm Cm Ab G Cm Cm Fm G',
+      mel: 'G5:.5 Eb5:.5 C5 r:2 | G5:.5 D5:.5 B4 r:2 | Ab5:.5 Eb5:.5 C5 r:2 | G5:.5 D5:.5 B4 G4:2 | C6:.5 G5:.5 Eb5 r:2 | D6:.5 Ab5:.5 F5 r:2 | Db6:.5 Ab5:.5 F5 r:2 | B5:2 D6:2' },
+    fog: { bpm: 50, beats: 4, prog: 'Dm Dm Bb A Dm Gm Eb A',
+      mel: 'A5:4 | r:2 G5 F5 | F5:3 E5 | C#5:4 | D6:4 | r:2 Bb5 A5 | G5:3 Bb5 | A5:4' },
   };
   SONG_DEF.stand_a = { ...SONG_DEF.stand, bpm: 144 }; SONG_DEF.stand_b = { ...SONG_DEF.stand, bpm: 138 };   /* round 5: survivors fighting, not an army */
   for (const [k, d] of Object.entries(SONG_DEF)) { MOODS[k] = { bpm: d.bpm, prog: chords(d.prog) }; d.m = tune(d.mel); }
@@ -570,6 +574,22 @@
       if (x.i % 4 === 1) x.P('tub')(x.t0 + 2 * b, x.F(x.root + 30), .11, 4, .3);
       line(x, 'piano', m, .15, { ring: 3 });
       if (x.pass) line(x, 'cel', m, .06, { ring: 2, oct: -12, pan: -.3 });
+    },
+    cellar(x) {   /* survival horror 3, the cellar: a lonely piano figure falling in a minor key, a soft low note under it, high strings rubbing a half-step apart; second time a celesta echoes the piano; a far bell; no drums */
+      const m = SONG_DEF.cellar.m[x.i], b = x.beat;
+      x.P('piano')(x.t0, x.F(x.root - 12), .14, b * 3.5, -.2);
+      x.PAD('str', x.t0, [x.F(x.ch[2] + 12), x.F(x.ch[2] + 13)], b * 4 + .3, .03, 2200);
+      line(x, 'piano', m, .2, { ring: 2.2 });
+      if (x.pass) line(x, 'cel', m, .07, { ring: 1.6, oct: 12, pan: .3 });
+      if (x.i % 8 === 7) x.P('tub')(x.t0 + 2 * b, x.F(x.root + 24), .1, 4, -.3);
+    },
+    fog(x) {   /* survival horror 4, fog: no beat at all; an accordion breathing long soft chords like an old organ, strings swelling, a celesta tune far off; second time a breathy flute joins and tiny glockenspiel glints; a distant bell */
+      const m = SONG_DEF.fog.m[x.i], b = x.beat;
+      [x.ch[0] + 12, x.ch[2] + 12, x.ch[1] + 24].forEach((s2, i) => x.P('acc')(x.t0, x.F(s2), .05, b * 4 + .4, (i - 1) * .3, .9, 1));
+      x.PAD('str', x.t0, [x.F(x.root), x.F(x.ch[1] + 12)], b * 4 + .4, .03, 1200);
+      line(x, 'cel', m, .13, { ring: 3 });
+      if (x.pass) { line(x, 'flu', m, .08, { pan: -.2, att: .25, rel: .4 }); if (mr() < .5) x.P('glk')(x.t0 + (1 + Math.floor(mr() * 6)) * b / 2, x.F(x.ch[Math.floor(mr() * 3)] + 36), .04, 2, .4); }
+      if (x.i % 4 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .08, 5, .3);
     },
     meadow(x) {   /* storybook waltz: piano alone, then flute over harp and strings, a glockenspiel sparkle */
       const v = [x.root - 12, x.root - 5, x.ch[1], x.ch[x.ch.length - 1]], m = SONG_DEF.meadow.m[x.i];
@@ -649,7 +669,7 @@
       line(x, 'hrn', m, .28, { att: .08 }); if (x.pass || x.i >= 8) line(x, 'tpt', m, .09, { att: .05, pan: .2 });
     },
   };
-  const MVOL = { creep: 3.2, corridor: 3.4, chase: 2, nightmare: 3, deadharvest: 2.6, sunny: 3, firefly: 4, scarecrow: 2.2, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
+  const MVOL = { cellar: 3.4, fog: 4, creep: 3.2, corridor: 3.4, chase: 2, nightmare: 3, deadharvest: 2.6, sunny: 3, firefly: 4, scarecrow: 2.2, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
   function writeBar(c, out0, t0, mood, bar) {   // schedules one bar; returns its length in seconds
     const out = c.createGain(); out.gain.value = MVOL[mood] || 1; out.connect(out0);
     const M = MOODS[mood], beat = 60 / M.bpm, len = beat * 4, [r0, q] = M.prog[bar % M.prog.length], root = fold(r0), ch = Q[q].map((s) => root + s), F = (s) => N(s);
