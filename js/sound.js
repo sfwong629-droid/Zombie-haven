@@ -563,10 +563,9 @@
       if (x.pass && mr() < .6) pn(x.t0 + (1 + Math.floor(mr() * 5)) * b / 2, x.F(x.root + 24 + [1, 6, 11][Math.floor(mr() * 3)]), .08, 2.5, .35);
       if (x.i % 4 === 3) { sfx(x.c, x.out, x.t0 + 3.5 * b, 'metalL0', .25, .7); [0, 1, 6].forEach((d) => pn(x.t0 + 3.5 * b, x.F(x.root - 12 + d), .14, 2.2, -.1)); }
     },
-    corridor(x) {   /* survival horror 2: a slow clock tick, strings trembling softly in sixteenths, a church bell on a tritone, high piano notes that hang; a low piano cluster every other bar */
+    corridor(x) {   /* survival horror 2 (owner, 2 Jan: 'E is good but not feeling the drum': the clock tick is gone): strings trembling softly in sixteenths, a church bell on a tritone, high piano notes that hang; a low piano cluster every other bar */
       const m = SONG_DEF.corridor.m[x.i], b = x.beat, st = x.P('str'), pn = x.P('piano');
       for (let k = 0; k < 16; k++) [x.root, x.root + 1].forEach((s2) => st(x.t0 + k * b / 4, x.F(s2 + 12), .022 + .012 * (k / 16), b / 4 * .9, s2 === x.root ? -.2 : .2, .01, .05));
-      [0, 1, 2, 3].forEach((k) => sfx(x.c, x.out, x.t0 + k * b, k % 2 ? 'woodH1' : 'woodH0', .18, .9));
       if (x.i % 2 === 0) [0, 1, 6].forEach((d) => pn(x.t0, x.F(x.root - 12 + d), .15, 3, -.15));
       if (x.i % 4 === 1) x.P('tub')(x.t0 + 2 * b, x.F(x.root + 30), .11, 4, .3);
       line(x, 'piano', m, .15, { ring: 3 });
