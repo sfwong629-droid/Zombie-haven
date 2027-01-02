@@ -56,7 +56,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
   /* Path B */
   await p.evaluate(() => { const S = ZH.S; S.lvl = 4; S.hour = 10; S.day = 9; const F = ZH.fac('green'); F.met = true; F.att = 30; });
   await play(p); T = await texts(p);
-  const B1 = ["pic: Lena|look who's at greenwater! it's the man we helped on the road", "Amy: He's alive? With that fever, he should have died days ago.", "Marcus: How did he survive it?", "Lena: june says it was the pickles. he ate a whole jar of them", "Ben: Pickles! What did I say!", "Amy: I really didn't believe it. I'm sorry, Ben."];
+  const B1 = ["pic: Lena|look who's at Greenwater! it's the man we helped on the road", "Amy: He's alive? With that fever, he should have died days ago.", "Marcus: How did he survive it?", "Lena: June says it was the pickles. he ate a whole jar of them", "Ben: Pickles! What did I say!", "Amy: I really didn't believe it. I'm sorry, Ben."];
   ok(JSON.stringify(T.slice(-6)) === JSON.stringify(B1), `B: scene 1, the man at the well: ${JSON.stringify(T.slice(-6))}`);
   await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(400); await shot(p, 'denny_03_well.png'); await p.evaluate(() => ZH.closeP());
   await p.evaluate(() => { ZH.S.day = 10; ZH.S.lvl = 5; }); await play(p); ok(await p.evaluate(() => !document.querySelector('#eventModal .txBox')), 'B: not the next day');

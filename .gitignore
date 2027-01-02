@@ -34,3 +34,4 @@ runs/*/*.jsonl
 runs/ui_samples/opening_*_[0-9]*.png
 runs/ui_samples/opening_*_last.json
 runs/night_figures/
+runs/review/

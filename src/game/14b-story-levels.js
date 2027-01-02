@@ -8,7 +8,7 @@ const slDone = (id) => { const d = scStore().done[id]; return d == null ? 0 : d;
 const slDay = (a, b) => S.hour >= a && S.hour < b;
 const slFac = (k) => { const F = (S.fac || {})[k]; return !!(F && F.met && facOk(k) && (F.att || 0) > -40); };
 function slScene(id, lv, when, L, o = {}) {
-  SCENES[id] = { lv, sl: 1, key: o.key || [],
+  SCENES[id] = { lv, sl: 1, key: o.key || [], raw: [L, o.end],   /* raw: for the Review page (26c) */
     when: () => (o.more || scStore().sd !== S.day) && !S.sc.ask && !S.finale && S.stage >= 2 && !(S.day === S.nextBoss && S.hour >= 17) && (o.key || []).every((n) => hvGone(n) || hvLive(n)) && when(),
     get L() { return typeof L === 'function' ? L() : L; },
     skip: (i) => (o.key || []).some(hvGone) || !!(o.skip && o.skip(i)), said: o.said,
@@ -102,19 +102,19 @@ slScene('sunny', [16, 20], () => slDay(8, 12) && S.day !== S.nextBoss && !(S.err
 function slLook() { const q = scWho(hvBy('Marcus')); return q && errandOk(q) && S.sv.filter((x) => x.hp > 0).length > 3 ? q : null; }
 function slRoad() { if (!S.sc.road || S.calls && S.calls.V4) return; if (cardOpen() || lockOn()) return; if ((S.errands || []).some((e) => e.kind === 'sunny' && e.phase === 'away') && liveCall('V4')) delete S.sc.road; else if (!(S.errands || []).some((e) => e.kind === 'sunny')) { delete S.sc.road; hvLog('call', 'V4|missed'); } }
 const slWon = (k) => ((S.shCleared || {})[k] || 0) > 0;
-slScene('proof2', [15, 20], () => slWon('lab7') && slDay(6, 23), [['tx', 'Amy', "I found the memo where Helix says nobody tested the cans past eight years. My name is on it, right next to Dr. Voss's."], ['tx', 'Lena', 'amy? are you ok?'], ['tx', 'Amy', "Not really. I'll tell you about it later."]], { more: 1, key: ['Amy'] });
+slScene('proof2', [15, 20], () => slWon('lab7') && slDay(6, 23), [['tx', 'Amy', "I found the memo where Helix says nobody tested the cans past eight years. My name is on it, right next to Dr. Voss's."], ['tx', 'Lena', 'Amy? are you ok?'], ['tx', 'Amy', "Not really. I'll tell you about it later."]], { more: 1, key: ['Amy'] });
 slScene('proof3', [15, 20], () => slWon('records') && slDay(6, 23), [['tx', 'Lena', "got their files. there's a rule in here that says 'do not say zombie. say product issue.' unreal"], ['tx', 'Lena', 'and they never stopped making it, because cans are worth more than money now. they even sell them outside the valley under a different name'], ['tx', 'Marcus', 'Take photos of every page.']], { more: 1, key: ['Lena'] });
 /* ---- quiet mornings: one a level, 08:00 to 10:00, on a morning with no other scene and never on a boss day. Last in the list, so a scene comes first ---- */
 const slQuiet = (n, L, o = {}) => slScene('q' + n, [n, n], () => slDay(8, 10) && S.day !== S.nextBoss && (!o.ok || o.ok()), L, { key: [(typeof L === 'function' ? L() : L)[0][1]], ...o });
 slQuiet(6, [['say', 'Amy', 'Please wash your hands before breakfast, everyone. You too, Lena.'], ['say', 'Lena', 'yes mom'], ['say', 'Amy', "I'm not your mom. But yes, wash them."]]);
 slQuiet(7, [['tx', 'Lena', 'i just saw a deer trying to eat the lid of a can'], ['tx', 'Ben', 'Oh no. Is it okay?'], ['tx', 'Lena', "the deer's fine. the lid isn't"]]);
-slQuiet(8, [['say', 'Ben', "Our first real tomatoes 🍅 And they didn't come out of a can!"], ['say', 'Lena', 'ben i need one right now'], ['say', 'Amy', 'Wash it first, please.']]);
-slQuiet(10, [['say', 'Marcus', "I didn't think we'd last a week out here. Look at this place now."], ['say', 'Lena', 'aww marcus is getting sentimental'], ['say', 'Marcus', "Don't get used to it."]]);
+slQuiet(8, [['say', 'Ben', "Our first real tomatoes 🍅 And they didn't come out of a can!"], ['say', 'Lena', 'Ben i need one right now'], ['say', 'Amy', 'Wash it first, please.']]);
+slQuiet(10, [['say', 'Marcus', "I didn't think we'd last a week out here. Look at this place now."], ['say', 'Lena', 'aww Marcus is getting sentimental'], ['say', 'Marcus', "Don't get used to it."]]);
 slQuiet(11, [['say', 'Lena', "the fog's back. i hate the fog"], ['say', 'Marcus', 'Then stay close to the wall today.']]);
 slQuiet(12, [['say', 'Marcus', 'The pickup is running again. Mostly.'], ['say', 'Lena', "so that's a no"], ['say', 'Marcus', 'I said mostly.']], { ok: () => !!vehOf('pickup') });
 slQuiet(13, () => [['say', 'Amy', `We only have ${((n) => n + (n === 1 ? ' jar' : ' jars'))(Math.floor((typeof S === 'object' && S.pickles) || 41))} of pickles left. Ben, please stop eating them.`], ['say', 'Ben', "It's medicine, Amy!"]], { ok: () => (S.pickles || 0) >= 1 });
 slQuiet(15, [['say', 'Ben', 'I planted an apple tree this morning. One day somebody here will pick an apple from it.'], ['say', 'Lena', "doesn't that take like 5 years"], ['say', 'Ben', "Then I guess we're staying for 5 years."]]);
-slQuiet(16, [['tx', 'Lena', "the farmer on sunnyside's billboard is still smiling at us"], ['tx', 'Marcus', "Don't wave back."]], { ok: () => !!(S.calls || {}).V4 });
+slQuiet(16, [['tx', 'Lena', "the farmer on Sunnyside's billboard is still smiling at us"], ['tx', 'Marcus', "Don't wave back."]], { ok: () => !!(S.calls || {}).V4 });
 slQuiet(17, [['say', 'Amy', "I keep thinking about all the years I worked for them. I can't stop."], ['say', 'Marcus', 'Come and have breakfast with us, Amy.'], ['say', 'Ben', "You can sit next to me. I'll tell you all about my tomatoes."]]);
 slQuiet(19, [['say', 'Marcus', "We're almost there. Everyone should get some rest tonight."], ['say', 'Ben', "Good idea. I'll make us all some tea."]], { end: () => hvReact(hv().msgs[hv().msgs.length - 1], 'Amy', '👍') });
 /* ---- the town's road: dirt, then gravel, then concrete (S.roadLv, drawn by js/render3d.js). Owner, 25 Dec: "people should offer it slowly" and "Yes, build all

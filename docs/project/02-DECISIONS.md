@@ -354,6 +354,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 24 Nov (owner, after three samples: today's level, about 3 dB and about 6 dB louder): **"A"**, the music stays at today's level.
 
 - 16 Dec (W323; owner: "Warm acoustic", "Free Suno samples first", "Yes, ElevenLabs later"): the music moves from code-played instrument samples (it "sounds very synthietic") to recorded-sounding tracks made in Suno, in a warm acoustic style that keeps the approved Ghibli-like melodies. Only tracks downloaded on a paid Suno plan go in the game (Suno terms since 3 Sept 2026). Sound effects follow later, made in ElevenLabs. Until the new tracks are approved, `js/sound.js` stays as it is.
+- 2 Jan (W323, 3D.761): the music stays code-played after all, in a farm-life style the owner asked for ("similar to harvest moon"), written for the game and fully owned, so it can be used commercially (the Suno Free plan gives no commercial rights). Day: **Sunny Patch** (default); night: **Firefly Lullaby**; fights, hordes and bosses: **Dark Corridor**, with no fiddle, no drum and no clock tick (owner: "I don't like the fiddle. More scary for sure", "not feeling the drum", "Go with the corridor one that one is good"; on the card: "Yes, put it live").
 
 ## Open questions (not decided)
 - None on 17 Nov.
