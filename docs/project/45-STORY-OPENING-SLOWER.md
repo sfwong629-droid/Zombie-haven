@@ -95,6 +95,14 @@ Written by the Story worker, 15 Dec; one change by Planning (Ben's fire-pit line
 
 **The bitten man** (owner, 15 Dec: "He shows up later"). He comes back later in the story whichever way the player chose; the Story chat writes when and how (for example as a zombie carrying a found phone, "Who it was", or alive if helped). To be written and approved before it is built.
 
+### 8b. The truck search (2 Jan; owner: "show an animation of them searching the truck")
+- Marcus: "That's a delivery truck. I used to drive one just like it. There could be anything in the back."
+- Lena: "ooh, two baseball bats. these are mine now"
+- Marcus: "And two work jackets. Thick ones. Put one on, Lena."
+- Ben: "My uncle has a farm near here. We could be safe there."
+- Also as they now stand: Marcus: "Then we make it last. Everyone eats a bit less today." Lena: "Amy, do you ever miss your old job?" Amy: "We had to leave him. I feel awful about it."
+- Names keep their capital letter in every line, Lena's too (owner, 2 Jan).
+
 ## 9. The bitten man returns: Denny Marsh (approved, owner, 16 Dec: "Yes, as drafted")
 
 

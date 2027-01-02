@@ -329,7 +329,7 @@ function showTitle() {
    (it starts a new town). A town saved: the lock screen of the town last played (its day, hour, people, food and water), "Swipe up to go back"
    continues it, "Start a new town" is a second notification. A long press (or the round Towns button) opens the home screen: every town is an app,
    New town, Saves, Test towns and the three test pages, Continue in the dock. The old title stays for the Glass look. */
-const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-width="1.6"><path d="M318 0l-22 96 34 58-58 92 22 70M296 96l-70 44-40-12M330 154l60 22M272 246l-96 30-44 78M272 246l40 120 78 30M176 276l-88-40-88 12"/></svg>';
+const PT_CRACK = glassCrack('ptCrack', 268, 318, 90210);   /* the phone's broken glass (15-save.js) */
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
 /* 3D.562: picking up the phone asks whose it is (the name stays with the phone, OPTS.me; Settings → Your name changes it).
@@ -398,17 +398,20 @@ function helloSetup(slot, pg, nm) {
    Forever Fresh advert; Channel 6 plays the Kling V8 (approved 11 Dec; video-raw video/v8/V8_channel6_day_one.mp4, shrunk for phones, no sound: its
    voices are parked). Its subtitles are in the picture; the list below is only for a phone that cannot load it. */
 const PL_CLIPS = {
-  v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
+  v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], /* 2 Jan: the picture has no sound of its own; what is heard, by the clip's own clock. A line = the newsreader, mumbled through a phone; [fx, far] = an effect */
+    cues: [[.25, 'Good evening.'], [1.5, "We are getting reports from St. Mary's Hospital tonight."], [4, "We don't know yet what we are seeing."], [5.5, 'Police are asking people to stay indoors.'], [7.3, ['gasp']], [8.6, ['growl', .5]], [9.8, ['gasp']], [11.2, ['groan', .3]], [13.6, ['shriek', .25]], [14.6, ['growl', .2]], [16, ['yell', .4]], [18.2, ['shriek', .5]], [18.7, "If you're leaving, leave now."], [20.6, ['yell', .3]], [21.9, ['glass', .3]], [22.3, ['growl', 0]]],
+    subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
   if (!plWarm.t) plWarm.t = setInterval(() => { const Z = window.ZH3D; if (!Z || !Z.ready) return; clearInterval(plWarm.t); Z.warmHeads(SC_HEADS); }, 500);   /* then the heads of the camp's people, once the 3D world itself is in */
 }
 function plClip(k, done) {   /* the phone's video player: the clip if it is there, else its subtitles one by one */
-  const C = PL_CLIPS[k], box = document.createElement('div'); box.id = 'plVid'; document.body.appendChild(box); let end = false, tm = [];
-  const close = () => { if (end) return; end = true; tm.forEach(clearTimeout); box.remove(); done(); };
+  const C = PL_CLIPS[k], box = document.createElement('div'); box.id = 'plVid'; document.body.appendChild(box); let end = false, tm = [], cue = 0; const say = (w, max) => { if (window.SND && SND.speak) SND.speak(w, 'Channel 6', { tv: 1, max }); };
+  const ear = setInterval(() => { const e = $('plV'), Q = C.cues || []; if (!e || e.paused || !got) return; while (Q[cue] && e.currentTime >= Q[cue][0]) { const [t, x] = Q[cue++]; if (e.currentTime > t + .8) continue;   /* the picture jumped on: no sounds late */ if (typeof x === 'string') say(x, Q.slice(cue).reduce((a, q) => Math.min(a, typeof q[1] === 'string' ? q[0] - t : a), 3.2)); else if (window.SND) SND.play(x[0], 0, x[1] || 0); } }, 90);
+  const close = () => { if (end) return; end = true; tm.forEach(clearTimeout); clearInterval(ear); if (window.SND && SND.shush) SND.shush(); box.remove(); done(); };
   box.innerHTML = `<button class="plX" id="plVX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="plVf"><video id="plV" playsinline autoplay preload="auto"></video><div class="plVs"><span class="plVb" style="background:${C.badge[0]}">${C.badge[1]}</span><b>${C.badge[2]}</b><p id="plVt"></p></div></div>`;
   $('plVX').onclick = close; const v = $('plV'); let got = false;
-  const subs = () => { box.classList.add('subs'); let t = 300; C.subs.forEach((w) => { tm.push(setTimeout(() => { const e = $('plVt'); if (e) e.textContent = w; }, t)); t += Math.max(1500, w.length * 55); }); tm.push(setTimeout(close, t + 600)); };
+  const subs = () => { box.classList.add('subs'); let t = 300; C.subs.forEach((w) => { tm.push(setTimeout(() => { const e = $('plVt'); if (e) e.textContent = w; say(w, Math.max(1500, w.length * 55) / 1000); }, t)); t += Math.max(1500, w.length * 55); }); tm.push(setTimeout(close, t + 600)); };
   v.onended = close; v.onerror = () => { if (!got) { box.classList.remove('wait'); subs(); } }; v.src = C.src; v.play && v.play().catch((e) => { if (e && e.name === 'NotAllowedError') { v.muted = true; v.play().catch(() => {}); } });
   /* 3D.409: the clip has 8 s to start (a phone loads it over the network); once it has started it is never swapped for the subtitles; a spinner while it loads */
   v.addEventListener('loadeddata', () => { got = true; box.classList.remove('wait'); }); v.addEventListener('playing', () => { got = true; box.classList.remove('wait'); }); box.classList.add('wait');
@@ -423,8 +426,8 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
    your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. W326 (owner, 22 Dec: "going from a year before to a year after, it's just very hard to follow"): the four come with their faces, names and jobs; then the year itself goes by on the
    same phone, one day counter from Day 1 to Day 365 with three of her texts on the way (plYear), and the last one leads straight to the fire where the game's first
    scene opens (ONE YEAR LATER). The alarm text is no longer shown before that calm scene: it arrives inside it, when the bell rings (25b-scenes.js). Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
-const PL_NIGHT = [['d', 'Saturday, October 15 · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were passed out on route 9, so i dragged you back to our camp'], ['l', "i put my number in your phone in case you wake up and don't know where you are"],
-  ['d', '07:30'], ['l', "so what's your name?", 1], ['m', '{me}', 1], ['l', "come find us in tent 9. it's me, marcus, amy and ben, and you make five"], ['f', 'four'], ['m', 'thank you for getting me out of there'], ['l', "you'd have done the same for me. i think lol"]];
+const PL_NIGHT = [['d', 'Saturday, October 15 · 02:14'], ['l', "hey. it's Lena. the girl from the road"], ['l', 'you were passed out on Route 9, so i dragged you back to our camp'], ['l', "i put my number in your phone in case you wake up and don't know where you are"],
+  ['d', '07:30'], ['l', "so what's your name?", 1], ['m', '{me}', 1], ['l', "come find us in tent 9. it's me, Marcus, Amy and Ben, and you make five"], ['f', 'four'], ['m', 'thank you for getting me out of there'], ['l', "you'd have done the same for me. i think lol"]];
 const PL_YEAR = [[1, ''], [40, "you're on watch at 2am btw. don't fall asleep"], [212, "someone took a can of food again. i know it wasn't you"], [365, "it's been a year today. happy anniversary i guess", "can't sleep. come sit by the fire with us"]];
 async function plFirstNight(box, sleep, sfx, gone) {
   if (!$('plNightCss')) document.head.insertAdjacentHTML('beforeend', `<style id="plNightCss">#plBox .plNight{position:absolute;inset:0;background:#0d0e11;display:flex;flex-direction:column;padding:calc(54px + env(safe-area-inset-top)) 14px 24px;box-sizing:border-box}
@@ -458,7 +461,7 @@ async function plYear(box, sleep, sfx, gone) {
 function prologue(done) {
   if (!phoneOn()) { done(true); return; }
   plWarm();
-  const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
+  if (window.SND && SND.hush) SND.hush(true); const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
   let fin = false; const finish = (skip) => { if (fin) return; fin = true; if (box._wake) box._wake(); const v = $('plVid'); if (v) v.remove(); if (skip) { box.remove(); done(true); } else { try { done(false); } finally { box.classList.add('plOutNow'); setTimeout(() => box.remove(), 450); } } };
   const nf = (id, bg, ic, app, when, b, sub) => `<button class="ptN plN" id="${id}"><span class="ptT" style="background:${bg}">${ic}</span><span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${b}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
   const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<span${red ? ' style="color:#ff6b5e"' : ''}>${l}</span><span${red ? ' style="color:#ff6b5e"' : ''}>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span>`;
@@ -487,7 +490,7 @@ function prologue(done) {
     for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mom', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
     add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to the hospital'), 'event'); await sleep(1500); if (fin) return;
     ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
-    box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
+    box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"') + '<i class="ptFlash"></i>'); box.classList.add('hit'); sfx('glass'); await sleep(1700); if (fin) return;
     box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
     await plFirstNight(box, sleep, sfx, () => fin); if (fin) return;   /* 3D.562: how you met the four (owner, 17 Dec: "Lena found you on Route 9") */
     await plYear(box, sleep, sfx, () => fin); if (fin) return;   /* W326: then straight on to the camp: the first scene says ONE YEAR LATER */

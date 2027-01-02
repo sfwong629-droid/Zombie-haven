@@ -685,10 +685,9 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 2. [open] Ben · **keep** *(approved, "Day 1" step 4)*: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going."
 3. [open] **new** (grey line): *Ben created the group "The Haven"*
 4. [open] **new** Ben: "Okay, your phone's at forty percent. Try not to drop it again 🙂"
-5. [open] **new** Lena: "wait the phones work??"
-6. [open] **new** Lena: "there's no signal though. how"
-7. [open] **new** Marcus: "They connect to each other when they're close. It works anywhere on the farm."
-8. [open] **new** Lena: "so i can annoy you all without getting up. perfect"
+5. [open] Lena: "a whole year of texting you one by one and now we get a group chat" *(2 Jan; was "wait the phones work??", but she has texted you for a year)*
+7. [open] Marcus: "It works anywhere on the farm, same as it did at the camp." *(2 Jan)*
+8. [open] Lena: "so i can annoy all of you at once. perfect" *(2 Jan)*
 9. [open] **new** Marcus: "Only for important things, Lena. We need to save the battery."
 10. [open] **new** Amy: "Is everyone in here? Marcus, Lena, Ben, me, and you?"
 11. [open] **new** Lena: "here"
