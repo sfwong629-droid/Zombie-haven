@@ -42,7 +42,7 @@ function lnSheet() {
   box.querySelector('.lnGo').onclick = () => { if (LN) clearTimeout(LN.tm); lnHeard(); };
   draw(); LN.tm = setTimeout(step, lnPace()); if (typeof SFX === 'function') SFX('radio'); }
 function lnHeard() {   /* it has been read: the texts are kept in Messages without a sound, and the night starts at once */
-  const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return;
+  const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return; if (rwTown()) { S.ln = null; return ui(); }   /* reviewing it: no fight after it */
   for (const [k, , t] of T) { const F = fac(k); if ((F.msgs || []).some((m) => m.t === t)) continue; txLog(k, 'them', t); F.un = (F.un || 0) + 1; }   /* once, also on a second broadcast */ S.ln = { d: S.ln.d, st: 'done' }; if (!lnNight()) { S.ln = null; say('The tower has no power.', true); } ui(); }
 function lnTick() {   /* each tick: the friends at the fence, the next wave; the sheet again after a load */
   lnFriendsTick(); if (tick % 20) return; lnWaveTick(); lnPill(); if (S.ln && S.ln.st === 'on' && !S.finale && !S.won && !lnOpen() && !modalOpen && !titleOn) lnSheet(); }

@@ -394,7 +394,7 @@ function showMore() {
   $('moGuide').onclick = () => { showGuide(); panelBack = showMore; $('pBack').style.display = 'block'; }; $('moSet').onclick = () => showSettings(showMore); $('moJobs').onclick = () => showJobs(showMore); $('moLog').onclick = () => { showLog(); panelBack = showMore; $('pBack').style.display = 'block'; };
   showPanel('MORE');
 }
-const DAYMUS = { meadow: ['Meadow', 'A storybook waltz: flute over harp and strings'], morning: ['Morning Road', 'A walking tune: guitar and flute'], fair: ['Village Fair', 'Accordion over plucked strings'], rain: ['Rain on the Roof', 'Slow piano, then cello'], harvest: ['Harvest Song', 'Oboe and harp, rolling'], mix: ['Mix', 'A different tune each day'], slow: ['Slow mix', 'Only Meadow and Rain on the Roof'] };   /* Music chat: the Ghibli day tunes (owner-approved, 18 Nov) */
+const DAYMUS = { sunny: ['Sunny Patch', 'A bouncy farm tune: flute, plucked bass and vibraphone'], meadow: ['Meadow', 'A storybook waltz: flute over harp and strings'], morning: ['Morning Road', 'A walking tune: guitar and flute'], fair: ['Village Fair', 'Accordion over plucked strings'], rain: ['Rain on the Roof', 'Slow piano, then cello'], harvest: ['Harvest Song', 'Oboe and harp, rolling'], mix: ['Mix', 'A different tune each day'], slow: ['Slow mix', 'Only Meadow and Rain on the Roof'] };   /* Music chat: the Ghibli day tunes (owner-approved, 18 Nov) */
 /* 3D.396 (W249, idea 4; owner, 28 Nov: "A is ok but I like the icon in D better and D show what each of the items are"): Control Center,
    pulled down from the right of the status strip (or tapped there): the phone's own layout (a dark blur, rounded tiles) with round, labelled
    switches: Pause, Speed, Music, Sound; the day music with back and next; Night lights, Tips, Pictures, Save. A tap outside or a swipe up closes it.
@@ -652,7 +652,7 @@ function packSafe() {
   try { return serialize(); } finally { JSON.stringify = real; }
 }
 function saveGame(force) {
-  if (ZOO) return;   /* 3D.32 the test page never touches your saves */
+  if (ZOO || rwStage || rwTown()) return;   /* the Review page's town and stage are never saved (26c) */   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
   if ((GT && !GT.real) || LT || (SLT && !SLT.real) || (TK && !TK.real)) return false;   /* the gun truck test is never saved */
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
