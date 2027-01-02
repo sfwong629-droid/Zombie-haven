@@ -491,22 +491,8 @@
       mel: 'E5:.5 G5:.5 C6 B5:.5 A5:.5 G5 | D5:.5 G5:.5 B5 A5 G5 | C5:.5 E5:.5 A5 G5:.5 E5:.5 C5 | F5:1.5 E5:.5 D5:2 | E5:.5 G5:.5 C6 D6:.5 C6:.5 G5 | A5:.5 G5:.5 F5 A5 C6 | D6:.5 C6:.5 A5 F5 D5 | G5:3 r | A5:.5 C6:.5 A5 G5:.5 F5:.5 C5 | B5:.5 D6:.5 B5 A5:.5 G5:.5 D5 | G5:.5 E5:.5 G5 B5 E6 | C6:1.5 B5:.5 A5:2 | F5:.5 A5:.5 D6 C6 A5 | B5:.5 A5:.5 G5 F5 D5 | E5:.5 G5:.5 C6 G5 E5 | C5:2 r:2' },
     firefly: { bpm: 72, beats: 3, prog: 'G Em C D G Em Am D7 C D Bm Em C D7 G G',
       mel: 'B5:2 D6 | B5 G5 E5 | G5:2 E5 | F#5:3 | D5 G5 B5 | B5:2 A5 | C6 B5 A5 | A5:3 | G5:2 E5 | F#5 A5 D6 | D6:2 B5 | G5:3 | E5 G5 C6 | B5:2 A5 | G5:3 | r:3' },
-    scarecrow: { bpm: 126, beats: 4, prog: 'Dm Dm A7 Dm Gm Edim A7 A7 Dm Bb Gm A7 Dm Eb A7 Dm',
-      mel: 'D5 F5 A5:1.5 G#5:.5 | A5:.5 G#5:.5 A5:.5 F5:.5 D5:2 | C#5 E5 G5:1.5 F5:.5 | E5:.5 F5:.5 E5:.5 C#5:.5 D5:2 | D5 G5 Bb5:1.5 A5:.5 | G5:.5 Bb5:.5 G5:.5 E5:.5 C#5:2 | E5 A5 C#6:2 | Bb5:.5 A5:.5 G5:.5 E5:.5 C#5 r | D6:1.5 C6:.5 A5 F5 | F5:.5 Bb5:.5 D6:.5 Bb5:.5 F5:2 | G5:1.5 Bb5:.5 D6 C#6 | C#6:.5 Bb5:.5 A5:.5 G5:.5 E5:2 | F5:.5 E5:.5 F5:.5 A5:.5 D6:2 | Eb6:1.5 D6:.5 Bb5 G5 | A5:.5 G#5:.5 A5:.5 Bb5:.5 C#6 E5 | D5:2 r:2' },
-    chase: { bpm: 152, beats: 4, prog: 'Em Em C B Em Em Am B Em Em C B Am C B Em',
-      mel: 'E4:4 | G4:2 F#4:2 | E4:3 G4 | F#4:4 | B4:4 | C5:2 B4:2 | A4:3 C5 | B4:4 | E5:4 | D#5:2 E5:2 | G5:3 E5 | D#5:4 | C5:2 B4:2 | A4:2 G4:2 | F#4:2 D#4:2 | E4:4' },
-    nightmare: { bpm: 96, beats: 3, prog: 'Am E Am E Dm Am E7 Am F E Am Dm Bdim E Am Am',
-      mel: 'E5:2 A5 | G#5:3 | C6 B5 A5 | E5:3 | F5 A5 D6 | C6:2 A5 | B5 G#5 E5 | A5:3 | C6:2 A5 | G#5 B5 E6 | E6:2 C6 | F5:2 D5 | F5 D5 B4 | G#4:3 | A4 C5 E5 | A5:3' },
-    deadharvest: { bpm: 112, beats: 4, prog: 'Am Am G Am F E Am Am Dm Am F E Am G E Am',
-      mel: 'A4:3 E5 | A5:2 G5 E5 | G5:3 D5 | E5:4 | C5:1.5 D5:.5 E5:2 | B4:2 G#4:2 | A4:4 | r:4 | D5:3 F5 | E5:2 C5 A4 | C5:1.5 D5:.5 F5 E5 | G#5:4 | A5:2 E5 C5 | D5:2 G5:2 | B4:2 G#4 E4 | A4:4' },
-    creep: { bpm: 70, beats: 4, prog: 'Em Em Fm Em Cm Cm Bdim Em',
-      mel: 'r:4 | B5:2 C6:2 | r:4 | G5 F#5 r:2 | r:4 | Eb6:2 D6:2 | r:2 F5 E5 | r:4' },
     corridor: { bpm: 60, beats: 4, prog: 'Am Am Bbm Am Fm Fm Edim E7',
       mel: 'r:4 | E6:3 r | r:4 | F6:2 E6:2 | r:4 | Ab5:3 r | r:2 Bb5 A5 | G#5:4' },
-    cellar: { bpm: 56, beats: 4, prog: 'Cm Cm Ab G Cm Cm Fm G',
-      mel: 'G5:.5 Eb5:.5 C5 r:2 | G5:.5 D5:.5 B4 r:2 | Ab5:.5 Eb5:.5 C5 r:2 | G5:.5 D5:.5 B4 G4:2 | C6:.5 G5:.5 Eb5 r:2 | D6:.5 Ab5:.5 F5 r:2 | Db6:.5 Ab5:.5 F5 r:2 | B5:2 D6:2' },
-    fog: { bpm: 50, beats: 4, prog: 'Dm Dm Bb A Dm Gm Eb A',
-      mel: 'A5:4 | r:2 G5 F5 | F5:3 E5 | C#5:4 | D6:4 | r:2 Bb5 A5 | G5:3 Bb5 | A5:4' },
   };
   SONG_DEF.stand_a = { ...SONG_DEF.stand, bpm: 144 }; SONG_DEF.stand_b = { ...SONG_DEF.stand, bpm: 138 };   /* round 5: survivors fighting, not an army */
   for (const [k, d] of Object.entries(SONG_DEF)) { MOODS[k] = { bpm: d.bpm, prog: chords(d.prog) }; d.m = tune(d.mel); }
@@ -524,49 +510,6 @@
       if (x.pass === 0) line(x, 'mbox', m, .2, { ring: 1.4, loose: 1 });
       else { line(x, 'flu', m, .15, { pan: .1, att: .08 }); line(x, 'mbox', m, .08, { ring: 1.2, oct: 12, pan: -.2 }); }
     },
-    scarecrow(x) {   /* fights, a scary farm: plucked strings creeping in eighths with a half-step rub, a short bass, accordion tune with a celesta ghost above; second time an oboe, church bells and a timpani roll; a heartbeat on the cajon, no big drums */
-      const m = SONG_DEF.scarecrow.m[x.i], b = x.beat, pz = x.P('pz'), bs = x.P('bass');
-      [0, 12, 0, 12, 0, 12, 1, 12].forEach((d, k) => pz(x.t0 + k * b / 2, x.F(x.root + d), k % 2 ? .16 : .22, b * .4, k % 2 ? .25 : -.25));
-      [0, 2].forEach((k) => bs(x.t0 + k * b, x.F(x.root - 12), .42, b * .45));
-      x.K(x.t0, 'cajon_lo', .45); x.K(x.t0 + .3, 'cajon_lo', .3); x.K(x.t0 + 2 * b, 'cajon_lo', .45); x.K(x.t0 + 2 * b + .3, 'cajon_lo', .3);
-      if (x.i % 4 === 3) [3, 3.5].forEach((k) => x.K(x.t0 + k * b, 'tom', .3, .8));
-      if (x.pass === 0) { line(x, 'acc', m, .17, { oct: -12, pan: -.1, att: .02, rel: .08 }); line(x, 'cel', m, .07, { ring: 1, oct: 12, pan: .3 }); }
-      else { line(x, 'obo', m, .16, { pan: .1, att: .03, rel: .08 }); line(x, 'acc', m, .09, { oct: -12, pan: -.2 }); if (x.i % 4 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .14, 3.5, .2); }
-      if (x.i === 7 || x.i === 15) for (let k = 0; k < 8; k++) x.P('timp')(x.t0 + k * b / 2, x.F(x.root - 12), .08 + k * .03, b * .6);
-    },
-    chase(x) {   /* fight option A, a chase through the corn: low piano creeping by half-steps in eighths, plucked strings, horns holding a slow dread tune, cajon on every beat; second time brass hits and a bell */
-      const m = SONG_DEF.chase.m[x.i], b = x.beat, pn = x.P('piano'), pz = x.P('pz');
-      [0, 0, 1, 0, 3, 0, 1, 0].forEach((d, k) => pn(x.t0 + k * b / 2, x.F(x.root + d - 12), k % 2 ? .15 : .22, b * .45, -.2));
-      [0, 1, 2, 3].forEach((k) => { pz(x.t0 + k * b, x.F(x.root), .2, b * .4, .2); x.K(x.t0 + k * b, 'cajon_lo', k % 2 ? .3 : .45); });
-      if (x.i % 4 === 3) [2, 2.5, 3, 3.5].forEach((k, i) => x.K(x.t0 + k * b, 'tom', .22 + i * .06, .85));
-      line(x, 'hrn', m, x.pass ? .2 : .17, { att: .12, rel: .2 });
-      if (x.pass) { x.ch.slice(0, 3).forEach((s2) => x.P('brass')(x.t0, x.F(s2 + 12), .1, .4, 0, .01, .15)); if (x.i % 4 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .13, 3, .25); }
-    },
-    nightmare(x) {   /* fight option B, a broken music box: a creepy waltz, music box tune doubled a hair out of tune, low piano and a dark rub, plucked oom-pa-pa, a heartbeat; second time celesta high above and a bell */
-      const m = SONG_DEF.nightmare.m[x.i], b = x.beat, pn = x.P('piano'), pz = x.P('pz');
-      pn(x.t0, x.F(x.root - 12), .26, b * 2.6, -.2); if (x.i % 2) pn(x.t0 + .02, x.F(x.root - 11), .1, b * 2, -.2);
-      [1, 2].forEach((k) => x.ch.slice(1, 3).forEach((s2) => pz(x.t0 + k * b, x.F(s2), .12, b * .4, .2)));
-      x.K(x.t0, 'cajon_lo', .4); x.K(x.t0 + .28, 'cajon_lo', .26);
-      line(x, 'mbox', m, .2, { ring: 1.4 }); let bt = 0; for (const [s2, d] of m) { if (s2 != null) x.P('mbox')(x.t0 + bt * b + .012, x.F(s2) * 1.012, .09, 1.2, .3, .004, .3); bt += d; }
-      if (x.pass) { line(x, 'cel', m, .08, { ring: 1.2, oct: 12, pan: -.3 }); if (x.i % 8 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .12, 3.5, .2); }
-    },
-    deadharvest(x) {   /* fight option C, a horror western: galloping guitar, a lonely whistle tune, timpani on the one, a funeral bell; second time the accordion moans under the whistle */
-      const m = SONG_DEF.deadharvest.m[x.i], b = x.beat, g = x.P('nyl');
-      [0, 1, 2, 3].forEach((k) => [[0, x.root - 12, .24], [.5, x.ch[1], .12], [.75, x.ch[2], .12]].forEach(([o, s2, v]) => g(x.t0 + (k + o) * b, x.F(s2), v, b * .4, o ? .2 : -.2)));
-      x.P('timp')(x.t0, x.F(x.root - 12), .3, b * 1.5); x.K(x.t0 + 3 * b, 'tom', .18, .8);
-      if (x.i % 8 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .13, 4, .25);
-      line(x, 'whis', m, .17, { pan: .1, att: .06, rel: .15 });
-      if (x.pass) line(x, 'acc', m, .09, { oct: -12, pan: -.2, att: .05 });
-    },
-    creep(x) {   /* survival horror 1: strings holding a chord with a half-step rub, plucked strings crawling root to half-step up, a heartbeat, a few piano notes high in the dark; a metal hit and a low piano cluster every fourth bar */
-      const m = SONG_DEF.creep.m[x.i], b = x.beat, pz = x.P('pz'), pn = x.P('piano');
-      x.PAD('str', x.t0, [x.F(x.root), x.F(x.root + 1), x.F(x.ch[2])], b * 4 + .3, .04, 1400);
-      [0, 1, 2, 3].forEach((k) => pz(x.t0 + k * b, x.F(x.root + (k % 2)), .2, b * .5, k % 2 ? .2 : -.2));
-      [0, 2].forEach((k) => { x.K(x.t0 + k * b, 'cajon_lo', .35); x.K(x.t0 + k * b + .3, 'cajon_lo', .22); });
-      line(x, 'piano', m, .16, { ring: 2.4, oct: 0 });
-      if (x.pass && mr() < .6) pn(x.t0 + (1 + Math.floor(mr() * 5)) * b / 2, x.F(x.root + 24 + [1, 6, 11][Math.floor(mr() * 3)]), .08, 2.5, .35);
-      if (x.i % 4 === 3) { sfx(x.c, x.out, x.t0 + 3.5 * b, 'metalL0', .25, .7); [0, 1, 6].forEach((d) => pn(x.t0 + 3.5 * b, x.F(x.root - 12 + d), .14, 2.2, -.1)); }
-    },
     corridor(x) {   /* survival horror 2 (owner, 2 Jan: 'E is good but not feeling the drum': the clock tick is gone): strings trembling softly in sixteenths, a church bell on a tritone, high piano notes that hang; a low piano cluster every other bar */
       const m = SONG_DEF.corridor.m[x.i], b = x.beat, st = x.P('str'), pn = x.P('piano');
       for (let k = 0; k < 16; k++) [x.root, x.root + 1].forEach((s2) => st(x.t0 + k * b / 4, x.F(s2 + 12), .022 + .012 * (k / 16), b / 4 * .9, s2 === x.root ? -.2 : .2, .01, .05));
@@ -574,22 +517,6 @@
       if (x.i % 4 === 1) x.P('tub')(x.t0 + 2 * b, x.F(x.root + 30), .11, 4, .3);
       line(x, 'piano', m, .15, { ring: 3 });
       if (x.pass) line(x, 'cel', m, .06, { ring: 2, oct: -12, pan: -.3 });
-    },
-    cellar(x) {   /* survival horror 3, the cellar: a lonely piano figure falling in a minor key, a soft low note under it, high strings rubbing a half-step apart; second time a celesta echoes the piano; a far bell; no drums */
-      const m = SONG_DEF.cellar.m[x.i], b = x.beat;
-      x.P('piano')(x.t0, x.F(x.root - 12), .14, b * 3.5, -.2);
-      x.PAD('str', x.t0, [x.F(x.ch[2] + 12), x.F(x.ch[2] + 13)], b * 4 + .3, .03, 2200);
-      line(x, 'piano', m, .2, { ring: 2.2 });
-      if (x.pass) line(x, 'cel', m, .07, { ring: 1.6, oct: 12, pan: .3 });
-      if (x.i % 8 === 7) x.P('tub')(x.t0 + 2 * b, x.F(x.root + 24), .1, 4, -.3);
-    },
-    fog(x) {   /* survival horror 4, fog: no beat at all; an accordion breathing long soft chords like an old organ, strings swelling, a celesta tune far off; second time a breathy flute joins and tiny glockenspiel glints; a distant bell */
-      const m = SONG_DEF.fog.m[x.i], b = x.beat;
-      [x.ch[0] + 12, x.ch[2] + 12, x.ch[1] + 24].forEach((s2, i) => x.P('acc')(x.t0, x.F(s2), .05, b * 4 + .4, (i - 1) * .3, .9, 1));
-      x.PAD('str', x.t0, [x.F(x.root), x.F(x.ch[1] + 12)], b * 4 + .4, .03, 1200);
-      line(x, 'cel', m, .13, { ring: 3 });
-      if (x.pass) { line(x, 'flu', m, .08, { pan: -.2, att: .25, rel: .4 }); if (mr() < .5) x.P('glk')(x.t0 + (1 + Math.floor(mr() * 6)) * b / 2, x.F(x.ch[Math.floor(mr() * 3)] + 36), .04, 2, .4); }
-      if (x.i % 4 === 0) x.P('tub')(x.t0, x.F(x.root + 24), .08, 5, .3);
     },
     meadow(x) {   /* storybook waltz: piano alone, then flute over harp and strings, a glockenspiel sparkle */
       const v = [x.root - 12, x.root - 5, x.ch[1], x.ch[x.ch.length - 1]], m = SONG_DEF.meadow.m[x.i];
@@ -669,7 +596,7 @@
       line(x, 'hrn', m, .28, { att: .08 }); if (x.pass || x.i >= 8) line(x, 'tpt', m, .09, { att: .05, pan: .2 });
     },
   };
-  const MVOL = { cellar: 3.4, fog: 4, creep: 3.2, corridor: 3.4, chase: 2, nightmare: 3, deadharvest: 2.6, sunny: 3, firefly: 4, scarecrow: 2.2, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
+  const MVOL = { corridor: 8.5, sunny: 2.4, firefly: 3, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
   function writeBar(c, out0, t0, mood, bar) {   // schedules one bar; returns its length in seconds
     const out = c.createGain(); out.gain.value = MVOL[mood] || 1; out.connect(out0);
     const M = MOODS[mood], beat = 60 / M.bpm, len = beat * 4, [r0, q] = M.prog[bar % M.prog.length], root = fold(r0), ch = Q[q].map((s) => root + s), F = (s) => N(s);
@@ -779,11 +706,11 @@
       nextNote = t + writeBar(ctx, layer, t, mood, bar++);
     }
   }
-  const FIGHT_TUNES = ['stand_a', 'stand_b'], BIG_TUNE = 'tide'; let bigFight = false;   /* Music chat (3D.255): a fight plays Stand Firm, take A and take B in turn from one day to the next; a horde or a boss plays The Tide (owner-approved, 18-19 Nov) */
-  const NIGHT_TUNE = 'lantern';   /* Music chat (3D.249): Lanterns is the night music (owner-approved, 18 Nov) */
-  const DAY_TRACKS = ['meadow', 'morning', 'fair', 'rain', 'harvest'], SLOW_TRACKS = ['meadow', 'rain']; let dayN = 0, dayPick = 'meadow';   /* Music chat (W106): the Ghibli day tunes replace the 10 old ones (owner-approved, 18 Nov) */
-  try { dayPick = localStorage.getItem('zhDayMusic') || 'meadow'; } catch (e) { /* storage blocked */ }   /* Meadow is the default day music */
-  if (!DAY_TRACKS.includes(dayPick) && dayPick !== 'mix' && dayPick !== 'slow') dayPick = 'meadow';   /* a saved pick of an old tune moves to Meadow */
+  const FIGHT_TUNES = ['corridor', 'corridor'], BIG_TUNE = 'corridor';   /* Music chat (2 Jan): fights, hordes and bosses play Dark Corridor, slow survival horror (owner: "Go with the corridor one") */ let bigFight = false;   /* Music chat (3D.255): a fight plays Stand Firm, take A and take B in turn from one day to the next; a horde or a boss plays The Tide (owner-approved, 18-19 Nov) */
+  const NIGHT_TUNE = 'firefly';   /* Music chat (2 Jan): Firefly Lullaby is the night music (owner: "1 and 2 I like") */   /* Music chat (3D.249): Lanterns is the night music (owner-approved, 18 Nov) */
+  const DAY_TRACKS = ['sunny', 'meadow', 'morning', 'fair', 'rain', 'harvest'], SLOW_TRACKS = ['meadow', 'rain']; let dayN = 0, dayPick = 'sunny';   /* Music chat (W106): the Ghibli day tunes replace the 10 old ones (owner-approved, 18 Nov) */
+  try { dayPick = localStorage.getItem('zhDayMusic') || 'sunny'; } catch (e) { /* storage blocked */ }   /* Sunny Patch is the default day music (Music chat, 2 Jan: the farm-life style, owner: "1 and 2 I like") */
+  if (!DAY_TRACKS.includes(dayPick) && dayPick !== 'mix' && dayPick !== 'slow') dayPick = 'sunny';   /* a saved pick of an old tune moves to Sunny Patch */
   const setWant = () => { want = danger ? (bigFight ? BIG_TUNE : FIGHT_TUNES[dayN % 2]) : night ? NIGHT_TUNE : dayPick === 'mix' ? DAY_TRACKS[dayN % DAY_TRACKS.length] : dayPick === 'slow' ? SLOW_TRACKS[dayN % SLOW_TRACKS.length] : dayPick; };   /* 3D.55 'slow' = only the slow tracks */   /* 3D.51 a different day track each game day */
   // iOS rejects resume()/suspend() when the audio device is busy (a call, another app, silent switch): ignore it
   const quiet = (pr) => { if (pr && pr.catch) pr.catch(() => {}); };
