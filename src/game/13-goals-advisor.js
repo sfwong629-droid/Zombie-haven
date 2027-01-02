@@ -116,10 +116,12 @@ const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0
 const hvGone = (n) => goneFirst().has(n) && !takenFirst().has(n);
 const hvBy = (n) => (!hvGone(n) ? n : ['Marcus', 'Lena', 'Amy', 'Ben'].find((x) => !hvGone(x) && hvLive(x)) || (S.sv.find((q) => q.hp > 0 && q.mode !== 'away') || { name: n }).name.split(' ')[0]);
 /* 27 Dec (dialogue review): a line said by somebody else than it was written for: Lena types in lower case, the others in sentences */
-const hvNames = (t) => { const N = new Set(['marcus', 'lena', 'amy', 'ben', 'june', 'moth', 'denny', 'sunnyside', 'helix', 'greenwater']); for (const q of S.sv || []) N.add(String(q.name || '').split(' ')[0].toLowerCase()); if (meName()) N.add(meName().split(' ')[0].toLowerCase()); return t.replace(/[a-z]+/g, (m) => (N.has(m) && !HV_WORDS.has(m) ? m[0].toUpperCase() + m.slice(1) : m)); }, HV_WORDS = new Set(['will', 'may', 'hope', 'grace', 'rose', 'iris', 'art', 'mark', 'bill', 'pat', 'drew', 'dawn', 'ivy', 'hazel', 'faith', 'joy', 'sky', 'ray', 'gene']);   /* 2 Jan (Sik Fai: "some of the name is not capped"): a name keeps its capital, also where Lena types. HV_WORDS: names that are words too */
+/* 2 Jan (Sik Fai: "some of the name is not capped"): in Lena's typing only a sentence's first word and "I" go small. A capital further on is a name and stays; HV_NAMES: names that may come first */
+const HV_NAMES = ['Marcus', 'Lena', 'Amy', 'Ben', 'June', 'Moth', 'Denny', 'Sunnyside', 'Helix', 'Greenwater', 'Dr', 'Route', 'Rook', 'Toll', 'Quarantine', 'Foundry', 'Hollow'], HV_WORDS = new Set(['Will', 'May', 'Hope', 'Grace', 'Rose', 'Iris', 'Art', 'Mark', 'Bill', 'Pat', 'Drew', 'Dawn', 'Ivy', 'Hazel', 'Faith', 'Joy', 'Sky', 'Ray', 'Gene']);   /* names that are words too */
+const hvLow = (t) => { const N = new Set(HV_NAMES); for (const q of S.sv || []) { const n = String(q.name || '').split(' ')[0]; if (!HV_WORDS.has(n)) N.add(n); } const me = meName(); return t.replace(/\bI\b/g, 'i').replace(/(^|(?<!\b(?:Dr|Mr|Mrs|St))[.!?…] +|\n)(["“']?)(\p{Lu}[\p{L}]*)/gu, (m, a, b, w, at) => (N.has(w) || (w.length > 1 && w === w.toUpperCase()) || (me && t.startsWith(me, at + a.length + b.length)) ? m : a + b + w[0].toLowerCase() + w.slice(1))); };
 const hvVox = (from, by, t) => (typeof t !== 'string' || from === by || (from !== 'Lena' && by !== 'Lena') ? t
-  : by === 'Lena' ? hvNames(t.toLowerCase().replace(/([^.])\.$/, '$1'))
-  : hvNames(t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I')
+  : by === 'Lena' ? hvLow(t.replace(/([^.])\.$/, '$1'))
+  : (t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I')
     .replace(/([^.!?]*[a-z\d])$/i, (m) => m + (/^\W*(so |but |and |wait |ben |grow )?(doesn't|isn't|aren't|who|what|why|where|when|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(m) ? '?' : '.'))));
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
 function hvBurst(items, o) {
