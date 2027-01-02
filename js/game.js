@@ -19039,7 +19039,7 @@ function scAct(C, L) {
    scTalk 'close' = the same talk as close-ups from the usual side; 'far' = as before. ZHCUT.talk('eye' | 'close' | 'far') switches, for pictures. */
 let scTalk = 'eye';
 function scEye(C, dt) {   /* the head turns to the speaker, easily; dt 0 = at once */
-  const E = C.eye; if (!E) return; const L = C.cur && C.cur.k === 'line' ? C.cur : null; if (L) { const q = L.q || sceneWho(L.who), w = E.near1 ? 1 : .9; E.tx = E.at.x + (q.w.x - E.at.x) * w; E.ty = E.at.y + (q.w.y - E.at.y) * w; E.th = q.mode === 'campfire' ? E.at.h : E.at.h + (E.stand || 0); }
+  const E = C.eye; if (!E) return; let L = C.cur && C.cur.k === 'line' ? C.cur : null; if (!L && E.near1 && C.timer < 450 && C.ev[0] && C.ev[0].k === 'line') L = C.ev[0];   /* close up, you look at them just before they speak */ if (L) { const q = L.q || sceneWho(L.who), w = E.near1 ? 1 : .9; E.tx = E.at.x + (q.w.x - E.at.x) * w; E.ty = E.at.y + (q.w.y - E.at.y) * w; E.th = q.mode === 'campfire' ? E.at.h : E.at.h + (E.stand || 0); }
   if (E.near1) { const w = E.fov0 || (E.fov0 = E.fov), to = L && L.text ? E.near1 : w; E.fov += (to - E.fov) * (dt ? 1 - Math.exp(-dt / 520) : 1); }   /* 2 Jan: near1 = the view closes in on whoever speaks, and opens again between the lines */
   const k = dt ? 1 - Math.exp(-dt / 420) : 1; E.lx += (E.tx - E.lx) * k; E.ly += (E.ty - E.ly) * k; E.lh += (E.th - E.lh) * k; }
 function scClose(C, L) {   /* a close-up of the one who speaks */
@@ -19092,7 +19092,7 @@ function sceneEnd(skip) {
   if (skip && S.stageOpen) return skipAll() ? openingToHello() : sceneSkip(C);   /* Skip in Acts 2 to 4. 25 Dec: only what is on screen now (sceneSkip) */
   for (const w of C.zs || []) { const k = S.z.indexOf(w); if (k >= 0) { S.z.splice(k, 1); w.escaped = true; } }
   if (C.then && !skip) { const f = C.then; S.cut = null; f(C); return; }   /* the next act, without the bars going away */
-  scCalm(C); crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
+  scCalm(C); crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; q.faceW = null; q.cutFace = null; });
   S.cut = null; cutUi(false); cam.x = C.cam0.x; cam.y = C.cam0.y; cam.z = C.cam0.z; clampCam(); updateZoomLabel(); if (window.SND) SND.music(false, S.day);
   missionNext(); ui(); if (C.after) C.after(skip);
 }
@@ -19239,20 +19239,20 @@ CUTS.farm = { title: '', hr: 5.72,
 const scFree = (x, y) => { x = Math.floor(x); y = Math.floor(y); return Wd.walkable(world, x, y) && !Wd.wallAt(world, x, y) && !(nodeKindAt(x, y) && nodeState(x, y)) && !(S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); };
 const scSee = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / .08); let u = null; for (let i = 0; i <= n; i++) { const x = Math.floor(a.x + (b.x - a.x) * i / n), y = Math.floor(a.y + (b.y - a.y) * i / n); if (!scFree(x, y) || (u && (Wd.edgeBetween(world, u.x, u.y, x, y) || (u.x !== x && u.y !== y && !Wd.stepOk(world, u.x, u.y, x, y))))) return false; u = { x, y }; } return true; };   /* open ground all the way, and no fence across it, standing or broken */
 function scFireSpot(h) {   /* a fire by the Camp with room for the ring and for you: beside it first, then further round. ok: false = no such place, and the scene keeps the usual view */
-  const junk = window.ZH3D && ZH3D.clutter ? ZH3D.clutter() : [], four = S.sv.slice(0, 4), near = (L, c, you) => L.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < 1.6 || Math.hypot(x - you.x, y - you.y) < 1);
+  const junk = window.ZH3D && ZH3D.clutter ? ZH3D.clutter() : [], four = SC_FOUR.map(sceneWho), near = (L, c, you) => L.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < 1.6 || Math.hypot(x - you.x, y - you.y) < 1);
   const who = [...S.sv.filter((q) => q.w && !four.includes(q) && q.mode !== 'away').map((q) => [q.w.x, q.w.y]), ...(S.pets || []).filter((q) => q.w).map((q) => [q.w.x, q.w.y]), ...(S.dead || []).map((b) => [b.x, b.y])];   /* the town's other people, pets and the dead on the ground: not between you and the four */
   const grass = window.ZH3D && ZH3D.grassAt ? ZH3D.grassAt() : [], grassy = (c, you) => { const G = grass.filter(([x, y]) => Math.hypot(x - c.x, y - c.y) < 2.2); return [0, 1, 2, 3].some((i) => { const p = scSeat(c, i), dx = p.x - you.x, dy = p.y - you.y, d = Math.hypot(dx, dy); return G.some(([x, y]) => { const a = ((x - you.x) * dx + (y - you.y) * dy) / d, b = Math.abs((x - you.x) * dy - (y - you.y) * dx) / d; return a > .8 && a < d && b < .22 + .1 * a; }); }); };   /* tall grass between you and a face */
   const room = (c, tidy) => { const you = scSeatEye(c); return scSee(you, c) && !(tidy > 0 && near(who, c, you)) && !(tidy > 1 && near(junk, c, you)) && !(tidy > 2 && grassy(c, you)) && [0, 1, 2, 3].every((i) => { const p = scSeat(c, i); return scSee(you, p) && scSee(c, p); }); };
   const first = { x: h.x + h.w + 1.3, y: h.y + h.h * .5 }, L = [first]; for (let r = 1; r <= 6; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.max(Math.abs(x), Math.abs(y)) === r) L.push({ x: first.x + x, y: first.y + y });
   const c = L.find((q) => room(q, 3)) || L.find((q) => room(q, 2)) || L.find((q) => room(q, 1)) || L.find((q) => room(q, 0)); return c ? { ...c, ok: true } : { ...first, ok: false }; }
 function scFaceEye(q) {   /* you, standing in front of someone: the first side with open ground and nobody in the way; null = none */
-  const o = S.sv.filter((x) => x !== q && x.w && x.mode !== 'away');
-  for (const deg of [45, 20, 70, -10, 100, 135, -45, 180, 225, 270]) { const a = deg * Math.PI / 180, at = (d) => ({ x: q.w.x + Math.cos(a) * d, y: q.w.y + Math.sin(a) * d }), e = at(1.9);
-    if (scSee(e, q.w) && [.7, 1.3, 1.9].every((d) => !o.some((x) => dist(x.w, at(d)) < .55))) return { x: e.x, y: e.y, h: 1.35, fov: 42, near: .5, near1: 27, at: { x: q.w.x, y: q.w.y, h: 1.05 } }; }
+  const o = [...S.sv.filter((x) => x !== q && x.w && x.mode !== 'away').map((x) => x.w), ...(S.pets || []).filter((x) => x.w).map((x) => x.w), ...(S.dead || [])], G = window.ZH3D && ZH3D.grassAt ? ZH3D.grassAt().map(([x, y]) => ({ x, y })) : [];
+  for (const tidy of [1, 0]) for (const deg of [45, 20, 70, -10, 100, 135, -45, 180, 225, 270]) { const a = deg * Math.PI / 180, at = (d) => ({ x: q.w.x + Math.cos(a) * d, y: q.w.y + Math.sin(a) * d }), e = at(1.9);
+    if (scSee(e, q.w) && [.7, 1.3, 1.9].every((d) => !o.some((x) => dist(x, at(d)) < .55)) && !(tidy && [.4, .7, 1, 1.3, 1.6].some((d) => G.some((x) => dist(x, at(d)) < .3)))) return { x: e.x, y: e.y, h: 1.35, fov: 42, near: .5, near1: 27, at: { x: q.w.x, y: q.w.y, h: 1.05 } }; }
   return null; }
 CUTS.charger = { title: '', hr: null,
   setup(C) { C.you = scFaceEye(sceneWho('Ben')); },
-  shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: 1.1, post: 0, lines: [] },
+  shots: [{ cam: () => { const q = sceneWho('Ben'); return { x: q.w.x, y: q.w.y, z: 2.5 }; }, pre: 1.1, post: 0, lines: [] },
     { dip: 1, hr: 6.4, eye: () => S.cut.you, set: [(C) => { if (C.you) scPut(C, 'Ben', sceneWho('Ben').w.x, sceneWho('Ben').w.y, { x: C.you.x, y: C.you.y }); }], pre: .9, post: 1.0, lines: [{ who: 'Ben', text: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going.", a: 'talk' }] }] };
 CUTS.dawn = { title: 'Day 2 · 06:00', hr: null,
   setup(C) { const h = world.buildings.find((b) => b.type === 'hq') || { x: 14, y: 17, w: 3, h: 3 }, p = scFireSpot(h); C.props = { pit: { x: p.x, y: p.y, lit: 1 } }; scRing(p); C.pit = p; C.you = p.ok ? { ...scSeatEye(p), near1: 27 } : null; },
