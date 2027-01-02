@@ -596,7 +596,7 @@
       line(x, 'hrn', m, .28, { att: .08 }); if (x.pass || x.i >= 8) line(x, 'tpt', m, .09, { att: .05, pan: .2 });
     },
   };
-  const MVOL = { corridor: 8.5, sunny: 2.4, firefly: 3, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
+  const MVOL = { corridor: 13, sunny: 2.4, firefly: 3, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
   function writeBar(c, out0, t0, mood, bar) {   // schedules one bar; returns its length in seconds
     const out = c.createGain(); out.gain.value = MVOL[mood] || 1; out.connect(out0);
     const M = MOODS[mood], beat = 60 / M.bpm, len = beat * 4, [r0, q] = M.prog[bar % M.prog.length], root = fold(r0), ch = Q[q].map((s) => root + s), F = (s) => N(s);
@@ -706,8 +706,8 @@
       nextNote = t + writeBar(ctx, layer, t, mood, bar++);
     }
   }
-  const FIGHT_TUNES = ['corridor', 'corridor'], BIG_TUNE = 'corridor';   /* Music chat (2 Jan): fights, hordes and bosses play Dark Corridor, slow survival horror (owner: "Go with the corridor one") */ let bigFight = false;   /* Music chat (3D.255): a fight plays Stand Firm, take A and take B in turn from one day to the next; a horde or a boss plays The Tide (owner-approved, 18-19 Nov) */
-  const NIGHT_TUNE = 'firefly';   /* Music chat (2 Jan): Firefly Lullaby is the night music (owner: "1 and 2 I like") */   /* Music chat (3D.249): Lanterns is the night music (owner-approved, 18 Nov) */
+  const FIGHT_TUNES = ['corridor', 'corridor'], BIG_TUNE = 'corridor';   /* Music chat (2 Jan): fights, hordes and bosses play Dark Corridor, slow survival horror (owner: "Go with the corridor one") */ let bigFight = false;
+  const NIGHT_TUNE = 'firefly';   /* Music chat (2 Jan): Firefly Lullaby is the night music (owner: "1 and 2 I like") */
   const DAY_TRACKS = ['sunny', 'meadow', 'morning', 'fair', 'rain', 'harvest'], SLOW_TRACKS = ['meadow', 'rain']; let dayN = 0, dayPick = 'sunny';   /* Music chat (W106): the Ghibli day tunes replace the 10 old ones (owner-approved, 18 Nov) */
   try { dayPick = localStorage.getItem('zhDayMusic') || 'sunny'; } catch (e) { /* storage blocked */ }   /* Sunny Patch is the default day music (Music chat, 2 Jan: the farm-life style, owner: "1 and 2 I like") */
   if (!DAY_TRACKS.includes(dayPick) && dayPick !== 'mix' && dayPick !== 'slow') dayPick = 'sunny';   /* a saved pick of an old tune moves to Sunny Patch */
