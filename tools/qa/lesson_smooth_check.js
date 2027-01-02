@@ -15,6 +15,7 @@ const Q = require('./lib'); let bad = 0; const ok = (c, m) => { if (!c) bad++; c
   ok(await p.evaluate(() => ZH.lesOn() && ZH.menuPaused()), 'the lesson is on and holds the clock');
   await p.evaluate(() => { ZH.startTool({ kind: 'building', type: 'barrel', rot: 0 }); }); await p.waitForTimeout(400);
   r = await p.evaluate(() => __sec()); ok(r.draws >= 25 && r.ticks === 0, 'the lesson, choosing a spot: 30 pictures a second, the clock stands still ' + JSON.stringify(r));
+  r = await p.evaluate(() => { const e = document.createElement('div'); e.id = 'ccBox'; document.body.appendChild(e); __sec(); const o = __sec(); e.remove(); return o; }); ok(r.draws <= 6 && r.ticks === 0, 'the lesson under the Control Center: 5 ' + JSON.stringify(r));
   await p.evaluate(() => { ZH.endBuildMode(true); ZH.showBuild(); }); await p.waitForTimeout(300); r = await p.evaluate(() => { __V.t += 1000; __sec(); return __sec(); }); ok(r.draws <= 6 && r.ticks === 0, 'the lesson, in the Build menu: 5 ' + JSON.stringify(r));
   await p.evaluate(() => { ZH.lesStop(true); window.ZH_LES = 0; ZH.S.introOff = true; ZH.showBuild(); }); await p.waitForTimeout(300); r = await p.evaluate(() => __sec()); ok(r.draws <= 6 && r.ticks === 0, 'a menu with no lesson: 5, as before ' + JSON.stringify(r));
   r = await p.evaluate(() => __sec(__drag)); ok(r.draws >= 25 && r.ticks === 0, 'the map dragged beside an open menu: 30 ' + JSON.stringify(r));
