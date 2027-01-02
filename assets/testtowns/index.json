@@ -1,0 +1,62 @@
+{
+ "build": "3D.595",
+ "made": "2026-12-20",
+ "towns": [
+  {
+   "lvl": 3,
+   "file": "L3.json",
+   "day": 6,
+   "pop": 6,
+   "bld": 15,
+   "seed": 5
+  },
+  {
+   "lvl": 5,
+   "file": "L5.json",
+   "day": 12,
+   "pop": 7,
+   "bld": 15,
+   "seed": 5
+  },
+  {
+   "lvl": 9,
+   "file": "L9.json",
+   "day": 92,
+   "pop": 16,
+   "bld": 24,
+   "seed": 5
+  },
+  {
+   "lvl": 12,
+   "file": "L12.json",
+   "day": 113,
+   "pop": 20,
+   "bld": 32,
+   "seed": 7
+  },
+  {
+   "lvl": 15,
+   "file": "L15.json",
+   "day": 119,
+   "pop": 18,
+   "bld": 40,
+   "seed": 7
+  },
+  {
+   "lvl": 17,
+   "file": "L17.json",
+   "day": 123,
+   "pop": 23,
+   "bld": 46,
+   "seed": 7
+  },
+  {
+   "lvl": 20,
+   "file": "L20.json",
+   "day": 133,
+   "pop": 30,
+   "bld": 55,
+   "seed": 7
+  }
+ ]
+}
