@@ -348,6 +348,10 @@
   "starts": "/* ---------------- 3D.379 W274 step 1: test towns (owner, 25 Nov: \"A large part of the game I am not able to test because it will take time to"
  },
  {
+  "file": "26c-review.js",
+  "starts": "/* ---------------- the Review page (Sik Fai, 31 Dec: \"break the game up so i only review all the story aspect\"; on the card: \"Yes, story first\") ----------------"
+ },
+ {
   "file": "27-test-pages-title-backups.js",
   "starts": "/* ---------------- 3D.32 Zombie test page (?zoo): every zombie type lined up on the map, frozen, with name tags and a list."
  }

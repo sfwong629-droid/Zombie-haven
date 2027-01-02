@@ -487,10 +487,37 @@
       mel: 'E4:1.5 B4:.5 E5:2 | G4:1.5 C5:.5 E5:2 | F#5:1.5 E5:.5 D5:2 | B4:4 | E5:1.5 F#5:.5 G5:2 | E5:2 G5:2 | A4 C5 E5:2 | D#5:2 F#5:2 | E5:2 G5:2 | F#5:2 D5:2 | B4:1.5 D5:.5 F#5:2 | E5:4 | E5:1.5 C5:.5 A4:2 | D5:1.5 E5:.5 F#5:2 | F#5:2 D#5:2 | E5:4' },
     tide: { bpm: 92, beats: 4, prog: 'Dm Bb Gm A Dm Bb Eb A7 Dm Bb Gm A Dm Bb Eb A7',
       mel: 'A4:4 | Bb4:2 D5:2 | D5:3 C5 | C#5:4 | F5:2 E5 D5 | D5:2 F5:2 | G5:3 Eb5 | E5:2 C#5:2 | A4:4 | Bb4:2 D5:2 | G5:3 F5 | E5:4 | F5:2 G5 A5 | Bb5:2 F5:2 | G5:3 Bb4 | A4:2 C#5:2' },
+    sunny: { bpm: 112, beats: 4, prog: 'C G Am F C F Dm G7 F G Em Am Dm G7 C C',
+      mel: 'E5:.5 G5:.5 C6 B5:.5 A5:.5 G5 | D5:.5 G5:.5 B5 A5 G5 | C5:.5 E5:.5 A5 G5:.5 E5:.5 C5 | F5:1.5 E5:.5 D5:2 | E5:.5 G5:.5 C6 D6:.5 C6:.5 G5 | A5:.5 G5:.5 F5 A5 C6 | D6:.5 C6:.5 A5 F5 D5 | G5:3 r | A5:.5 C6:.5 A5 G5:.5 F5:.5 C5 | B5:.5 D6:.5 B5 A5:.5 G5:.5 D5 | G5:.5 E5:.5 G5 B5 E6 | C6:1.5 B5:.5 A5:2 | F5:.5 A5:.5 D6 C6 A5 | B5:.5 A5:.5 G5 F5 D5 | E5:.5 G5:.5 C6 G5 E5 | C5:2 r:2' },
+    firefly: { bpm: 72, beats: 3, prog: 'G Em C D G Em Am D7 C D Bm Em C D7 G G',
+      mel: 'B5:2 D6 | B5 G5 E5 | G5:2 E5 | F#5:3 | D5 G5 B5 | B5:2 A5 | C6 B5 A5 | A5:3 | G5:2 E5 | F#5 A5 D6 | D6:2 B5 | G5:3 | E5 G5 C6 | B5:2 A5 | G5:3 | r:3' },
+    corridor: { bpm: 60, beats: 4, prog: 'Am Am Bbm Am Fm Fm Edim E7',
+      mel: 'r:4 | E6:3 r | r:4 | F6:2 E6:2 | r:4 | Ab5:3 r | r:2 Bb5 A5 | G#5:4' },
   };
   SONG_DEF.stand_a = { ...SONG_DEF.stand, bpm: 144 }; SONG_DEF.stand_b = { ...SONG_DEF.stand, bpm: 138 };   /* round 5: survivors fighting, not an army */
   for (const [k, d] of Object.entries(SONG_DEF)) { MOODS[k] = { bpm: d.bpm, prog: chords(d.prog) }; d.m = tune(d.mel); }
   const SONGS = {   // each gets x: { c, out, t0, beat, root, ch, i (bar in the tune), pass (0 first time through, 1 second), P, PAD, K, F, j }
+    sunny(x) {   /* farm-life morning: bouncy pizzicato bass and marimba-like vibes on the off-beats, flute tune; second time accordion, glockenspiel and a shaker */
+      const m = SONG_DEF.sunny.m[x.i], b = x.beat, bs = x.P('pz'), vb = x.P('vibes');
+      [0, 1, 2, 3].forEach((k) => bs(x.t0 + k * b, x.F(k % 2 ? x.root + 7 : x.root), k === 0 ? .32 : .24, b * .7, -.15));
+      [.5, 1.5, 2.5, 3.5].forEach((k) => x.ch.slice(0, 3).forEach((s2, i) => vb(x.t0 + k * b + i * .006, x.F(s2 + 12), .1, b * .6, .2)));
+      if (x.pass === 0) line(x, 'flu', m, .24, { pan: .05 });
+      else { line(x, 'acc', m, .17, { pan: -.05 }); line(x, 'flu', m, .1, { oct: 12, pan: .15 }); if (x.i % 4 === 0) line(x, 'glk', m, .1, { ring: 1.6, oct: 12, to: 1, pan: .3 }); for (let k = 0; k < 8; k++) x.K(x.t0 + k * b / 2, k % 2 ? 'shaker_up' : 'shaker_dn', .16); }
+    },
+    firefly(x) {   /* night lullaby: nylon guitar rocking in 3, music box tune; second time a soft flute with the music box an octave up */
+      const m = SONG_DEF.firefly.m[x.i], g = x.P('nyl');
+      [[0, x.root], [1, x.ch[1] + 12], [2, x.ch[2] + 12]].forEach(([k, s2], i) => g(x.t0 + k * x.beat + x.j(), x.F(s2), i ? .13 : .2, x.beat * 2.2, i ? .2 : -.15));
+      if (x.pass === 0) line(x, 'mbox', m, .2, { ring: 1.4, loose: 1 });
+      else { line(x, 'flu', m, .15, { pan: .1, att: .08 }); line(x, 'mbox', m, .08, { ring: 1.2, oct: 12, pan: -.2 }); }
+    },
+    corridor(x) {   /* survival horror 2 (owner, 2 Jan: 'E is good but not feeling the drum': the clock tick is gone): strings trembling softly in sixteenths, a church bell on a tritone, high piano notes that hang; a low piano cluster every other bar */
+      const m = SONG_DEF.corridor.m[x.i], b = x.beat, st = x.P('str'), pn = x.P('piano');
+      for (let k = 0; k < 16; k++) [x.root, x.root + 1].forEach((s2) => st(x.t0 + k * b / 4, x.F(s2 + 12), .022 + .012 * (k / 16), b / 4 * .9, s2 === x.root ? -.2 : .2, .01, .05));
+      if (x.i % 2 === 0) [0, 1, 6].forEach((d) => pn(x.t0, x.F(x.root - 12 + d), .15, 3, -.15));
+      if (x.i % 4 === 1) x.P('tub')(x.t0 + 2 * b, x.F(x.root + 30), .11, 4, .3);
+      line(x, 'piano', m, .15, { ring: 3 });
+      if (x.pass) line(x, 'cel', m, .06, { ring: 2, oct: -12, pan: -.3 });
+    },
     meadow(x) {   /* storybook waltz: piano alone, then flute over harp and strings, a glockenspiel sparkle */
       const v = [x.root - 12, x.root - 5, x.ch[1], x.ch[x.ch.length - 1]], m = SONG_DEF.meadow.m[x.i];
       if (x.pass === 0 && x.i < 8) { arp(x, 'piano', v, [0, 1, 2, 3, 2, 1], .5, .1, { ring: 1.6 }); line(x, 'piano', m, .23, { ring: .9, loose: 1 }); }
@@ -569,7 +596,7 @@
       line(x, 'hrn', m, .28, { att: .08 }); if (x.pass || x.i >= 8) line(x, 'tpt', m, .09, { att: .05, pan: .2 });
     },
   };
-  const MVOL = { calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
+  const MVOL = { corridor: 13, sunny: 2.4, firefly: 3, calm: 2.6, hearth: 2.8, western: 2.3, jig: .75, rag: 4, day: 1.5, travis: 1.6, strum: .8, lounge: .7, porch: .8, night: 1.5, danger: .45, meadow: 4.8, morning: 2.4, fair: 2.25, rain: 6.2, harvest: 3.5, lantern: 5, stand: 4.8, stand_a: 1.3, stand_b: 4.4, tide: 1.05 };   /* 3D.53 even out the moods' loudness */
   function writeBar(c, out0, t0, mood, bar) {   // schedules one bar; returns its length in seconds
     const out = c.createGain(); out.gain.value = MVOL[mood] || 1; out.connect(out0);
     const M = MOODS[mood], beat = 60 / M.bpm, len = beat * 4, [r0, q] = M.prog[bar % M.prog.length], root = fold(r0), ch = Q[q].map((s) => root + s), F = (s) => N(s);
@@ -679,11 +706,11 @@
       nextNote = t + writeBar(ctx, layer, t, mood, bar++);
     }
   }
-  const FIGHT_TUNES = ['stand_a', 'stand_b'], BIG_TUNE = 'tide'; let bigFight = false;   /* Music chat (3D.255): a fight plays Stand Firm, take A and take B in turn from one day to the next; a horde or a boss plays The Tide (owner-approved, 18-19 Nov) */
-  const NIGHT_TUNE = 'lantern';   /* Music chat (3D.249): Lanterns is the night music (owner-approved, 18 Nov) */
-  const DAY_TRACKS = ['meadow', 'morning', 'fair', 'rain', 'harvest'], SLOW_TRACKS = ['meadow', 'rain']; let dayN = 0, dayPick = 'meadow';   /* Music chat (W106): the Ghibli day tunes replace the 10 old ones (owner-approved, 18 Nov) */
-  try { dayPick = localStorage.getItem('zhDayMusic') || 'meadow'; } catch (e) { /* storage blocked */ }   /* Meadow is the default day music */
-  if (!DAY_TRACKS.includes(dayPick) && dayPick !== 'mix' && dayPick !== 'slow') dayPick = 'meadow';   /* a saved pick of an old tune moves to Meadow */
+  const FIGHT_TUNES = ['corridor', 'corridor'], BIG_TUNE = 'corridor';   /* Music chat (2 Jan): fights, hordes and bosses play Dark Corridor, slow survival horror (owner: "Go with the corridor one") */ let bigFight = false;
+  const NIGHT_TUNE = 'firefly';   /* Music chat (2 Jan): Firefly Lullaby is the night music (owner: "1 and 2 I like") */
+  const DAY_TRACKS = ['sunny', 'meadow', 'morning', 'fair', 'rain', 'harvest'], SLOW_TRACKS = ['meadow', 'rain']; let dayN = 0, dayPick = 'sunny';   /* Music chat (W106): the Ghibli day tunes replace the 10 old ones (owner-approved, 18 Nov) */
+  try { dayPick = localStorage.getItem('zhDayMusic') || 'sunny'; } catch (e) { /* storage blocked */ }   /* Sunny Patch is the default day music (Music chat, 2 Jan: the farm-life style, owner: "1 and 2 I like") */
+  if (!DAY_TRACKS.includes(dayPick) && dayPick !== 'mix' && dayPick !== 'slow') dayPick = 'sunny';   /* a saved pick of an old tune moves to Sunny Patch */
   const setWant = () => { want = danger ? (bigFight ? BIG_TUNE : FIGHT_TUNES[dayN % 2]) : night ? NIGHT_TUNE : dayPick === 'mix' ? DAY_TRACKS[dayN % DAY_TRACKS.length] : dayPick === 'slow' ? SLOW_TRACKS[dayN % SLOW_TRACKS.length] : dayPick; };   /* 3D.55 'slow' = only the slow tracks */   /* 3D.51 a different day track each game day */
   // iOS rejects resume()/suspend() when the audio device is busy (a call, another app, silent switch): ignore it
   const quiet = (pr) => { if (pr && pr.catch) pr.catch(() => {}); };

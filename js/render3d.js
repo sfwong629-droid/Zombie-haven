@@ -484,7 +484,7 @@ function buildGround() {
   const key = [B.x0, B.y0, B.x1, B.y1, landKey(), roadLv(), season(), G.Wd.farmIsOn() ? 'f' : ''].join(',');
   if (key === groundKey) return false; groundKey = key;
   if (groundMesh) { scene.remove(groundMesh); groundMesh.geometry.dispose(); }
-  const pos = [], col = [], c = new THREE.Color();
+  const c = new THREE.Color();
   const GR = SEASON_PAL[season()].grass   /* V3D.12: greener, so the town and people stand out; V3D.17: by season */, DIRT = ['#b08a52', '#ad874f', '#b38d55', '#a9854d'];
   const X0 = -PAD, Y0 = -PAD, NX = G.COLS + 2 * PAD, NY = G.ROWS + 2 * PAD, tc = new Float32Array(NX * NY * 3);
   for (let y = Y0; y < Y0 + NY; y++) for (let x = X0; x < X0 + NX; x++) {   // one colour per tile ...
@@ -509,11 +509,16 @@ function buildGround() {
   roadMask();
   buildHeights(X0, Y0, NX, NY);
   const ccol = (x, y) => { const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, a = corner(x0, y0), b = corner(x0 + 1, y0), c2 = corner(x0, y0 + 1), d2 = corner(x0 + 1, y0 + 1); return [0, 1, 2].map((k) => (a[k] * (1 - fx) + b[k] * fx) * (1 - fy) + (c2[k] * (1 - fx) + d2[k] * fx) * fy); };
-  for (let y = Y0; y < Y0 + NY; y++) for (let x = X0; x < X0 + NX; x++) for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++)   // two by two quads per tile, so the rises are smooth
-    for (const [dx, dz] of [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]) { const u = x + (sx + dx) / 2, v = y + (sy + dz) / 2; pos.push(u * T, groundH(u * T, v * T), v * T); col.push(...(sx + dx === 0 || sx + dx === 2) && (sy + dz === 0 || sy + dz === 2) ? corner(u, v) : ccol(u, v)); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  { const nr = new Float32Array(pos.length), e = 1.4; for (let i = 0; i < pos.length; i += 3) { const x = pos[i], z = pos[i + 2], dx = (groundH(x + e, z) - groundH(x - e, z)) * .7, dz = (groundH(x, z + e) - groundH(x, z - e)) * .7, n = new THREE.Vector3(-dx, 2 * e, -dz).normalize();   /* 3D.30: wider, softer slope sample: no diamond banding when zoomed out or at dusk */ nr[i] = n.x; nr[i + 1] = n.y; nr[i + 2] = n.z; }
-    g.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); }   // V3D.21 smooth normals from the height field (face normals showed the tile seams)
+  /* two by two quads per tile, so the rises are smooth. 2 Jan: this runs at every building placed and finished, so each point of the grid is worked out once and shared by the
+     triangles round it (it was done for every corner of every triangle, up to six times a point, 150 ms on a computer); the numbers are the same */
+  const GX = NX * 2 + 1, GY = NY * 2 + 1, gp = new Float64Array(GX * GY * 3), gc = new Float64Array(GX * GY * 3), gn = new Float64Array(GX * GY * 3), e = 1.4, nv = new THREE.Vector3();
+  for (let j = 0, i = 0; j < GY; j++) for (let k = 0; k < GX; k++, i += 3) { const u = X0 + k / 2, v = Y0 + j / 2, x = u * T, z = v * T, cc = k & 1 || j & 1 ? ccol(u, v) : corner(u, v);
+    gp[i] = x; gp[i + 1] = groundH(x, z); gp[i + 2] = z; gc[i] = cc[0]; gc[i + 1] = cc[1]; gc[i + 2] = cc[2];
+    nv.set(-(groundH(x + e, z) - groundH(x - e, z)) * .7, 2 * e, -(groundH(x, z + e) - groundH(x, z - e)) * .7).normalize(); gn[i] = nv.x; gn[i + 1] = nv.y; gn[i + 2] = nv.z; }   /* 3D.30: wider, softer slope sample: no diamond banding when zoomed out or at dusk. V3D.21 smooth normals from the height field (face normals showed the tile seams) */
+  const NV = NX * NY * 24 * 3, pos = new Float32Array(NV), col = new Float32Array(NV), nr = new Float32Array(NV), DD = [0, GX + 1, 1, 0, GX, GX + 1];
+  let o = 0; for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++) { const c0 = (y * 2 + sy) * GX + x * 2 + sx;
+    for (let q = 0; q < 6; q++) for (let i = (c0 + DD[q]) * 3, k = 0; k < 3; k++, i++, o++) { pos[o] = gp[i]; col[o] = gc[i]; nr[o] = gn[i]; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
   groundMesh = new THREE.Mesh(g, groundMat()); groundMesh.receiveShadow = true; scene.add(groundMesh);
   return true;
 }

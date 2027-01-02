@@ -11,7 +11,7 @@ if (window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* 
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const hearAt = (w) => { const p = S.sh && S.sh.view ? window.ZH3D && ZH3D.shProject && ZH3D.shProject(w.x, w.y, .6) : project(w.x, w.y); if (!p) return { pan: 0, d: 0 }; const x = p.x / VW - .5, y = p.y / VH - .5; return { pan: x * .9, d: 2 * Math.max(Math.abs(x), Math.abs(y)) }; };   /* where on the screen something is heard. d: 1 at the edge of the view, 2 half a screen outside it */
 const SFX = (n, w) => { if (!window.SND) return; if (!w) { SND.play(n, 0, 0); return; } const h = hearAt(w); SND.play(n, h.pan, Math.max(0, Math.min(1, (h.d - .7) / .7))); };   /* w: where in the world it happens: heard from that side, and softer further off. V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.759', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.762', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(window.ZH_STICK ? '3d=1' : location.search);
@@ -10178,7 +10178,7 @@ const slDone = (id) => { const d = scStore().done[id]; return d == null ? 0 : d;
 const slDay = (a, b) => S.hour >= a && S.hour < b;
 const slFac = (k) => { const F = (S.fac || {})[k]; return !!(F && F.met && facOk(k) && (F.att || 0) > -40); };
 function slScene(id, lv, when, L, o = {}) {
-  SCENES[id] = { lv, sl: 1, key: o.key || [],
+  SCENES[id] = { lv, sl: 1, key: o.key || [], raw: [L, o.end],   /* raw: for the Review page (26c) */
     when: () => (o.more || scStore().sd !== S.day) && !S.sc.ask && !S.finale && S.stage >= 2 && !(S.day === S.nextBoss && S.hour >= 17) && (o.key || []).every((n) => hvGone(n) || hvLive(n)) && when(),
     get L() { return typeof L === 'function' ? L() : L; },
     skip: (i) => (o.key || []).some(hvGone) || !!(o.skip && o.skip(i)), said: o.said,
@@ -10920,7 +10920,7 @@ function showMore() {
   $('moGuide').onclick = () => { showGuide(); panelBack = showMore; $('pBack').style.display = 'block'; }; $('moSet').onclick = () => showSettings(showMore); $('moJobs').onclick = () => showJobs(showMore); $('moLog').onclick = () => { showLog(); panelBack = showMore; $('pBack').style.display = 'block'; };
   showPanel('MORE');
 }
-const DAYMUS = { meadow: ['Meadow', 'A storybook waltz: flute over harp and strings'], morning: ['Morning Road', 'A walking tune: guitar and flute'], fair: ['Village Fair', 'Accordion over plucked strings'], rain: ['Rain on the Roof', 'Slow piano, then cello'], harvest: ['Harvest Song', 'Oboe and harp, rolling'], mix: ['Mix', 'A different tune each day'], slow: ['Slow mix', 'Only Meadow and Rain on the Roof'] };   /* Music chat: the Ghibli day tunes (owner-approved, 18 Nov) */
+const DAYMUS = { sunny: ['Sunny Patch', 'A bouncy farm tune: flute, plucked bass and vibraphone'], meadow: ['Meadow', 'A storybook waltz: flute over harp and strings'], morning: ['Morning Road', 'A walking tune: guitar and flute'], fair: ['Village Fair', 'Accordion over plucked strings'], rain: ['Rain on the Roof', 'Slow piano, then cello'], harvest: ['Harvest Song', 'Oboe and harp, rolling'], mix: ['Mix', 'A different tune each day'], slow: ['Slow mix', 'Only Meadow and Rain on the Roof'] };   /* Music chat: the Ghibli day tunes (owner-approved, 18 Nov) */
 /* 3D.396 (W249, idea 4; owner, 28 Nov: "A is ok but I like the icon in D better and D show what each of the items are"): Control Center,
    pulled down from the right of the status strip (or tapped there): the phone's own layout (a dark blur, rounded tiles) with round, labelled
    switches: Pause, Speed, Music, Sound; the day music with back and next; Night lights, Tips, Pictures, Save. A tap outside or a swipe up closes it.
@@ -11178,7 +11178,7 @@ function packSafe() {
   try { return serialize(); } finally { JSON.stringify = real; }
 }
 function saveGame(force) {
-  if (ZOO) return;   /* 3D.32 the test page never touches your saves */
+  if (ZOO || rwStage || rwTown()) return;   /* the Review page's town and stage are never saved (26c) */   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
   if ((GT && !GT.real) || LT || (SLT && !SLT.real) || (TK && !TK.real)) return false;   /* the gun truck test is never saved */
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
@@ -11396,7 +11396,7 @@ function lnSheet() {
   box.querySelector('.lnGo').onclick = () => { if (LN) clearTimeout(LN.tm); lnHeard(); };
   draw(); LN.tm = setTimeout(step, lnPace()); if (typeof SFX === 'function') SFX('radio'); }
 function lnHeard() {   /* it has been read: the texts are kept in Messages without a sound, and the night starts at once */
-  const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return;
+  const T = LN ? LN.T : lnTexts(); const box = $('lnBox'); if (box) box.remove(); LN = null; if (!S.ln || S.ln.st !== 'on') return; if (rwTown()) { S.ln = null; return ui(); }   /* reviewing it: no fight after it */
   for (const [k, , t] of T) { const F = fac(k); if ((F.msgs || []).some((m) => m.t === t)) continue; txLog(k, 'them', t); F.un = (F.un || 0) + 1; }   /* once, also on a second broadcast */ S.ln = { d: S.ln.d, st: 'done' }; if (!lnNight()) { S.ln = null; say('The tower has no power.', true); } ui(); }
 function lnTick() {   /* each tick: the friends at the fence, the next wave; the sheet again after a load */
   lnFriendsTick(); if (tick % 20) return; lnWaveTick(); lnPill(); if (S.ln && S.ln.st === 'on' && !S.finale && !S.won && !lnOpen() && !modalOpen && !titleOn) lnSheet(); }
@@ -12305,12 +12305,14 @@ function crisisCard() { const c = S.crisis, C = c && CRISES[c.k];
 /* Shown when the last stand is won (winGame, 10-enemies-walls.js), in place of the small text card: how many days, who made it, who was lost, and Keep playing.
    S.won.seen: it was closed. A game shut while it stood open shows it again on the next load (endingLoad), as a Farewell card does. The big last night is a later step. */
 const endingOn = () => !!$('endBox');
+const enHead = (W) => (W.door ? 'The quiet valley.' : W.ln ? 'The whole valley heard it.' : 'The convoy rolls in at dawn.');
+const enSay = (W) => (W.ln && !W.door ? [['Lena', 'well. everybody knows now'], ['Amy', 'Good.']].filter(([n]) => !hvGone(n)).concat(W.amy ? [['Moth', "I should have been the one to read it. I'm the one who sold it to you."]] : []) : []);
 function showEnding(o = {}) {
   const W = S.won; if (!W || endingOn()) return; closeP(); const kids = S.kids || [], live = [...S.sv, ...trkRide(), ...(S.trip ? S.trip.members : []).filter((m) => !S.sv.includes(m))], four = Object.keys(HV_CAST), rank = (q) => { const i = four.indexOf(q.name.split(' ')[0]); return i < 0 ? 9 : i; }, made = live.slice().sort((a, b) => rank(a) - rank(b)), lost = S.fallen || [];
   const face = (n, pic, cls = '') => `<div class="enP ${cls}">${pic}<span>${esc(n.split(' ')[0])}</span></div>`, ini = (n) => `<b class="enI">${esc(n[0] || '?')}</b>`;
   const st = [['Zombies put down', S.kills || 0], ['Bosses beaten', S.bossKills || 0], ['Buildings', world.buildings.length], ['Score', W.score]].filter((x) => x[1] != null);
   const box = document.createElement('div'); box.id = 'endBox'; box.setAttribute('role', 'dialog');
-  box.innerHTML = `<div class="enIn"><div class="enHd"><small>${esc(S.townName || 'The Haven')}</small><h1>Held out for ${W.day} days</h1><p>${W.door ? 'The quiet valley.' : W.ln ? 'The whole valley heard it.' : 'The convoy rolls in at dawn.'}</p>${W.ln && !W.door ? `<p class="enSay">${[['Lena', 'well. everybody knows now'], ['Amy', 'Good.']].filter(([n]) => !hvGone(n)).concat(W.amy ? [['Moth', "I should have been the one to read it. I'm the one who sold it to you."]] : []).map(([n, l]) => `<b>${n}</b> ${l}`).join('<br>')}</p>` : ''}</div>`
+  box.innerHTML = `<div class="enIn"><div class="enHd"><small>${esc(S.townName || 'The Haven')}</small><h1>Held out for ${W.day} days</h1><p>${enHead(W)}</p>${W.ln && !W.door ? `<p class="enSay">${enSay(W).map(([n, l]) => `<b>${n}</b> ${l}`).join('<br>')}</p>` : ''}</div>`
     + `<h2>Who made it <i>${made.length + kids.length}</i></h2><div class="enG">${made.map((q) => face(q.name, pplFace(q))).join('')}${kids.map((k) => face(k.name, ini(k.name), 'kid')).join('')}</div>`
     + `<h2>Who was lost <i>${lost.length}</i></h2>${lost.length ? `<div class="enL">${lost.map((f) => `<div><b>${esc(f.name)}</b><span>${esc(f.job || '')}${f.day ? ', day ' + f.day : ''}</span></div>`).join('')}</div>` : '<p class="enNo">Nobody.</p>'}`
     + `<div class="enS">${st.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>${o.note ? `<p class="enNo">${esc(o.note)}</p>` : ''}</div><div class="enB"><button class="act go" id="enGo">Keep playing</button></div>`;
@@ -19241,9 +19243,9 @@ scRing({ x: px, y: py });  C.pit = { x: px, y: py }; },
 function openingStart() {
   S.stageOpen = 1; S.hour = 23; const crew = S.sv.slice(0, 4);
   const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) { S.stageHq = world.buildings.splice(hi, 1)[0]; Wd.bump(world); }
-  playCut('camp', { then: (C) => playCut('run', { chain: 1, back: C.back, cam0: C.cam0, from: C, then: (D) => playCut('farm', { chain: 1, back: D.back, cam0: D.cam0, from: D, then: openingToHello }) }) });
+  playCut('camp', { then: (C) => playCut('run', { chain: 1, back: C.back, cam0: C.cam0, from: C, then: (D) => playCut('farm', { chain: 1, back: D.back, cam0: D.cam0, from: D, then: () => (rwStage ? rwStageEnd() : openingToHello()) }) }) });
 }
-function openingToHello() {   /* Skip, or Act 4's last line: clean the stage, show Hello over the paused view; Start reloads into the real game */
+function openingToHello() { if (rwStage) return rwStageEnd();   /* Skip, or Act 4's last line: clean the stage, show Hello over the paused view; Start reloads into the real game */
   scCalm({});
   for (const z of S.z.slice()) if (z.cut) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); }
   S.hour = 6;
@@ -19445,8 +19447,8 @@ function simTick() { Wd.touch(); if ((S.cut || S.sh) && $('hordePill')) hordePil
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!shStopped()) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): Pause stops the stronghold's clock, and so does an open "which one?" list */ if (S.sh && S.sh.practice) { if (shStopped()) shCam(S.sh); return; } if (S.sh && S.sh.view && shStopped()) { shCam(S.sh); return; }   /* 25 Dec: PAUSED is everything: the town waits too while the player looks at a paused squad (back in the town it runs on) */ S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
-  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); ftkTick(); hxTick(); hwTick(); frndTick(); qrTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); abilTick(); repAllTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(); if (tick % 60 === 50 || lqDue) lqTick(); S.sv.forEach(ai); gearTick(); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; SFX('rotswell', z.w); z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); trapBossDown(); for (const z of S.z) if (z.hp <= 0) { nurseFall(z); bodyAdd(z); }   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
-  if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) { repelRaid(); askTick(); } if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); townEventTick(); if (tick % 450 === 0) saveGame();
+  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); ftkTick(); hxTick(); hwTick(); frndTick(); qrTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); abilTick(); repAllTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(); if (tick % 60 === 50 || lqDue) { if (!rwTown()) lqTick(); } S.sv.forEach(ai); gearTick(); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; SFX('rotswell', z.w); z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); trapBossDown(); for (const z of S.z) if (z.hp <= 0) { nurseFall(z); bodyAdd(z); }   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); if (!rwTown()) { monsterGeneration(); visitorArrival(); }
+  if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) { repelRaid(); askTick(); } if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { if (!rwTown()) missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (!rwTown()) townEventTick(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
   ctTick(); if (GT && GT.real) trkTick();   /* 18c-truck.js */ edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   gateTick();   /* 10l-gates.js */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
   if (tick % 10 === 5 && trapMap().size) logsTick(); if (tick % 15 === 7) hordePill(); heapTick();   /* 10r-body-heap.js */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'rotbomb') { nurseFall(z); bodyAdd(z); }   /* killed late in the tick (a trap, the truck): its body is noted before the next frame, else it is drawn twice */ if (tick % 30 === 11) cleanWatch(); if (tick % 15 === 3) cleanPill();
@@ -19455,7 +19457,7 @@ function simTick() { Wd.touch(); if ((S.cut || S.sh) && $('hordePill')) hordePil
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
   for (const s of S.sv) if (s.hp <= 0 && !s.hwW && s.mode !== 'down' && !(s.dummy && !s.go)) knockDown(s);   /* B61: hit after their own turn: down now, not at their next turn */
   if (tick % 60 === 40) helpTick();
-  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); persHour(); hbHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { roadHour(); scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', fdOn() ? '🌙 NIGHT IN 1 HOUR' : '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) { deedDawn(); morningCard(); } if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
+  if (tick % 1000 === 0 && !rwTown()) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); persHour(); hbHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { roadHour(); scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', fdOn() ? '🌙 NIGHT IN 1 HOUR' : '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) { deedDawn(); morningCard(); } if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
@@ -19473,7 +19475,8 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
 let menuEl = null; const menuPaused = () => !!(CMD && CMD.paused) || menuUp();   /* 25 Dec: Pause on the Take command bar */
-const menuUp = () => { if (rvOn || lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lnOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+const menuUp = () => lesOn() || ccPaused() || menuOver();
+const menuOver = () => { if (rwOpen() || rvOn || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lnOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
 const sceneRuns = () => !!(S.cut && S.cut.scene) && !lockOn();   /* W328: a scene keeps its own time: no card or menu under it can stop it. Only the lock screen, which lies over it, does */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
@@ -19513,9 +19516,14 @@ function loadScreen(on) {
    and every frame was drawn, three passes each with the ink outlines. The game itself still runs every screen tick; only the drawing is
    skipped in between. ?fps=60 lifts the cap (for a before/after).
    3D.348: while a menu or a card is open the game is paused and the town only shows behind the glass: 5 frames a second. */
+/* 2 Jan (Sik Fai: "when I try to build stuff, and everyone freezes, and I'm tapping on the ground. It seems like the map is lagging"): a lesson stops the clock too, but the
+   town is in plain view and the player taps and drags it, so it is drawn at the full rate. So is any other pause while a finger moves the map. Check: tools/qa/lesson_smooth_check.js */
+let mapAt = -1e9; const MAP_LIVE = 500, mapTouch = () => { mapAt = performance.now(); };
+cv.addEventListener('pointerdown', mapTouch); cv.addEventListener('pointermove', () => { if (pointers.size) mapTouch(); }); cv.addEventListener('wheel', mapTouch, { passive: true });
+const townSeen = () => (lesOn() && !modalOpen && !menuOver() && !$('ccBox') && !lootOn()) || performance.now() - mapAt < MAP_LIVE;
 const FPS_CAP = Math.max(10, Math.min(120, +QS.get('fps') || 30)); let lastDraw = -1e9, drawErrs = 0;
 let ambT = 0;
-function frame(t) { if (ctOn() && (modalOpen || menuPaused())) ctLeave();   /* a card or a page has opened: back to the town, where it can be seen (18f-catapult.js) */ ftFrame(t); ftkFrame(); if (window.SND && !(t < ambT)) { ambT = t + 1000; if (SND.ambient) SND.ambient(ambKind()); } try { vehHear(t); } catch (e) { VHEAR.next = t + 5000; console.error(e); }   /* by the real clock, so it also follows into a stronghold and while the town is paused */ if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += titleOn || !wOK || (LT && LT.card || TK && TK.card || gtCtl() ? !!(LT || (TK && TK.card) || GT.pause) : !sceneRuns() && (modalOpen || menuPaused())) ? 0 : Math.min(100, t - last) * (CMD || ctOn() ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; hubInFrame = true; try { while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } } finally { hubInFrame = false; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !gtCtl() && !titleOn && !sceneRuns() && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; try { drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } catch (e) { if (drawErrs++ < 5) setTimeout(() => { throw e; }, 0); } }   /* 26 Dec: a mistake in one picture is reported, but no longer stops the clock for good */ if (hubLayQ) hubPlace(); requestAnimationFrame(frame); }   /* speed study: the alert button's place, read once at the end of the frame */
+function frame(t) { if (ctOn() && (modalOpen || menuPaused())) ctLeave();   /* a card or a page has opened: back to the town, where it can be seen (18f-catapult.js) */ ftFrame(t); ftkFrame(); if (window.SND && !(t < ambT)) { ambT = t + 1000; if (SND.ambient) SND.ambient(ambKind()); } try { vehHear(t); } catch (e) { VHEAR.next = t + 5000; console.error(e); }   /* by the real clock, so it also follows into a stronghold and while the town is paused */ if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += titleOn || !wOK || (LT && LT.card || TK && TK.card || gtCtl() ? !!(LT || (TK && TK.card) || GT.pause) : !sceneRuns() && (modalOpen || menuPaused())) ? 0 : Math.min(100, t - last) * (CMD || ctOn() ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; hubInFrame = true; try { while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } } finally { hubInFrame = false; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !gtCtl() && !titleOn && !sceneRuns() && (modalOpen || menuPaused()) && !townSeen(); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; try { drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } catch (e) { if (drawErrs++ < 5) setTimeout(() => { throw e; }, 0); } }   /* 26 Dec: a mistake in one picture is reported, but no longer stops the clock for good */ if (hubLayQ) hubPlace(); requestAnimationFrame(frame); }   /* speed study: the alert button's place, read once at the end of the frame */
 document.addEventListener('visibilitychange', () => { if (window.SND) SND.pause(document.hidden); if (document.hidden) { hiddenAt = Date.now(); if (gtCtl()) gtPause(); if (ctOn()) { CT.hold = CT.pin = null; CT.fin.clear(); } ldStop(); slStop(); tkStop(); saveGame(); } else if (!townIn) hiddenAt = 0;   /* still loading: nobody was away from this empty town */ else { slotWatch(); last = 0; tripUpdate(); expTick(); if (awayFrom) { hiddenAt = 0; creditAway(); } else if (hiddenAt) { const ms = Date.now() - hiddenAt; hiddenAt = 0; awayCredit(ms); } } }); window.addEventListener('pagehide', () => { leaving = true; saveGame(); }); window.addEventListener('pageshow', (e) => { leaving = false; if (e.persisted) slotWatch(); });   /* a page brought back by the Back button is as old as when it was left */
 
 /* ---------------- init ---------------- */
@@ -19531,7 +19539,7 @@ async function init() {
   } else { if (!Array.isArray(restored.zs)) for (let i = 0; i < 3; i++) spawn();   /* only a save from before zombies were kept (3D.620): with its own zombies back, three more came with every load and stayed */ if (restored.cam && restored.cam.z) { cam.z = restored.cam.z; cam.x = restored.cam.x; cam.y = restored.cam.y; clampCam(); } }
   townIn = true; townAt = Date.now(); setTimeout(slotWatch, 2500); if (hiddenAt || document.hidden) hiddenAt = Date.now();   /* loaded while hidden: the load itself counts the time up to now */   /* the town is in: saves are allowed from here (saveGame) */
   if (!restored || !restored.cam) centerOn(7.5 + OFF, 10 + OFF, Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25)));
-  if (titleOn) { $('loading').style.display = 'none'; showTitle(); if (window.ZH_TRUCK || window.ZH_LEAD) ttIndex().then((x) => ttLoad(12, false, x)); requestAnimationFrame(frame); return; }
+  if (titleOn) { $('loading').style.display = 'none'; rwBack(); showTitle(); if (window.ZH_TRUCK || window.ZH_LEAD) ttIndex().then((x) => ttLoad(12, false, x)); requestAnimationFrame(frame); return; }
   if (!restored) { let nm = null; try { nm = localStorage.getItem('zhNewName'); NEW_KEYS.add('zhNewName'); } catch (e) { /* ignore */ } if (nm) S.townName = nm.slice(0, 22); }
   if (QS.get('shtest')) setTimeout(() => showShPractice(), 1200);   /* 3D.114 the practice page */
   if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.cut) missionNext(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
@@ -19563,12 +19571,14 @@ function showTestTowns(msg) {
     list.querySelectorAll('[data-tt]').forEach((el) => { el.onclick = () => ttLoad(+el.dataset.tt, keep, idx); });
   }).catch((e) => { list.innerHTML = `<div class="card sm" id="ttMsg">The test towns could not be loaded (${esc(String(e && e.message || e))}).</div>`; });
 }
-async function ttPut(lvl, idx) {   /* a ready-made town into slot 3; answers { ok, why }; file: 1 when the file itself was the trouble */
+const ttKind = (k) => { try { const r = readKey(k); return !r ? '' : JSON.parse(r).S.testTown ? 'test' : 'own'; } catch (e) { return 'own'; } };
+async function ttPut(lvl, idx, rv) {   /* a ready-made town into slot 3; answers { ok, why }; file: 1 when the file itself was the trouble */
   const t = idx.towns.find((q) => q.lvl === lvl); let o;
   try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { return { ok: false, file: 1, why: 'Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').' }; }
   const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { return { ok: false, file: 1, why: 'The level ' + lvl + ' town file is damaged.' }; }
-  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl;
-  return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv));
+  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl; if (rv) { sv.S.testTown.rv = 1; sv.S.townName = 'Review'; }   /* 26c-review.js */
+  const kind = ttKind, K = SLOT_KEYS[TT_SLOT];   /* 3D.760: a test town going over a test town leaves the player's own town in the backup */
+  return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv), kind(K) === 'test' && kind(BAK(K)) === 'own');
 }
 async function ttLoad(lvl, keep, idx) {
   if (keep && ttArm !== lvl) { ttArm = lvl; askAt = performance.now(); showTestTowns(); return; } if (keep && tooFast()) return;
@@ -19659,13 +19669,212 @@ function ttSheet(tab = 'jump', sub = null) {
   o.querySelectorAll('[data-ttz]').forEach((b) => { b.onclick = () => ttTool('spawn', b.dataset.ttz); });
 }
 function ttJumpBtn() {   /* every half second: the button shows in a test town, while playing, with no menu or sheet open */
-  let b = $('ttJump'); const show = testTown() && /[?&]play=1/.test(location.search) && !menuOpenNow() && !$('ttSheet') && !(S.sh) && !($('eventModal') && $('eventModal').innerHTML);   /* 3D.426: not over a card */
+  let b = $('ttJump'); const show = testTown() && !rwTown() && /[?&]play=1/.test(location.search) && !menuOpenNow() && !$('ttSheet') && !(S.sh) && !($('eventModal') && $('eventModal').innerHTML);   /* 3D.426: not over a card */
   if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'ttJump'; b.textContent = '🧪 Test'; b.setAttribute('aria-label', 'Test town: jump to a moment');
     b.style.cssText = 'position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top) + 262px);min-width:64px;height:44px;padding:0 12px;border-radius:22px;border:1px solid #ffffff40;background:#5a3fa3e6;color:#fff;font:700 14px Manrope,Nunito,sans-serif;box-shadow:0 4px 14px #0006';
     b.onclick = () => ttSheet(); document.body.appendChild(b); }
   b.style.display = show ? '' : 'none';
 }
 setInterval(() => { try { ttJumpBtn(); } catch (e) { /* the game is still starting */ } }, 500);
+/* ---------------- the Review page (Sik Fai, 31 Dec: "break the game up so i only review all the story aspect"; on the card: "Yes, story first") ----------------
+   Tests → Review: one part of the game at a time, as a list of its moments. A tap opens a moment: its words, Good, Fix (with a note) and Play. Good leaves the
+   list until the moment's own words or code change (rwSig: a short sum of its source); Copy notes puts every mark into one text. The marks are the reviewer's,
+   not a town's: localStorage zhReview. The first part is the story.
+   Play loads a review town (the level 5 test town, S.testTown.rv) into place 3, as Test towns does, and starts the moment with the game's own code. In it the
+   clock stands still, nobody comes, nothing is saved, and every moment starts from the same state (rwReset), so none depends on another. When a moment is over
+   its page opens again. The two openings play from the title, on the game's own stage, and never touch a save. Nothing here exists outside a review town, but
+   for the page itself and slScene's raw. Check: tools/qa/review_check.js */
+const RW_KEY = 'zhReview', RW_GO = 'zhReviewGo', RW_LVL = 5, RW_FOUR = ['Marcus', 'Amy', 'Lena', 'Ben'];
+let RW = null, rwArm = '', rwAll = false, rwStage = false;
+const rwTown = () => !!(S && S.testTown && S.testTown.rv), rwOpen = () => !!(typeof document !== 'undefined' && document.getElementById('rwBox'));
+/* ---- the moments ---- */
+const rwSrc = (x) => JSON.stringify(x, (k, v) => (typeof v === 'function' ? v.toString() : v)) || '';
+const rwSum = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+const rwScene = (id) => { const T = SCENES[id], d = Object.getOwnPropertyDescriptor(T, 'L'); return rwSrc(T.raw || [d.get || d.value, T.end]); };
+const rwLines = (L) => (L || []).map((l) => (Array.isArray(l) ? l : [l.w, l.t])).filter((l) => l[1]);
+const rwSay = (id) => { try { return SCENES[id].L.map(([k, w, t]) => [w === '{bitten}' ? 'The one who was bitten' : w, k === 'pic' ? '📷 ' + t : k === 'phone' ? '📱 A phone' : String(t).split('{bitten}').join('Noah')]); } catch (e) { return []; } };
+const rwCut = (shots) => shots.flatMap((s) => (s.lines || []).map((l) => [l.who, l.text]));
+const RW_WHO = { green: 'June', toll: 'The Toll Kings', foundry: 'Forgemaster Hale', quar: 'Major Okafor', helix: 'Dr. Voss' };
+/* a moment's words in its own state, whichever town is open (or none): the same made-up town every time, and the cards, texts and banners are caught, not shown. S (a const) lends its fields for the moment of the call and has every one back after it */
+function rwIn(m, fn) {
+  const S0 = { ...S }, swap = (o) => { for (const k of Object.keys(S)) if (!(k in o)) delete S[k]; Object.assign(S, o); }, keep = [showEventPopup, facText, hvBurst, radio, banner, say, logEvent, saveGame, ui], L = [], O = [];
+  const at = { x: 14, y: 17 }, q = (name, i) => ({ id: 9000 + i, name, l: 2, hp: 100, max: 100, sat: 70, mode: 'free', w: { ...at }, pv: { ...at }, eq: {}, sk: {}, job: 'Civilian' });
+  try {
+    swap({ ...S0, day: 12, hour: m.hr || 10, lvl: m.lv || 5, sv: ['Marcus', 'Amy', 'Lena', 'Ben', 'Noah', 'Rosa', 'Ivy', 'Finn', 'Nora'].map(q), fac: {}, ch: {}, sc: { done: {} }, hv: { msgs: [], sent: {}, asked: {}, opened: 1, echo: 1 }, fm: [], fallen: [], kids: [], storyQ: [], openAsk: {}, goneN: {}, files: { p: {} }, keyItems: {}, denny: null, eat: null, bittenMan: null, tins: 14, food: 40, water: 40, mat: 60, wood: 60, meds: 10, testTown: { rv: 1 } });
+    const txt = (T, who) => T.forEach((t) => (Array.isArray(t) ? L.push(t) : t && t.t ? L.push([t.w === 'fm' ? 'The radio man' : t.w, t.t]) : typeof t === 'string' && L.push([who, t])));
+    showEventPopup = (o) => { const w = RW_WHO[o.thread] || ''; if (o.ctx) L.push(['', o.ctx.trim()]); if (o.msgs) txt(o.msgs, w); else if (o.lines) txt(o.lines, ''); else L.push(['', o.text]); if (o.gains) L.push(['', o.gains]); (o.buttons || []).forEach((b) => { if (b.label !== 'OK') O.push({ label: (o.thread && b.say) || b.label, gain: b.gain, lose: b.lose, ans: b.ans }); else if (b.fn) b.fn(); }); };
+    facText = (k, T) => txt(T, RW_WHO[k]); hvBurst = (T) => txt(T, ''); radio = (k, t) => txt([].concat(t), RW_WHO[k] || 'The radio'); banner = (t) => { const c = String(t).replace(/^.*? · /, ''), i = c.indexOf(': '); L.push(i > 0 ? [c.slice(0, i), c.slice(i + 2)] : ['', c]); }; say = logEvent = saveGame = ui = () => {};
+    if (m.pre) m.pre(); return fn(L, O);
+  } finally { swap(S0); [showEventPopup, facText, hvBurst, radio, banner, say, logEvent, saveGame, ui] = keep; }
+}
+const rwPeek = (m, run) => { try { return rwIn(m, (L, O) => { run(); return { L: L.filter((l, i) => !L.some((n, j) => j > i && n[0] === l[0] && n[1].startsWith(l[1]))), O }; }); } catch (e) { return { L: [], O: [] }; } };
+const rwAsk = (id, m = {}) => { try { return rwIn(m, () => { const A = SL_ASK[id](); return { lines: A.lines, opts: A.opts.map((o) => ({ label: o.label, gain: o.gain, lose: o.lose })) }; }); } catch (e) { return { lines: [], opts: [] }; } };
+const rwCall = (id) => { const C = LIVE_CALLS[id]; return C.cap.map((c) => [c.by || C.who, c.t]).concat(rwLines(C.after)); };
+const rwFac = (o) => { for (const [k, att] of Object.entries(o)) { const F = fac(k); F.met = true; F.att = att; F.goneUntil = 0; F.ally = att >= 70; } };
+const rwChat = () => showHaven(() => closeP());
+const rwTell = (id) => () => { S.sc.done = {}; if (!scStart(id) || !S.sc.cur) return; if (!SCENES[id].L.length || SCENES[id].L[0][0] === 'say') { S.sc.cur.w = 1; return; } scStep(); rwChat(); };   /* said in town: the town plays it; texts: in the open chat */
+/* a scene of the town: o.pre sets up what it needs, o.ask is the question it ends with, o.more are lines that come after */
+const rwS = (g, id, t, o = {}) => ({ id: 's.' + id, g, t, lv: SCENES[id].lv[0], sig: () => rwScene(id) + (o.ask ? rwSrc(SL_ASK[o.ask]) : '') + (o.sig ? o.sig() : ''), pre: o.pre, hr: o.hr, run: [rwTell(id)],
+  say() { const A = o.ask ? rwAsk(o.ask, this) : null, L = rwSay(id); return { L: L.concat(o.end ? rwPeek(this, () => o.end()).L : [], A ? A.lines.filter((a) => !L.some((l) => l[1] === a[1])) : []), O: A ? A.opts : [] }; } });
+const rwE = (g, id, t, o = {}) => ({ id: 'e.' + id, g, t, lv: o.lv || 5, fac: o.fac, say() { const P = rwPeek(this, () => STORY[id].run()); if (o.fac) P.L.push(HV_FAC[o.fac]); return P; }, sig() { return rwSrc(this.say().L) + rwSrc(STORY[id].run) + (o.fac ? rwSrc(HV_FAC[o.fac]) : '') + (o.sig ? o.sig() : ''); }, pre: o.pre, hr: o.hr, run: [() => { STORY[id].run(); if (o.chat) rwChat(); if (o.wait) RW.idle = -o.wait; }] });
+const rwBite = (d) => { const q = S.sv.find((x) => !RW_FOUR.includes(x.name.split(' ')[0])); q.fever = { d, day: S.day }; Object.assign(S.sc, { bid: q.id, bitten: q.name.split(' ')[0], ben: 0 }); S.pickles = 1; return q; };
+const rwDenny = (o) => { S.denny = { k: 'B', b1: S.day - 3, ...o }; S.bittenMan = 'helped'; rwFac({ green: 40 }); while (newRoom() < 1 && S.sv.length > 5) S.sv.pop(); };
+const RW_G = ['The opening', 'Levels 1 to 5', 'Levels 6 to 10', 'Levels 11 to 15', 'Levels 16 to 20', 'Found papers', 'More to read'];
+let rwList = null;
+function rwStory() {
+  if (rwList) return rwList; const [O, A, B, C, D, P, M] = RW_G;
+  const L = [
+    { id: 'o.phone', g: O, t: 'The day it started', at: 'title', sig: () => prologue.toString() + rwSrc([PL_NIGHT, PL_YEAR, PL_CLIPS.v8.subs]), say: () => ({ L: [['Channel 6', PL_CLIPS.v8.subs.join(' ')], ...PL_NIGHT.filter((l) => l[0] === 'l' || l[0] === 'm').map((l) => [l[0] === 'l' ? 'Lena' : 'You', l[1]]), ...PL_YEAR.flatMap((y) => y.slice(1).filter(Boolean).map((t) => ['Lena, day ' + y[0], t]))], O: [] }) },
+    { id: 'o.camp', g: O, t: 'The camp, the run and the farm', at: 'title', sig: () => rwSrc([CUTS.camp, CUTS.run, CUTS.farm, SC_KEEP, SC_HELP]), say: () => ({ L: [...rwCut(CUTS.camp.shots), ...rwCut(CUTS.run.shots), ['If you help him', ''], ...rwCut(SC_HELP), ['If you keep running', ''], ...rwCut(SC_KEEP), ['The farm', ''], ...rwCut(CUTS.farm.shots)], O: [] }) },
+    { id: 'o.chat', g: O, t: 'Ben makes the group chat', sig: () => rwSrc(HV_OPEN), say: () => ({ L: rwLines(HV_OPEN).map(([w, t]) => [w === 'note' ? '' : w, t]), O: [] }), run: [() => { S.hv = { msgs: [], sent: {}, asked: {} }; hvOpen(false); rwChat(); }] },
+    { id: 'o.dawn', g: O, t: 'The first morning', hr: 6, sig: () => rwSrc(CUTS.dawn), say: () => ({ L: rwCut(CUTS.dawn.shots), O: [] }), run: [() => playCut('dawn')] },
+    rwS(A, 'beans', "It's beans again"),
+    { id: 'e.june', g: A, t: 'June says hello', fac: 'green', sig: () => rwSrc([JUNE, HV_FAC.green]) + juneFirst.toString(), pre: () => { S.fac.green = { att: 10, met: true }; }, run: [() => juneFirst()], say: () => ({ L: JUNE.slice(0, 2).map((t) => ['June', t]).concat([HV_FAC.green]), O: [] }) },
+    rwS(A, 'rot', "They don't rot", { sig: () => rwSrc(SCENES.rot.said) }),
+    rwS(A, 'bite', 'The first bite', { pre: () => rwBite(1) }),
+    rwS(A, 'bite2', 'The pickles worked', { pre: () => { rwBite(1).fever = null; } }),
+    { id: 'r.first', g: O, t: 'The radio man, the first night', hr: 19, sig: () => rwSrc(DUSK_1) + hvDusk.toString(), say() { return rwPeek(this, () => hvDusk()); }, run: [() => { hvDusk(); rwChat(); }] },
+    ...['left', 'helped'].map((k) => ({ id: 'o.' + k, g: O, t: k === 'left' ? 'The morning after you left him' : 'The morning after you helped him', hr: 8, sig: () => rwSrc(HV_ECHO[k]), say: () => ({ L: HV_ECHO[k], O: [] }), run: [() => { hvBurst(HV_ECHO[k]); rwChat(); }] })),
+    rwE(A, 'toll1', 'The Toll Kings want a toll', { fac: 'toll', pre: () => { S.fac.toll = { att: -20, met: false }; } }),
+    { ...rwE(A, 'tollAfter', 'After you pay', { chat: 1, pre: () => choose('toll', 'pay') }), id: 'e.tollPay' },
+    { ...rwE(A, 'tollAfter', 'After you refuse', { chat: 1, pre: () => choose('toll', 'refuse') }), id: 'e.tollNo' },
+    rwS(A, 'dennyA1', 'The zombie with a hairnet', { pre: () => { S.denny = { k: 'A', d: S.day - 1 }; S.bittenMan = 'left'; } }),
+    rwS(A, 'dennyA2', "What was on Denny's phone", { pre: () => { S.denny = { k: 'A', d: S.day - 2, open: 1 }; S.bittenMan = 'left'; } }),
+    rwS(A, 'dennyB1', 'The bitten man lived', { pre: () => { S.bittenMan = 'helped'; rwFac({ green: 40 }); } }),
+    { id: 'e.dennyB2', g: A, t: "Denny's thank-you", say() { return rwPeek(this, () => dennyThanks()); }, sig: () => dennyThanks.toString(), pre: () => rwDenny({}), run: [() => dennyThanks()] },
+    rwS(A, 'dennyB3', 'Denny moves in', { pre: () => { rwDenny({ pick: 'come', pd: S.day - 1 }); dennyHour(); } }),
+    { id: 'e.dennyB4', g: A, t: 'Denny stays at Greenwater', say() { return rwPeek(this, () => SCENES.dennyB4.end()); }, sig: () => rwScene('dennyB4'), pre: () => rwDenny({ pick: 'stay', pd: S.day - 1 }), run: [() => SCENES.dennyB4.end()] },
+    { id: 'r.name', g: A, t: 'The radio man says his name', hr: 8, sig: () => rwSrc(MOTH_NAME), say: () => ({ L: MOTH_NAME.map((t) => ['Moth', t.replace('{day}', 12)]), O: [] }), run: [() => rwRadio(MOTH_NAME, 'Dusk Radio')] },
+    rwE(A, 'foundry1', 'The Foundry sends word', { fac: 'foundry', pre: () => { S.fac.foundry = { att: 0, met: false }; } }),
+    rwS(B, 'fresh', 'Is it the canned food?', { ask: 'eat' }),
+    rwE(B, 'quar1', 'The army makes contact', { lv: 7, fac: 'quar', pre: () => { S.fac.quar = { att: 0, met: false }; } }),
+    { id: 's.inspect', g: B, t: 'The inspection', lv: 7, say() { return rwPeek(this, () => slInspect()); }, sig: () => slInspect.toString(), pre: () => rwFac({ quar: 0 }), run: [() => slInspect()] },
+    rwS(B, 'packed', 'The date on the can', { end: () => SCENES.packed.end && SCENES.packed.end(), pre: () => rwFac({ foundry: 10 }) }),
+    rwS(B, 'crows', "The crows won't eat it"),
+    rwE(B, 'helix1', 'The bite that heals', { lv: 9, pre: () => { S.fac.helix = { att: 0, met: false }; } }),
+    rwE(B, 'helix2', "Dr. Voss's offer", { lv: 9, fac: 'helix', pre: () => { rwFac({ helix: 0 }); const q = S.sv.find((x) => !RW_FOUR.includes(x.name.split(' ')[0])); q.immune = true; S.fac.helix.immune = q.name; } }),
+    ...[['give', 'After you give blood'], ['sell', 'After you sell them'], ['refuse', 'After you send Voss away']].map(([k, t]) => ({ ...rwE(B, 'vossAfter', t, { lv: 9, wait: 12, pre: () => { choose('voss', k).who = 'Noah'; } }), id: 'e.voss.' + k })),
+    rwS(B, 'rations', "The army's contract"),
+    rwS(B, 'pit', 'What is in the cans'),
+    { id: 's.nobody', g: B, t: 'Who already knew', sig: () => rwScene('nobody') + rwScene('nobody2'), pre: () => rwFac({ green: 40, foundry: 10, toll: 0, quar: 0 }), run: [() => { SCENES.nobody.end(); showMessages(); }, () => rwTell('nobody2')()], say: () => ({ L: rwPeek({ pre: () => rwFac({ green: 40, foundry: 10, toll: 0, quar: 0 }) }, () => SCENES.nobody.end()).L.concat(rwSay('nobody2')), O: [] }) },
+    rwS(B, 'marcus', "Marcus's door", { hr: 19 }),
+    rwS(B, 'store', 'What to do with the cans', { ask: 'store' }),
+    rwS(B, 'tell', 'Do we tell the town?', { ask: 'tell', pre: rwCrowd }),
+    rwS(C, 'farmer', 'The man who walks with the dead', { pre: () => rwFac({ hollow: -60 }) }),
+    rwE(C, 'hollow1', 'The Hollow', { lv: 11, pre: () => { S.fac.hollow = { att: 0, met: false }; } }),
+    rwS(C, 'loft', "The seed from the loft", { ask: 'loft' }),
+    rwS(C, 'loft2', 'Ben digs up the beds', { hr: 18 }),
+    { id: 'c.ch6', g: C, t: 'The Channel 6 studio', sig: () => rwSrc([LIVE_CALLS.ch6, SL_ASK.ch6, EXP_ENC.hal]), pre: () => rwFac({ quar: 10 }), run: [() => liveCall('ch6'), () => slAsk('ch6')], say: () => { const Q = rwAsk('ch6', { lv: 13 }); return { L: rwCall('ch6').concat(Q.lines), O: Q.opts }; } },
+    rwS(C, 'barrel', "June's barrel", { pre: () => rwFac({ green: 70 }) }),
+    { id: 'c.harlan', g: C, t: 'Fort Harlan', sig: () => rwSrc([LIVE_CALLS.harlan, SL_ASK.harlan, EXP_ENC.patrol]), pre: () => rwFac({ quar: 10 }), run: [() => liveCall('harlan'), () => slAsk('harlan')], say: () => { const Q = rwAsk('harlan', { lv: 13 }); return { L: rwCall('harlan').concat(Q.lines), O: Q.opts }; } },
+    rwS(C, 'breakin', 'The break-in', { ask: 'phone' }),
+    { id: 'r.own', g: C, t: 'The radio man owns up', hr: 8, sig: () => rwSrc(MOTH_OWN) + rwScene('mothOwn'), say: () => ({ L: MOTH_OWN.map((t) => ['Moth', t]).concat(rwSay('mothOwn')), O: [] }), pre: () => { S.moth = { n: 1, c: S.day }; }, run: [() => rwRadio(MOTH_OWN, 'Moth FM'), () => rwTell('mothOwn')()] },
+    rwS(C, 'proof2', "Amy's memo"),
+    rwS(C, 'proof3', "Sunnyside's files"),
+    rwS(C, 'paper', 'We need paper', { ask: 'paper', hr: 18 }),
+    { id: 'c.V4', g: D, t: 'Sunnyside from the road', sig: () => rwSrc(LIVE_CALLS.V4), say: () => ({ L: rwCall('V4'), O: [] }), run: [() => liveCall('V4')] },
+    { id: 'x.cast', g: D, t: 'The broadcast', hr: 20, sig: () => lnScript.toString() + rwSrc([LN_TEXTS, lnSheet]), pre: rwCast, say: () => ({ L: rwIn({ pre: rwCast }, () => lnScript().map((l) => [l[3] ? l[0] : '', l[1]])).concat(rwLnEnd()), O: [] }), run: [() => { S.ln = { d: S.day, st: 'on' }; lnSheet(); }] },
+    { id: 'x.castAmy', g: D, t: 'The broadcast, Amy reading', hr: 20, sig: () => lnScript.toString() + rwSrc([LN_TEXTS, lnSheet]), pre: () => { rwProof(); choose('paper', 'amy'); }, say() { return { L: rwIn(this, () => lnScript().map((l) => [l[3] ? l[0] : '', l[1]])).concat(rwLnEnd()), O: [] }; }, run: [() => { S.ln = { d: S.day, st: 'on' }; lnSheet(); }] },
+    { id: 'x.end', g: D, t: 'The ending, after the broadcast', sig: () => rwSrc([enHead, enSay]), say: () => rwEndSay({ ln: 1 }), run: [() => rwEnd({ ln: 1 })] },
+    { id: 'x.endAmy', g: D, t: 'The ending, after Amy reads', sig: () => rwSrc([enHead, enSay]), say: () => rwEndSay({ ln: 1, amy: 1 }), run: [() => rwEnd({ ln: 1, amy: 1 })] },
+    { id: 'x.door', g: D, t: 'The ending, door to door', sig: () => rwSrc([enHead, enSay]), say: () => rwEndSay({ ln: 1, door: 1 }), run: [() => rwEnd({ ln: 1, door: 1 })] },
+    ...(FILES_D || []).map((T) => ({ id: 'p.' + T.k, g: P, t: T.n, sig: () => rwSrc(T.p), html: () => T.p.map((p) => `<div class="flPaper">${paperH(p)}</div>`).join('') })),
+    { id: 't.jobs', g: M, t: 'What the four ask you to do', sig: () => rwSrc(Object.values(HV).map((T) => { const o = {}; for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(T))) o[k] = d.get || d.value; return o; })),
+      say: () => ({ L: rwIn({}, () => Object.values(HV).flatMap((T) => { try { return [['', '•'], ...rwLines([...(T.pre || []), [T.who, T.t], ...(T.post || []), ...(T.done || [])])]; } catch (e) { return []; } })), O: [] }) },
+    { id: 't.quiet', g: M, t: 'Quiet mornings', sig: () => Object.keys(SCENES).filter((k) => /^q\d+$/.test(k)).map(rwScene).join(), say: () => ({ L: Object.keys(SCENES).filter((k) => /^q\d+$/.test(k)).flatMap((k) => [['', 'Level ' + k.slice(1)], ...rwSay(k)]), O: [] }) },
+    { id: 't.phones', g: M, t: 'Found phones', sig: () => rwSrc(PHONE_KIND), html: () => `<div class="rwPh">${Object.keys(PHONE_KIND).map((k) => `<span><i class="fpTh">${phoneLock(k)}</i><b>${esc(phoneName(k))}</b></span>`).join('')}</div>` },
+  ];
+  if (FILES_D) rwList = L; return L;
+}
+function rwRadio(L, title) { const l = L.map((t) => t.replace('{day}', S.day)); radioOpen({ voice: 'dj', text: l.join(' '), lines: l, title, more: null, act: null }); }
+function rwCast() { rwProof(); choose('ch6', 'radio'); }   /* with Hal's tape before it */
+function rwProof() { S.keyItems = { proof1: 1, proof2: 1, proof3: 1 }; rwFac({ green: 80, foundry: 10, toll: 0, quar: 80 }); }
+function rwCrowd() { ['Wade', 'Tess', 'Hugo', 'Fern', 'Otis', 'Cleo'].forEach((n) => { const c = S.sv[0].w, q = mk(n, 'Civilian', 2, c.x, c.y, S.sv.length); q.w = { ...c }; q.pv = { ...c }; S.sv.push(q); }); }   /* enough people for two of them to leave */
+const rwLnEnd = () => LN_TEXTS.map((l) => [l[1], l[2]]).concat([['Lena', "they can hear it. all of them. they're coming"]]);
+const rwEndSay = (W) => ({ L: [['', 'Held out for 12 days'], ['', enHead(W)], ...rwIn({}, () => enSay(W))], O: [] });
+function rwEnd(o) { S.won = { day: S.day, score: 1200, alive: S.sv.length, lost: (S.fallen || []).length, scr: 1, ...o }; showEnding(); }
+/* ---- the marks ---- */
+function rwMarks() { try { const o = JSON.parse(readKey(RW_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+const rwHash = (m) => { if (m.h) return m.h; let t = m.id; try { t = m.sig(); } catch (e) { /* its id, then */ } return (m.h = rwSum(t)); };
+const rwState = (m, K = rwMarks()) => { const k = K[m.id]; return !k ? '' : k.v === 'fix' ? 'fix' : k.v && k.h !== rwHash(m) ? 'new' : k.v; };   /* '' not looked at, good, fix, new: a good one that changed. One to fix stays, with its note, until it is marked good */
+const rwNew = (m, K) => !!(K[m.id] && K[m.id].v && K[m.id].h !== rwHash(m));
+function rwMark(m, v, n) { const K = rwMarks(), o = K[m.id] || {}; if (n == null) n = o.n || ''; if (v || n) K[m.id] = { v, n, h: v === 'fix' && o.v === 'fix' ? o.h : rwHash(m), b: BUILD_TAG };   /* the note is kept under Good too */ else delete K[m.id]; return writeKey(RW_KEY, JSON.stringify(K)) === true; }
+function rwNotes() { const K = rwMarks(), L = rwStory(), good = L.filter((m) => rwState(m, K) === 'good').length, F = L.filter((m) => rwState(m, K) === 'fix');
+  return `Review notes: Story, ${BUILD_TAG}\nGood: ${good} of ${L.length}\n` + (F.length ? 'Fix:\n' + F.map((m) => `- ${m.t} (${m.g})${K[m.id].n ? ': ' + K[m.id].n : ''}`).join('\n') : 'Nothing to fix.'); }
+async function rwCopy() { const text = rwNotes(); try { await navigator.clipboard.writeText(text); return true; } catch (e) { try { const t = document.createElement('textarea'); t.value = text; $('rwBox').appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } catch (x) { return false; } } }
+/* ---- the page ---- */
+const RW_CSS = `#rwBox{position:fixed;inset:0;z-index:9000;background:#14171c;color:#eef2f6;font:500 16px/1.4 Manrope,system-ui,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#rwBox button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}#rwBox button:focus-visible{outline:2px solid #7fb4ff}#rwBox .rwC{width:100%;max-width:560px;margin:0 auto;box-sizing:border-box;padding:0 16px}
+#rwBox .rwH{display:flex;align-items:center;gap:8px;min-height:56px}#rwBox .rwH h1{flex:1;min-width:0;margin:0;font-size:22px;font-weight:800;line-height:1.2;color:#fff}#rwBox .rwX{min-width:44px;height:44px;font-size:17px;color:#7fb4ff;display:flex;align-items:center}
+#rwBox .rwL{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}#rwBox .rwSeg{display:flex;padding:3px;background:#ffffff14;border-radius:11px;margin-bottom:6px}#rwBox .rwSeg button{flex:1;height:38px;border-radius:9px;text-align:center;font-weight:700;font-size:14px;color:#a9b4c0}#rwBox .rwSeg .on{background:#ffffff2e;color:#fff}
+#rwBox h2{margin:18px 4px 6px;font-size:13px;font-weight:700;color:#9fb0bd}#rwBox .rwG{background:#ffffff0f;border-radius:14px;overflow:hidden}#rwBox .rwR{display:flex;align-items:center;border-top:1px solid #ffffff12}#rwBox .rwR:first-child{border-top:0}
+#rwBox .rwO{flex:1;min-width:0;min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 4px 6px 14px}#rwBox .rwO i{width:22px;flex:none;font-style:normal;font-weight:800;text-align:center}#rwBox .good i{color:#7fd48a}#rwBox .fix i{color:#ffb35c}#rwBox .rwO small{color:#ffb35c;font-weight:700;margin-left:auto}
+#rwBox .rwP{width:52px;height:52px;display:grid;place-items:center;color:#c6ff4d;font-size:18px}#rwBox .rwB{display:flex;gap:10px;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}#rwBox .rwB button{flex:1;height:50px;border-radius:14px;background:#ffffff1c;text-align:center;font-weight:800}#rwBox .rwB .good.on{background:#2f7a41}#rwBox .rwB .fix.on{background:#9a5a16}
+#rwBox .rwGo{padding:0 18px;height:44px;border-radius:22px;background:#c6ff4d;color:#1c2410;font-weight:800;display:flex;align-items:center}#rwBox .rwT{margin:0 0 10px}#rwBox .rwT b{display:block;font-size:13px;color:#9fb0bd}#rwBox .rwT p{margin:0;font-size:17px}#rwBox .rwK{border:1px solid #ffffff2a;border-radius:12px;padding:8px 12px;margin:8px 0}#rwBox .rwK small{display:block;font-size:14px}#rwBox .rwK p{margin:4px 0 0}#rwBox .rwK .g{color:#8fdc9a}#rwBox .rwK .l{color:#ff9d90}
+#rwBox textarea{width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;border:1px solid #ffffff30;background:#0d0f13;color:#fff;font:inherit;padding:10px 12px;margin:0}#rwBox .rwM{color:#ffb35c;margin:6px 4px}#rwBox .flPaper{background:#f4efe1;color:#2c2a26;border-radius:4px;padding:18px 16px;margin:0 0 14px;font:14.5px/1.55 Georgia,serif}
+#rwBox .rwPh{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}#rwBox .rwPh b{display:block;text-align:center;font-size:14px;margin-top:4px}#rwBox .fpTh{display:block}#rwPill{position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top) + 262px);height:44px;padding:0 14px;border-radius:22px;border:1px solid #ffffff40;background:#5a3fa3e6;color:#fff;font:700 14px Manrope,system-ui,sans-serif}`;
+function rwBoxNew(html) { if (!$('rwCss')) document.head.insertAdjacentHTML('beforeend', `<style id="rwCss">${RW_CSS}</style>`); const o = $('rwBox'); if (o) o.remove(); const b = document.createElement('div'); b.id = 'rwBox'; b.innerHTML = html; document.body.appendChild(b); if (RW) RW.on = false; return b; }
+function rwClose() { const o = $('rwBox'); if (o) o.remove(); }
+let rwY = 0;
+function rwShow(msg) {   /* the list */
+  const old = $('rwBox') && $('rwBox').dataset.pg === 'list'; if (!FILES_D) filesData().then(() => { if ($('rwBox') && $('rwBox').dataset.pg === 'list' && FILES_D) { rwList = null; rwShow(); } });
+  if (old) rwY = $('rwBox').querySelector('.rwL').scrollTop; const K = rwMarks(), L = rwStory(), st = new Map(L.map((m) => [m, rwState(m, K)])), good = L.filter((m) => st.get(m) === 'good').length, V = rwAll ? L : L.filter((m) => st.get(m) !== 'good');
+  const row = (m) => { const s = st.get(m); return `<div class="rwR"><button class="rwO ${s}" data-m="${m.id}"><i>${s === 'good' ? '✓' : s === 'fix' ? '!' : ''}</i><span>${esc(m.t)}</span>${rwNew(m, K) ? '<small>Changed</small>' : ''}</button>${m.run || m.at ? `<button class="rwP" data-p="${m.id}" aria-label="Play ${esc(m.t)}">▶</button>` : ''}</div>`; };
+  const b = rwBoxNew(`<div class="rwC rwH"><h1>Story</h1><button class="rwX" id="rwX">${titleOn ? 'Close' : 'Back to town'}</button></div><div class="rwL"><div class="rwC"><div class="rwSeg"><button data-a="0" class="${rwAll ? '' : 'on'}">To review ${L.length - good}</button><button data-a="1" class="${rwAll ? 'on' : ''}">All ${L.length}</button></div>${msg ? `<div class="rwM">${esc(msg)}</div>` : ''}`
+    + RW_G.map((g) => { const G = V.filter((m) => m.g === g); return G.length ? `<h2>${g}</h2><div class="rwG">${G.map(row).join('')}</div>` : ''; }).join('') + (V.length ? '' : '<h2>All reviewed.</h2>') + '<br></div></div>' + (Object.keys(K).length ? '<div class="rwC rwB"><button id="rwN">Copy notes</button></div>' : ''));
+  b.dataset.pg = 'list'; b.querySelector('.rwL').scrollTop = rwY; $('rwX').onclick = () => { rwArm = ''; rwClose(); };
+  b.querySelectorAll('[data-a]').forEach((e) => { e.onclick = () => { rwAll = e.dataset.a === '1'; rwY = 0; b.querySelector('.rwL').scrollTop = 0; rwShow(); }; });
+  b.querySelectorAll('[data-m]').forEach((e) => { e.onclick = () => rwPage(e.dataset.m); }); b.querySelectorAll('[data-p]').forEach((e) => { e.onclick = () => rwPlay(e.dataset.p); });
+  if ($('rwN')) $('rwN').onclick = async () => { const ok = await rwCopy(); if ($('rwN')) $('rwN').textContent = ok ? 'Copied' : 'Could not copy'; };
+}
+function rwPage(id, msg) {   /* one moment */
+  { const o = $('rwBox'); if (o && o.dataset.pg === 'list') rwY = o.querySelector('.rwL').scrollTop; }
+  const L = rwStory(), m = L.find((x) => x.id === id); if (!m) return rwShow(msg); const k = rwMarks()[id], s = rwState(m), T = m.html ? null : m.say ? m.say() : null;
+  const me = (t) => esc(meSub(String(t))), li = T ? T.L.map(([w, t]) => `<div class="rwT">${w ? `<b>${esc(w)}</b>` : ''}${t ? `<p>${me(t)}</p>` : ''}</div>`).join('') + T.O.map((o) => `<div class="rwK">${esc(o.label)}${o.gain ? `<small class="g">${esc(o.gain)}</small>` : ''}${o.lose ? `<small class="l">${esc(o.lose)}</small>` : ''}${(o.ans || []).map((t) => `<p>${me(t)}</p>`).join('')}</div>`).join('') : m.html ? m.html() : '<div class="rwT"><p>Play it to see it.</p></div>';
+  const b = rwBoxNew(`<div class="rwC rwH"><button class="rwX" id="rwBk" aria-label="Back to the list">‹ List</button><h1></h1>${m.run || m.at ? '<button class="rwGo" id="rwGo">▶ Play</button>' : ''}</div><div class="rwL"><div class="rwC"><div class="rwH"><h1>${esc(m.t)}</h1></div>${msg ? `<div class="rwM">${esc(msg)}</div>` : ''}${s === 'fix' ? `<textarea id="rwTa" maxlength="600" placeholder="What should change?">${esc(k.n || '')}</textarea><div class="rwM" id="rwErr"></div>` : ''}${li}<br></div></div><div class="rwC rwB"><button class="good${s === 'good' ? ' on' : ''}" id="rwOk">Good</button><button class="fix${s === 'fix' ? ' on' : ''}" id="rwFx">Fix</button><button id="rwNx">Next</button></div>`);
+  b.dataset.pg = id; const next = () => { const i = L.indexOf(m), N = L.slice(i + 1).concat(L.slice(0, i)).find((x) => rwState(x) !== 'good' && rwState(x) !== 'fix'); rwArm = ''; if (N) rwPage(N.id); else rwShow(); }, full = 'Could not save: the browser storage is full.';
+  $('rwBk').onclick = () => { rwArm = ''; rwShow(); }; if ($('rwGo')) $('rwGo').onclick = () => rwPlay(id); $('rwNx').onclick = next;
+  const t0 = performance.now(); $('rwOk').onclick = () => { if (performance.now() - t0 < 400) return;   /* a double tap must not pass the next one unread */ if (s === 'good') { rwMark(m, ''); return rwPage(id); } if (!rwMark(m, 'good')) return rwPage(id, full); next(); };
+  $('rwFx').onclick = () => { if (s === 'fix') { if (!$('rwTa').value.trim()) { rwMark(m, ''); return rwPage(id); } return $('rwTa').focus(); } if (!rwMark(m, 'fix')) return rwPage(id, full); rwPage(id); const t = $('rwTa'); if (t) t.focus(); };
+  if ($('rwTa')) $('rwTa').oninput = () => { $('rwErr').textContent = rwMark(m, 'fix', $('rwTa').value.trim()) ? '' : full; };
+  b.querySelectorAll('.fpTh').forEach((t) => { const f = t.querySelector('.fpL'); if (f) f.style.transform = `scale(${t.offsetWidth / 390})`; });
+}
+/* ---- playing one ---- */
+function rwBack() {   /* on the title, before it is drawn: a review town in place 3 goes, and the player's own town it stood over comes back */
+  try { const K = SLOT_KEYS[TT_SLOT], raw = readKey(K), T = raw && JSON.parse(raw).S.testTown; if (!T || !T.rv) return; const bak = readKey(BAK(K)); if (ttKind(BAK(K)) === 'own' && goodRaw(bak)) writeKey(K, bak); } catch (e) { /* leave it */ } }
+async function rwPlay(id) {
+  const m = rwStory().find((x) => x.id === id); if (!m) return; const go = () => writeKey(RW_GO, JSON.stringify({ id, t: Date.now() }));
+  if (m.at === 'title') { if (titleOn) { rwClose(); return rwOpening(id); } go(); location.href = location.pathname; return; }
+  if (rwTown() && !titleOn) { rwClose(); return rwRun(m); }
+  const x = slotInfo(TT_SLOT), mine = x && x.broken; if (mine && rwArm !== id) { rwArm = id; askAt = performance.now(); return rwPage(id, 'This deletes the damaged town in place 3. Press Play again.'); } if (mine && tooFast()) return;
+  if ($('rwGo')) $('rwGo').textContent = 'Loading'; let w; try { w = await ttPut(RW_LVL, await ttIndex(), true); } catch (e) { w = { ok: false, why: 'The review town could not be loaded.' }; } rwArm = ''; if (!w.ok) return rwPage(id, w.why); go(); playSlot(TT_SLOT);
+}
+const RW_BASE = ['ch', 'sc', 'fac', 'files', 'keyItems', 'banners', 'calls', 'moth', 'denny', 'bittenMan', 'phones', 'fallen', 'goneN', 'eat', 'won', 'ln', 'finale', 'lnf', 'pickles', 'tins', 'tinStore', 'food', 'water', 'mat', 'wood', 'meds', 'ammo', 'stash', 'bodies', 'asks', 'hw', 'day', 'fm', 'radioUp', 'lvl', 'storyQ', 'openAsk'];
+function rwReset(hr) {   /* the same start for every moment: the people, their health, the factions and the story as they were when the town came in */
+  closeP(); { const l = $('lkBox'); if (l) l.remove(); } awayFrom = 0; clearTimeout(hvTm); hvTm = 0; hvTy = null; hvLast = null; for (const i of ['lvBox', 'lnBox', 'endBox', 'fpBox', 'scBox']) { const e = $(i); if (e) e.remove(); } LV = null; if (LN) clearTimeout(LN.tm); LN = null;
+  eventQueue.length = 0; { const e = $('eventModal'); if (e) { e.innerHTML = ''; e.className = ''; } } modalOpen = false; radioQ.length = 0; NF.list.length = 0; nfRender();
+  if (!RW) { S.trip = null; S.errands = []; S.trader = null; S.dh = null; S.crisis = null; S.bossOn = null; S.nextBoss = S.day + 99; S.introOff = true; S.tut = { ...(S.tut || {}) }; S.sc = { done: {} }; S.ch = {}; S.denny = null; S.eat = null; S.tins = 14; S.food = 40; S.water = 40; S.meds = 10; S.mat = 60; S.wood = 60; S.fallen = []; S.files = { p: {} }; S.fm = [];
+    S.sv.sort((a, b) => { const r = (q) => (RW_FOUR.indexOf(q.name.split(' ')[0]) + 9) % 9; return r(a) - r(b); }); const B = {}; for (const k of RW_BASE) B[k] = S[k] === undefined ? undefined : JSON.stringify(S[k]); RW = { base: B, sv: S.sv.slice(), on: false, id: '', q: [], idle: 0 }; }
+  for (const k of RW_BASE) { if (RW.base[k] === undefined) delete S[k]; else S[k] = JSON.parse(RW.base[k]); }
+  S.hv = { msgs: [], sent: {}, asked: {}, opened: 1, echo: 1 }; S.z.length = 0; S.alert = 0; S.trip = null; S.errands = []; S.sv.length = 0; S.sv.push(...RW.sv); S.hour = hr || 10; simSpeed = 1;
+  const h = hqB() || { x: 14, y: 17, w: 2, h: 2 }; S.sv.forEach((q, i) => { q.hp = q.max; q.fever = null; q.bark = null; q.sat = Math.max(60, q.sat || 0); q.hunger = q.thirst = 0; q.facility = null; q.jar = false; q.immune = false; if (i < 4) { const p = Wd.nearestWalkable(world, h.x + h.w + 1 + (i % 2), h.y + (i >> 1)) || q.w; q.w = { x: p.x + .5, y: p.y + .5 }; q.pv = { ...q.w }; } enterFree(q, 900); });
+  centerOn(S.sv[0].w.x, S.sv[0].w.y, NEAR_Z); }
+function rwRun(m) { rwReset(m.hr); RW.id = m.id; if (m.lv) S.lvl = m.lv; S.hv.fac = {}; for (const k in HV_FAC) if (k !== m.fac) S.hv.fac[k] = 1;   /* what the four say at a faction's first text: only in its own moment */ tapT = performance.now(); if (m.pre) m.pre(); RW.q = m.run.slice(); RW.on = true; RW.idle = 0; rwStep(); /* o.wait: a banner alone gets time to be read */ ui(); }
+function rwStep() { const f = RW.q.shift(); tapT = performance.now(); if (f) f(); }
+const rwBusy = () => !!((S.sc && (S.sc.cur || S.sc.ask)) || eventQueue.length || modalOpen || LV || lnOpen() || S.cut || endingOn() || radioOn || menuOpenNow() || phoneOpen_() || scanOpen() || (S.hv && S.hv.pend && S.hv.pend.length) || S.sv.slice(0, 5).some((q) => q.bark && RW.id.startsWith('s.')));
+function rwTick() {   /* every 400 ms: the next step once the last is over, then the moment's page */
+  if (typeof S !== 'object' || !S) return; const show = rwTown() && !titleOn && !rwOpen(); let p = $('rwPill');
+  if (show && !p) { rwCssIn(); p = document.createElement('button'); p.id = 'rwPill'; p.textContent = 'Review'; p.onclick = () => (RW && RW.id ? rwPage(RW.id) : rwShow()); document.body.appendChild(p); } if (p) p.style.display = show && !menuOpenNow() && !modalOpen && !LV && !S.cut && !lnOpen() && !endingOn() ? '' : 'none';
+  if (!RW || !RW.on || rwOpen()) return; if (rwBusy()) { RW.idle = 0; return; } if (++RW.idle < 3) return; RW.idle = 0; if (RW.q.length) return rwStep(); RW.on = false; rwPage(RW.id); }
+function rwCssIn() { if (!$('rwCss')) document.head.insertAdjacentHTML('beforeend', `<style id="rwCss">${RW_CSS}</style>`); }
+/* ---- the openings, from the title: the phone's story, or the stage of the camp, the run and the farm. No place is taken and nothing is saved ---- */
+function rwOpening(id) { if (id === 'o.phone') return prologue(() => { const b = $('plBox'); if (b) b.remove(); rwPage(id); }); rwStage = id;
+  titleOn = false; document.getElementById('app').classList.remove('titleMode'); $('title').style.display = 'none'; $('slots').style.display = 'none'; ptClose(); S.z.length = 0; last = 0; acc = 0; openingStart(); ui(); }
+function rwStageEnd() { writeKey(RW_GO, JSON.stringify({ id: rwStage, t: Date.now(), back: 1 })); location.href = location.pathname; }
+function rwBoot() {   /* after a page load: play what was asked for, or show its page again */
+  let g = null; try { g = JSON.parse(readKey(RW_GO) || 'null'); } catch (e) { /* nothing */ } if (!g) g = { id: '', t: Date.now(), back: 1 }; const t = setInterval(() => { if (!townIn || (!titleOn && !worldOK)) return; clearInterval(t); try { localStorage.removeItem(RW_GO); } catch (e) { /* blocked */ } if (Date.now() - g.t > 18e4) return;
+    filesData().then(() => { rwList = null; const m = rwStory().find((x) => x.id === g.id); if (titleOn) { if (!m) return; if (g.back) return rwPage(m.id); if (m.at === 'title') rwOpening(m.id); return; } if (!rwTown()) return; if (m && m.run) rwRun(m); else { rwReset(); rwShow(); } }); }, 300); }
+if (typeof document !== 'undefined') { setInterval(() => { try { rwTick(); } catch (e) { /* the game is still starting */ } }, 400); setTimeout(rwBoot, 0); }
 /* ---------------- 3D.32 Zombie test page (?zoo): every zombie type lined up on the map, frozen, with name tags and a list.
    Since 3D.183 it shows one at a time (tap a card) with Stand / Walk / Run / Attack played on the spot; "Show all" is the line-up. Nothing is saved. */
 const ZOO_ROWS = [['walker', 'crawler', 'runner', 'bloated', 'spitter', 'thrower', 'brute', 'sporehead', 'raider'], ['lasher', 'rotbomb', 'stalker', 'screamer', 'riot', 'burnt', 'dog', 'alpha', 'boss']], ZOO_GRID = [['lasher', 'rotbomb', 'stalker'], ['screamer', 'riot', 'burnt'], ['dog', 'alpha', 'boss'], ['walker', 'crawler', 'runner', 'bloated'], ['spitter', 'brute', 'sporehead', 'raider']];
@@ -20169,8 +20378,8 @@ function ptSheet(html, wire) { const b = $('ptBox'); ptSheetClose(); const s = d
 function ptSheetClose() { const s = $('ptSheet'); if (s) s.remove(); }
 function ptTestsSheet() {
   const row = (id, bg, n, d) => `<button class="ptR" id="${id}"><span class="ptT" style="background:${bg};width:40px;height:40px;border-radius:10px"></span><span><b>${n}</b><small>${d}</small></span></button>`;
-  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}${row('ptBld', 'linear-gradient(180deg,#5d8aa8,#3f6a86)', 'Building test', 'Every building, one at a time')}${row('ptShlab', 'linear-gradient(180deg,#5a5f6e,#2e323c)', 'Stronghold test', 'The new stronghold play, kept out of the game')}`, (s) => {
-    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => ptGoTest('zoo'); s.querySelector('#ptSvt').onclick = () => ptGoTest('svt'); s.querySelector('#ptGear').onclick = () => ptGoTest('gear'); s.querySelector('#ptBld').onclick = () => ptGoTest('bld'); s.querySelector('#ptShlab').onclick = () => ptGoTest('shlab'); });
+  ptSheet(`<h3>Tests</h3>${row('ptRw', 'linear-gradient(180deg,#c6a13a,#8a6a1c)', 'Review', 'The story, one moment at a time')}${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}${row('ptBld', 'linear-gradient(180deg,#5d8aa8,#3f6a86)', 'Building test', 'Every building, one at a time')}${row('ptShlab', 'linear-gradient(180deg,#5a5f6e,#2e323c)', 'Stronghold test', 'The new stronghold play, kept out of the game')}`, (s) => {
+    s.querySelector('#ptRw').onclick = () => { ptSheetClose(); rwShow(); }; s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => ptGoTest('zoo'); s.querySelector('#ptSvt').onclick = () => ptGoTest('svt'); s.querySelector('#ptGear').onclick = () => ptGoTest('gear'); s.querySelector('#ptBld').onclick = () => ptGoTest('bld'); s.querySelector('#ptShlab').onclick = () => ptGoTest('shlab'); });
 }
 function ptRename(i, name) {   /* the town's name in its save (and the day backup, so a damaged save keeps it) */
   const k = SLOT_KEYS[i]; name = String(name || '').trim().slice(0, 22); if (!name) return false;
@@ -20334,10 +20543,10 @@ function parseBackup(text) {
   const newer = verNum(save.version) > verNum(VERSION);
   return { ok: true, save, name: save.S.townName || 'The Haven', day: save.S.day || 1, ver: save.version || '', newer };
 }
-function importBackup(i, text) {
+function importBackup(i, text, keepBak) {   /* keepBak: the day backup already there stays (26b ttPut) */
   const r = parseBackup(text); if (!r.ok) return r; if (r.newer) return { ok: false, why: `That backup is from V${r.ver}, newer than this game (V${VERSION}). Reload the page to update first.` };
   const k = SLOT_KEYS[i], old = readKey(k), data = JSON.stringify({ sid: 'import', ...r.save, sid: 'import', time: Date.now() });   /* sid first: an open tab on this slot sees the change and stops saving */
-  const bak = readKey(BAK(k)), keep = !old || goodRaw(old) ? old : bak && goodRaw(bak) ? null : lastGood(old) || lastGood(bak); if (keep && writeKey(BAK(k), keep) !== true && (dropShots(), writeKey(BAK(k), keep) !== true)) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: a damaged one never goes over a good backup; one with only its day broken is kept mended) */
+  const bak = readKey(BAK(k)), keep = keepBak ? null : !old || goodRaw(old) ? old : bak && goodRaw(bak) ? null : lastGood(old) || lastGood(bak); if (keep && writeKey(BAK(k), keep) !== true && (dropShots(), writeKey(BAK(k), keep) !== true)) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: a damaged one never goes over a good backup; one with only its day broken is kept mended) */
   let w = writeKey(k, data); if (w !== true) { dropShots(); w = writeKey(k, data); } if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
   if (i === 0) { try { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { /* ignore */ } }
   return { ok: true, why: `Imported ${r.name} (Day ${r.day}) into slot ${i + 1}.` };
